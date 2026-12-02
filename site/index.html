@@ -1,0 +1,339 @@
+<!doctype html>
+<!--
+    ┌──────────────────────────────────────────────────────────┐
+    │  Hi, view-source reader. You're my kind of person.       │
+    │                                                          │
+    │  No framework, no build step, no trackers, no cookies.   │
+    │  Strict-ish CSP. ~0 dependencies. Hand-rolled ES modules.│
+    │                                                          │
+    │  Two views, one page: ?view=professional (default) and   │
+    │  ?view=engineering. Or press ` (backtick) for a shell.   │
+    │  Try: open DevTools → Console → eric.hire()              │
+    └──────────────────────────────────────────────────────────┘
+-->
+<html lang="en" data-theme="dark" data-mode="pro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eric Whatley · Cybersecurity Engineering Leader</title>
+  <meta name="description" content="Eric Whatley — cybersecurity engineering leader in Huntsville, AL. CISSP, CISM. Compliance automation, vulnerability management, DevSecOps, and AI-assisted security tooling.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b1016">
+  <meta property="og:title" content="Eric Whatley · Cybersecurity Engineering Leader">
+  <meta property="og:description" content="Cybersecurity engineering leadership, compliance automation and DevSecOps. Switch to engineering mode for the interactive version.">
+  <meta property="og:url" content="https://ericwhatley.com/">
+  <meta property="og:type" content="website">
+  <link rel="icon" id="favicon" href="data:,">
+  <script src="js/mode.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- boot sequence (engineering mode only) -->
+  <div id="boot" hidden aria-hidden="true"><pre id="boot-log"></pre><p class="boot-skip">press any key to skip</p></div>
+
+  <header class="nav" id="nav">
+    <button class="logo" id="logo" type="button" aria-label="Eric Whatley — back to top"><span class="logo-mark">ew</span><span class="logo-cursor" data-only="eng">_</span><span class="logo-name" data-only="pro">Eric Whatley</span></button>
+    <nav aria-label="Primary" data-only="pro">
+      <a href="#impact">Impact</a>
+      <a href="#p-experience">Experience</a>
+      <a href="#credentials">Credentials</a>
+      <a href="#p-contact">Contact</a>
+    </nav>
+    <nav aria-label="Primary" class="nav-eng" data-only="eng">
+      <a href="#about">about</a>
+      <a href="#log">experience</a>
+      <a href="#skills">skills</a>
+      <a href="#arcade">arcade</a>
+      <a href="#contact">contact</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-ghost btn-sm nav-resume" data-only="pro" href="assets/Eric-Whatley-Resume.pdf" download>Résumé <span aria-hidden="true">↓</span></a>
+      <button class="mode-pill" type="button" data-set-mode="eng" data-only="pro" title="Switch to the interactive engineering view"><span class="mode-pill-icon" aria-hidden="true">&gt;_</span><span class="mode-pill-long">Engineering mode</span><span class="mode-pill-short">Eng mode</span></button>
+      <button class="icon-btn" id="egg-count" type="button" data-only="eng" title="Easter eggs found" aria-label="Easter eggs found">🥚 <span>0</span></button>
+      <button class="icon-btn" id="term-btn" type="button" data-only="eng" title="Open terminal ( ` )" aria-label="Open terminal">&gt;_</button>
+      <button class="icon-btn icon-btn-text" type="button" data-set-mode="pro" data-only="eng" title="Switch to the professional view" aria-label="Switch to the professional view">pro</button>
+      <button class="icon-btn" id="theme-btn" type="button" title="Toggle theme" aria-label="Toggle light and dark theme">☾</button>
+    </div>
+    <div class="scan-bar" aria-hidden="true" data-only="eng"><div class="scan-fill"></div><span class="scan-label">scan 0%</span></div>
+  </header>
+
+  <main id="main">
+
+    <!-- ═══════════════════════════ PROFESSIONAL VIEW ═══════════════════════════ -->
+    <div class="view view-pro" data-only="pro">
+      <section class="p-hero" id="p-top">
+        <div class="p-hero-text">
+          <p class="p-eyebrow">Huntsville, AL <span class="p-sep" aria-hidden="true">·</span> Active security clearance</p>
+          <h1 class="p-name">Eric Whatley</h1>
+          <p class="p-title">Cybersecurity Engineering Leader</p>
+          <p class="p-current">Deputy Technical Division Manager, Radiance Technologies</p>
+          <p class="p-lede">I lead cybersecurity engineering teams that turn compliance requirements into automated, repeatable programs, from RMF accreditation and CMMC readiness to security built into every release.</p>
+          <div class="p-cta">
+            <a class="btn btn-primary" href="assets/Eric-Whatley-Resume.pdf" download>Download résumé <span class="btn-meta">PDF</span></a>
+            <a class="btn" href="#p-contact">Get in touch</a>
+          </div>
+          <dl class="p-stats">
+            <div><dt>Experience</dt><dd><span id="p-years">10</span>+ years</dd></div>
+            <div><dt>Certifications</dt><dd>CISSP · CISM</dd></div>
+            <div><dt>Education</dt><dd>M.S. Software Eng.</dd></div>
+          </dl>
+        </div>
+
+        <aside class="eng-card" aria-label="Engineering mode">
+          <div class="eng-card-bar"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="mono">guest@ericwhatley.com</span></div>
+          <div class="eng-card-body mono">
+            <p><span class="t-dim">$</span> ./engineering-mode --help</p>
+            <p class="t-dim">The same résumé, rebuilt for engineers:</p>
+            <ul>
+              <li><span class="t-accent">›</span> a real terminal <span class="t-dim">(press `)</span></li>
+              <li><span class="t-accent">›</span> career as a <span class="t-warn">git log</span></li>
+              <li><span class="t-accent">›</span> skills as an <span class="t-warn">nmap</span> scan</li>
+              <li><span class="t-accent">›</span> 3 security mini-games</li>
+              <li><span class="t-accent">›</span> 13 easter eggs</li>
+            </ul>
+          </div>
+          <button class="btn btn-primary eng-card-go" type="button" data-set-mode="eng">Enter engineering mode <span aria-hidden="true">→</span></button>
+        </aside>
+      </section>
+
+      <section class="p-section" id="impact">
+        <p class="p-kicker">What I bring</p>
+        <h2>Leadership grounded in hands-on engineering</h2>
+        <div class="p-impact">
+          <article><h3>Team &amp; program leadership</h3><p>I manage engineering staff, assignments and resourcing, and keep team execution tied to customer deliverables and long-term program goals.</p></article>
+          <article><h3>Compliance that passes</h3><p>RMF accreditation for Collateral and SAP systems, ATO packages through eMASS, and CMMC / NIST 800-171 readiness from gap assessment to SSP.</p></article>
+          <article><h3>Security automation</h3><p>Ansible-driven SCAP scanning and STIG remediation, Terraform drift detection, and security tooling built into release pipelines so findings surface early.</p></article>
+          <article><h3>AI-assisted security operations</h3><p>Local LLM and RAG workflows that draft vulnerability analysis, VEX annotations, POA&amp;Ms and security documentation, cutting manual effort.</p></article>
+          <article><h3>Commercial cloud &amp; audits</h3><p>AWS DevSecOps for a security product company, supporting FedRAMP, SOC 2 and ISO 27001/27002 audits, incident response and DR exercises.</p></article>
+          <article><h3>Process &amp; delivery</h3><p>Scrum Master across multiple teams, a seat on a software development steering committee, and change governance through ERB/CCB.</p></article>
+        </div>
+      </section>
+
+      <section class="p-section" id="p-experience">
+        <p class="p-kicker">Experience</p>
+        <h2>Ten years across defense and commercial security</h2>
+        <ol class="p-timeline" id="p-timeline"></ol>
+      </section>
+
+      <section class="p-section" id="credentials">
+        <p class="p-kicker">Credentials</p>
+        <h2>Certifications, education &amp; clearance</h2>
+        <div class="p-cred">
+          <div class="p-card">
+            <h3>Certifications</h3>
+            <ul class="p-certs" id="p-certs"></ul>
+          </div>
+          <div class="p-card">
+            <h3>Education</h3>
+            <ul class="p-edu" id="p-edu"></ul>
+          </div>
+          <div class="p-card p-clearance">
+            <h3>Security clearance</h3>
+            <p class="p-clear-status"><span class="p-shield" aria-hidden="true">🛡</span> Active</p>
+            <p id="p-clear-note">This is a public site, so I leave the level off for OPSEC. Email me and I'll share specifics.</p>
+            <a class="p-link" href="#p-contact">Ask about clearance →</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="p-section" id="competencies">
+        <p class="p-kicker">Core competencies</p>
+        <h2>Where I go deep</h2>
+        <dl class="p-comp" id="p-comp"></dl>
+      </section>
+
+      <section class="p-section" id="p-rec">
+        <p class="p-kicker">Recommendation</p>
+        <figure class="p-quote">
+          <blockquote id="p-quote-main"></blockquote>
+          <ul class="p-quote-more" id="p-quote-more"></ul>
+          <figcaption><b>Derek Singh</b>, Division Manager, Platform Security &amp; Infrastructure, Radiance Technologies <span class="p-dim">· full letter available on request</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="p-section" id="p-contact">
+        <div class="p-contact">
+          <div>
+            <p class="p-kicker">Contact</p>
+            <h2>Let's talk</h2>
+            <p>I'm interested in cybersecurity leadership, DevSecOps and compliance automation roles. Email is the best way to reach me.</p>
+          </div>
+          <div class="p-contact-actions">
+            <button class="btn btn-primary" type="button" data-reveal-email="#p-email-link">Show email address</button>
+            <a class="btn btn-primary" id="p-email-link" href="#p-contact" hidden></a>
+            <a class="btn" href="assets/Eric-Whatley-Resume.pdf" download>Download résumé <span class="btn-meta">PDF</span></a>
+            <a class="btn btn-ghost" data-cfg-link="linkedin" href="#" target="_blank" rel="noopener" hidden>LinkedIn ↗</a>
+            <a class="btn btn-ghost" data-cfg-link="github" href="#" target="_blank" rel="noopener" hidden>GitHub ↗</a>
+          </div>
+        </div>
+        <button class="p-eng-footer" type="button" data-set-mode="eng"><span class="mono">&gt;_</span> Curious how this site works? <b>Enter engineering mode</b></button>
+      </section>
+    </div>
+
+    <!-- ═══════════════════════════ ENGINEERING VIEW ═══════════════════════════ -->
+    <div class="view view-eng" data-only="eng">
+    <!-- ═══ HERO ═══ -->
+    <section class="hero" id="top">
+      <canvas id="net" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <p class="eyebrow mono"><span class="dot-live"></span> online · Huntsville, AL · clearance: <x-redact>active · level on request (OPSEC)</x-redact></p>
+        <h1 class="hero-name"><span data-scramble>Eric</span> <span data-scramble>Whatley</span></h1>
+        <p class="hero-role mono"><span class="prompt-sym">$</span> <span id="role"></span><span class="caret">▍</span></p>
+        <p class="hero-lede">I lead cybersecurity engineering teams and build the automation that makes compliance boring: STIGs as code, vulnerability triage with local LLMs, and security that shows up at the start of a release instead of the end.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#log">View experience</a>
+          <button class="btn" type="button" data-open-term>Open a shell <kbd>`</kbd></button>
+          <a class="btn btn-ghost" href="#arcade">Play something</a>
+        </div>
+        <dl class="stats">
+          <div><dt>in industry</dt><dd id="uptime">10y</dd></div>
+          <div><dt>certifications</dt><dd>4</dd></div>
+          <div><dt>degrees</dt><dd>B.S. + M.S.</dd></div>
+          <div><dt>roles held</dt><dd>8</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ═══ ABOUT ═══ -->
+    <section class="section" id="about">
+      <header class="sec-head"><span class="sec-num mono">01</span><h2 data-scramble>About</h2><span class="sec-rule"></span></header>
+      <div class="about-grid">
+        <div class="about-text">
+          <p>I started out writing software: VB.NET tools at a manufacturer, C#/WPF apps for the JROTC education platform, and core shared components at Northrop Grumman. Along the way I kept getting handed the security work. Eventually I stopped resisting.</p>
+          <p>Since then I've been an ISSO for Collateral and SAP systems, a DevSecOps engineer across AWS environments at Forcepoint, and the lead of a cybersecurity team at Radiance Technologies. Today I'm Deputy Technical Division Manager there, and lately most of my time goes into AI-assisted security automation.</p>
+          <p>The through-line is the same: take a big, vague requirement (<em>"be CMMC compliant," "fix the findings," "ship securely"</em>) and turn it into a process, a pipeline and a team that can actually execute it.</p>
+        </div>
+        <aside class="dossier mono" aria-label="Dossier">
+          <div class="dossier-head">DOSSIER // <span class="t-accent">EW-1</span> <span class="stamp">declassify by hovering</span></div>
+          <dl>
+            <dt>Clearance</dt><dd><x-redact>active. The level stays off a public site (OPSEC). Email me.</x-redact></dd>
+            <dt>Certs</dt><dd>CISSP · CISM · Security+ CE · PSM I</dd>
+            <dt>Education</dt><dd>M.S. Software Eng. (UAH, 2019) · B.S. Computer Science (JSU, 2015)</dd>
+            <dt>Superpower</dt><dd><x-redact>turning "we need to be compliant" into an Ansible playbook</x-redact></dd>
+            <dt>Weakness</dt><dd><x-redact>can't walk past an unpatched server</x-redact></dd>
+            <dt>POA&amp;Ms written</dt><dd><x-redact>enough to wallpaper a SCIF</x-redact></dd>
+            <dt>Favorite port</dt><dd><x-redact>11434 (Ollama)</x-redact></dd>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ═══ EXPERIENCE (git log) ═══ -->
+    <section class="section" id="log">
+      <header class="sec-head"><span class="sec-num mono">02</span><h2 data-scramble>Experience</h2><span class="sec-rule"></span></header>
+      <p class="sec-sub mono"><span class="t-dim">$</span> git log --graph --all --author="Eric Whatley" <span class="t-dim"># click a commit to see the diff</span></p>
+      <div class="filters mono" role="group" aria-label="Filter experience">
+        <button type="button" class="chip on" data-filter="all">all</button>
+        <button type="button" class="chip" data-filter="sec">security</button>
+        <button type="button" class="chip" data-filter="lead">leadership</button>
+        <button type="button" class="chip" data-filter="eng">engineering</button>
+        <button type="button" class="chip" data-filter="cloud">cloud</button>
+      </div>
+      <ol class="gitlog" id="gitlog"></ol>
+    </section>
+
+    <!-- ═══ SKILLS (nmap) ═══ -->
+    <section class="section" id="skills">
+      <header class="sec-head"><span class="sec-num mono">03</span><h2 data-scramble>Skills</h2><span class="sec-rule"></span></header>
+      <p class="sec-sub mono"><span class="t-dim">$</span> nmap -sV -p- ericwhatley.com <span class="t-dim"># click an open port</span></p>
+      <div class="nmap mono" id="nmap" aria-live="polite"></div>
+    </section>
+
+    <!-- ═══ RECOMMENDATION ═══ -->
+    <section class="section" id="rec">
+      <header class="sec-head"><span class="sec-num mono">04</span><h2 data-scramble>Signed statement</h2><span class="sec-rule"></span></header>
+      <figure class="pgp mono">
+        <div class="pgp-line">-----BEGIN SIGNED RECOMMENDATION-----</div>
+        <div class="pgp-meta">Hash: SHA256 · From: <span class="t-accent">Derek Singh</span>, Division Manager, Platform Security &amp; Infrastructure, Radiance Technologies</div>
+        <blockquote id="rec-quote">…</blockquote>
+        <div class="pgp-nav"><button type="button" class="chip" id="rec-next">next excerpt →</button><span id="rec-idx" class="t-dim"></span></div>
+        <div class="pgp-line">-----END SIGNED RECOMMENDATION-----</div>
+        <figcaption class="pgp-verify"><span class="t-ok">✔</span> Good signature from "Derek Singh" <span class="t-dim">[trust: ultimate · verified by: a real letter, available on request]</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- ═══ ARCADE ═══ -->
+    <section class="section" id="arcade">
+      <header class="sec-head"><span class="sec-num mono">05</span><h2 data-scramble>Arcade</h2><span class="sec-rule"></span></header>
+      <p class="sec-sub">Three small games about the job. Scores stay in your browser and nowhere else.</p>
+      <div class="tabs mono" role="tablist" aria-label="Games">
+        <button role="tab" type="button" class="tab" aria-selected="true" data-game="patch">Patch Tuesday</button>
+        <button role="tab" type="button" class="tab" aria-selected="false" data-game="phish">Phish or Legit</button>
+        <button role="tab" type="button" class="tab" aria-selected="false" data-game="firewall">Firewall</button>
+      </div>
+      <div class="game" id="game-patch" role="tabpanel" tabindex="-1"></div>
+      <div class="game" id="game-phish" role="tabpanel" tabindex="-1" hidden></div>
+      <div class="game" id="game-firewall" role="tabpanel" tabindex="-1" hidden></div>
+    </section>
+
+    <!-- ═══ UNDER THE HOOD ═══ -->
+    <section class="section" id="hood">
+      <header class="sec-head"><span class="sec-num mono">06</span><h2 data-scramble>Under the hood</h2><span class="sec-rule"></span></header>
+      <p class="sec-sub">This site is plain HTML, CSS and JavaScript modules. No framework, no bundler, no analytics. A few of the less-standard tricks it uses:</p>
+      <p class="ai-note"><span class="ai-badge mono">AI-assisted</span> I built this site with <b>Claude</b>, Anthropic's AI, working from my resumes. I chose the concept and reviewed the content, and every claim about my experience comes from my own work history. Using AI tools well is part of the job now, so it seemed right to say so.</p>
+      <div class="hood-grid">
+        <article class="hood-card"><h3 class="mono">new Proxy(commands)</h3><p>The terminal's command table is a Proxy. Unknown commands still resolve, to a Levenshtein-powered "did you mean". The <code>eric</code> object in the console works the same way: call any method on it.</p></article>
+        <article class="hood-card"><h3 class="mono">html`${…}`</h3><p>A 12-line tagged template literal escapes every interpolation by default, so nothing renders through <code>innerHTML</code> unescaped. XSS-safe templating without a library.</p></article>
+        <article class="hood-card"><h3 class="mono">&lt;x-redact&gt;</h3><p>The dossier redactions are a custom element (Web Components) with its own state and accessibility label. The page tracks which ones you've declassified.</p></article>
+        <article class="hood-card"><h3 class="mono">function*</h3><p>The role ticker is an infinite generator piped through an async typewriter. The boot sequence is a generator too.</p></article>
+        <article class="hood-card"><h3 class="mono">fixed timestep</h3><p>Firewall runs physics at 120&nbsp;Hz in an accumulator loop, so it plays the same on a 60&nbsp;Hz laptop and a 240&nbsp;Hz gaming monitor.</p></article>
+        <article class="hood-card"><h3 class="mono">class extends Set</h3><p>Easter eggs live in a <code>Set</code> subclass that persists itself to <code>localStorage</code>, and every storage call fails safely in private browsing.</p></article>
+        <article class="hood-card"><h3 class="mono">two views, zero flash</h3><p>Professional and engineering mode are one page. A 15-line classic script in <code>&lt;head&gt;</code> picks the view before first paint, and engineering mode's code only starts when you enter it.</p></article>
+        <article class="hood-card"><h3 class="mono">CSP + security.txt</h3><p>Content-Security-Policy with no inline scripts, sent as a header too, with HSTS and <code>frame-ancestors</code>. Plus a real <a href="/.well-known/security.txt">/.well-known/security.txt</a>. Practice what you preach.</p></article>
+        <article class="hood-card"><h3 class="mono">sha256(this page)</h3><p>The footer fetches this page's own source and hashes it with <code>crypto.subtle</code>. A page-integrity readout, mostly for fun.</p></article>
+      </div>
+      <details class="eggs-panel">
+        <summary class="mono">🥚 Easter egg tracker <span id="egg-progress">0/13</span></summary>
+        <ul id="egg-list" class="egg-list mono"></ul>
+      </details>
+    </section>
+
+    <!-- ═══ CONTACT ═══ -->
+    <section class="section contact" id="contact">
+      <header class="sec-head"><span class="sec-num mono">07</span><h2 data-scramble>Contact</h2><span class="sec-rule"></span></header>
+      <div class="contact-card">
+        <p class="contact-lede">Hiring for security leadership, DevSecOps, or compliance automation? Or just want to compare notes on local LLMs for vuln triage? Let's talk.</p>
+        <div class="contact-actions">
+          <button class="btn btn-primary" type="button" data-reveal-email="#email-link" data-scramble-email>Decrypt email address</button>
+          <a class="btn" id="email-link" href="#contact" hidden></a>
+          <a class="btn" href="assets/Eric-Whatley-Resume.pdf" download>wget resume.pdf</a>
+          <a class="btn btn-ghost" data-cfg-link="linkedin" href="#" target="_blank" rel="noopener" hidden>LinkedIn ↗</a>
+          <a class="btn btn-ghost" data-cfg-link="github" href="#" target="_blank" rel="noopener" hidden>GitHub ↗</a>
+        </div>
+        <p class="t-dim mono small">The address is stored reversed in the JS and reassembled on click, which keeps lazy scrapers out.</p>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <footer class="foot mono">
+    <span>© <span id="year"></span> Eric Whatley</span>
+    <span class="t-dim">0 cookies · 0 trackers · 1 human</span>
+    <span class="t-dim" id="integrity" data-only="eng">sha256: computing…</span>
+    <button class="foot-mode" type="button" data-set-mode="eng" data-only="pro">&gt;_ engineering mode</button>
+  </footer>
+
+  <!-- terminal -->
+  <div id="terminal" class="term" hidden role="dialog" aria-label="Terminal" aria-modal="false">
+    <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span class="term-title mono">guest@ericwhatley.com: ~</span><button class="term-close" type="button" aria-label="Close terminal">×</button></div>
+    <div class="term-out mono" id="term-out" aria-live="polite"></div>
+    <form class="term-in mono" id="term-form" autocomplete="off"><label for="term-input" class="t-prompt">guest@ew:~$</label><input id="term-input" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send"></form>
+  </div>
+
+  <!-- the cookie banner that isn't -->
+  <div id="cookie" class="cookie" hidden role="dialog" aria-label="Cookie notice" data-only="eng">
+    <p><b>🍪 This site uses zero cookies.</b> No trackers, no analytics, no ad-tech. But by industry tradition, you have to click something.</p>
+    <div class="cookie-actions"><button class="btn btn-primary" type="button" id="cookie-accept">Accept all cookies</button><button class="btn btn-ghost" type="button" id="cookie-decline">Decline</button></div>
+  </div>
+
+  <div id="bug-layer" aria-live="off"></div>
+  <div id="toasts" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Hello, robot. Index whatever you like.
+User-agent: *
+Allow: /
+
+# Disallow: /secrets   <- nice try. There is no /secrets. (Or is there?)

@@ -1,0 +1,10 @@
+/* TEAM */
+  Human: Eric Whatley
+  Role: Cybersecurity engineering lead
+  Location: Huntsville, AL
+
+/* SITE */
+  Standards: HTML, CSS, ES modules
+  Dependencies: none
+  Cookies: none
+  Easter eggs: 13

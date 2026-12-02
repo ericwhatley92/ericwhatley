@@ -1,0 +1,6 @@
+# Found a vulnerability on ericwhatley.com? I'd genuinely love to hear about it.
+Contact: mailto:christopher.eric.whatley@gmail.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://ericwhatley.com/.well-known/security.txt
+# Bounty: eternal gratitude and a mention here.
