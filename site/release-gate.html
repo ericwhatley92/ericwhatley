@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#0b1016">
+<title>Release Gate · a DevSecOps game</title>
+<meta name="description" content="Build the CI/CD pipeline. Ship the flight software. Don't ship the bugs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/release-gate.css">
+<script type="module" src="/js/release-gate.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">⛭</span> <b>Release Gate</b> <span class="muted">a DevSecOps game</span></div>
+  <dl class="hud" aria-label="Status">
+    <div><dt>Release</dt><dd id="h-rel">–</dd></div>
+    <div><dt>Clock</dt><dd id="h-clock">–</dd></div>
+    <div><dt>Score</dt><dd id="h-score">0</dd></div>
+    <div><dt>Eng hours</dt><dd id="h-budget">0</dd></div>
+  </dl>
+</header>
+
+<main id="app">
+  <!-- briefing -->
+  <section id="s-brief" class="screen card">
+    <p class="kicker mono">mission briefing</p>
+    <h1>Flight software is only as trustworthy as the pipeline that builds it.</h1>
+    <p>You're the DevSecOps engineer for a spacecraft flight-software team. Developers open merge requests. Some carry hidden defects: broken builds, memory bugs, vulnerable dependencies, leaked secrets, timing faults that only show up on the hardware bench.</p>
+    <p>Build a CI/CD pipeline that catches them before they ship, and keep it fast enough that the team doesn't start routing around it.</p>
+    <ul class="rules">
+      <li><b>Five releases, 60 seconds each.</b> New kinds of defects show up every release.</li>
+      <li><b>You start with 5 pipeline slots.</b> Every job is config you write, maintain and pay runner time for, so you can't run everything on day one. Invest in <i>Shared CI templates</i> between releases to unlock more.</li>
+      <li><b>Order matters.</b> Jobs that <code>needs:</code> an artifact must come after the job that makes it. Put cheap, fast checks first so slow stages see less traffic.</li>
+      <li><b>Evidence counts.</b> From release 2 on, the accreditor wants an SBOM, signed artifacts, provenance, and scan results with every release.</li>
+      <li><b>Friction counts too.</b> If merge requests wait too long, developers start pushing with <code>[skip ci]</code>.</li>
+    </ul>
+    <div class="row">
+      <button class="btn primary" id="b-start" type="button">Start release planning →</button>
+      <span class="muted" id="best"></span>
+    </div>
+  </section>
+
+  <!-- the board: planning + running share it -->
+  <section id="s-board" class="screen" hidden>
+    <div class="meters">
+      <div class="meter"><span>Release confidence</span><b id="m-conf">–</b><i><u id="m-conf-bar"></u></i></div>
+      <div class="meter warn"><span>Developer friction</span><b id="m-fric">0%</b><i><u id="m-fric-bar"></u></i></div>
+      <div class="meter"><span>Shipped to main</span><b id="m-ship">0</b><small id="m-esc" class="bad"></small></div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2 class="mono">.gitlab-ci.yml <span class="muted" id="slot-count"></span></h2>
+        <div class="row">
+          <button class="btn" id="b-pause" type="button" hidden>❚❚ pause</button>
+          <button class="btn" id="b-speed" type="button" hidden>1×</button>
+          <button class="btn primary" id="b-run" type="button">▶ Start release</button>
+        </div>
+      </div>
+      <p class="muted small" id="slot-help"></p>
+      <ol class="lane" id="lane" aria-label="Pipeline stages, in order"></ol>
+      <div id="lint" class="lint mono" aria-live="polite"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card" id="plan-side">
+        <h2>Add a stage</h2>
+        <p class="muted small">Click to append. Reorder with the arrows on each stage.</p>
+        <div class="palette" id="palette"></div>
+        <h2 class="mt">Threats this release</h2>
+        <ul class="threats" id="threats"></ul>
+      </div>
+      <div class="card">
+        <h2 class="mono">job log</h2>
+        <pre class="log mono" id="log" aria-live="off"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- shop / review / final dialogs -->
+  <section id="s-review" class="screen card" hidden></section>
+  <section id="s-final" class="screen card" hidden></section>
+</main>
+</body>
+</html>
