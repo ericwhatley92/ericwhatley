@@ -21,6 +21,10 @@
       ]
     },
     {
+      "source": "/descent",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/release-gate",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },

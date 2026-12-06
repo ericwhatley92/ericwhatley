@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+   below ring 0 the rings run out. then the instructions do. then the gates.
+   every puzzle on this page ships with its own solver in /js/descent.js.
+   reading it counts. you'd be surprised how few people do.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#000000">
+<title>descent · ericwhatley.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=VT323&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/descent.css">
+<script type="module" src="/js/descent.js"></script>
+</head>
+<body data-depth="1">
+<header class="top">
+  <nav class="gauge mono" id="gauge" aria-label="Depth"></nav>
+  <label class="hard mono"><input type="checkbox" id="hard"> hard mode <span class="dim">· no hints</span></label>
+</header>
+<main id="main"></main>
+<div class="veil mono" id="veil" hidden aria-hidden="true"></div>
+<footer class="foot mono dim">
+  <a href="/ring0">↑ ring 0</a> · <button type="button" class="linkish" id="reset">rm -rf ~/.descent</button>
+</footer>
+</body>
+</html>

@@ -56,6 +56,7 @@
       <a href="#vm">./ew8</a>
       <a href="#proc">/proc/eric</a>
       <a href="#lib">~/library</a>
+      <a href="#below">./descend</a>
       <a href="/?view=engineering">cd ~ (exit ring 0)</a>
     </nav>
   </header>
@@ -131,6 +132,15 @@
       <li><b>rfc9116.txt</b> <span class="dim">security.txt. Relevant to your interests, if you're stuck on 0x05.</span></li>
       <li><b>cryptopals-set-1.md</b> <span class="dim">Do challenge 3. Then come back for 0x02.</span></li>
     </ul>
+  </section>
+
+  <!-- ═══ BELOW ═══ -->
+  <section id="below" class="panel">
+    <h2><span class="dim">$</span> dmesg | tail -2</h2>
+    <pre class="mono proc">[ 1337.000001] ring0: unexpected VMEXIT from somewhere below ring 0
+[ 1337.000002] ring0: this kernel is a guest. it has been the whole time.</pre>
+    <p>Ring 0 isn’t the floor. There are five more layers under it, each one closer to the metal, all the way down to a single switch. Every layer has hints if you want them, and a way through if you have a job.</p>
+    <p><a class="key" href="/descent">descend to ring −1 ↓</a></p>
   </section>
 
   <!-- ═══ CERT ═══ -->
