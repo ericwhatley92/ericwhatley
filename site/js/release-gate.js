@@ -63,7 +63,7 @@ const TITLES = ['gnc: retune attitude controller gains', 'fsw: star tracker heal
 
 // ═══════════════════════════ state ═══════════════════════════
 const fresh = () => ({
-  rel: 0, phase: 'brief', pipeline: ['build'], baseSlots: 5, budget: 3, score: 0, up: {},
+  rel: 0, phase: 'brief', pipeline: ['build'], baseSlots: 5, budget: 3, score: 0, up: {}, cart: new Set(), earned: 0,
   mrs: [], nextId: 101, clock: REL_LEN, spawnT: 0, paused: false, speed: 1,
   recent: [], fric: 0, shipped: 0, clean: 0, escapes: [], history: [],
 });
@@ -211,7 +211,7 @@ function endRelease() {
   const total = parts.reduce((a, [, v]) => a + v, 0);
   S.score += total;
   const earned = 3 + Math.floor(c.clean / 5);
-  S.budget += earned;
+  S.budget += earned; S.earned = earned; S.cart = new Set();
   S.history.push({ ...c, total, avgFric });
 
   const last = S.rel === RELEASES.length;
@@ -234,8 +234,7 @@ function endRelease() {
       </div>
     </div>
     ${last ? '' : html`
-      <h2 class="mt">Invest your engineering hours <span class="muted">(+${earned} this release, ${S.budget} available)</span></h2>
-      <div class="shop" id="shop">${shopHTML()}</div>
+      <div id="shop-wrap">${shopHTML()}</div>
       <h2 class="mt">Coming in release ${S.rel + 1}</h2>
       <ul class="threats">${Object.entries(DEFECTS).filter(([, d]) => d.rel === S.rel + 1).map(([k, d]) => html`<li><b>${d.label}</b> <span class="muted">caught by ${catchers(k)}</span></li>`)}
         ${RELEASES[S.rel].evidence.filter((e) => !need.includes(e)).map((e) => html`<li><b>Accreditor wants: ${e}</b></li>`)}</ul>`}
@@ -245,13 +244,30 @@ function endRelease() {
 
 const catchers = (k) => Object.entries(STAGES).filter(([, s]) => s.catches.includes(k)).map(([, s]) => s.label).join(' or ');
 
+const cartCost = () => [...S.cart].reduce((a, k) => a + UPGRADES[k].cost, 0);
+const hoursLeft = () => S.budget - cartCost();
+
+// Upgrades are a cart: pick, change your mind, and nothing is spent until you start planning.
 function shopHTML() {
-  return Object.entries(UPGRADES).map(([k, u]) => {
-    const have = lvl(k), maxed = have >= u.max, poor = S.budget < u.cost;
-    return html`<button type="button" class="upg ${have ? 'owned' : ''}" data-buy="${k}" ${maxed || poor ? 'disabled' : ''}>
-      <span class="upg-h"><b>${u.label}</b><span class="cost">${maxed ? 'owned' : `${u.cost}h`}</span></span>
-      <span class="small muted">${u.desc}</span>${u.max > 1 ? html`<span class="small">${have}/${u.max}</span>` : ''}</button>`;
-  });
+  const left = hoursLeft();
+  return html`
+    <h2 class="mt">Invest your engineering hours</h2>
+    <p class="small muted">This release earned you <b>+${S.earned}h</b> (3h base, plus 1h per 5 clean merges). Each upgrade costs the hours on its card.
+      Click to select, click again to undo. Choices apply when you start planning the next release, and unspent hours carry over.</p>
+    <div class="wallet mono"><b>${left}h</b> left of ${S.budget}h${S.cart.size ? html` · ${S.cart.size} selected (${cartCost()}h)` : ''}</div>
+    <div class="shop">${Object.entries(UPGRADES).map(([k, u]) => {
+      const have = lvl(k), picked = S.cart.has(k), maxed = have >= u.max;
+      const short = !picked && !maxed && left < u.cost;
+      const status = picked ? 'Selected · click to undo' : maxed ? 'Already owned' : short ? `Need ${u.cost - left}h more` : 'Click to select';
+      return html`<button type="button" class="upg ${picked ? 'picked' : ''} ${maxed ? 'owned' : ''}" data-buy="${k}" aria-pressed="${picked}" ${picked || (!maxed && !short) ? '' : 'disabled'}>
+        <span class="upg-h"><b>${u.label}</b><span class="cost">${u.cost}h</span></span>
+        <span class="small muted">${u.desc}</span>
+        <span class="upg-f small"><span>${status}</span>${u.max > 1 ? html`<span class="muted">level ${have + (picked ? 1 : 0)}/${u.max}</span>` : ''}</span></button>`;
+    })}</div>`;
+}
+function commitCart() {
+  for (const k of S.cart) { S.budget -= UPGRADES[k].cost; S.up[k] = lvl(k) + 1; }
+  S.cart = new Set();
 }
 
 function finalReport() {
@@ -297,7 +313,7 @@ function render(full = false) {
   $('#h-rel').textContent = S.rel ? `${S.rel}/${RELEASES.length}` : '–';
   $('#h-clock').textContent = S.rel ? fmt(Math.max(0, S.clock)) : '–';
   $('#h-score').textContent = S.score;
-  $('#h-budget').textContent = `${S.budget}h`;
+  $('#h-budget').textContent = `${S.phase === 'review' ? hoursLeft() : S.budget}h`;
   if (S.phase !== 'plan' && S.phase !== 'run') return;
 
   const conf = S.shipped ? Math.round((S.clean / S.shipped) * 100) : null;
@@ -363,7 +379,7 @@ document.addEventListener('click', (e) => {
   if (b.id === 'b-run') return startRun();
   if (b.id === 'b-pause') { S.paused = !S.paused; return render(); }
   if (b.id === 'b-speed') { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; return render(); }
-  if (b.id === 'b-next') return S.rel >= RELEASES.length ? finalReport() : plan();
+  if (b.id === 'b-next') { commitCart(); return S.rel >= RELEASES.length ? finalReport() : plan(); }
   if (b.id === 'b-again') { S = fresh(); show('s-brief'); return render(); }
   if (b.dataset.add && S.phase === 'plan' && S.pipeline.length < slots()) { S.pipeline.push(b.dataset.add); return render(true); }
   if (b.dataset.act && S.phase === 'plan') {
@@ -373,8 +389,12 @@ document.addEventListener('click', (e) => {
     return render(true);
   }
   if (b.dataset.buy) {
-    const u = UPGRADES[b.dataset.buy];
-    if (S.budget >= u.cost && lvl(b.dataset.buy) < u.max) { S.budget -= u.cost; S.up[b.dataset.buy] = lvl(b.dataset.buy) + 1; $('#shop').innerHTML = toHTML(shopHTML()); render(); }
+    const k = b.dataset.buy, u = UPGRADES[k];
+    if (S.cart.has(k)) S.cart.delete(k);
+    else if (hoursLeft() >= u.cost && lvl(k) < u.max) S.cart.add(k);
+    $('#shop-wrap').innerHTML = toHTML(shopHTML());
+    $(`[data-buy="${k}"]`)?.focus();
+    render();
   }
 });
 addEventListener('keydown', (e) => {
