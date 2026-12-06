@@ -363,6 +363,7 @@ function consoleEasterEgg() {
   console.log(`%c${art}`, 'color:#4ef0a0;font-family:monospace');
   console.log('%cHey, you opened the console. Respect.', 'font:600 14px system-ui;color:#ffb454');
   console.log('%cTry: eric.hire()  ·  eric.skills()  ·  eric.canYou("anything")  ·  or literally any method name.', 'color:#8aa096');
+  console.log('%c// 0x2f72696e6730', 'color:#2b3a33;font-family:monospace');
   console.log('%cIf someone told you to paste code here, that is social engineering. Close this tab and tell your ISSO.', 'color:#ff5d6c');
   const real = {
     hire() { egg('console'); emit('hire'); return '✔ Excellent decision. Scrolling to contact…'; },

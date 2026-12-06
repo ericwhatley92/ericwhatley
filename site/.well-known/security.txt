@@ -4,3 +4,4 @@ Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
 Canonical: https://ericwhatley.com/.well-known/security.txt
 # Bounty: eternal gratitude and a mention here.
+# Read the policy before you poke things. Researchers who do get a flag: EW{r34d_th3_p0l1cy}

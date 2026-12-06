@@ -43,7 +43,12 @@ const base = {
   ls: {
     desc: 'list files',
     run(args) {
-      if (args.includes('-a') || args.includes('-la')) print(html`<span class="t-dim">.  ..  </span><span class="t-warn">.secrets</span>  resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/`);
+      if (args.some((a) => /^-\w*l/.test(a))) {
+        print('total 1337');
+        [['drwxr-xr-x', 'guest', '.'], ['drwxr-xr-x', 'root ', '..'], ['drwx--x--x', 'root ', '<span class="t-warn">.ring0/</span>'], ['-rw-------', 'root ', '.secrets'],
+          ['-rw-r--r--', 'guest', 'resume.txt'], ['-rw-r--r--', 'guest', 'resume.pdf'], ['-r--------', 'root ', 'clearance.txt'], ['-rw-r--r--', 'guest', 'skills.nmap'], ['drwxr-xr-x', 'guest', 'games/']]
+          .forEach(([m, o, n]) => print(html`<span class="t-dim">${m}  1 ${o} ${o}  4096 Dec  5 13:37</span> ${raw(n)}`));
+      } else if (args.includes('-a')) print(html`<span class="t-dim">.  ..  </span><span class="t-warn">.ring0/</span>  .secrets  resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/`);
       else print('resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/');
     },
   },
@@ -55,7 +60,8 @@ const base = {
         'certs.txt': () => base.certs.run(),
         'education.txt': () => base.education.run(),
         'skills.nmap': () => base.nmap.run(),
-        '.secrets': () => { print('cat: .secrets: Permission denied'); print(html`<span class="t-dim">(least privilege — Eric would be proud)</span>`); },
+        '.secrets': () => { print('cat: .secrets: Permission denied'); print(html`<span class="t-dim">(least privilege — Eric would be proud. The directory next to it is only --x, though. You can't list it. You can enter it.)</span>`); },
+        '.ring0': () => print('cat: .ring0: Is a directory. Try cd.'),
         'clearance.txt': () => {
           print(html`<span class="t-err">cat: clearance.txt: Permission denied (need-to-know)</span>`);
           print('Status: active. The level stays off a public website. That is the OPSEC part.');
@@ -239,6 +245,18 @@ const base = {
       $('#terminal').classList.add('vim');
       print(html`<span class="t-dim">~<br>~<br>~      VIM - Vi IMproved<br>~      you are now inside vim.<br>~      good luck.<br>~</span>`);
       print(html`<span class="t-warn">-- INSERT --</span>`);
+    },
+  },
+  cd: {
+    hidden: true,
+    async run([d = '~']) {
+      if (/^(\.\/|\/)?\.?ring0\/?$/.test(d)) {
+        egg('ring0');
+        for (const l of ['[    0.000000] switching CPL 3 → 0', '[    0.001337] mapping kernel pages… ok', '[    0.031337] SMEP/SMAP: ignored (it’s my site)']) { await sleep(260); print(html`<span class="t-warn">${l}</span>`); }
+        await sleep(500);
+        location.href = '/ring0';
+      } else if (['~', '.', '/home/guest'].includes(d)) print(html`<span class="t-dim">(you're already home)</span>`);
+      else print(`cd: ${d}: No such file or directory`);
     },
   },
   man: { hidden: true, run([x]) { x === 'eric' ? base.whoami.run() : print(`No manual entry for ${x || '(nothing)'}`); } },

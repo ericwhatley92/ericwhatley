@@ -15,6 +15,7 @@ export const EGGS = [
   { id: 'patch',    name: 'Patch Tuesday hero', hint: 'Score 400+ in Patch Tuesday' },
   { id: 'phish',    name: 'Unphishable',       hint: 'Go 8 for 8 in Phish or Legit' },
   { id: 'firewall', name: 'Default deny',      hint: 'Score 300+ in Firewall' },
+  { id: 'ring0',    name: 'Ring 0',            hint: 'Some directories don’t show up in a plain ls' },
 ];
 
 // A Set that persists itself. Subclassing builtins: still underrated.
