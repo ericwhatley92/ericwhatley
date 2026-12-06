@@ -107,6 +107,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .threats li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; align-self: center; }
 .covered .dot { background: var(--accent); }
+.mitigated .dot { background: var(--warn); }
+.redund { color: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -4px 0 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .new { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; background: var(--warn); color: #1a1000; padding: 0 5px; border-radius: 3px; }
 
 .log { margin: 0; height: 330px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }

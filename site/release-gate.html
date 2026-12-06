@@ -35,6 +35,7 @@
     <ul class="rules">
       <li><b>Five releases, 60 seconds each.</b> New kinds of defects show up every release.</li>
       <li><b>You start with 5 pipeline slots.</b> Every job is config you write, maintain and pay runner time for, so you can't run everything on day one. Invest in <i>Shared CI templates</i> between releases to unlock more.</li>
+      <li><b>You won't fit every stage, and you're not meant to.</b> Some stages catch more than one threat (the HIL bench also catches timing faults). Some upgrades shrink a threat at the source, so you can skip its stage. Leaving a little risk on the table is part of the job.</li>
       <li><b>Order matters.</b> Jobs that <code>needs:</code> an artifact must come after the job that makes it. Put cheap, fast checks first so slow stages see less traffic.</li>
       <li><b>Evidence counts.</b> From release 2 on, the accreditor wants an SBOM, signed artifacts, provenance, and scan results with every release.</li>
       <li><b>Friction counts too.</b> If merge requests wait too long, developers start pushing with <code>[skip ci]</code>.</li>
@@ -73,6 +74,7 @@
         <p class="muted small">Click to append. Reorder with the arrows on each stage.</p>
         <div class="palette" id="palette"></div>
         <h2 class="mt">Threats this release</h2>
+        <p class="legend small muted"><span class="covered"><span class="dot"></span> caught by a stage</span> <span class="mitigated"><span class="dot"></span> reduced by an upgrade</span> <span class="open"><span class="dot"></span> open</span></p>
         <ul class="threats" id="threats"></ul>
       </div>
       <div class="card">

@@ -79,6 +79,18 @@ function stageTime(id) {
 }
 function stageCap(id) { return STAGES[id].hil ? STAGES[id].cap * (1 + lvl('bench')) : STAGES[id].cap + lvl('runners'); }
 
+// Upgrades that shrink a threat at the source, so a stage isn't the only answer.
+const MITIGATIONS = { secret: ['hooks', 75], cve: ['base', 70], unpinned: ['pinned', 80], tamper: ['pinned', 50], compile: ['mentor', 30], logic: ['mentor', 30] };
+const mitigation = (k) => MITIGATIONS[k] && { up: MITIGATIONS[k][0], pct: MITIGATIONS[k][1], owned: lvl(MITIGATIONS[k][0]) > 0, label: UPGRADES[MITIGATIONS[k][0]].label };
+const coveredBy = (k, except) => S.pipeline.filter((id) => id !== except && STAGES[id].catches.includes(k));
+// A stage is redundant if everything it catches is already caught elsewhere, it produces no evidence, and nothing needs it.
+function redundant(id, pipeline = S.pipeline) {
+  const st = STAGES[id], live = st.catches.filter((k) => DEFECTS[k].rel <= S.rel);
+  if (!live.length || st.evidence || pipeline.some((o) => STAGES[o].needs.includes(id))) return null;
+  const others = live.map((k) => coveredBy(k, id));
+  return others.every((o) => o.length) ? [...new Set(others.flat())].map((o) => STAGES[o].label).join(', ') : null;
+}
+
 function defectRate(k) {
   let p = DEFECTS[k].p;
   if (k === 'cve' && lvl('base')) p *= 0.3;
@@ -236,7 +248,7 @@ function endRelease() {
     ${last ? '' : html`
       <div id="shop-wrap">${shopHTML()}</div>
       <h2 class="mt">Coming in release ${S.rel + 1}</h2>
-      <ul class="threats">${Object.entries(DEFECTS).filter(([, d]) => d.rel === S.rel + 1).map(([k, d]) => html`<li><b>${d.label}</b> <span class="muted">caught by ${catchers(k)}</span></li>`)}
+      <ul class="threats">${Object.entries(DEFECTS).filter(([, d]) => d.rel === S.rel + 1).map(([k, d]) => html`<li><b>${d.label}</b> <span class="muted">caught by ${catchers(k)}${mitigation(k) ? `, or reduced by ${mitigation(k).label}` : ''}</span></li>`)}
         ${RELEASES[S.rel].evidence.filter((e) => !need.includes(e)).map((e) => html`<li><b>Accreditor wants: ${e}</b></li>`)}</ul>`}
     <div class="row mt"><button class="btn primary" type="button" id="b-next">${last ? 'Final report →' : `Plan release ${S.rel + 1} →`}</button></div>`);
   show('s-review'); render();
@@ -331,7 +343,7 @@ function render(full = false) {
   $('#b-speed').textContent = `${S.speed}×`;
   $('#slot-count').textContent = `${S.pipeline.length}/${slots()} slots`;
   $('#slot-help').textContent = slots() >= S.baseSlots + 2 * UPGRADES.templates.max
-    ? 'All slots unlocked. Choose which jobs earn a place.'
+    ? 'All slots unlocked, and you still can’t run every stage. Lean on stages that catch more than one threat and upgrades that shrink the rest.'
     : `Each job is config to maintain and runner time to pay for, so slots are limited. Shared CI templates (bought between releases) add 2 more, up to ${S.baseSlots + 2 * UPGRADES.templates.max}.`;
 
   const errs = lint();
@@ -345,6 +357,7 @@ function render(full = false) {
       return html`<li class="stage ${st.hil ? 'hil' : ''}">
         <div class="st-h"><span class="mono st-n">${i + 1}</span><b>${st.label}</b></div>
         <div class="st-meta mono">${stageTime(id).toFixed(1)}s · ×${stageCap(id)}${st.needs.length ? html` · needs ${st.needs.join(',')}` : ''}</div>
+        ${redundant(id) ? html`<div class="redund small">Redundant: ${redundant(id)} already catches this</div>` : ''}
         <div class="tags">${st.catches.map((k) => html`<span class="tag ${DEFECTS[k].rel <= S.rel ? '' : 'off'}">${DEFECTS[k].label}</span>`)}${st.evidence ? html`<span class="tag ev">${st.evidence}</span>` : ''}</div>
         ${running ? html`<div class="jobs">${run.map((m) => html`<div class="job mono"><span>!${m.id}</span><i><u style="width:${Math.min(100, m.prog * 100)}%"></u></i></div>`)}
           <div class="queue mono ${q > 4 ? 'hot' : ''}">${q ? `${q} queued` : 'idle'}</div></div>`
@@ -359,11 +372,15 @@ function render(full = false) {
     $('#palette').innerHTML = toHTML(Object.entries(STAGES).filter(([id]) => !S.pipeline.includes(id)).map(([id, st]) => html`
       <button type="button" class="pal" data-add="${id}" ${running || S.pipeline.length >= slots() ? 'disabled' : ''}>
         <b>${st.label}</b> <span class="muted mono small">${st.t}s${st.needs.length ? ` · needs ${st.needs.join(',')}` : ''}</span>
-        <span class="small">${st.desc}</span></button>`));
+        <span class="small">${st.desc}</span>${(() => { const red = redundant(id, [...S.pipeline, id]); return red ? html`<span class="small redund">Already covered by ${red}. Probably not worth a slot.</span>` : ''; })()}</button>`));
     $('#threats').innerHTML = toHTML(activeDefects().map((k) => {
-      const covered = S.pipeline.some((id) => STAGES[id].catches.includes(k));
-      return html`<li class="${covered ? 'covered' : 'open'}"><span class="dot"></span><b>${DEFECTS[k].label}</b>${DEFECTS[k].rel === S.rel && S.rel > 1 ? html` <span class="new">new</span>` : ''}
-        <span class="muted small">${covered ? 'covered by your pipeline' : `uncovered: add ${catchers(k)}`}</span></li>`;
+      const by = coveredBy(k), m = mitigation(k);
+      const cls = by.length ? 'covered' : m?.owned ? 'mitigated' : 'open';
+      const note = by.length ? `caught by ${by.map((id) => STAGES[id].label).join(' + ')}`
+        : m?.owned ? `no stage, but ${m.label} cuts it ${m.pct}%. Some risk left, often worth the slot.`
+        : `uncovered: add ${catchers(k)}${m ? `, or buy ${m.label} (−${m.pct}%)` : ''}`;
+      return html`<li class="${cls}"><span class="dot"></span><b>${DEFECTS[k].label}</b>${DEFECTS[k].rel === S.rel && S.rel > 1 ? html` <span class="new">new</span>` : ''}
+        <span class="muted small">${note}</span></li>`;
     }).concat(RELEASES[S.rel - 1].evidence.map((e) => html`<li class="${evidence().has(e) ? 'covered' : 'open'}"><span class="dot"></span><b>Evidence: ${e}</b></li>`)));
   }
   if (logDirty) {
