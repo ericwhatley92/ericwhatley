@@ -4,6 +4,7 @@
 // that nobody reaches for [skip ci].
 import { $, html, toHTML, store, clamp } from './utils.js';
 import { CONFIG } from './data.js';
+import { GLOSSARY, TIPS, LESSONS } from './rg-glossary.js';
 
 // ═══════════════════════════ content ═══════════════════════════
 const STAGES = {
@@ -60,6 +61,16 @@ const TITLES = ['gnc: retune attitude controller gains', 'fsw: star tracker heal
   'boot: kick watchdog in early init', 'nav: Kalman filter process noise', 'thermal: heater duty-cycle limits', 'log: event ring buffer',
   'drivers: IMU SPI read at 1 kHz', 'adcs: reaction-wheel desaturation', 'test: SIL scenario for eclipse entry', 'fsw: parameter table checksum',
   'power: solar array drive stepping', 'ops: new telemetry mnemonic set', 'build: split HAL into its own target'];
+
+// Which field-guide entry explains each thing on screen.
+const STAGE_TERM = { build: 'build', secrets: 'secrets', sast: 'sast', unit: 'unit', sil: 'sil', hil: 'hil', repro: 'repro', sbom: 'sbom', vuln: 'vulnscan', license: 'license', sign: 'signing', verify: 'promote' };
+const UP_TERM = { runners: 'runner', templates: 'template', cache: 'cache', base: 'baseimage', pinned: 'pinning', hooks: 'precommit', bench: 'hil', mentor: 'mentor' };
+const DEF_TERM = { compile: 'brokenbuild', logic: 'regression', memory: 'cwe', secret: 'secrets', cve: 'cve', license: 'license', unpinned: 'repro', timing: 'controlloop', hardware: 'spiimu', tamper: 'supplychain' };
+const EV_TERM = { SBOM: 'sbom', 'Signed artifacts': 'signing', 'Provenance verified': 'provenance', 'Scan results': 'vulnscan' };
+
+// T(): an inline term with a tooltip. I(): a "?" button for places where the text itself is a button.
+const T = (key, text = GLOSSARY[key].t) => html`<span class="term" data-term="${key}" tabindex="0">${text}</span>`;
+const I = (key) => html`<span class="info term" data-term="${key}" tabindex="0" role="button" aria-label="What is ${GLOSSARY[key].t}?">?</span>`;
 
 // ═══════════════════════════ state ═══════════════════════════
 const fresh = () => ({
@@ -240,7 +251,7 @@ function endRelease() {
       <div>
         <h2>${c.escapes.length ? 'What escaped' : 'Nothing escaped'}</h2>
         ${c.escapes.length
-          ? html`<ul class="escapes">${c.escapes.map((e) => html`<li><b>!${e.id} ${DEFECTS[e.k].label}.</b> ${DEFECTS[e.k].boom} <span class="muted">Caught by: ${catchers(e.k)}.</span></li>`)}</ul>`
+          ? html`<ul class="escapes">${c.escapes.map((e) => html`<li><b>!${e.id} ${T(DEF_TERM[e.k], DEFECTS[e.k].label)}.</b> ${DEFECTS[e.k].boom} <span class="muted">Caught by: ${catchers(e.k)}.</span><span class="lesson">Lesson: ${LESSONS[e.k]}</span></li>`)}</ul>`
           : html`<p>Every defect that entered the pipeline was caught before main. That's the job.</p>`}
         ${need.filter((e) => !have.has(e)).length ? html`<p class="bad small">Accreditor: missing evidence (${need.filter((e) => !have.has(e)).join(', ')}). Evidence should fall out of the build, not get assembled by hand afterward.</p>` : ''}
       </div>
@@ -248,7 +259,7 @@ function endRelease() {
     ${last ? '' : html`
       <div id="shop-wrap">${shopHTML()}</div>
       <h2 class="mt">Coming in release ${S.rel + 1}</h2>
-      <ul class="threats">${Object.entries(DEFECTS).filter(([, d]) => d.rel === S.rel + 1).map(([k, d]) => html`<li><b>${d.label}</b> <span class="muted">caught by ${catchers(k)}${mitigation(k) ? `, or reduced by ${mitigation(k).label}` : ''}</span></li>`)}
+      <ul class="threats">${Object.entries(DEFECTS).filter(([, d]) => d.rel === S.rel + 1).map(([k, d]) => html`<li><b>${T(DEF_TERM[k], d.label)}</b> <span class="muted">caught by ${catchers(k)}${mitigation(k) ? `, or reduced by ${mitigation(k).label}` : ''}</span></li>`)}
         ${RELEASES[S.rel].evidence.filter((e) => !need.includes(e)).map((e) => html`<li><b>Accreditor wants: ${e}</b></li>`)}</ul>`}
     <div class="row mt"><button class="btn primary" type="button" id="b-next">${last ? 'Final report →' : `Plan release ${S.rel + 1} →`}</button></div>`);
   show('s-review'); render();
@@ -265,16 +276,19 @@ function shopHTML() {
   return html`
     <h2 class="mt">Invest your engineering hours</h2>
     <p class="small muted">This release earned you <b>+${S.earned}h</b> (3h base, plus 1h per 5 clean merges). Each upgrade costs the hours on its card.
-      Click to select, click again to undo. Choices apply when you start planning the next release, and unspent hours carry over.</p>
-    <div class="wallet mono"><b>${left}h</b> left of ${S.budget}h${S.cart.size ? html` · ${S.cart.size} selected (${cartCost()}h)` : ''}</div>
+      Click a card to select it, click it again to undo. Nothing is spent until you start the next release, and unspent hours carry over.</p>
+    <div class="row wallet-row">
+      <div class="wallet mono" aria-live="polite"><b>${left}h</b> available${S.cart.size ? html` <span class="muted">(${S.budget}h − ${cartCost()}h selected)</span>` : ''}</div>
+      ${S.cart.size ? html`<button type="button" class="btn btn-sm" id="b-clear">Clear selections</button>` : ''}
+    </div>
     <div class="shop">${Object.entries(UPGRADES).map(([k, u]) => {
       const have = lvl(k), picked = S.cart.has(k), maxed = have >= u.max;
       const short = !picked && !maxed && left < u.cost;
-      const status = picked ? 'Selected · click to undo' : maxed ? 'Already owned' : short ? `Need ${u.cost - left}h more` : 'Click to select';
-      return html`<button type="button" class="upg ${picked ? 'picked' : ''} ${maxed ? 'owned' : ''}" data-buy="${k}" aria-pressed="${picked}" ${picked || (!maxed && !short) ? '' : 'disabled'}>
-        <span class="upg-h"><b>${u.label}</b><span class="cost">${u.cost}h</span></span>
+      const status = picked ? `Selected (${u.cost}h) · click to undo` : maxed ? 'Already owned' : short ? `Need ${u.cost - left}h more` : 'Click to select';
+      return html`<div class="card-wrap"><button type="button" class="upg ${picked ? 'picked' : ''} ${maxed ? 'owned' : ''}" data-buy="${k}" aria-pressed="${picked}" ${picked || (!maxed && !short) ? '' : 'disabled'}>
+        <span class="upg-h"><b>${u.label}</b><span class="cost">${picked ? html`<span class="undo">✕ undo</span>` : `${u.cost}h`}</span></span>
         <span class="small muted">${u.desc}</span>
-        <span class="upg-f small"><span>${status}</span>${u.max > 1 ? html`<span class="muted">level ${have + (picked ? 1 : 0)}/${u.max}</span>` : ''}</span></button>`;
+        <span class="upg-f small"><span>${status}</span>${u.max > 1 ? html`<span class="muted">level ${have + (picked ? 1 : 0)}/${u.max}</span>` : ''}</span></button>${I(UP_TERM[k])}</div>`;
     })}</div>`;
 }
 function commitCart() {
@@ -301,12 +315,13 @@ function finalReport() {
     </div>
     <h2 class="mt">What you were actually doing</h2>
     <ul class="map">
-      <li><b>Stage order and <code>needs:</code></b> are pipeline-as-code design: fail fast, so the expensive stages (SIL, HIL) only see changes that already passed the cheap ones.</li>
-      <li><b>SBOM, signing, provenance, verify-before-promote</b> are software supply-chain security: the SLSA and Sigstore ideas, with compliance evidence produced as a by-product of the build.</li>
-      <li><b>Repro builds, pinned and hash-verified dependencies, minimal hardened base images</b> make a build reproducible and its inputs trustworthy.</li>
-      <li><b>Vulnerability and license scanning</b> only matter if the findings get driven to closure, which is why escapes cost more than catches.</li>
+      <li><b>Stage order and ${T('needs', html`<code>needs:</code>`)}</b> are pipeline-as-code design: ${T('failfast', 'fail fast')}, so the expensive stages (${T('sil', 'SIL')}, ${T('hil', 'HIL')}) only see changes that already passed the cheap ones.</li>
+      <li><b>${T('sbom', 'SBOM')}, ${T('signing', 'signing')}, ${T('provenance', 'provenance')}, ${T('promote', 'verify-before-promote')}</b> are software supply-chain security: the ${T('slsa', 'SLSA')} and Sigstore ideas, with ${T('evidence', 'compliance evidence')} produced as a by-product of the build.</li>
+      <li><b>${T('repro', 'Repro builds')}, ${T('pinning', 'pinned and hash-verified dependencies')}, ${T('baseimage', 'minimal hardened base images')}</b> make a build reproducible and its inputs trustworthy.</li>
+      <li><b>${T('vulnscan', 'Vulnerability')} and ${T('license', 'license scanning')}</b> only matter if the findings get driven to closure, which is why escapes cost more than catches.</li>
       <li><b>SIL and HIL in CI</b> cover what flight software needs that most software doesn't: real timing and real hardware.</li>
-      <li><b>Friction</b> is the part people forget. A secure pipeline nobody wants to use gets bypassed. Runners, caching, shared templates and mentoring are how you buy security back without slowing the team down.</li>
+      <li><b>${T('ssdf', 'Frameworks like NIST SSDF')}</b> describe most of this. A good pipeline turns the framework into something that runs on every merge.</li>
+      <li><b>${T('friction', 'Friction')}</b> is the part people forget. A secure pipeline nobody wants to use gets bypassed. Runners, caching, shared templates and mentoring are how you buy security back without slowing the team down.</li>
     </ul>
     <div class="pitch">
       <p>I built this because this is the work I like doing: CI/CD pipelines, secure builds, and the supply-chain evidence that comes out of them, for software that has to work the first time.</p>
@@ -315,6 +330,7 @@ function finalReport() {
         <a class="btn" href="mailto:${email}?subject=${encodeURIComponent('Release Gate: ' + S.score + ' points')}">Email me</a>
         <a class="btn" href="/">ericwhatley.com</a>
         <button class="btn" type="button" id="b-again">Play again</button>
+        <button class="btn" type="button" data-open-guide>Browse the field guide</button>
       </p>
     </div>`);
   show('s-final'); render();
@@ -355,10 +371,10 @@ function render(full = false) {
       const st = STAGES[id], here = S.mrs.filter((m) => m.stage === i && (m.state === 'running' || m.state === 'queued'));
       const run = here.filter((m) => m.state === 'running'), q = here.length - run.length;
       return html`<li class="stage ${st.hil ? 'hil' : ''}">
-        <div class="st-h"><span class="mono st-n">${i + 1}</span><b>${st.label}</b></div>
+        <div class="st-h"><span class="mono st-n">${i + 1}</span><b>${T(STAGE_TERM[id], st.label)}</b></div>
         <div class="st-meta mono">${stageTime(id).toFixed(1)}s · ×${stageCap(id)}${st.needs.length ? html` · needs ${st.needs.join(',')}` : ''}</div>
         ${redundant(id) ? html`<div class="redund small">Redundant: ${redundant(id)} already catches this</div>` : ''}
-        <div class="tags">${st.catches.map((k) => html`<span class="tag ${DEFECTS[k].rel <= S.rel ? '' : 'off'}">${DEFECTS[k].label}</span>`)}${st.evidence ? html`<span class="tag ev">${st.evidence}</span>` : ''}</div>
+        <div class="tags">${st.catches.map((k) => html`<span class="tag term ${DEFECTS[k].rel <= S.rel ? '' : 'off'}" data-term="${DEF_TERM[k]}">${DEFECTS[k].label}</span>`)}${st.evidence ? html`<span class="tag ev term" data-term="${EV_TERM[st.evidence]}">${st.evidence}</span>` : ''}</div>
         ${running ? html`<div class="jobs">${run.map((m) => html`<div class="job mono"><span>!${m.id}</span><i><u style="width:${Math.min(100, m.prog * 100)}%"></u></i></div>`)}
           <div class="queue mono ${q > 4 ? 'hot' : ''}">${q ? `${q} queued` : 'idle'}</div></div>`
         : html`<div class="ctl"><button type="button" data-act="left" data-i="${i}" aria-label="Move ${st.label} earlier" ${i ? '' : 'disabled'}>◀</button><button type="button" data-act="right" data-i="${i}" aria-label="Move ${st.label} later" ${i < S.pipeline.length - 1 ? '' : 'disabled'}>▶</button><button type="button" data-act="remove" data-i="${i}" aria-label="Remove ${st.label}">✕</button></div>`}
@@ -368,20 +384,21 @@ function render(full = false) {
   ]);
 
   $('#plan-side').classList.toggle('locked', running);
+  $('#tip-note').textContent = TIPS[S.rel - 1] ?? '';
   if (full || !running) {
-    $('#palette').innerHTML = toHTML(Object.entries(STAGES).filter(([id]) => !S.pipeline.includes(id)).map(([id, st]) => html`
+    $('#palette').innerHTML = toHTML(Object.entries(STAGES).filter(([id]) => !S.pipeline.includes(id)).map(([id, st]) => html`<div class="card-wrap">
       <button type="button" class="pal" data-add="${id}" ${running || S.pipeline.length >= slots() ? 'disabled' : ''}>
         <b>${st.label}</b> <span class="muted mono small">${st.t}s${st.needs.length ? ` · needs ${st.needs.join(',')}` : ''}</span>
-        <span class="small">${st.desc}</span>${(() => { const red = redundant(id, [...S.pipeline, id]); return red ? html`<span class="small redund">Already covered by ${red}. Probably not worth a slot.</span>` : ''; })()}</button>`));
+        <span class="small">${st.desc}</span>${(() => { const red = redundant(id, [...S.pipeline, id]); return red ? html`<span class="small redund">Already covered by ${red}. Probably not worth a slot.</span>` : ''; })()}</button>${I(STAGE_TERM[id])}</div>`));
     $('#threats').innerHTML = toHTML(activeDefects().map((k) => {
       const by = coveredBy(k), m = mitigation(k);
       const cls = by.length ? 'covered' : m?.owned ? 'mitigated' : 'open';
       const note = by.length ? `caught by ${by.map((id) => STAGES[id].label).join(' + ')}`
         : m?.owned ? `no stage, but ${m.label} cuts it ${m.pct}%. Some risk left, often worth the slot.`
         : `uncovered: add ${catchers(k)}${m ? `, or buy ${m.label} (−${m.pct}%)` : ''}`;
-      return html`<li class="${cls}"><span class="dot"></span><b>${DEFECTS[k].label}</b>${DEFECTS[k].rel === S.rel && S.rel > 1 ? html` <span class="new">new</span>` : ''}
+      return html`<li class="${cls}"><span class="dot"></span><b>${T(DEF_TERM[k], DEFECTS[k].label)}</b>${DEFECTS[k].rel === S.rel && S.rel > 1 ? html` <span class="new">new</span>` : ''}
         <span class="muted small">${note}</span></li>`;
-    }).concat(RELEASES[S.rel - 1].evidence.map((e) => html`<li class="${evidence().has(e) ? 'covered' : 'open'}"><span class="dot"></span><b>Evidence: ${e}</b></li>`)));
+    }).concat(RELEASES[S.rel - 1].evidence.map((e) => html`<li class="${evidence().has(e) ? 'covered' : 'open'}"><span class="dot"></span><b>${T('evidence', 'Evidence')}: ${T(EV_TERM[e], e)}</b></li>`)));
   }
   if (logDirty) {
     $('#log').innerHTML = toHTML(logLines.map((l) => html`<span class="${l.cls}">[${l.t}] ${l.msg}</span>\n`));
@@ -391,7 +408,10 @@ function render(full = false) {
 
 // ═══════════════════════════ input ═══════════════════════════
 document.addEventListener('click', (e) => {
+  if (e.target.closest('.term')) return;   // tooltips handle their own clicks
+  if (e.target.closest('[data-open-guide]')) return openGuide();
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'b-clear') { S.cart = new Set(); $('#shop-wrap').innerHTML = toHTML(shopHTML()); return render(); }
   if (b.id === 'b-start') return plan();
   if (b.id === 'b-run') return startRun();
   if (b.id === 'b-pause') { S.paused = !S.paused; return render(); }
@@ -418,6 +438,57 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ' && S.phase === 'run' && !e.target.closest('button')) { e.preventDefault(); S.paused = !S.paused; render(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.phase === 'run') { S.paused = true; render(); } });
+
+// ═══════════════════════════ tooltips ═══════════════════════════
+// One shared tooltip, positioned next to whatever term is hovered, focused or tapped.
+const tip = Object.assign(document.createElement('div'), { id: 'tip', role: 'tooltip', hidden: true });
+document.body.append(tip);
+let anchor = null;
+function showTip(el) {
+  const g = GLOSSARY[el.dataset.term]; if (!g) return;
+  if (anchor && anchor !== el) anchor.removeAttribute('aria-describedby');
+  anchor = el;
+  tip.innerHTML = toHTML(html`<b>${g.t}</b><span>${g.d}</span><span class="tip-more">${g.g} · open the field guide for all terms</span>`);
+  tip.hidden = false;
+  el.setAttribute('aria-describedby', 'tip');
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`;
+  tip.style.top = `${r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10}px`;
+}
+function hideTip() { anchor?.removeAttribute('aria-describedby'); anchor = null; tip.hidden = true; }
+document.addEventListener('mouseover', (e) => { const t = e.target.closest?.('.term'); if (t) showTip(t); });
+document.addEventListener('mouseout', (e) => { if (e.target.closest?.('.term') && !e.relatedTarget?.closest?.('.term')) hideTip(); });
+document.addEventListener('focusin', (e) => { const t = e.target.closest?.('.term'); t ? showTip(t) : hideTip(); });
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('.term');
+  if (t) { e.preventDefault(); anchor === t && !tip.hidden ? hideTip() : showTip(t); }
+  else if (!e.target.closest('#tip')) hideTip();
+}, true);
+addEventListener('scroll', hideTip, { passive: true });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') hideTip();
+  const t = e.target.closest?.('.info.term');
+  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showTip(t); }
+});
+
+// ═══════════════════════════ field guide ═══════════════════════════
+function renderGuide(q = '') {
+  const needle = q.trim().toLowerCase();
+  const hits = Object.values(GLOSSARY).filter((g) => !needle || `${g.t} ${g.d}`.toLowerCase().includes(needle));
+  const groups = [...new Set(hits.map((g) => g.g))];
+  $('#guide-list').innerHTML = toHTML(groups.length ? groups.map((grp) => html`<h3>${grp}</h3><dl>${hits.filter((g) => g.g === grp).map((g) => html`<dt>${g.t}</dt><dd>${g.d}</dd>`)}</dl>`) : html`<p class="muted">No terms match “${q}”.</p>`);
+}
+function openGuide() {
+  hideTip();
+  if (S.phase === 'run') { S.paused = true; render(); }
+  renderGuide($('#guide-q').value);
+  $('#guide').showModal();
+  $('#guide-q').focus();
+}
+$('#guide-q').addEventListener('input', (e) => renderGuide(e.target.value));
+$('#b-guide').addEventListener('click', openGuide);
+$('#guide-close').addEventListener('click', () => $('#guide').close());
+$('#guide').addEventListener('click', (e) => { if (e.target === $('#guide')) $('#guide').close(); });
 
 // ═══════════════════════════ loop ═══════════════════════════
 let last = performance.now(), acc = 0;

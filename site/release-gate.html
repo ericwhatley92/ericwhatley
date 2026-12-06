@@ -17,12 +17,15 @@
 <body>
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true">⛭</span> <b>Release Gate</b> <span class="muted">a DevSecOps game</span></div>
+  <div class="top-r">
+  <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
   <dl class="hud" aria-label="Status">
     <div><dt>Release</dt><dd id="h-rel">–</dd></div>
     <div><dt>Clock</dt><dd id="h-clock">–</dd></div>
     <div><dt>Score</dt><dd id="h-score">0</dd></div>
-    <div><dt>Eng hours</dt><dd id="h-budget">0</dd></div>
+    <div><dt><span class="term" data-term="hours" tabindex="0">Eng hours</span></dt><dd id="h-budget">0</dd></div>
   </dl>
+  </div>
 </header>
 
 <main id="app">
@@ -30,15 +33,16 @@
   <section id="s-brief" class="screen card">
     <p class="kicker mono">mission briefing</p>
     <h1>Flight software is only as trustworthy as the pipeline that builds it.</h1>
-    <p>You're the DevSecOps engineer for a spacecraft flight-software team. Developers open merge requests. Some carry hidden defects: broken builds, memory bugs, vulnerable dependencies, leaked secrets, timing faults that only show up on the hardware bench.</p>
-    <p>Build a CI/CD pipeline that catches them before they ship, and keep it fast enough that the team doesn't start routing around it.</p>
+    <p>You're the <span class="term" data-term="devsecops" tabindex="0">DevSecOps</span> engineer for a spacecraft flight-software team. Developers open <span class="term" data-term="mr" tabindex="0">merge requests</span>. Some carry hidden defects: <span class="term" data-term="brokenbuild" tabindex="0">broken builds</span>, <span class="term" data-term="cwe" tabindex="0">memory bugs</span>, <span class="term" data-term="cve" tabindex="0">vulnerable dependencies</span>, <span class="term" data-term="secrets" tabindex="0">leaked secrets</span>, timing faults that only show up on the <span class="term" data-term="hil" tabindex="0">hardware bench</span>.</p>
+    <p>Build a <span class="term" data-term="cicd" tabindex="0">CI/CD</span> <span class="term" data-term="pipeline" tabindex="0">pipeline</span> that catches them before they reach <span class="term" data-term="main" tabindex="0">main</span>, and keep it fast enough that the team doesn't start routing around it.</p>
+    <p class="learn"><b>New to this?</b> Hover or tap any <span class="term" data-term="pipeline" tabindex="0">dotted-underlined term</span> for a plain-English definition, use the <b>?</b> on each card, or open the <button type="button" class="linkish" data-open-guide>field guide</button> anytime.</p>
     <ul class="rules">
       <li><b>Five releases, 60 seconds each.</b> New kinds of defects show up every release.</li>
       <li><b>You start with 5 pipeline slots.</b> Every job is config you write, maintain and pay runner time for, so you can't run everything on day one. Invest in <i>Shared CI templates</i> between releases to unlock more.</li>
-      <li><b>You won't fit every stage, and you're not meant to.</b> Some stages catch more than one threat (the HIL bench also catches timing faults). Some upgrades shrink a threat at the source, so you can skip its stage. Leaving a little risk on the table is part of the job.</li>
-      <li><b>Order matters.</b> Jobs that <code>needs:</code> an artifact must come after the job that makes it. Put cheap, fast checks first so slow stages see less traffic.</li>
-      <li><b>Evidence counts.</b> From release 2 on, the accreditor wants an SBOM, signed artifacts, provenance, and scan results with every release.</li>
-      <li><b>Friction counts too.</b> If merge requests wait too long, developers start pushing with <code>[skip ci]</code>.</li>
+      <li><b>You won't fit every stage, and you're not meant to.</b> Some stages catch more than one threat (the HIL bench also catches timing faults). Some upgrades shrink a threat at the source, so you can skip its stage. Leaving a little <span class="term" data-term="residual" tabindex="0">risk on the table</span> is part of the job.</li>
+      <li><b>Order matters.</b> Jobs that <span class="term" data-term="needs" tabindex="0"><code>needs:</code></span> an <span class="term" data-term="artifact" tabindex="0">artifact</span> must come after the job that makes it. <span class="term" data-term="failfast" tabindex="0">Put cheap, fast checks first</span> so slow stages see less traffic.</li>
+      <li><b><span class="term" data-term="evidence" tabindex="0">Evidence</span> counts.</b> From release 2 on, the <span class="term" data-term="accreditor" tabindex="0">accreditor</span> wants an <span class="term" data-term="sbom" tabindex="0">SBOM</span>, <span class="term" data-term="signing" tabindex="0">signed artifacts</span>, <span class="term" data-term="provenance" tabindex="0">provenance</span>, and <span class="term" data-term="vulnscan" tabindex="0">scan results</span> with every release.</li>
+      <li><b><span class="term" data-term="friction" tabindex="0">Friction</span> counts too.</b> If merge requests wait too long, developers start pushing with <span class="term" data-term="skipci" tabindex="0"><code>[skip ci]</code></span>.</li>
     </ul>
     <div class="row">
       <button class="btn primary" id="b-start" type="button">Start release planning →</button>
@@ -49,14 +53,14 @@
   <!-- the board: planning + running share it -->
   <section id="s-board" class="screen" hidden>
     <div class="meters">
-      <div class="meter"><span>Release confidence</span><b id="m-conf">–</b><i><u id="m-conf-bar"></u></i></div>
-      <div class="meter warn"><span>Developer friction</span><b id="m-fric">0%</b><i><u id="m-fric-bar"></u></i></div>
+      <div class="meter"><span class="term" data-term="confidence" tabindex="0">Release confidence</span><b id="m-conf">–</b><i><u id="m-conf-bar"></u></i></div>
+      <div class="meter warn"><span class="term" data-term="friction" tabindex="0">Developer friction</span><b id="m-fric">0%</b><i><u id="m-fric-bar"></u></i></div>
       <div class="meter"><span>Shipped to main</span><b id="m-ship">0</b><small id="m-esc" class="bad"></small></div>
     </div>
 
     <div class="card">
       <div class="row between">
-        <h2 class="mono">.gitlab-ci.yml <span class="muted" id="slot-count"></span></h2>
+        <h2 class="mono"><span class="term" data-term="gitlabci" tabindex="0">.gitlab-ci.yml</span> <span class="muted" id="slot-count"></span></h2>
         <div class="row">
           <button class="btn" id="b-pause" type="button" hidden>❚❚ pause</button>
           <button class="btn" id="b-speed" type="button" hidden>1×</button>
@@ -70,15 +74,16 @@
 
     <div class="grid2">
       <div class="card" id="plan-side">
+        <p class="field-note"><b>Field note</b> <span id="tip-note"></span></p>
         <h2>Add a stage</h2>
-        <p class="muted small">Click to append. Reorder with the arrows on each stage.</p>
+        <p class="muted small">Click to append. Reorder with the arrows on each stage. The <b>?</b> explains what a stage really does.</p>
         <div class="palette" id="palette"></div>
         <h2 class="mt">Threats this release</h2>
         <p class="legend small muted"><span class="covered"><span class="dot"></span> caught by a stage</span> <span class="mitigated"><span class="dot"></span> reduced by an upgrade</span> <span class="open"><span class="dot"></span> open</span></p>
         <ul class="threats" id="threats"></ul>
       </div>
       <div class="card">
-        <h2 class="mono">job log</h2>
+        <h2 class="mono">job log <span class="muted small">(failures are defects your pipeline caught)</span></h2>
         <pre class="log mono" id="log" aria-live="off"></pre>
       </div>
     </div>
@@ -88,5 +93,14 @@
   <section id="s-review" class="screen card" hidden></section>
   <section id="s-final" class="screen card" hidden></section>
 </main>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head">
+    <h2 id="guide-h">📖 Field guide</h2>
+    <button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button>
+  </div>
+  <input id="guide-q" type="search" placeholder="Search terms: SBOM, HIL, provenance…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
 </body>
 </html>
