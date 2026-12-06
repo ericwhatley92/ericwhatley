@@ -204,3 +204,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .guide-list dt { font-weight: 700; margin-top: 10px; }
 .guide-list dd { margin: 2px 0 0; color: var(--muted); }
 @media (max-width: 560px) { .top-r { width: 100%; justify-content: space-between; } }
+
+/* ── shop recommendations */
+.forecast { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; font-size: 14px; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card2)); }
+.forecast.ok { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card2)); }
+.forecast > b { color: var(--warn); }
+.forecast.ok > b { color: var(--accent); }
+.upg.rec:not(:disabled) { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); }
+.why { color: var(--warn); }

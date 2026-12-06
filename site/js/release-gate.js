@@ -93,6 +93,8 @@ function stageCap(id) { return STAGES[id].hil ? STAGES[id].cap * (1 + lvl('bench
 // Upgrades that shrink a threat at the source, so a stage isn't the only answer.
 const MITIGATIONS = { secret: ['hooks', 75], cve: ['base', 70], unpinned: ['pinned', 80], tamper: ['pinned', 50], compile: ['mentor', 30], logic: ['mentor', 30] };
 const mitigation = (k) => MITIGATIONS[k] && { up: MITIGATIONS[k][0], pct: MITIGATIONS[k][1], owned: lvl(MITIGATIONS[k][0]) > 0, label: UPGRADES[MITIGATIONS[k][0]].label };
+// Which stages produce each piece of release evidence.
+const EV_STAGES = { SBOM: ['sbom'], 'Signed artifacts': ['sign'], 'Provenance verified': ['sign', 'verify'], 'Scan results': ['vuln', 'license'] };
 const coveredBy = (k, except) => S.pipeline.filter((id) => id !== except && STAGES[id].catches.includes(k));
 // A stage is redundant if everything it catches is already caught elsewhere, it produces no evidence, and nothing needs it.
 function redundant(id, pipeline = S.pipeline) {
@@ -270,6 +272,50 @@ const catchers = (k) => Object.entries(STAGES).filter(([, s]) => s.catches.inclu
 const cartCost = () => [...S.cart].reduce((a, k) => a + UPGRADES[k].cost, 0);
 const hoursLeft = () => S.budget - cartCost();
 
+// ── planning ahead: how many stages would it take to cover release `rel`, given a set of owned upgrades?
+const owns = (u, extra) => lvl(u) > 0 || S.cart.has(u) || extra.has(u);
+function stagesNeeded(rel, extra = new Set()) {
+  const need = new Set(['build']);
+  for (const [k, d] of Object.entries(DEFECTS)) {
+    if (d.rel > rel) continue;
+    const m = MITIGATIONS[k];
+    if (m && m[1] >= 70 && owns(m[0], extra)) continue;                 // a strong upgrade stands in for the stage
+    need.add(k === 'timing' || k === 'hardware' ? 'hil' : Object.keys(STAGES).find((id) => STAGES[id].catches.includes(k)));
+  }
+  const ev = { SBOM: ['sbom'], 'Signed artifacts': ['sign'], 'Provenance verified': ['sign', 'verify'], 'Scan results': ['sbom', 'vuln', 'license'] };
+  RELEASES[rel - 1].evidence.forEach((e) => ev[e].forEach((id) => need.add(id)));
+  for (const id of [...need]) STAGES[id].needs.forEach((n) => need.add(n));
+  return need;
+}
+const plannedSlots = () => slots() + (S.cart.has('templates') ? 2 : 0);
+
+// Why each upgrade is worth buying right now, if it is.
+function recommend(k) {
+  const final = RELEASES.length, now = stagesNeeded(final).size, slotsSoon = plannedSlots();
+  if (owns(k, new Set()) && !(k === 'templates' && lvl(k) < UPGRADES[k].max && !S.cart.has(k))) return null;
+  if (k === 'templates') return now > slotsSoon ? `Covering everything by release ${final} takes about ${now} stages. You'll have ${slotsSoon} slots.` : null;
+  const saved = now - stagesNeeded(final, new Set([k])).size;
+  if (saved > 0) {
+    const threats = Object.entries(MITIGATIONS).filter(([, m]) => m[0] === k && m[1] >= 70).map(([t]) => DEFECTS[t].label).join(', ');
+    return `Frees ${saved} slot${saved > 1 ? 's' : ''}: handles ${threats} without a dedicated stage.`;
+  }
+  const fric = S.history.at(-1)?.avgFric ?? 0;
+  if ((k === 'runners' || k === 'cache') && fric >= 30) return `Friction was ${fric}% last release. This buys speed back.`;
+  if (k === 'bench' && S.pipeline.includes('hil') && fric >= 40) return 'Your HIL bench is likely the bottleneck.';
+  return null;
+}
+
+function forecastHTML() {
+  const final = RELEASES.length, need = stagesNeeded(final).size, have = plannedSlots(), next = Math.min(S.rel + 1, final);
+  const nextNeed = stagesNeeded(next).size;
+  const ok = need <= have;
+  return html`<div class="forecast ${ok ? 'ok' : 'gap'}">
+    <b>Slot forecast</b>
+    <span>Release ${next} needs about <b>${nextNeed}</b> stages to cover every threat and evidence item. By release ${final} it's about <b>${need}</b>. With these picks you'll have <b>${have}</b> slots.</span>
+    <span>${ok ? 'That covers everything, as long as you choose the right stages.' : html`That's ${need - have} short. The upgrades marked <b>★</b> close the gap: more slots, or upgrades that handle a threat so it doesn't need its own stage.${S.cart.has('templates') && lvl('templates') + 1 < UPGRADES.templates.max ? ' Shared CI templates can be bought once per release, so plan to buy it again next time.' : ''}`}</span>
+  </div>`;
+}
+
 // Upgrades are a cart: pick, change your mind, and nothing is spent until you start planning.
 function shopHTML() {
   const left = hoursLeft();
@@ -281,13 +327,15 @@ function shopHTML() {
       <div class="wallet mono" aria-live="polite"><b>${left}h</b> available${S.cart.size ? html` <span class="muted">(${S.budget}h − ${cartCost()}h selected)</span>` : ''}</div>
       ${S.cart.size ? html`<button type="button" class="btn btn-sm" id="b-clear">Clear selections</button>` : ''}
     </div>
+    ${forecastHTML()}
     <div class="shop">${Object.entries(UPGRADES).map(([k, u]) => {
-      const have = lvl(k), picked = S.cart.has(k), maxed = have >= u.max;
+      const have = lvl(k), picked = S.cart.has(k), maxed = have >= u.max, why = picked ? null : recommend(k);
       const short = !picked && !maxed && left < u.cost;
       const status = picked ? `Selected (${u.cost}h) · click to undo` : maxed ? 'Already owned' : short ? `Need ${u.cost - left}h more` : 'Click to select';
-      return html`<div class="card-wrap"><button type="button" class="upg ${picked ? 'picked' : ''} ${maxed ? 'owned' : ''}" data-buy="${k}" aria-pressed="${picked}" ${picked || (!maxed && !short) ? '' : 'disabled'}>
-        <span class="upg-h"><b>${u.label}</b><span class="cost">${picked ? html`<span class="undo">✕ undo</span>` : `${u.cost}h`}</span></span>
+      return html`<div class="card-wrap"><button type="button" class="upg ${picked ? 'picked' : ''} ${maxed ? 'owned' : ''} ${why ? 'rec' : ''}" data-buy="${k}" aria-pressed="${picked}" ${picked || (!maxed && !short) ? '' : 'disabled'}>
+        <span class="upg-h"><b>${why ? '★ ' : ''}${u.label}</b><span class="cost">${picked ? html`<span class="undo">✕ undo</span>` : `${u.cost}h`}</span></span>
         <span class="small muted">${u.desc}</span>
+        ${why ? html`<span class="small why">Recommended: ${why}</span>` : ''}
         <span class="upg-f small"><span>${status}</span>${u.max > 1 ? html`<span class="muted">level ${have + (picked ? 1 : 0)}/${u.max}</span>` : ''}</span></button>${I(UP_TERM[k])}</div>`;
     })}</div>`;
 }
@@ -392,13 +440,19 @@ function render(full = false) {
         <span class="small">${st.desc}</span>${(() => { const red = redundant(id, [...S.pipeline, id]); return red ? html`<span class="small redund">Already covered by ${red}. Probably not worth a slot.</span>` : ''; })()}</button>${I(STAGE_TERM[id])}</div>`));
     $('#threats').innerHTML = toHTML(activeDefects().map((k) => {
       const by = coveredBy(k), m = mitigation(k);
-      const cls = by.length ? 'covered' : m?.owned ? 'mitigated' : 'open';
+      const strong = m && m.pct >= 70;   // only a big reduction is a fair stand-in for a stage
+      const cls = by.length ? 'covered' : m?.owned && strong ? 'mitigated' : 'open';
       const note = by.length ? `caught by ${by.map((id) => STAGES[id].label).join(' + ')}`
-        : m?.owned ? `no stage, but ${m.label} cuts it ${m.pct}%. Some risk left, often worth the slot.`
-        : `uncovered: add ${catchers(k)}${m ? `, or buy ${m.label} (−${m.pct}%)` : ''}`;
+        : m?.owned && strong ? `no stage, but ${m.label} cuts it ${m.pct}%. Some risk left, often worth the slot.`
+        : m?.owned ? `uncovered: ${m.label} only cuts it ${m.pct}%, not enough to skip the stage. Add ${catchers(k)}.`
+        : `uncovered: add ${catchers(k)}${strong ? `, or buy ${m.label} (−${m.pct}%)` : ''}`;
       return html`<li class="${cls}"><span class="dot"></span><b>${T(DEF_TERM[k], DEFECTS[k].label)}</b>${DEFECTS[k].rel === S.rel && S.rel > 1 ? html` <span class="new">new</span>` : ''}
         <span class="muted small">${note}</span></li>`;
-    }).concat(RELEASES[S.rel - 1].evidence.map((e) => html`<li class="${evidence().has(e) ? 'covered' : 'open'}"><span class="dot"></span><b>${T('evidence', 'Evidence')}: ${T(EV_TERM[e], e)}</b></li>`)));
+    }).concat(RELEASES[S.rel - 1].evidence.map((e) => {
+      const want = EV_STAGES[e], missing = want.filter((id) => !S.pipeline.includes(id)).map((id) => STAGES[id].label);
+      const note = missing.length ? `needs ${want.map((id) => STAGES[id].label).join(' + ')}. Missing: ${missing.join(', ')}` : `from ${want.map((id) => STAGES[id].label).join(' + ')}`;
+      return html`<li class="${missing.length ? 'open' : 'covered'}"><span class="dot"></span><b>${T('evidence', 'Evidence')}: ${T(EV_TERM[e], e)}</b> <span class="muted small">${note}</span></li>`;
+    })));
   }
   if (logDirty) {
     $('#log').innerHTML = toHTML(logLines.map((l) => html`<span class="${l.cls}">[${l.t}] ${l.msg}</span>\n`));
@@ -502,6 +556,9 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+// Local playtesting only: drive the clock by hand when the tab can't animate.
+if (location.hostname === '127.0.0.1') window.__rg = { state: () => S, advance: (sec) => { for (let t = 0; t < sec && S.phase === 'run'; t += 0.05) tick(0.05); render(); } };
+
 const best = store.get('rg:best', 0);
 if (best) $('#best').textContent = `Best score on this browser: ${best}`;
 render();
