@@ -2,8 +2,12 @@
 // catch the confident wrong ones, and pick the status the evidence actually supports.
 import { html, toHTML } from '../utils.js';
 
+// What each VEX status means, shown when you reject a draft and pick the right one.
 const STATUS = {
-  not_affected: 'not_affected', affected: 'affected', fixed: 'fixed', under_investigation: 'under_investigation',
+  affected: 'The product is exploitable. Say what to do about it.',
+  not_affected: 'It’s present but can’t be exploited here, for a reason someone can check.',
+  fixed: 'The version that shipped contains the fix.',
+  under_investigation: 'Not enough evidence yet to say either way.',
 };
 // ok: is the draft right? want: the status the evidence supports.
 const ITEMS = [
@@ -87,10 +91,18 @@ export default {
         </div>
         <div class="row" style="margin-top:14px">
           ${answered ? html`<button type="button" class="btn primary" data-next>${i + 1 < order.length ? 'Next finding →' : 'See results →'}</button>`
-          : choosing ? html`<span class="small">The evidence supports:</span>${Object.keys(STATUS).map((s) => html`<button type="button" class="chip" data-status="${s}">${s}</button>`)}<button type="button" class="btn btn-sm" data-back>back</button>`
+          : choosing ? html`<div class="box feedback stack" style="width:100%">
+              <b>Draft rejected. What does the evidence actually support?</b>
+              ${Object.entries(STATUS).map(([s, d]) => html`<button type="button" class="btn" data-status="${s}" style="text-align:left"><span class="mono">${s}</span> <span class="muted small">· ${d}</span></button>`)}
+              <button type="button" class="btn btn-sm" data-back style="align-self:flex-start">← never mind, keep the draft</button>
+            </div>`
           : html`<button type="button" class="btn primary" data-approve>✓ Approve draft</button><button type="button" class="btn" data-reject>✗ Reject draft</button>`}
         </div>
         ${fb ? html`<div class="box feedback ${fb.good ? '' : 'badfb'}" style="margin-top:12px"><b class="${fb.good ? 'good' : 'bad'}">${fb.head}</b> ${fb.pts >= 0 ? '+' : ''}${fb.pts}<p class="small" style="margin:6px 0 0">${it.why}</p></div>` : ''}`);
+      // Re-rendering drops focus. Put it on the next thing to do, and make sure it's on screen (phones).
+      const next = root.querySelector('[data-status], [data-next], [data-approve]');
+      next?.focus({ preventScroll: true });
+      (fb ? root.querySelector('.feedback') : next)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     function decide(approved, status) {
       const it = order[i];
