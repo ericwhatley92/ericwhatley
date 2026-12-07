@@ -355,7 +355,11 @@ function pranks() {
       clicks = 0;
       const on = document.body.classList.toggle('devmode');
       if (on) { egg('devmode'); toast('Dev mode: every box outlined. Click the logo 7× again to exit.', { icon: '🧰' }); }
-    } else if (clicks === 1) scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    } else if (clicks === 1) {
+      scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      // phones can't hover, so a tap shows the logo's tooltip for a moment
+      $('#logo').classList.add('quip'); setTimeout(() => $('#logo').classList.remove('quip'), 2600);
+    }
   });
 }
 
