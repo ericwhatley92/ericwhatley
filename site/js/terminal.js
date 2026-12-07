@@ -156,6 +156,7 @@ const base = {
       print('play patch     — Patch Tuesday: patch CVEs before they become POA&Ms');
       print('play phish     — Phish or Legit: trust nothing');
       print('play firewall  — Firewall: default deny, but don’t block the CEO');
+      print(html`<span class="t-dim">Two bigger ones, and the full list:</span> <a href="/games">/games</a>`);
     },
   },
   play: {

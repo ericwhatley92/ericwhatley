@@ -256,7 +256,10 @@ function showGame(name, scroll = false) {
 }
 function initArcade() {
   $$('.tab').forEach((t) => t.addEventListener('click', () => showGame(t.dataset.game)));
-  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { showGame('patch'); o.disconnect(); } }, { rootMargin: '200px' }).observe($('#arcade'));
+  // /games links here with ?game=phish#arcade: open that game instead of the first one
+  const wanted = new URLSearchParams(location.search).get('game'), first = GAMES[wanted] ? wanted : 'patch';
+  if (first !== 'patch') showGame(first);
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { showGame(first); o.disconnect(); } }, { rootMargin: '200px' }).observe($('#arcade'));
   // stop games when the arcade scrolls out of view — nobody likes losing off-screen
   new IntersectionObserver(([e]) => { if (!e.isIntersecting) Object.values(mounted).forEach((g) => g.stop?.()); }).observe($('#arcade'));
   on('play', (g) => { closeTerm(); showGame(g, true); });

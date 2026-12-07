@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Games · ericwhatley.com</title>
+<meta name="description" content="Every game on ericwhatley.com: security mini-games, a DevSecOps pipeline game and a sensor-fusion game.">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<script type="module" src="/js/arcade.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="home mono" href="/?view=engineering">← ericwhatley.com</a>
+  <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+</header>
+
+<main class="wrap">
+  <p class="kicker mono">$ ls ~/games</p>
+  <h1>Games</h1>
+  <p class="lede">Small games about security and software engineering. Each one teaches a real idea, and most take a few minutes. Scores stay in your browser and nowhere else.</p>
+
+  <h2 class="mono">Bigger games <span class="dim">· 10 to 15 minutes</span></h2>
+  <div class="grid big">
+    <a class="game rg" href="/release-gate">
+      <span class="g-top"><span class="g-icon" aria-hidden="true">⛭</span><span class="best mono" data-best="rg:best"></span></span>
+      <b>Release Gate</b>
+      <span class="g-desc">Build the CI/CD pipeline for spacecraft flight software. Catch broken builds, leaked secrets and vulnerable dependencies before they reach main, without making the pipeline so slow that developers skip it.</span>
+      <span class="tags mono"><i>DevSecOps</i><i>CI/CD</i><i>supply chain</i><i>5 releases</i></span>
+      <span class="play mono">play →</span>
+    </a>
+    <a class="game cp" href="/common-picture">
+      <span class="g-top"><span class="g-icon" aria-hidden="true">◎</span><span class="best mono" data-best="cp:best"></span></span>
+      <b>Common Picture</b>
+      <span class="g-desc">Two radars and a data link, one sky. Build the tracker that shows every aircraft once, in the right place, and label each one from the evidence. Watch out for misaligned sensors, late data and an aircraft that lies about who it is.</span>
+      <span class="tags mono"><i>sensor fusion</i><i>pub/sub QoS</i><i>real-time</i><i>5 increments</i></span>
+      <span class="play mono">play →</span>
+    </a>
+  </div>
+
+  <h2 class="mono">Arcade <span class="dim">· about a minute each</span></h2>
+  <div class="grid">
+    <a class="game" href="/?view=engineering&amp;game=patch#arcade">
+      <span class="g-top"><span class="g-icon" aria-hidden="true">🩹</span><span class="best mono" data-best="best:patch"></span></span>
+      <b>Patch Tuesday</b>
+      <span class="g-desc">Patch CVEs before they turn into POA&amp;Ms. Don’t patch the false positives.</span>
+      <span class="play mono">play →</span>
+    </a>
+    <a class="game" href="/?view=engineering&amp;game=phish#arcade">
+      <span class="g-top"><span class="g-icon" aria-hidden="true">🎣</span><span class="best mono" data-best="best:phish"></span></span>
+      <b>Phish or Legit</b>
+      <span class="g-desc">Sort the inbox. Trust nothing, but don’t report the real CI alerts either.</span>
+      <span class="play mono">play →</span>
+    </a>
+    <a class="game" href="/?view=engineering&amp;game=firewall#arcade">
+      <span class="g-top"><span class="g-icon" aria-hidden="true">🧱</span><span class="best mono" data-best="best:firewall"></span></span>
+      <b>Firewall</b>
+      <span class="g-desc">Default deny, but don’t block the CEO.</span>
+      <span class="play mono">play →</span>
+    </a>
+  </div>
+
+  <aside class="hidden-note mono">
+    <b>&gt; ls -a</b>
+    <span>There are a few more that don’t have links. They’re on the <a href="/?view=engineering">engineering page</a> for anyone who goes looking. Press <kbd>`</kbd> there for a shell.</span>
+  </aside>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The AI wrote the games and their field guides.</p>
+  <p><a href="/">ericwhatley.com</a> · <a href="/assets/Eric-Whatley-Resume.pdf" download="Eric-Whatley-Resume.pdf">résumé</a></p>
+</footer>
+</body>
+</html>
