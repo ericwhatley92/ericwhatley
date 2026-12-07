@@ -389,7 +389,7 @@ function certInit() {
     const email = [...CONFIG.emailReversed].reverse().join('');
     const subject = encodeURIComponent(`ring0 pwned: ${handle} / ${proof}`);
     const m = $('#cert-mail');
-    m.innerHTML = toHTML(html`Brag about it: <a href="mailto:${email}?subject=${subject}">mail the proof to Eric</a>.`);
+    m.innerHTML = toHTML(html`Brag about it: <a href="mailto:${email}?subject=${subject}">mail the proof to Eric</a>. He reads every one.`);
     m.hidden = false;
   });
 }
