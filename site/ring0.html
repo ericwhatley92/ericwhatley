@@ -78,7 +78,7 @@
   <!-- ═══ VM ═══ -->
   <section id="vm" class="panel">
     <h2><span class="dim">$</span> ./ew8 <span class="dim">flagd.bin</span></h2>
-    <p>EW-8 is an eight-bit VM I made up. <code>flagd.bin</code> decrypts flag 0x04 into register A one byte at a time, but someone NOP'd its output instruction. Click a byte in the hex editor and type over it. Then run it.</p>
+    <p>EW-8 is a made-up eight-bit VM. <code>flagd.bin</code> decrypts flag 0x04 into register A one byte at a time, but someone NOP'd its output instruction. Click a byte in the hex editor and type over it. Then run it.</p>
     <div class="vm-grid">
       <div>
         <h3 class="mono">hexdump -C flagd.bin</h3>
@@ -146,7 +146,7 @@
   <!-- ═══ CERT ═══ -->
   <section id="cert" class="panel" hidden>
     <h2><span class="dim">#</span> ./claim-root-cert</h2>
-    <p>All six. You're one of maybe a dozen people who'll ever see this section. Sign it:</p>
+    <p>All six flags. Sign it:</p>
     <form id="cert-form" class="mono" autocomplete="off">
       <label for="handle">handle&gt;</label>
       <input id="handle" maxlength="24" spellcheck="false" placeholder="your l33t handle">
@@ -159,6 +159,7 @@
   <footer class="r-foot mono dim">
     <p>greetz: phrack · 2600 · the DEF CON goons · cryptopals · overthewire · everyone who ever escaped vim</p>
     <p>sha256(this page) = <span id="selfhash">computing…</span></p>
+    <p>built by claude, anthropic’s ai, at eric’s request. the ai wrote the code and the puzzles. eric picked the ideas, and makes no promise he’s solved them all.</p>
     <p>click the background to drop a glider. it’s the hacker emblem, look it up. M toggles the music. you know the code for amber.</p>
   </footer>
 </main>

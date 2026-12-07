@@ -372,7 +372,7 @@ function finalReport() {
       <li><b>${T('friction', 'Friction')}</b> is the part people forget. A secure pipeline nobody wants to use gets bypassed. Runners, caching, shared templates and mentoring are how you buy security back without slowing the team down.</li>
     </ul>
     <div class="pitch">
-      <p>I built this because this is the work I like doing: CI/CD pipelines, secure builds, and the supply-chain evidence that comes out of them, for software that has to work the first time.</p>
+      <p>Claude, Anthropic’s AI, built this game from a DevSecOps job description I gave it. I picked that description because it’s the work I like doing: CI/CD pipelines, secure builds, and the supply-chain evidence that comes out of them, for software that has to work the first time.</p>
       <p class="row wrap">
         <a class="btn primary" href="${CONFIG.resume}" download="Eric-Whatley-Resume.pdf">Download my résumé</a>
         <a class="btn" href="mailto:${email}?subject=${encodeURIComponent('Release Gate: ' + S.score + ' points')}">Email me</a>

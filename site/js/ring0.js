@@ -54,7 +54,7 @@ async function post() {
 }
 
 // ═══════════════════════════ stage 2: cracktro ═══════════════════════════
-const SCROLL = '    ***  ERICWHATLEY.COM PRESENTS  ***  RING 0  ***  CRACKED BY NOBODY, WRITTEN BY HAND, NO FRAMEWORKS WERE HARMED  ***  ' +
+const SCROLL = '    ***  ERICWHATLEY.COM PRESENTS  ***  RING 0  ***  CRACKED BY NOBODY, WRITTEN BY AN AI (CLAUDE, HONEST), NO FRAMEWORKS WERE HARMED  ***  ' +
   'SIX FLAGS INSIDE. SHA-256 GUARDS EACH ONE. VIEW-SOURCE IS ALLOWED. ENCOURAGED, EVEN  ***  ' +
   'GREETZ TO PHRACK, 2600, THE DEF CON GOONS, CRYPTOPALS, OVERTHEWIRE AND EVERY ISSO WHO EVER SAID NO FOR A GOOD REASON  ***  ' +
   'PRESS ENTER  ***  PRESS M FOR MUSIC  ***  STILL HERE? RESPECT          ';
@@ -389,7 +389,7 @@ function certInit() {
     const email = [...CONFIG.emailReversed].reverse().join('');
     const subject = encodeURIComponent(`ring0 pwned: ${handle} / ${proof}`);
     const m = $('#cert-mail');
-    m.innerHTML = toHTML(html`Brag about it: <a href="mailto:${email}?subject=${subject}">mail the proof to Eric</a>. He reads every one.`);
+    m.innerHTML = toHTML(html`Brag about it: <a href="mailto:${email}?subject=${subject}">mail the proof to Eric</a>.`);
     m.hidden = false;
   });
 }
