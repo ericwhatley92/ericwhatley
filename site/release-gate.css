@@ -212,3 +212,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .forecast.ok > b { color: var(--accent); }
 .upg.rec:not(:disabled) { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); }
 .why { color: var(--warn); }
+
+/* ── uplink to orbit after each release */
+.uplink { position: relative; margin: -8px -8px 18px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #050a14; }
+.uplink canvas { display: block; width: 100%; }
+.uplink-cap { position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; color: #dfe9f5; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.uplink-skip { position: absolute; top: 8px; right: 8px; opacity: 0.8; }

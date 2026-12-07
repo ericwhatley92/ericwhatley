@@ -5,6 +5,8 @@
 import { $, html, toHTML, store, clamp } from './utils.js';
 import { CONFIG } from './data.js';
 import { GLOSSARY, TIPS, LESSONS } from './rg-glossary.js';
+import { uplink } from './uplink.js';
+import { learning } from './learn.js';
 
 // ═══════════════════════════ content ═══════════════════════════
 const STAGES = {
@@ -69,8 +71,7 @@ const DEF_TERM = { compile: 'brokenbuild', logic: 'regression', memory: 'cwe', s
 const EV_TERM = { SBOM: 'sbom', 'Signed artifacts': 'signing', 'Provenance verified': 'provenance', 'Scan results': 'vulnscan' };
 
 // T(): an inline term with a tooltip. I(): a "?" button for places where the text itself is a button.
-const T = (key, text = GLOSSARY[key].t) => html`<span class="term" data-term="${key}" tabindex="0">${text}</span>`;
-const I = (key) => html`<span class="info term" data-term="${key}" tabindex="0" role="button" aria-label="What is ${GLOSSARY[key].t}?">?</span>`;
+const { T, I } = learning(GLOSSARY, { onOpen: () => { if (S.phase === 'run') { S.paused = true; render(); } } });
 
 // ═══════════════════════════ state ═══════════════════════════
 const fresh = () => ({
@@ -241,6 +242,7 @@ function endRelease() {
 
   const last = S.rel === RELEASES.length;
   $('#s-review').innerHTML = toHTML(html`
+    <div class="uplink" id="uplink" hidden></div>
     <p class="kicker mono">release ${S.rel} of ${RELEASES.length} · release readiness review</p>
     <h1>${total >= 0 ? 'Release approved.' : 'Release approved, with findings.'} <span class="${total >= 0 ? 'good' : 'bad'}">${total >= 0 ? '+' : ''}${total}</span></h1>
     <div class="grid2">
@@ -265,6 +267,7 @@ function endRelease() {
         ${RELEASES[S.rel].evidence.filter((e) => !need.includes(e)).map((e) => html`<li><b>Accreditor wants: ${e}</b></li>`)}</ul>`}
     <div class="row mt"><button class="btn primary" type="button" id="b-next">${last ? 'Final report →' : `Plan release ${S.rel + 1} →`}</button></div>`);
   show('s-review'); render();
+  uplink($('#uplink'), { rel: S.rel, ok: total >= 0 });
 }
 
 const catchers = (k) => Object.entries(STAGES).filter(([, s]) => s.catches.includes(k)).map(([, s]) => s.label).join(' or ');
@@ -372,7 +375,7 @@ function finalReport() {
       <li><b>${T('friction', 'Friction')}</b> is the part people forget. A secure pipeline nobody wants to use gets bypassed. Runners, caching, shared templates and mentoring are how you buy security back without slowing the team down.</li>
     </ul>
     <div class="pitch">
-      <p>Claude, Anthropic’s AI, built this game from a DevSecOps job description I gave it. I picked that description because it’s the work I like doing: CI/CD pipelines, secure builds, and the supply-chain evidence that comes out of them, for software that has to work the first time.</p>
+      <p>Claude, Anthropic’s AI, built this game for me. It’s about the work I like doing: CI/CD pipelines, secure builds, and the supply-chain evidence that comes out of them, for software that has to work the first time.</p>
       <p class="row wrap">
         <a class="btn primary" href="${CONFIG.resume}" download="Eric-Whatley-Resume.pdf">Download my résumé</a>
         <a class="btn" href="mailto:${email}?subject=${encodeURIComponent('Release Gate: ' + S.score + ' points')}">Email me</a>
@@ -463,7 +466,7 @@ function render(full = false) {
 // ═══════════════════════════ input ═══════════════════════════
 document.addEventListener('click', (e) => {
   if (e.target.closest('.term')) return;   // tooltips handle their own clicks
-  if (e.target.closest('[data-open-guide]')) return openGuide();
+  if (e.target.closest('[data-open-guide]')) return;   // learn.js opens the guide
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'b-clear') { S.cart = new Set(); $('#shop-wrap').innerHTML = toHTML(shopHTML()); return render(); }
   if (b.id === 'b-start') return plan();
@@ -492,57 +495,6 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ' && S.phase === 'run' && !e.target.closest('button')) { e.preventDefault(); S.paused = !S.paused; render(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.phase === 'run') { S.paused = true; render(); } });
-
-// ═══════════════════════════ tooltips ═══════════════════════════
-// One shared tooltip, positioned next to whatever term is hovered, focused or tapped.
-const tip = Object.assign(document.createElement('div'), { id: 'tip', role: 'tooltip', hidden: true });
-document.body.append(tip);
-let anchor = null;
-function showTip(el) {
-  const g = GLOSSARY[el.dataset.term]; if (!g) return;
-  if (anchor && anchor !== el) anchor.removeAttribute('aria-describedby');
-  anchor = el;
-  tip.innerHTML = toHTML(html`<b>${g.t}</b><span>${g.d}</span><span class="tip-more">${g.g} · open the field guide for all terms</span>`);
-  tip.hidden = false;
-  el.setAttribute('aria-describedby', 'tip');
-  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`;
-  tip.style.top = `${r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10}px`;
-}
-function hideTip() { anchor?.removeAttribute('aria-describedby'); anchor = null; tip.hidden = true; }
-document.addEventListener('mouseover', (e) => { const t = e.target.closest?.('.term'); if (t) showTip(t); });
-document.addEventListener('mouseout', (e) => { if (e.target.closest?.('.term') && !e.relatedTarget?.closest?.('.term')) hideTip(); });
-document.addEventListener('focusin', (e) => { const t = e.target.closest?.('.term'); t ? showTip(t) : hideTip(); });
-document.addEventListener('click', (e) => {
-  const t = e.target.closest('.term');
-  if (t) { e.preventDefault(); anchor === t && !tip.hidden ? hideTip() : showTip(t); }
-  else if (!e.target.closest('#tip')) hideTip();
-}, true);
-addEventListener('scroll', hideTip, { passive: true });
-addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') hideTip();
-  const t = e.target.closest?.('.info.term');
-  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showTip(t); }
-});
-
-// ═══════════════════════════ field guide ═══════════════════════════
-function renderGuide(q = '') {
-  const needle = q.trim().toLowerCase();
-  const hits = Object.values(GLOSSARY).filter((g) => !needle || `${g.t} ${g.d}`.toLowerCase().includes(needle));
-  const groups = [...new Set(hits.map((g) => g.g))];
-  $('#guide-list').innerHTML = toHTML(groups.length ? groups.map((grp) => html`<h3>${grp}</h3><dl>${hits.filter((g) => g.g === grp).map((g) => html`<dt>${g.t}</dt><dd>${g.d}</dd>`)}</dl>`) : html`<p class="muted">No terms match “${q}”.</p>`);
-}
-function openGuide() {
-  hideTip();
-  if (S.phase === 'run') { S.paused = true; render(); }
-  renderGuide($('#guide-q').value);
-  $('#guide').showModal();
-  $('#guide-q').focus();
-}
-$('#guide-q').addEventListener('input', (e) => renderGuide(e.target.value));
-$('#b-guide').addEventListener('click', openGuide);
-$('#guide-close').addEventListener('click', () => $('#guide').close());
-$('#guide').addEventListener('click', (e) => { if (e.target === $('#guide')) $('#guide').close(); });
 
 // ═══════════════════════════ loop ═══════════════════════════
 let last = performance.now(), acc = 0;

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#0a0f14">
+<title>Common Picture · a sensor-fusion game</title>
+<meta name="description" content="Several sensors, one sky. Build the tracker that shows every aircraft once, in the right place, with the right identity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/release-gate.css">
+<link rel="stylesheet" href="/common-picture.css">
+<script type="module" src="/js/common-picture.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">◎</span> <b>Common Picture</b> <span class="muted">a sensor-fusion game</span></div>
+  <div class="top-r">
+  <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+  <dl class="hud" aria-label="Status">
+    <div><dt><span class="term" data-term="safe" tabindex="0">Increment</span></dt><dd id="h-rel">–</dd></div>
+    <div><dt>Clock</dt><dd id="h-clock">–</dd></div>
+    <div><dt>Score</dt><dd id="h-score">0</dd></div>
+    <div><dt><span class="term" data-term="points" tabindex="0">Points</span></dt><dd id="h-budget">0</dd></div>
+  </dl>
+  </div>
+</header>
+
+<main id="app">
+  <section id="s-brief" class="screen card">
+    <p class="kicker mono">briefing</p>
+    <h1>Several sensors, one sky. Show every aircraft once.</h1>
+    <p>You write the <span class="term" data-term="fusion" tabindex="0">fusion</span> software for a <span class="term" data-term="c2" tabindex="0">command-and-control</span> system. Radars and a <span class="term" data-term="datalink" tabindex="0">data link</span> send <span class="term" data-term="plot" tabindex="0">plots</span> over <span class="term" data-term="pubsub" tabindex="0">publish/subscribe</span> middleware. Your tracker turns them into <span class="term" data-term="track" tabindex="0">tracks</span>, and operators give each track an <span class="term" data-term="identity" tabindex="0">identity</span>.</p>
+    <p>The goal is a clean <span class="term" data-term="picture" tabindex="0">common picture</span>: every aircraft shown exactly once, where it really is, with an identity the evidence supports.</p>
+    <p class="learn"><b>New to this?</b> Hover or tap any <span class="term" data-term="track" tabindex="0">dotted-underlined term</span> for a plain-English definition, use the <b>?</b> on each card, or open the <button type="button" class="linkish" data-open-guide>field guide</button> anytime.</p>
+    <ul class="rules">
+      <li><b>Five increments, 60 seconds each.</b> Each one adds a sensor or a new way for the picture to go wrong.</li>
+      <li><b>You are the operator, too.</b> Click a track to see its evidence: <span class="term" data-term="iff" tabindex="0">IFF</span>, <span class="term" data-term="adsb" tabindex="0">ADS-B</span>, speed, <span class="term" data-term="airway" tabindex="0">airway</span>. Then label it Friend, Neutral, Unknown or Suspect (keys F N U S). Never call a civil or friendly aircraft Suspect.</li>
+      <li><b>Between increments, you’re the engineer.</b> Set the <span class="term" data-term="gate" tabindex="0">correlation gate</span> and <span class="term" data-term="qos" tabindex="0">QoS</span>, and spend <span class="term" data-term="points" tabindex="0">story points</span> on fixes. Most picture problems can’t be fixed with a mouse during the increment. They get fixed in the code.</li>
+      <li><b>Every setting is a trade-off.</b> A wide gate hides <span class="term" data-term="dual" tabindex="0">dual tracks</span> and causes <span class="term" data-term="swap" tabindex="0">swaps</span>. RELIABLE delivery stops drops and adds delay. The best fixes remove the cause.</li>
+    </ul>
+    <div class="row">
+      <button class="btn primary" id="b-start" type="button">Plan increment 1 →</button>
+      <span class="muted" id="best"></span>
+    </div>
+    <p class="muted small">Built by Claude, Anthropic’s AI, for <a href="/">Eric Whatley</a>. The AI wrote the game and its field guide. Everything in it is textbook-level and made up.</p>
+  </section>
+
+  <section id="s-board" class="screen" hidden>
+    <div class="meters">
+      <div class="meter"><span class="term" data-term="quality" tabindex="0">Picture quality</span><b id="m-q">–</b><i><u id="m-q-bar"></u></i></div>
+      <div class="meter warn"><span><span class="term" data-term="dual" tabindex="0">Dual</span> / <span class="term" data-term="swap" tabindex="0">swapped</span> / <span class="term" data-term="falsetrack" tabindex="0">false</span></span><b id="m-bad">0</b><small id="m-bad-note" class="muted"></small></div>
+      <div class="meter"><span>Tracks · <span class="term" data-term="identity" tabindex="0">pending ID</span></span><b id="m-tracks">0</b><small id="m-pend" class="muted"></small></div>
+    </div>
+
+    <div class="cp-grid">
+      <div class="card scope-card">
+        <div class="row between">
+          <h2 class="mono">scope <span class="muted small" id="scope-sub"></span></h2>
+          <div class="row">
+            <label class="small muted chk"><input type="checkbox" id="c-plots" checked> raw plots</label>
+            <button class="btn" id="b-pause" type="button" hidden>❚❚ pause</button>
+            <button class="btn" id="b-speed" type="button" hidden>1×</button>
+            <button class="btn primary" id="b-run" type="button">▶ Start increment</button>
+          </div>
+        </div>
+        <div class="scope-wrap"><canvas id="scope" aria-label="Air picture scope. Use the track table to select tracks with a keyboard."></canvas><div class="scope-msg mono" id="scope-msg" hidden></div></div>
+        <p class="legend small muted" id="legend"></p>
+      </div>
+
+      <div class="card side">
+        <div id="plan-panel"></div>
+        <div id="ops-panel" hidden>
+          <h2>Selected track</h2>
+          <div id="sel" class="sel"><p class="muted small">Click a track on the scope, or a row in the table.</p></div>
+          <h2 class="mt">Track table</h2>
+          <div class="ttable-wrap"><table class="ttable mono" id="ttable"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="mono">fusion.log</h2>
+      <pre class="log mono" id="log" aria-live="off"></pre>
+    </div>
+  </section>
+
+  <section id="s-review" class="screen card" hidden></section>
+  <section id="s-final" class="screen card" hidden></section>
+</main>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head">
+    <h2 id="guide-h">📖 Field guide</h2>
+    <button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button>
+  </div>
+  <input id="guide-q" type="search" placeholder="Search terms: gate, QoS, IFF, ADS-B…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+</body>
+</html>
