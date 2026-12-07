@@ -21,6 +21,13 @@ function print(content, cls = '') {
 }
 const blank = () => print('');
 
+// ── ~/games is a real directory: ls lists it, cd opens the games page
+const isGamesDir = (p) => /^(\.\/|~\/)?games\/?$/.test(p);
+function listGames() {
+  print(html`<span class="t-accent">release-gate/</span>  <span class="t-accent">common-picture/</span>  <span class="t-accent">career/</span>  patch  phish  firewall`);
+  print(html`<span class="t-dim">play patch|phish|firewall runs one here. </span><span class="t-cmd">cd games</span><span class="t-dim"> opens all of them.</span>`);
+}
+
 // ── the command table ──────────────────────────────────────────
 const base = {
   help: {
@@ -43,10 +50,11 @@ const base = {
   ls: {
     desc: 'list files',
     run(args) {
+      if (args.some((a) => isGamesDir(a))) return listGames();
       if (args.some((a) => /^-\w*l/.test(a))) {
         print('total 1337');
         [['drwxr-xr-x', 'guest', '.'], ['drwxr-xr-x', 'root ', '..'], ['drwx--x--x', 'root ', '<span class="t-warn">.ring0/</span>'], ['-rw-------', 'root ', '.secrets'],
-          ['-rw-r--r--', 'guest', 'resume.txt'], ['-rw-r--r--', 'guest', 'resume.pdf'], ['-r--------', 'root ', 'clearance.txt'], ['-rw-r--r--', 'guest', 'skills.nmap'], ['drwxr-xr-x', 'guest', 'games/']]
+          ['-rw-r--r--', 'guest', 'resume.txt'], ['-rw-r--r--', 'guest', 'resume.pdf'], ['-rw-r--r--', 'guest', 'certs.txt'], ['-rw-r--r--', 'guest', 'education.txt'], ['-r--------', 'root ', 'clearance.txt'], ['-rw-r--r--', 'guest', 'skills.nmap'], ['drwxr-xr-x', 'guest', 'games/']]
           .forEach(([m, o, n]) => print(html`<span class="t-dim">${m}  1 ${o} ${o}  4096 Dec  5 13:37</span> ${raw(n)}`));
       } else if (args.includes('-a')) print(html`<span class="t-dim">.  ..  </span><span class="t-warn">.ring0/</span>  .secrets  resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/`);
       else print('resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/');
@@ -70,6 +78,7 @@ const base = {
         'resume.pdf': () => { print('cat: resume.pdf: binary file. Try: wget resume.pdf'); },
       };
       if (!f) return print('usage: cat <file>');
+      if (isGamesDir(f)) return print(`cat: ${f}: Is a directory. Try ls ${f} or cd ${f}.`);
       (files[f] || (() => print(`cat: ${f}: No such file or directory`)))();
     },
   },
@@ -256,6 +265,10 @@ const base = {
         for (const l of ['[    0.000000] switching CPL 3 → 0', '[    0.001337] mapping kernel pages… ok', '[    0.031337] SMEP/SMAP: ignored (it’s my site)']) { await sleep(260); print(html`<span class="t-warn">${l}</span>`); }
         await sleep(500);
         location.href = '/ring0';
+      } else if (isGamesDir(d)) {
+        print(html`<span class="t-dim">opening ~/games…</span>`);
+        await sleep(400);
+        location.href = '/games';
       } else if (['~', '.', '/home/guest'].includes(d)) print(html`<span class="t-dim">(you're already home)</span>`);
       else print(`cd: ${d}: No such file or directory`);
     },
