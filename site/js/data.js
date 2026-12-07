@@ -58,6 +58,7 @@ export const EXPERIENCE = [
   {
     company: 'Radiance Technologies', branch: 'radiance',
     title: 'Deputy Technical Division Manager',
+    game: { id: 'vex', title: 'Trust but VEX', icon: '🧾' },
     start: '2026-08', end: null, tags: ['lead', 'sec', 'eng'],
     summary: 'Leading cybersecurity engineering while building AI-assisted security automation.',
     highlights: [
@@ -75,6 +76,7 @@ export const EXPERIENCE = [
   {
     company: 'Radiance Technologies', branch: 'radiance',
     title: 'Cyber Security Engineer / Cyber Lead',
+    game: { id: 'playbook', title: 'Idempotent', icon: '📜' },
     start: '2025-09', end: '2026-08', tags: ['sec', 'lead', 'eng'],
     summary: 'Took over CMMC, STIG, auditing and vulnerability programs — then the team.',
     highlights: [
@@ -93,6 +95,7 @@ export const EXPERIENCE = [
   {
     company: 'Forcepoint', branch: 'forcepoint',
     title: 'Security Development Engineer',
+    game: { id: 'drift', title: 'Drift', icon: '🌊' },
     start: '2023-04', end: '2025-09', tags: ['cloud', 'sec', 'eng'],
     summary: 'DevSecOps across multiple AWS environments for a security product company.',
     highlights: [
@@ -114,6 +117,7 @@ export const EXPERIENCE = [
   {
     company: 'Radiance Technologies', branch: 'radiance',
     title: 'Information System Security Officer / Alternate ISSM',
+    game: { id: 'audit', title: 'Audit Week', icon: '🔎' },
     start: '2021-11', end: '2023-04', tags: ['sec', 'lead'],
     summary: 'RMF lifecycle owner for Collateral and SAP systems.',
     proTitle: 'Information System Security Officer (ISSO)',
@@ -133,6 +137,7 @@ export const EXPERIENCE = [
   {
     company: 'Northrop Grumman', branch: 'northrop',
     title: 'Principal Software Engineer / Scrum Master',
+    game: { id: 'resolve', title: 'Dependency Hell', icon: '🕸️' },
     start: '2021-04', end: '2021-11', tags: ['eng', 'lead'],
     summary: 'Core shared software and multi-team Agile delivery.',
     proTitle: 'Principal Software Engineer',
@@ -152,6 +157,7 @@ export const EXPERIENCE = [
   {
     company: 'Radiance Technologies', branch: 'radiance',
     title: 'Cyber Software Engineer',
+    game: { id: 'ccb', title: 'Change Board', icon: '🗳️' },
     start: '2019-07', end: '2021-03', tags: ['sec', 'eng', 'lead'],
     summary: 'Scrum Master, Cyber Lead, CM Lead and Test Lead — at the same time.',
     highlights: [
@@ -171,6 +177,7 @@ export const EXPERIENCE = [
   {
     company: 'SAIC', branch: 'saic',
     title: 'Software Engineer',
+    game: { id: 'usability', title: 'Usability Review', icon: '🧭' },
     start: '2018-01', end: '2019-07', tags: ['eng'],
     summary: 'Desktop apps and a full UX redesign for the JROTC education platform.',
     highlights: [
@@ -189,6 +196,7 @@ export const EXPERIENCE = [
   {
     company: 'PALCO', branch: 'palco',
     title: 'Software Developer / Engineer',
+    game: { id: 'cycle', title: 'Cycle Count', icon: '📦' },
     start: '2016-02', end: '2018-01', tags: ['eng'],
     summary: 'First job: shipping internal tools people actually used every day.',
     proTitle: 'Software Engineer',

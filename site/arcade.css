@@ -48,6 +48,8 @@ h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; margin: 
 .tags i { font-style: normal; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); color: var(--c); }
 .play { margin-top: auto; padding-top: 6px; color: var(--c); font-size: 14px; }
 
+.small-lede { font-size: 15px; margin: -4px 0 14px; }
+.game .job { font-size: 11px; color: var(--dim); }
 .hidden-note { display: flex; flex-direction: column; gap: 4px; margin-top: 36px; padding: 14px 16px; border-radius: 12px; border: 1px dashed var(--line); font-size: 14px; color: var(--dim); }
 .hidden-note b { color: var(--fg); }
 kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--card-2); }

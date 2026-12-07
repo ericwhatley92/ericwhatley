@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Career games · ericwhatley.com</title>
+<meta name="description" content="One small game for each job on Eric Whatley's résumé, about the real work of that job.">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/career.css">
+<script type="module" src="/js/career.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a class="home" href="/?view=engineering">← ericwhatley.com</a> <a href="/games">all games</a></nav>
+  <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+</header>
+
+<main class="wrap">
+  <p class="kicker mono">$ git log --games</p>
+  <nav class="picker mono" id="picker" aria-label="Career games, newest job first"></nav>
+  <section class="panel" id="intro" aria-live="polite"></section>
+  <section class="panel" id="play" hidden>
+    <div class="play-head"><b id="play-title"></b><button type="button" class="btn btn-sm" id="quit">✕ quit</button></div>
+    <div id="stage"></div>
+  </section>
+  <section class="panel" id="result" hidden></section>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. One game per job, about the work of that job. Everything in them is generic and made up.</p>
+  <p><a href="/">ericwhatley.com</a> · <a href="/games">all games</a></p>
+</footer>
+</body>
+</html>

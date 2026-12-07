@@ -181,6 +181,7 @@ function renderLog() {
         <span class="summary">${r.summary}</span>
         <span class="stat mono"><span class="add">+${r.projects.length * 37 + r.projects.reduce((n, p) => n + p.tech.length, 0) * 11}</span> <span class="del">−${(cyrb53(r.title) % 90) + 10}</span> · ${r.projects.length} files changed</span>
       </button>
+      ${r.game ? html`<a class="job-game mono" href="/career?game=${r.game.id}">▶ play the game for this job: ${r.game.icon} ${r.game.title}</a>` : ''}
       <div class="diff mono" hidden>
         <div class="diff-file">diff --git a/career b/career</div>
         ${r.projects.map((p) => html`
@@ -192,7 +193,7 @@ function renderLog() {
   }));
   ol.addEventListener('click', (e) => {
     const head = e.target.closest('.commit-head'); if (!head) return;
-    const diff = head.nextElementSibling, open = diff.hidden;
+    const diff = head.parentElement.querySelector('.diff'), open = diff.hidden;
     diff.hidden = !open; head.setAttribute('aria-expanded', open);
     head.parentElement.classList.toggle('open', open);
   });
@@ -201,8 +202,11 @@ function renderLog() {
     const f = b.dataset.filter;
     $$('.commit', ol).forEach((li) => li.classList.toggle('dim', f !== 'all' && !li.dataset.tags.split(' ').includes(f)));
   }));
-  // open the first commit by default
-  $('.commit-head', ol).click();
+  // open the first commit by default, or the one ?job=<n> asks for (career games link back here)
+  const job = Number(new URLSearchParams(location.search).get('job'));
+  const heads = $$('.commit-head', ol), pickHead = Number.isInteger(job) && heads[job] ? heads[job] : heads[0];
+  pickHead.click();
+  if (pickHead !== heads[0]) setTimeout(() => pickHead.scrollIntoView({ block: 'start' }), 300);
 }
 
 // ═══ skills as an nmap scan, typed out when it scrolls into view ═════════════
