@@ -506,4 +506,10 @@ const heroWords = $$('.hero-name [data-scramble]');
 heroWords.forEach((s) => (s.dataset.text = s.textContent));
 heroWords.forEach((s) => s.addEventListener('mouseenter', () => scramble(s, s.dataset.text, { duration: 400 })));
 
-if (isEng()) { startEng(); boot().then(startEngHero); }
+if (isEng()) {
+  startEng();
+  boot().then(() => {
+    startEngHero();
+    if (new URLSearchParams(location.search).get('run') === 'snake') { openTerm(); runCommand('snake'); }
+  });
+}

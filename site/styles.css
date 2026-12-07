@@ -563,3 +563,9 @@ body.devmode * { outline: 1px dashed color-mix(in srgb, var(--accent-2) 50%, tra
 }
 :root[data-mode="eng"] .logo:hover::after, :root[data-mode="eng"] .logo:focus-visible::after, :root[data-mode="eng"] .logo.quip::after { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .logo::after { transition: none; transform: none; } }
+
+/* ── snake, in the terminal */
+.tl.snake { white-space: pre; line-height: 1.1; margin: 6px 0 2px; overflow-x: auto; }
+.snake-pad { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.snake-pad button { font: 600 16px "JetBrains Mono", monospace; min-width: 44px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) { .snake-pad { display: none; } }

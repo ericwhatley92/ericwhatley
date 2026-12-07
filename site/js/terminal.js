@@ -1,6 +1,6 @@
 // terminal.js — a tiny shell. Commands live in a Proxy so unknown commands
 // still resolve to *something* (a helpful "did you mean").
-import { $, html, raw, toHTML, sleep, lev, emit, cyrb53, since, fmtMonth, toast } from './utils.js';
+import { $, html, raw, toHTML, sleep, lev, emit, cyrb53, since, fmtMonth, toast, store } from './utils.js';
 import { EXPERIENCE, CERTS, EDUCATION, SKILL_PORTS, CONFIG } from './data.js';
 import { egg, matrix, confetti, EGGS, found } from './eggs.js';
 
@@ -8,7 +8,7 @@ const out = () => $('#term-out');
 const input = () => $('#term-input');
 const history = [];
 let hIdx = 0;
-let mode = 'shell';          // 'shell' | 'vim'
+let mode = 'shell';          // 'shell' | 'vim' | 'snake'
 let vimAttempts = 0;
 
 function print(content, cls = '') {
@@ -21,11 +21,85 @@ function print(content, cls = '') {
 }
 const blank = () => print('');
 
+// ── snake: the one game that only runs in the terminal. You eat CVEs.
+let snake = null;
+const SNAKE_KEYS = { ArrowUp: 'U', w: 'U', k: 'U', ArrowDown: 'D', s: 'D', j: 'D', ArrowLeft: 'L', a: 'L', h: 'L', ArrowRight: 'R', d: 'R', l: 'R', ' ': 'P', p: 'P', q: 'Q', Escape: 'Q' };
+const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+function startSnake() {
+  const W = 26, H = 12, best = store.get('best:snake', 0);
+  const board = document.createElement('pre'); board.className = 'tl snake';
+  const pad = document.createElement('div'); pad.className = 'tl snake-pad';
+  pad.innerHTML = toHTML(html`${[['L', '◀', 'left'], ['U', '▲', 'up'], ['D', '▼', 'down'], ['R', '▶', 'right'], ['P', '❚❚', 'pause'], ['Q', 'q', 'quit']].map(([d, t, l]) => html`<button type="button" data-d="${d}" aria-label="${l}">${t}</button>`)}`);
+  const status = document.createElement('div'); status.className = 'tl t-dim';
+  out().append(board, status, pad);
+  const g = { body: [[6, 6], [5, 6], [4, 6]], dir: 'R', queue: [], food: null, score: 0, paused: false, waiting: true, speed: 150, timer: null };
+  const at = (x, y) => g.body.findIndex(([bx, by]) => bx === x && by === y);
+  const placeFood = () => { do g.food = [Math.floor(Math.random() * W), Math.floor(Math.random() * H)]; while (at(...g.food) >= 0); };
+  placeFood();
+
+  function draw(dead = false) {
+    const rows = [`┌${'─'.repeat(W)}┐`];
+    for (let y = 0; y < H; y++) {
+      let r = '│';
+      for (let x = 0; x < W; x++) {
+        const i = at(x, y);
+        r += i === 0 ? `<span class="${dead ? 't-err' : 't-accent'}">${dead ? 'X' : '@'}</span>` : i > 0 ? 'o' : g.food[0] === x && g.food[1] === y ? '<span class="t-warn">*</span>' : ' ';
+      }
+      rows.push(r + '│');
+    }
+    rows.push(`└${'─'.repeat(W)}┘`);
+    board.innerHTML = rows.join('\n');
+    status.textContent = g.waiting ? 'Press an arrow key (or wasd, or hjkl) to start. q quits.'
+      : `CVEs patched ${g.score} · best ${Math.max(best, g.score)} · arrows/wasd/hjkl · space pause · q quit${g.paused ? ' · PAUSED' : ''}`;
+    out().scrollTop = out().scrollHeight;
+  }
+  function tick() {
+    if ($('#terminal').hidden) return end('closed');
+    if (document.hidden && !g.waiting && !g.paused) { g.paused = true; draw(); }   // switched tabs: pause instead of dying offscreen
+    if (g.paused || g.waiting) return;
+    while (g.queue.length) {                                         // skip turns that would reverse into yourself
+      const d = g.queue.shift(), [dx, dy] = DIRS[d], [cx, cy] = DIRS[g.dir];
+      if (dx !== -cx || dy !== -cy) { g.dir = d; break; }
+    }
+    const [dx, dy] = DIRS[g.dir], [hx, hy] = g.body[0], nx = hx + dx, ny = hy + dy;
+    const eats = nx === g.food[0] && ny === g.food[1];
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return end('wall', nx, ny);
+    const hit = at(nx, ny);
+    if (hit >= 0 && (eats || hit !== g.body.length - 1)) return end('self', nx, ny);
+    g.body.unshift([nx, ny]);
+    if (eats) { g.score++; g.speed = Math.max(70, g.speed - 5); placeFood(); clearInterval(g.timer); g.timer = setInterval(tick, g.speed); }
+    else g.body.pop();
+    draw();
+  }
+  function end(why, x, y) {
+    clearInterval(g.timer); snake = null; mode = 'shell'; pad.remove();
+    if (why === 'closed') return;
+    draw(why !== 'quit');
+    if (why === 'wall') print(html`<span class="t-err">snake: SIGSEGV. Wrote past the end of the board at (${x}, ${y}).</span> <span class="t-dim">Bounds checking exists for a reason.</span>`);
+    if (why === 'self') print(html`<span class="t-err">snake: use-after-free. Ran into its own tail.</span>`);
+    if (why === 'quit') print(html`<span class="t-dim">snake: exited cleanly.</span>`);
+    if (g.score > best) store.set('best:snake', g.score);
+    print(html`Patched ${g.score} CVE${g.score === 1 ? '' : 's'}.${g.score > best && best ? ' New best on this browser.' : ''} <span class="t-dim">Run</span> <span class="t-cmd">snake</span> <span class="t-dim">again?</span>`);
+    egg('snake');
+  }
+  function act(d) {
+    if (d === 'Q') return end('quit');
+    if (g.waiting) { if (d === 'P') return; g.waiting = false; if (d !== 'L') g.queue.push(d); return draw(); }   // nothing moves until you're ready
+    if (d === 'P') { g.paused = !g.paused; return draw(); }
+    if (g.queue.length < 2) g.queue.push(d);
+  }
+  pad.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); act(b.dataset.d); } });
+  snake = { key(e) { if (e.ctrlKey || e.metaKey || e.altKey) return; const d = SNAKE_KEYS[e.key] ?? SNAKE_KEYS[e.key.toLowerCase?.()]; e.preventDefault(); if (d) act(d); } };
+  mode = 'snake';
+  draw();
+  g.timer = setInterval(tick, g.speed);
+}
+
 // ── ~/games is a real directory: ls lists it, cd opens the games page
 const isGamesDir = (p) => /^(\.\/|~\/)?games\/?$/.test(p);
 function listGames() {
-  print(html`<span class="t-accent">release-gate/</span>  <span class="t-accent">common-picture/</span>  <span class="t-accent">career/</span>  patch  phish  firewall`);
-  print(html`<span class="t-dim">play patch|phish|firewall runs one here. </span><span class="t-cmd">cd games</span><span class="t-dim"> opens all of them.</span>`);
+  print(html`<span class="t-accent">release-gate/</span>  <span class="t-accent">common-picture/</span>  <span class="t-accent">career/</span>  patch  phish  firewall  snake`);
+  print(html`<span class="t-dim">play patch|phish|firewall runs one on the page. </span><span class="t-cmd">snake</span><span class="t-dim"> runs right here. </span><span class="t-cmd">cd games</span><span class="t-dim"> opens all of them.</span>`);
 }
 
 // ── the command table ──────────────────────────────────────────
@@ -165,13 +239,19 @@ const base = {
       print('play patch     — Patch Tuesday: patch CVEs before they become POA&Ms');
       print('play phish     — Phish or Legit: trust nothing');
       print('play firewall  — Firewall: default deny, but don’t block the CEO');
+      print('snake          — Snake, in the terminal. You eat CVEs.');
       print(html`<span class="t-dim">Two bigger ones, and the full list:</span> <a href="/games">/games</a>`);
     },
+  },
+  snake: {
+    desc: 'snake. in a terminal. obviously.',
+    run() { startSnake(); },
   },
   play: {
     desc: 'play <game>',
     run([g]) {
       const map = { patch: 'patch', phish: 'phish', firewall: 'firewall' };
+      if (g === 'snake') return startSnake();
       if (!map[g]) return base.games.run();
       print(`Launching ${g}…`);
       emit('play', map[g]);
@@ -325,10 +405,12 @@ export function initTerminal() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = inp.value; inp.value = '';
+    if (mode === 'snake') return;
     if (mode === 'vim') return vimInput(v);
     await execute(v);
   });
   inp.addEventListener('keydown', (e) => {
+    if (mode === 'snake') return snake?.key(e);     // every key belongs to the game while it runs
     if (e.key === 'ArrowUp') { e.preventDefault(); hIdx = Math.max(0, hIdx - 1); inp.value = history[hIdx] ?? ''; }
     else if (e.key === 'ArrowDown') { e.preventDefault(); hIdx = Math.min(history.length, hIdx + 1); inp.value = history[hIdx] ?? ''; }
     else if (e.key === 'Tab') {
