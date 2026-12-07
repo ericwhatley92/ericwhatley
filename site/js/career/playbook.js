@@ -66,10 +66,10 @@ export default {
   id: 'playbook', title: 'Idempotent', icon: '📜',
   tagline: 'Harden five Linux servers to the STIG. Break nothing. Then run it again and prove nothing changes.',
   howto: [
-    'Eight hardening tasks, one at a time. Each one runs on all five hosts unless you say otherwise.',
-    'Read the host notes. Some tasks break a specific server. Add the pre-task that makes it safe, or skip that host.',
-    'Skipping a host adds a when: condition. Every skip needs an exception reason an assessor will accept.',
-    'Two tasks can be written two ways. Pick carefully. After the playbook runs, you’ll run it again.',
+    'Eight hardening tasks, one at a time, for a fleet of five Linux servers. By default every task runs on every server.',
+    'Some tasks break one specific server. Each server’s note is where the clue is. You have two ways out: add the optional pre-task that makes the task safe, or skip that server and write down why.',
+    'Not sure? 🧪 Dry run (--check) shows which servers would break with your current plan. It costs 1 point.',
+    'Two tasks can be written two ways. That choice matters later: after the playbook runs, you run it again, and a good playbook changes nothing the second time.',
   ],
   learned: [
     'STIGs are the hardening checklists. SCAP scanners check hosts against them automatically, and automation like Ansible fixes what the scan finds.',
@@ -83,45 +83,75 @@ export default {
     const just = shuffle(JUST);
     const stats = hosts.map(() => ({ ok: 0, failed: 0, skipped: 0, shell: 0 }));
     const outages = [], gaps = [], exceptions = [], idem = [];
-    const fresh = () => ({ prep: false, variant: null, hosts: hosts.map(() => ({ mode: 'apply', just: null })) });
+    const fresh = () => ({ prep: false, variant: null, dry: null, hosts: hosts.map(() => ({ mode: 'apply', just: null })) });
     let i = 0, score = 0, done = false, cur = fresh(), run = 0;
 
     const withWhen = (text) => {
       const out = hosts.filter((_, k) => cur.hosts[k].mode === 'skip').map((h) => h.name);
       return out.length ? `${text}\n  when: inventory_hostname not in [${out.join(', ')}]` : text;
     };
+    // One row per server: what it runs (the clue), whether this task runs there, and why not if it doesn't.
     const hostRow = (h, k) => {
-      const c = cur.hosts[k];
-      return html`<div class="box stack" style="gap:6px">
-        <div class="row" style="justify-content:space-between"><span><b class="mono">${h.name}</b> <span class="tag">${h.role}</span></span>
-          <span class="row">${['apply', 'skip'].map((m) => html`<button type="button" class="chip ${c.mode === m ? 'on' : ''}" data-host="${k}" data-mode="${m}" ${done ? 'disabled' : ''}>${m}</button>`)}</span></div>
+      const c = cur.hosts[k], skip = c.mode === 'skip', dry = cur.dry?.[k];
+      return html`<div class="box stack" style="gap:6px;${skip ? 'border-style:dashed' : ''}">
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+          <span><b class="mono">${h.name}</b> <span class="tag">${h.role}</span></span>
+          <button type="button" class="btn btn-sm ${skip ? '' : 'primary'}" data-host="${k}" data-toggle aria-pressed="${!skip}" ${done ? 'disabled' : ''}>${skip ? '✗ skipping' : '✓ runs here'}</button>
+        </div>
         <span class="small muted">${h.note}</span>
-        ${c.mode === 'skip' ? html`<div class="row"><span class="small">Exception reason:</span>${just.map((j) => html`<button type="button" class="btn btn-sm ${c.just === j.id ? 'primary' : ''}" data-host="${k}" data-just="${j.id}" ${done ? 'disabled' : ''}>${j.text}</button>`)}</div>` : ''}
+        ${dry ? html`<span class="small mono ${dry.bad ? 'bad' : 'good'}">--check: ${dry.text}</span>` : ''}
+        ${skip ? html`<div class="stack" style="gap:4px"><span class="small">Why skip it? An assessor will read this.</span>
+          <div class="row">${just.map((j) => html`<button type="button" class="btn btn-sm ${c.just === j.id ? 'primary' : ''}" data-host="${k}" data-just="${j.id}" ${done ? 'disabled' : ''}>${j.text}</button>`)}</div></div>` : ''}
       </div>`;
     };
+    const step = (n, title, sub) => html`<div style="margin:16px 0 8px"><b>${n}. ${title}</b>${sub ? html` <span class="small muted">${sub}</span>` : ''}</div>`;
+    const safeOn = (t, h) => !t.breaks?.[h.role] || (t.prep && cur.prep);
+    function planLine(t) {
+      const skipped = hosts.filter((_, k) => cur.hosts[k].mode === 'skip').map((h) => h.name);
+      return `Plan: ${t.variants ? (cur.variant ? `the ${cur.variant === 'module' ? 'module' : 'shell'} version, ` : 'no version picked yet, ') : ''}`
+        + `runs on ${hosts.length - skipped.length} of ${hosts.length} servers${skipped.length ? ` (skips ${skipped.join(', ')})` : ''}`
+        + `${t.prep ? (cur.prep ? ', pre-task added' : ', no pre-task') : ''}.`;
+    }
 
     function render(fb = null) {
       const t = order[i];
+      let n = 0;
+      const needVariant = t.variants && !cur.variant;
       root.innerHTML = toHTML(html`
         <div class="meter"><span>task <b>${i + 1}/${order.length}</b></span><span>score <b>${score}</b></span><span>outages <b>${outages.length}</b></span></div>
         <div class="box stack">
           <div><b>${t.name}</b> <span class="tag">STIG</span> <span class="small muted">${t.rule}</span></div>
-          ${t.variants ? html`<span class="small">Two ways to write it. Pick one:</span>
-            <div class="grid2">${t.vorder.map((v) => html`<div class="stack" style="gap:6px">
-              <pre class="mono" style="${PRE}">${withWhen(t.variants[v])}</pre>
-              <button type="button" class="btn btn-sm ${cur.variant === v ? 'primary' : ''}" data-variant="${v}" ${done ? 'disabled' : ''}>${cur.variant === v ? '✓ using this one' : 'use this one'}</button></div>`)}</div>`
-          : html`<pre class="mono" style="${PRE}">${withWhen(t.yaml)}</pre>`}
-          ${t.prep ? html`<div><button type="button" class="btn btn-sm ${cur.prep ? 'primary' : ''}" data-prep ${done ? 'disabled' : ''}>${cur.prep ? '✓ ' : '+ '}${t.prep}</button></div>` : ''}
+          ${t.variants ? '' : html`<pre class="mono" style="${PRE}">${withWhen(t.yaml)}</pre>`}
         </div>
-        <div class="stack" style="margin-top:12px">${hosts.map(hostRow)}</div>
-        <div class="row" style="margin-top:14px">
-          ${done ? html`<button type="button" class="btn primary" data-next>${i + 1 < order.length ? 'Next task →' : 'Run playbook ▶'}</button>`
-          : html`<button type="button" class="btn primary" data-commit ${t.variants && !cur.variant ? 'disabled' : ''}>Add to playbook</button>${t.variants && !cur.variant ? html`<span class="small muted">Pick a version first.</span>` : ''}`}
-        </div>
+        ${t.variants ? html`${step(++n, 'How should this task be written?', 'Both do the same thing the first time.')}
+          <div class="grid2">${t.vorder.map((v) => html`<div class="stack" style="gap:6px">
+            <pre class="mono" style="${PRE}">${withWhen(t.variants[v])}</pre>
+            <button type="button" class="btn btn-sm ${cur.variant === v ? 'primary' : ''}" data-variant="${v}" ${done ? 'disabled' : ''}>${cur.variant === v ? '✓ using this one' : 'use this one'}</button></div>`)}</div>` : ''}
+        ${t.prep ? html`${step(++n, 'Optional pre-task', 'Runs first, on every server.')}
+          <button type="button" class="btn ${cur.prep ? 'primary' : ''}" data-prep style="text-align:left;width:100%" aria-pressed="${cur.prep}" ${done ? 'disabled' : ''}>${cur.prep ? '✓ Added: ' : '+ Add: '}${t.prep.replace(/^Pre-task: /, '')}</button>` : ''}
+        ${step(++n, 'Where does it run?', 'Read each server’s note. Skip one only if you can say why.')}
+        <div class="stack">${hosts.map(hostRow)}</div>
+        ${done ? html`<div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-next>${i + 1 < order.length ? 'Next task →' : 'Run playbook ▶'}</button></div>`
+        : html`<p class="small" style="margin:14px 0 8px">${planLine(t)}</p>
+          <div class="row">
+            <button type="button" class="btn primary" data-commit ${needVariant ? 'disabled' : ''}>Add to playbook →</button>
+            <button type="button" class="btn" data-dry ${needVariant ? 'disabled' : ''}>🧪 Dry run (--check) · −1</button>
+            ${needVariant ? html`<span class="small muted">Pick how it’s written first.</span>` : ''}
+          </div>
+          ${cur.dry ? html`<p class="small ${cur.dry.some((d) => d.bad) ? 'bad' : 'good'}" style="margin:8px 0 0">${cur.dry.some((d) => d.bad) ? 'Dry run: something would break. See the red line on the server above.' : 'Dry run: nothing would break with this plan.'}</p>` : ''}`}
         ${fb ? html`<div class="box feedback ${fb.lines.some((l) => l.bad) ? 'badfb' : ''}" style="margin-top:12px">
           <b class="${fb.lines.some((l) => l.bad) ? 'bad' : 'good'}">${fb.lines.some((l) => l.bad) ? 'Added, with problems.' : 'Clean task.'}</b> ${fb.pts >= 0 ? '+' : ''}${fb.pts}
           ${fb.lines.length ? html`<ul class="small" style="margin:6px 0 0;padding-left:18px">${fb.lines.map((l) => html`<li class="${l.bad ? 'bad' : ''}">${l.text}</li>`)}</ul>` : ''}
           <p class="small" style="margin:6px 0 0">${t.why}</p></div>` : ''}`);
+      if (fb) { root.querySelector('[data-next]')?.focus({ preventScroll: true }); root.querySelector('.feedback')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    }
+    function dryRun() {
+      const t = order[i];
+      cur.dry = hosts.map((h, k) => cur.hosts[k].mode === 'skip' ? { text: 'skipped (when: condition)' }
+        : safeOn(t, h) ? { text: t.breaks?.[h.role] ? 'ok. The pre-task covers it.' : 'ok' }
+        : { bad: true, text: `would fail. ${t.breaks[h.role]}` });
+      score -= 1;
+      render();
     }
 
     function commit() {
@@ -176,10 +206,12 @@ ${hosts.map((h, k) => { const s = stats[k], ch = run === 1 ? s.ok : s.shell; ret
     function onClick(e) {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const d = b.dataset;
-      if (d.mode) { cur.hosts[+d.host].mode = d.mode; if (d.mode === 'apply') cur.hosts[+d.host].just = null; render(); }
+      // Any change to the plan makes an earlier dry run out of date.
+      if (d.toggle !== undefined) { const h = cur.hosts[+d.host]; h.mode = h.mode === 'skip' ? 'apply' : 'skip'; h.just = null; cur.dry = null; render(); }
       else if (d.just) { cur.hosts[+d.host].just = d.just; render(); }
       else if (d.variant) { cur.variant = d.variant; render(); }
-      else if (d.prep !== undefined) { cur.prep = !cur.prep; render(); }
+      else if (d.prep !== undefined) { cur.prep = !cur.prep; cur.dry = null; render(); }
+      else if (d.dry !== undefined) dryRun();
       else if (d.commit !== undefined) commit();
       else if (d.next !== undefined) {
         if (++i < order.length) { done = false; cur = fresh(); render(); return; }
