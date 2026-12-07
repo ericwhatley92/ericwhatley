@@ -1,6 +1,7 @@
 // learn.js: the learning layer the games share. Dotted-underlined terms get a tooltip,
 // "?" buttons explain cards, and a searchable field guide dialog lists every term.
 // Expects #guide, #guide-q, #guide-list, #guide-close and #b-guide in the page.
+// A #howto dialog (with #b-howto, #howto-close, #howto-rules) is optional.
 import { $, html, toHTML, clamp } from './utils.js';
 
 export function learning(GLOSSARY, { onOpen = () => {} } = {}) {
@@ -55,6 +56,22 @@ export function learning(GLOSSARY, { onOpen = () => {} } = {}) {
   $('#guide-close').addEventListener('click', () => $('#guide').close());
   $('#guide').addEventListener('click', (e) => { if (e.target === $('#guide')) $('#guide').close(); });
   document.addEventListener('click', (e) => { if (e.target.closest('[data-open-guide]')) openGuide(); });
+
+  // How to play: the briefing's rules, plus the controls written in the dialog itself.
+  const howto = $('#howto');
+  if (howto) {
+    const rules = $('#s-brief .rules');
+    if (rules) {
+      // Tooltips can't sit above a modal dialog, so the copied terms become plain text.
+      const copy = rules.cloneNode(true);
+      copy.querySelectorAll('.term').forEach((t) => { t.classList.remove('term'); t.removeAttribute('tabindex'); });
+      $('#howto-rules').append(copy);
+    }
+    const openHowto = () => { hideTip(); onOpen(); howto.showModal(); $('#howto-close').focus(); };
+    $('#b-howto').addEventListener('click', openHowto);
+    $('#howto-close').addEventListener('click', () => howto.close());
+    howto.addEventListener('click', (e) => { if (e.target === howto) howto.close(); });
+  }
 
   return { T, I, openGuide };
 }

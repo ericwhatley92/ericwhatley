@@ -19,6 +19,7 @@
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true">◎</span> <b>Common Picture</b> <span class="muted">a sensor-fusion game</span></div>
   <div class="top-r">
+  <button class="btn btn-sm" id="b-howto" type="button">🎮 How to play</button>
   <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
   <dl class="hud" aria-label="Status">
     <div><dt><span class="term" data-term="safe" tabindex="0">Increment</span></dt><dd id="h-rel">–</dd></div>
@@ -99,6 +100,27 @@
   </div>
   <input id="guide-q" type="search" placeholder="Search terms: gate, QoS, IFF, ADS-B…" aria-label="Search the field guide" autocomplete="off">
   <div id="guide-list" class="guide-list"></div>
+</dialog>
+
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head">
+    <h2 id="howto-h">🎮 How to play</h2>
+    <button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how to play">✕</button>
+  </div>
+  <div class="guide-list howto-body">
+    <h3>The rules</h3>
+    <div id="howto-rules"></div>
+    <h3>Controls</h3>
+    <ul class="rules">
+      <li><b>Planning:</b> pick the correlation gate and, from increment 3, the QoS settings. The list below them shows which problems are handled.</li>
+      <li><b>▶ Start increment</b> runs 60 seconds of traffic. Pause with the button or the space bar, and change speed with the 1× button.</li>
+      <li><b>Select a track</b> by clicking it on the scope or clicking its row in the track table. Its evidence shows on the right.</li>
+      <li><b>Label it</b> with the Friend, Neutral, Unknown and Suspect buttons, or the <kbd>F</kbd> <kbd>N</kbd> <kbd>U</kbd> <kbd>S</kbd> keys. <kbd>Delete</kbd> drops a false track.</li>
+      <li><b>Raw plots</b> toggles the faint sensor dots. They show where each sensor thinks an aircraft is, which is how you spot a misaligned radar.</li>
+      <li><b>Between increments:</b> click fix cards to select them (click again to undo). Points are spent when you plan the next increment.</li>
+    </ul>
+    <p class="muted small">The game is paused while this is open.</p>
+  </div>
 </dialog>
 </body>
 </html>

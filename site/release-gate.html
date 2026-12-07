@@ -18,6 +18,7 @@
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true">⛭</span> <b>Release Gate</b> <span class="muted">a DevSecOps game</span></div>
   <div class="top-r">
+  <button class="btn btn-sm" id="b-howto" type="button">🎮 How to play</button>
   <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
   <dl class="hud" aria-label="Status">
     <div><dt>Release</dt><dd id="h-rel">–</dd></div>
@@ -102,6 +103,26 @@
   </div>
   <input id="guide-q" type="search" placeholder="Search terms: SBOM, HIL, provenance…" aria-label="Search the field guide" autocomplete="off">
   <div id="guide-list" class="guide-list"></div>
+</dialog>
+
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head">
+    <h2 id="howto-h">🎮 How to play</h2>
+    <button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how to play">✕</button>
+  </div>
+  <div class="guide-list howto-body">
+    <h3>The rules</h3>
+    <div id="howto-rules"></div>
+    <h3>Controls</h3>
+    <ul class="rules">
+      <li><b>Planning:</b> click a card under <i>Add a stage</i> to append it to the pipeline. Use ◀ ▶ on a stage to reorder it and ✕ to remove it.</li>
+      <li><b>The ? on a card</b> explains what that stage or upgrade really does. Dotted-underlined terms have definitions on hover or tap.</li>
+      <li><b>▶ Start release</b> runs 60 seconds of merge requests through your pipeline. It’s disabled while the <code>needs:</code> check shows an error.</li>
+      <li><b>During a release:</b> pause with the button or the space bar, and change speed with the 1× button. Watch the job log for what your stages catch.</li>
+      <li><b>Between releases:</b> click upgrade cards to select them (click again to undo). Hours are spent when you plan the next release.</li>
+    </ul>
+    <p class="muted small">The game is paused while this is open.</p>
+  </div>
 </dialog>
 </body>
 </html>

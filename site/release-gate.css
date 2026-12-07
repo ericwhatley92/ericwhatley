@@ -188,12 +188,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .field-note { background: color-mix(in srgb, var(--info) 10%, var(--card2)); border-left: 3px solid var(--info); border-radius: 8px; padding: 10px 12px; margin: 0 0 16px; font-size: 14px; }
 .field-note b { color: var(--info); margin-right: 6px; }
 .lesson { display: block; margin-top: 2px; color: var(--info); font-size: 13px; }
-#guide {
+#guide, #howto {
   width: min(720px, calc(100vw - 24px)); max-height: min(80vh, 760px); padding: 0; border: 1px solid var(--line); border-radius: 14px;
   background: var(--card); color: var(--fg); flex-direction: column;
 }
-#guide[open] { display: flex; }
-#guide::backdrop { background: rgba(0, 0, 0, 0.55); }
+#guide[open], #howto[open] { display: flex; }
+#guide::backdrop, #howto::backdrop { background: rgba(0, 0, 0, 0.55); }
 .guide-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
 .guide-head h2 { margin: 0; font-size: 18px; }
 #guide-q { margin: 0 18px 10px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
@@ -218,3 +218,5 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .uplink canvas { display: block; width: 100%; }
 .uplink-cap { position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; color: #dfe9f5; font-size: 12px; text-shadow: 0 1px 3px #000; }
 .uplink-skip { position: absolute; top: 8px; right: 8px; opacity: 0.8; }
+.howto-body .rules { margin: 0; }
+.howto-body kbd { font: 12px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--card2); }

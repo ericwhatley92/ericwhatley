@@ -695,7 +695,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 function dropTrack(c) { if (!c) return; c.dead = true; Wd.comps = Wd.comps.filter((x) => !x.dead); log(`${tn(c)} dropped by operator`, 'dim'); select(null); }
 addEventListener('keydown', (e) => {
-  if (S.phase !== 'run' || e.target.closest('input, dialog')) return;
+  if (S.phase !== 'run' || e.target.closest('input, dialog') || document.querySelector('dialog[open]')) return;
   const c = Wd.comps.find((x) => x.tn === S.sel), key = e.key.toUpperCase();
   if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); S.paused = !S.paused; return render(); }
   if (e.key === 'Enter' && e.target.closest('#ttable tr[data-tn]')) return select(+e.target.closest('tr').dataset.tn);
