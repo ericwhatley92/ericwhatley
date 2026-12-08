@@ -31,7 +31,17 @@ export const LAB = [
     desc: 'Fly a small satellite through eclipses and short ground passes. Ship flight software without bricking it, then survive Failure Cascade as subsystems break one after another.',
     tags: ['spacecraft ops', 'telemetry', 'secure boot', 'game'],
   },
-  { id: 'neural', title: 'A neural network you can watch learn', kind: 'experiment', live: false },
-  { id: 'evolution', title: 'Evolution simulator', kind: 'experiment', live: false },
+  {
+    id: 'neural', href: '/neural', icon: '🧠', live: true, kind: 'experiment',
+    title: 'A neural network you can watch learn',
+    desc: 'Shape a small network, train it live on a toy problem, and watch the decision boundary, the loss curves and every weight change. See why XOR needs a hidden layer and what overfitting looks like.',
+    tags: ['backpropagation', 'overfitting', 'features', 'from scratch'],
+  },
+  {
+    id: 'evolution', href: '/evolution', icon: '🧬', live: true, kind: 'experiment',
+    title: 'Evolution simulator',
+    desc: 'Creatures with three genes, food, predators and mutation. Add predators and they get bigger; starve them and they see farther. Seeded, so you can share a run.',
+    tags: ['natural selection', 'trade-offs', 'simulation'],
+  },
   { id: 'tools', title: 'Privacy-first engineering tools', kind: 'tool', live: false },
 ];

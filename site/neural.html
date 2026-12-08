@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>A neural network you can watch learn · Eric’s Lab</title>
+<meta name="description" content="Build a small neural network and train it live in your browser. Watch the decision boundary, loss curves and weights change, and see overfitting happen.">
+<link rel="canonical" href="https://ericwhatley.com/neural">
+<meta property="og:title" content="A neural network you can watch learn">
+<meta property="og:description" content="Shape a small network, train it on a toy problem, and watch it learn in real time.">
+<meta property="og:url" content="https://ericwhatley.com/neural">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/neural.css">
+<script type="module" src="/js/neural.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap nn-wrap">
+  <p class="kicker mono">$ cd ~/lab/neural</p>
+  <h1>A neural network you can watch learn</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="row" role="group" aria-label="Problem">
+    <span class="small muted">Problem:</span>
+    <button type="button" class="btn btn-sm" data-ds="blobs">two blobs</button>
+    <button type="button" class="btn btn-sm" data-ds="circle">circle</button>
+    <button type="button" class="btn btn-sm" data-ds="xor">XOR</button>
+    <button type="button" class="btn btn-sm" data-ds="moons">moons</button>
+    <button type="button" class="btn btn-sm" data-ds="spiral">spiral</button>
+    <button type="button" class="btn btn-sm" id="reseed">🎲 new data</button>
+  </div>
+
+  <div class="nn-grid">
+    <div class="stack">
+      <canvas id="plot" width="480" height="480" role="img" aria-label="The data points and the network’s decision boundary"></canvas>
+      <div class="row"><button type="button" class="btn primary" id="play">▶ Train</button><button type="button" class="btn btn-sm" id="step">Step one epoch</button><button type="button" class="btn btn-sm" id="reset">↺ Reset weights</button></div>
+      <div class="row small stats" id="stats" aria-live="off"></div>
+      <p class="small muted" style="margin:0">Filled dots: training data. Hollow dots: test data the network never trains on. Hover the plot to see the network’s activations for that point.</p>
+    </div>
+    <div class="stack">
+      <section class="box">
+        <h2 class="mono">Network <span class="muted small" id="params"></span></h2>
+        <svg id="net" viewBox="0 0 520 290" role="img" aria-label="Diagram of the network’s layers and weights"></svg>
+        <div class="row" id="layers"></div>
+        <label class="chk"><input type="checkbox" id="extra"> extra input features: x², y², x·y</label>
+      </section>
+      <section class="box row knobs">
+        <label class="f">Activation <select id="act"><option value="tanh">tanh</option><option value="relu">ReLU</option><option value="sigmoid">sigmoid</option></select></label>
+        <label class="f">Learning rate <select id="lr"><option>0.003</option><option>0.01</option><option>0.03</option><option selected>0.1</option><option>0.3</option><option>1</option><option>3</option></select></label>
+        <label class="f">Regularization <select id="l2"><option value="0" selected>none</option><option value="0.0001">0.0001</option><option value="0.001">0.001</option><option value="0.01">0.01</option></select></label>
+        <label class="f">Noise <select id="noise"><option value="0">0</option><option value="0.1" selected>0.1</option><option value="0.25">0.25</option><option value="0.45">0.45</option></select></label>
+      </section>
+      <section class="box"><h2 class="mono">Loss <span class="small"><span class="good">training</span> · <span class="warn">test</span></span></h2><canvas id="loss" width="520" height="120" role="img" aria-label="Training and test loss over time"></canvas></section>
+    </div>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>With no hidden layer, a network can only draw a straight line. XOR and the circle need hidden units, or better inputs: turn on x² and y² and the circle becomes easy.</li>
+    <li>Learning rate is a trade: too low crawls, too high makes the loss bounce or blow up.</li>
+    <li>A big network on noisy data will happily memorize it. When test loss starts rising while training loss keeps falling, that’s overfitting. Regularization or a smaller network helps.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The network, backpropagation and training loop are written from scratch in plain JavaScript (no libraries) and run on your device.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: loss, overfitting…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>XOR with no hidden layer:</b> remove both layers and train. It can’t do it. Add one layer of 2–4 units and it can.</li>
+      <li><b>Circle by features:</b> remove all hidden layers, tick “extra input features,” and train. Same network, easy problem.</li>
+      <li><b>Spiral:</b> the hard one. Three layers of 8 with ReLU and learning rate 0.1 gets it in a few hundred epochs. Then switch to tanh with the same layers: it stalls. The activation function matters.</li>
+      <li><b>Overfit on purpose:</b> moons, noise 0.45, three layers of 8. Watch the orange test loss turn upward. Then add regularization.</li>
+      <li><b>Learning rate 3:</b> watch the loss spike and the boundary thrash.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

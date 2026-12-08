@@ -1,0 +1,15 @@
+/* evolution.css: layered on arcade.css and crypto.css. */
+.evo-wrap { max-width: 1280px; }
+.evo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .evo-grid { grid-template-columns: 1fr; } }
+#world { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; cursor: crosshair; display: block; }
+#chart { width: 100%; height: auto; background: var(--bg); border-radius: 8px; }
+.box h2 { font-size: 13px; margin: 0 0 8px; letter-spacing: 0.08em; }
+.box label.f { margin-bottom: 8px; }
+.box input[type=range] { accent-color: var(--accent); width: 100%; }
+[data-speed][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.avgs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.legend-c .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
+.sw.slow { background: hsl(220 80% 60%); } .sw.fast { background: hsl(0 80% 60%); }
+.tri { color: #ff5d6c; }
+#info { min-height: 3.2em; margin: 0; }

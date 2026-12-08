@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Evolution simulator · Eric’s Lab</title>
+<meta name="description" content="Creatures with three genes, food, predators and mutation. Change the world and watch natural selection move the averages, live in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/evolution">
+<meta property="og:title" content="Evolution simulator">
+<meta property="og:description" content="Add predators and watch creatures get bigger. Starve them and watch them see farther.">
+<meta property="og:url" content="https://ericwhatley.com/evolution">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/evolution.css">
+<script type="module" src="/js/evolution.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap evo-wrap">
+  <p class="kicker mono">$ cd ~/lab/evolution</p>
+  <h1>Evolution simulator</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="evo-grid">
+    <div class="stack">
+      <canvas id="world" width="900" height="560" role="img" aria-label="The world: green food, round creatures colored by speed, red triangle predators"></canvas>
+      <div class="row">
+        <span class="row" role="group" aria-label="Speed"><span class="small muted">speed</span><button type="button" class="btn btn-sm" data-speed="1" aria-pressed="false">1×</button><button type="button" class="btn btn-sm" data-speed="4" aria-pressed="true">4×</button><button type="button" class="btn btn-sm" data-speed="16" aria-pressed="false">16×</button></span>
+        <button type="button" class="btn btn-sm" id="pause">⏸ Pause</button>
+        <button type="button" class="btn btn-sm" id="reset">🎲 New world</button>
+        <button type="button" class="btn btn-sm" id="replay">↺ Replay this seed</button>
+        <span class="small muted">seed <span class="mono" id="seed"></span></span>
+      </div>
+      <p class="small" id="info"></p>
+      <p class="small muted legend-c"><span class="sw slow"></span> slow <span class="sw fast"></span> fast · bigger circle = bigger creature · <span class="tri">▶</span> predator (dark red: resting after a meal)</p>
+    </div>
+    <div class="stack">
+      <section class="box">
+        <h2 class="mono">The world</h2>
+        <label class="f">Food <span class="mono" id="food-v"></span><input type="range" id="food" min="0.2" max="2" step="0.05"></label>
+        <label class="f">Predators <span class="mono" id="pred-v"></span><input type="range" id="pred" min="0" max="6" step="1"></label>
+        <label class="f">Mutation <span class="mono" id="mut-v"></span><input type="range" id="mut" min="0" max="0.3" step="0.01"></label>
+        <p class="small muted" style="margin:4px 0 0">Changes apply immediately to the running world.</p>
+      </section>
+      <section class="box">
+        <h2 class="mono">Averages over time</h2>
+        <canvas id="chart" width="460" height="220" role="img" aria-label="Population and average traits over time"></canvas>
+        <div class="avgs small" id="avgs"></div>
+        <p class="small muted" style="margin:6px 0 0">Each trait line shows its average as a share of its possible range. Grey is population.</p>
+      </section>
+      <button type="button" class="btn btn-sm" id="copy">🔗 Copy a link to this run</button>
+    </div>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Selection needs variation. Turn mutation off and the averages freeze, however harsh the world gets.</li>
+    <li>Every trait is a trade-off: here bigger bodies reach food more easily and shrug off predators, but cost upkeep; long sight finds scarce food but costs a little all the time.</li>
+    <li>The “best” creature depends on the world. Change the food or the predators and the averages head somewhere new.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. A toy model with made-up energy costs, written from scratch and seeded so a run can be replayed exactly. The trends are real selection; the numbers are not biology.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: mutation, drift…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Predators:</b> add 3 to 5 and run at 16×. The size line climbs: big creatures are hard to catch.</li>
+      <li><b>Famine:</b> drop food to about 0.35×. The population shrinks and sense range creeps up: finding scarce food is what matters.</li>
+      <li><b>No mutation:</b> set mutation to off, then add predators. The averages can’t respond. Variation is the raw material.</li>
+      <li><b>Drift vs. selection:</b> note a seed, run it with and without predators. Same start, different futures.</li>
+      <li>Click any creature to see its genes, its generation, and how fast it burns energy.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>
