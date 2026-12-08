@@ -98,7 +98,7 @@ function startSnake() {
 // ── ~/games and ~/lab are real directories: ls lists them, cd opens the page
 const isGamesDir = (p) => /^(\.\/|~\/)?games\/?$/.test(p);
 const isLabDir = (p) => /^(\.\/|~\/)?lab\/?$/.test(p);
-const LAB_DIRS = ['crypto', 'os', 'network', 'distributed', 'mission-control', 'neural', 'evolution', 'alignment', 'memory', 'json', 'regex', 'tech-debt', 'sbom', 'deps', 'pipeline', 'threat-model', 'decisions', 'incident', 'pipeline-factory', 'datacenter'];
+const LAB_DIRS = ['crypto', 'os', 'network', 'distributed', 'mission-control', 'neural', 'evolution', 'alignment', 'memory', 'json', 'regex', 'tech-debt', 'sbom', 'deps', 'pipeline', 'threat-model', 'decisions', 'incident', 'pipeline-factory', 'datacenter', 'civilization'];
 const labSub = (p) => { const m = /^(?:\.\/|~\/)?lab\/([\w-]+)\/?$/.exec(p); return m && LAB_DIRS.includes(m[1]) ? m[1] : null; };
 function listLab() {
   print(html`${LAB_DIRS.map((d, i) => html`${i ? '  ' : ''}<span class="t-accent">${d}/</span>`)}`);

@@ -18,6 +18,8 @@ export const LAB = [
     desc: 'Drag devices between network segments, write firewall rules, and send the business’s traffic through. Then hack one device and watch how far the breach spreads.' },
   { id: 'mission-control', href: '/mission-control', icon: '🛰️', live: true, cat: 'systems', title: 'Mission control', hook: 'Fly a satellite. Survive Failure Cascade.',
     desc: 'Fly a small satellite through eclipses and short ground passes. Ship flight software without bricking it, then survive Failure Cascade as subsystems break one after another.' },
+  { id: 'civilization', href: '/civilization', icon: '🏘️', live: true, cat: 'systems', fresh: true, title: 'A world that keeps going', hook: 'One real day is one day there. Come back tomorrow.',
+    desc: 'Villages, markets, guilds, droughts and a daily chronicle. Every visitor’s browser computes the same history from one seed, with no server.' },
   { id: 'distributed', href: '/distributed', icon: '🕸️', live: true, cat: 'systems', title: 'Distributed systems', hook: 'Crash servers, split the network, start a retry storm.',
     desc: 'Crash servers in a live Raft cluster and split the network. Merge offline edits with a CRDT. Watch a 10-second database slowdown turn into an outage that won’t end, then fix it.' },
   { id: 'alignment', href: '/alignment', icon: '🏺', live: true, cat: 'ai', title: 'Be careful what you reward', hook: 'Train an AI on your reward and watch it cheat.',
@@ -59,5 +61,4 @@ export const LAB = [
   { id: 'datacenter', href: '/datacenter', icon: '🏢', live: true, cat: 'games', fresh: true, title: 'Data Center Tycoon', hook: 'Two years, one heat wave too many. Keep the lights on.',
     desc: 'Run a small data center month by month: racks, power, cooling, N+1, SLAs, and a security budget that competes with capacity. Saves in your browser.' },
   { id: 'crypto-ai', live: false, cat: 'security', title: 'Cryptography meets AI' },
-  { id: 'civ', live: false, cat: 'ai', title: 'A civilization that keeps running while you’re away' },
 ];

@@ -26,8 +26,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ live |
 | 12 Tools part 3: `/threat-model`, `/decisions` | ✅ live |
 | 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ live |
-| 14 Games part 2: `/datacenter` | ✅ built |
-| 15 | not started |
+| 14 Games part 2: `/datacenter` | ✅ live |
+| 15 `/civilization` | ✅ built |
 | 16 Crypto + AI (requested) | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
@@ -255,6 +255,13 @@ Built (Chunk 14):
 - Agents have needs, jobs and relationships. They form a market, prices, guilds or institutions, and events.
 - A daily chronicle is written from templates: "Day 41: the millers' guild raised bread prices; a drought in the east."
 - LLM-written chronicles are in Deferred.
+
+Built (Chunk 15):
+- Day 0 is 2026-10-09 (UTC), 60 days before launch, so there was history on day one. A new day starts at midnight UTC. Seed 20261208, `VERSION` 1. Changing `js/civ/sim.js` changes history, so bump `VERSION` (checkpoints are keyed by it) and expect a different world.
+- Determinism: only arithmetic every engine computes identically (no `Math.sin`, `exp` or `pow`). The generator's whole state is one integer saved in the checkpoint. Two replays from genesis give the same fingerprint; the page shows the fingerprint so visitors can compare.
+- Economy: shared village stores; prices follow days of supply; wages follow prices; monthly drift of workers toward short trades; millers and bakers work to a target stock. Earlier designs with individual purchasing collapsed (traps where everyone starved), so the sturdy version was kept on purpose.
+- Story time: people age a year every 30 days (`AGE_STEP` 12), so generations turn over in about six real years. Houses are capped by the land (`maxHouses`); full villages send families to villages with room, or beyond the hills, and found new villages (up to 7).
+- Tested to 20 simulated years: about 340 people across 4 villages, stable, with no famine deaths in the recent record. 20 years compute in about 1.6 s; the checkpoint grows to about 1.2 MB in localStorage by then.
 
 ---
 

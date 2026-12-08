@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>A world that keeps going · Eric’s Lab</title>
+<meta name="description" content="A small simulated society that advances one day for every real day. Every visitor’s browser computes the same history from a seed, with no server. Come back tomorrow to see what happened.">
+<link rel="canonical" href="https://ericwhatley.com/civilization">
+<meta property="og:title" content="A world that keeps going">
+<meta property="og:description" content="Villages, markets, guilds, droughts and a daily chronicle. One real day is one day there, and everyone sees the same world.">
+<meta property="og:url" content="https://ericwhatley.com/civilization">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<link rel="stylesheet" href="/games2.css">
+<script type="module" src="/js/civilization.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/lab?cat=systems">systems</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">civilization</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ tail -f /var/log/world</p>
+  <h1>A world that keeps going</h1>
+  <p class="lede" id="lede"></p>
+
+  <div id="loading" class="pf-goal" aria-live="polite"><p>Working out what happened while you were away…</p><div class="bar"><span id="progress" style="width:0%"></span></div></div>
+
+  <div id="world" hidden>
+    <section class="ic-status" id="status"></section>
+
+    <div class="civ-grid">
+      <section class="demo" aria-labelledby="h-map">
+        <h2 id="h-map"><span class="num mono">01</span>The land</h2>
+        <canvas id="map" width="680" height="440" role="img" aria-label="Map of the land: water, plains, forest and hills, with each village marked"></canvas>
+        <p class="small muted legend2"><span class="sw s-water"></span>water <span class="sw s-plains"></span>plains (farms) <span class="sw s-forest"></span>forest (wood) <span class="sw s-hills"></span>hills (stone) <span class="sw s-drought"></span>drought</p>
+      </section>
+      <section class="demo today" aria-labelledby="h-today">
+        <h2 id="h-today"><span class="num mono">02</span>Today</h2>
+        <ul class="chron" id="today"></ul>
+        <h3 class="h3">A life</h3>
+        <div id="life" class="small"></div>
+      </section>
+    </div>
+
+    <section class="demo" aria-labelledby="h-v">
+      <h2 id="h-v"><span class="num mono">03</span>The villages</h2>
+      <div class="vgrid" id="villages"></div>
+    </section>
+
+    <section class="demo" aria-labelledby="h-pop">
+      <h2 id="h-pop"><span class="num mono">04</span>People over time</h2>
+      <figure class="chart"><svg id="popchart" viewBox="0 0 760 220" role="img" aria-label="Population of each village by day"></svg></figure>
+    </section>
+
+    <section class="demo" aria-labelledby="h-hist">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-hist"><span class="num mono">05</span>The chronicle</h2>
+        <label class="chk small"><input type="checkbox" id="imp" checked> only the important things</label>
+      </div>
+      <ol class="chron hist" id="history"></ol>
+      <button type="button" class="btn btn-sm" id="more">Earlier days</button>
+    </section>
+
+    <section class="demo" aria-labelledby="h-how">
+      <h2 id="h-how"><span class="num mono">06</span>How it works, with no server</h2>
+      <div id="how" class="small"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The people, places and history are generated; any resemblance to anyone is a coincidence of syllables.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: agent-based model, seed…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+</body>
+</html>

@@ -79,6 +79,36 @@
 .k-release { --kc: var(--purple); } .k-deploy { --kc: var(--accent); } .k-gate { --kc: var(--bad); }
 .goals { list-style: none; padding: 0; margin: 6px 0; } .goals li { margin: 3px 0; }
 
+/* civilization */
+:root, :root[data-theme="dark"] { --map-water: #1c3b57; --map-plains: #3d5a2a; --map-forest: #24452b; --map-hills: #5b5446; --map-village: #ffd27a; }
+:root[data-theme="light"] { --map-water: #9cc3e0; --map-plains: #c9dca0; --map-forest: #8fb486; --map-hills: #c4b79c; --map-village: #b35c00; }
+.civ-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 980px) { .civ-grid { grid-template-columns: minmax(0, 1fr); } }
+.civ-grid .demo { margin: 0; }
+#map { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; }
+.legend2 .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+.sw.s-water { background: var(--map-water); } .sw.s-plains { background: var(--map-plains); } .sw.s-forest { background: var(--map-forest); } .sw.s-hills { background: var(--map-hills); } .sw.s-drought { background: rgba(214, 140, 40, 0.6); }
+.chron { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.chron li { font-size: 15px; line-height: 1.5; }
+.today .chron li { padding: 8px 12px; border-left: 3px solid var(--line); background: var(--card-2); border-radius: 0 8px 8px 0; }
+.today .chron li.imp2 { border-left-color: var(--hl); } .today .chron li.imp3 { border-left-color: var(--bad); }
+.chron.hist > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.chron.hist ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.chron.hist ul li { font-size: 14px; margin: 3px 0; }
+.chron li.imp3 { font-weight: 600; }
+.today .chron li.weekh { background: none; border: 0; padding: 8px 0 0; }
+.today .chron li.wk { font-size: 13.5px; }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin-top: 10px; }
+.vcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card-2); }
+.vcard.empty { opacity: 0.55; }
+.vcard h3 { margin: 0; font-size: 18px; }
+.vcard p { margin: 5px 0; }
+.prices { border-collapse: collapse; width: 100%; margin: 6px 0; }
+.prices th { font-weight: 500; color: var(--dim); text-align: left; padding: 0 4px 2px 0; font-size: 11.5px; }
+.prices td { padding: 0 4px 0 0; }
+.vspark { width: 100%; height: 34px; color: var(--accent); display: block; }
+#loading .bar { max-width: 420px; }
+
 /* data center tycoon */
 .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
