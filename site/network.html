@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Network sandbox · Eric’s Lab</title>
+<meta name="description" content="Segment a small network, write firewall rules, and watch how far a breach spreads. An interactive lesson in network segmentation and default deny.">
+<link rel="canonical" href="https://ericwhatley.com/network">
+<meta property="og:title" content="Network sandbox">
+<meta property="og:description" content="Drag devices between zones, write firewall rules, then hack one device and watch the breach spread.">
+<meta property="og:url" content="https://ericwhatley.com/network">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/network.css">
+<script type="module" src="/js/network.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 How it works</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap net-wrap">
+  <p class="kicker mono">$ cd ~/lab/network</p>
+  <h1>Network sandbox</h1>
+  <p class="lede" id="lede-terms"></p>
+
+  <div class="row" id="scenarios" role="group" aria-label="Scenarios"></div>
+  <p class="brief" id="brief"></p>
+
+  <div class="net-grid">
+    <div class="stack">
+      <div class="mapwrap"><svg id="map" viewBox="0 0 1000 620" role="img" aria-label="Network diagram: six zones around a firewall"></svg></div>
+      <div class="row">
+        <button type="button" class="btn primary" id="b-traffic">▶ Send traffic</button>
+        <button type="button" class="btn" id="b-breach">☣ Breach</button>
+        <button type="button" class="btn btn-sm" id="b-hint">Hint</button>
+        <button type="button" class="btn btn-sm" id="b-reset">↺ Reset scenario</button>
+      </div>
+      <p class="small hintbox" id="hint" hidden></p>
+      <div class="box" id="breach-log" aria-live="polite"></div>
+    </div>
+
+    <aside class="stack">
+      <section class="box"><h2 class="mono">Goal</h2><div class="small" id="goal" aria-live="polite"></div></section>
+      <section class="box"><h2 class="mono">Device</h2><div id="insp"></div></section>
+      <section class="box">
+        <h2 class="mono">Firewall</h2>
+        <label class="f">Default policy <select id="policy"><option value="deny">deny: block anything not allowed below</option><option value="allow">allow: let anything through unless denied</option></select></label>
+        <div id="rules"></div>
+        <button type="button" class="btn btn-sm" id="add-rule">+ Add rule</button>
+        <p class="small muted" style="margin:10px 0 4px">Client isolation (devices in the zone can’t reach each other):</p>
+        <div class="row" id="isolation"></div>
+      </section>
+      <section class="box"><h2 class="mono">Needed traffic <span id="flow-count"></span></h2><ul class="flows" id="flows"></ul></section>
+    </aside>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>On a flat network, the weakest device decides how secure everything else is. Segmentation means a compromised camera is a camera problem, not a company problem.</li>
+    <li>Default deny plus a short list of allows beats default allow plus a list of things to block. You know what the business needs; you can’t list everything an attacker might try.</li>
+    <li>Rules are checked in order and the first match wins. A broad “allow” near the top quietly overrides every careful rule below it.</li>
+    <li>Segmentation shrinks the blast radius. It doesn’t make a compromised server harmless: whatever that server is allowed to reach, the attacker can reach too.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. A teaching model, not a packet simulator: here, reaching any open port is enough to take a machine over. Real attacks need a vulnerability or a credential, but the reachability lesson holds.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: DMZ, default deny…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 How it works</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how it works">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Move devices:</b> drag one into another zone, or click it and pick a zone in the Device panel.</li>
+      <li><b>Inside a zone</b> everything can talk to everything (unless you turn on client isolation). <b>Between zones</b>, every connection goes through the firewall.</li>
+      <li><b>Firewall rules</b> say who may start a connection to whom, on which port. Checked top to bottom; first match wins; if nothing matches, the default policy decides.</li>
+      <li><b>▶ Send traffic</b> animates the connections the business needs. Green arrives; red is blocked at the firewall.</li>
+      <li><b>☣ Breach</b> assumes the scenario’s weak device is hacked, then spreads to every machine it can reach on an open port, one hop at a time.</li>
+      <li>Meet the goal: every needed connection works, and the breach can’t reach the protected devices.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

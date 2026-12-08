@@ -1,0 +1,60 @@
+/* network.css: the network sandbox. Layered on arcade.css and crypto.css (shared lab styles). */
+.net-wrap { max-width: 1240px; }
+.brief { color: var(--fg); max-width: 860px; margin: 10px 0 14px; }
+.net-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .net-grid { grid-template-columns: 1fr; } }
+#scenarios .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card-2)); }
+.box h2 { font-size: 13px; margin: 0 0 8px; letter-spacing: 0.08em; }
+.hintbox { border-left: 3px solid var(--warn); padding: 6px 10px; margin: 0; }
+
+#map { width: 100%; height: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; touch-action: none; user-select: none; }
+.zone rect { fill: var(--card-2); stroke: var(--line); stroke-width: 2; }
+.zone.isolated rect { stroke-dasharray: 8 5; }
+.z-internet rect { fill: color-mix(in srgb, var(--hl) 7%, var(--card-2)); }
+.z-dmz rect { fill: color-mix(in srgb, var(--warn) 7%, var(--card-2)); }
+.zone-name { fill: var(--dim); font: 700 15px "JetBrains Mono", monospace; letter-spacing: 0.04em; }
+.link { stroke: var(--line); stroke-width: 3; }
+.fw polygon { fill: var(--card-2); stroke: var(--warn); stroke-width: 3; }
+.fw-t { font-size: 26px; }
+.fw-l { fill: var(--dim); font: 600 11px "JetBrains Mono", monospace; }
+.dev { cursor: grab; }
+.dev.fixed { cursor: default; }
+.dev circle { fill: var(--card); stroke: var(--dim); stroke-width: 2; transition: fill 0.3s, stroke 0.3s; }
+.dev .ic { font-size: 20px; pointer-events: none; }
+.dev .lb { fill: var(--fg); font: 600 13.5px "Space Grotesk", sans-serif; pointer-events: none; }
+.dev .crown { fill: var(--warn); font-size: 14px; }
+.dev.sel circle { stroke: var(--accent); stroke-width: 4; }
+.dev:focus-visible { outline: none; }
+.dev:focus-visible circle { stroke: var(--accent); stroke-width: 4; }
+.dev.dragging { cursor: grabbing; opacity: 0.85; }
+.dev.owned circle { fill: color-mix(in srgb, var(--bad) 35%, var(--card)); stroke: var(--bad); stroke-width: 3; }
+.dev.entry circle { stroke-dasharray: 4 3; }
+.pkt.ok { fill: var(--good); }
+.pkt.blocked { fill: var(--bad); }
+.pkt.attack { fill: var(--bad); r: 7; }
+.xmark { fill: var(--bad); font: 800 24px sans-serif; }
+
+.rule-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rule { display: grid; grid-template-columns: 18px 1fr 14px 1fr; gap: 4px 6px; align-items: center; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
+.rule.allow { border-left: 3px solid var(--good); }
+.rule.deny { border-left: 3px solid var(--bad); }
+.rule .rn { color: var(--dim); font-size: 12px; }
+.rule select { min-width: 0; width: 100%; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card-2); color: var(--fg); font: 12.5px "Space Grotesk", sans-serif; }
+.rule select[data-k="port"] { grid-column: 2 / 4; }
+.rule select.act { grid-column: 4; }
+.rule .rbtns { grid-column: 2 / -1; display: flex; gap: 4px; justify-content: flex-end; }
+.rule .arrow { color: var(--dim); text-align: center; }
+#policy, #insp-zone { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
+.chk { font-size: 13px; display: inline-flex; gap: 4px; align-items: center; }
+.flows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.flows li { display: grid; grid-template-columns: 16px 1fr; gap: 6px; }
+.flows li.good > span:first-child { color: var(--good); } .flows li.bad > span:first-child { color: var(--bad); }
+.flows li > span:last-child { color: var(--fg); }
+#breach-log:empty { display: none; }
+#breach-log ol { margin: 6px 0 0; padding-left: 20px; }
+.tag.warn { color: var(--warn); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .dev circle { transition: none; } }
+
+/* phones: keep the diagram readable and let it scroll sideways */
+.mapwrap { overflow-x: auto; border-radius: 14px; }
+@media (max-width: 700px) { #map { min-width: 640px; } .mapwrap::after { content: '← scroll the diagram →'; display: block; text-align: center; font-size: 12px; color: var(--dim); padding-top: 4px; position: sticky; left: 0; width: calc(100vw - 32px); } }

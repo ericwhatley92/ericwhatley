@@ -13,7 +13,12 @@ export const LAB = [
     desc: 'A small Unix-like server with real users, file permissions, processes, cron and a package manager. You’re the admin: fix a broken website, stop a runaway process, set up a team folder.',
     tags: ['permissions', 'processes', 'cron', 'sudo', 'packages'],
   },
-  { id: 'network', title: 'Network sandbox', kind: 'experiment', live: false },
+  {
+    id: 'network', href: '/network', icon: '🧱', live: true, kind: 'experiment',
+    title: 'Network sandbox',
+    desc: 'Drag devices between network segments, write firewall rules, and send the business’s traffic through. Then hack one device and watch how far the breach spreads.',
+    tags: ['segmentation', 'firewalls', 'default deny', 'lateral movement'],
+  },
   { id: 'distributed', title: 'Distributed systems playground', kind: 'experiment', live: false },
   { id: 'mission-control', title: 'Mission control', kind: 'experiment', live: false },
   { id: 'neural', title: 'A neural network you can watch learn', kind: 'experiment', live: false },
