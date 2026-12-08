@@ -23,7 +23,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 8 `/neural`, `/evolution` | ✅ live |
 | 9 `/alignment`, `/memory` (toy, no LLM) | ✅ live |
 | 10 Tools part 1: `/json`, `/regex`, `/tech-debt` | ✅ live |
-| 11–15 | not started |
+| 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ built |
+| 12–15 | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -180,6 +181,12 @@ Built (Chunk 10):
   - validates ordering, for example "you deploy before you sign";
   - exports YAML in a GitHub Actions and a GitLab CI flavor;
   - shares a stage model with Pipeline Factory (Chunk 12).
+
+Built (Chunk 11):
+- `js/lab/tree.js` (collapsible dependency tree, path-to-root, dependents) and `js/lab/tabs.js` (tabs, file drop) are shared by `/sbom` and `/deps`.
+- `/sbom` reads CycloneDX 1.4–1.6 and SPDX 2.x JSON, and overlays VEX from the SBOM, a CycloneDX VEX file or OpenVEX (matched by purl). It flags “not affected” with no justification, as in Trust but VEX.
+- `/deps` reads npm lockfiles v1–v3 (resolving nested node_modules like Node does), requirements.txt (a full graph when pip-compile left “# via” comments), poetry.lock and go.sum. No registry lookups, so no maintainer or advisory data.
+- `/pipeline`'s stage model is `js/pipeline/stages.js`, ready for Pipeline Factory. Rules cover loops, deploying before signing, untested production deploys, scans nobody waits for and report-only scans. Export is GitHub Actions or GitLab CI YAML; designs share by URL fragment.
 
 ## Chunk 12: Tools, part 3 (L)
 - **Threat Modeler:**

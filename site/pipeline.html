@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Pipeline Designer · Eric’s Lab</title>
+<meta name="description" content="Design a CI/CD pipeline as a graph of stages, get it checked against supply-chain rules (“you deploy before you sign”), see how long it takes in parallel, and export GitHub Actions or GitLab CI YAML.">
+<link rel="canonical" href="https://ericwhatley.com/pipeline">
+<meta property="og:title" content="Pipeline Designer">
+<meta property="og:description" content="Stages, dependencies and gates. Checked against supply-chain rules, exported as GitHub Actions or GitLab CI.">
+<meta property="og:url" content="https://ericwhatley.com/pipeline">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/pipeline.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">pipeline</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/pipeline</p>
+  <h1>Pipeline Designer</h1>
+  <p class="lede" id="lede"></p>
+
+  <section class="demo" aria-labelledby="d-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="d-h"><span class="num mono">01</span>Design</h2>
+      <div class="row" id="templates"><span class="small muted">Start from:</span></div>
+    </div>
+    <div class="pipe-grid">
+      <div>
+        <div class="pipewrap" id="pipewrap"><div class="pipe" id="pipe"></div></div>
+        <p class="small muted" id="timing"></p>
+      </div>
+      <aside class="detail" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <div class="tool-grid">
+    <section class="demo" aria-labelledby="r-h">
+      <h2 id="r-h"><span class="num mono">02</span>Review</h2>
+      <div id="findings"></div>
+    </section>
+    <section class="demo" aria-labelledby="c-h">
+      <h2 id="c-h"><span class="num mono">03</span>Supply-chain checklist</h2>
+      <ul class="check" id="check"></ul>
+    </section>
+  </div>
+
+  <section class="demo" aria-labelledby="x-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="x-h"><span class="num mono">04</span>Export</h2>
+      <button type="button" class="btn btn-sm" id="share">🔗 Copy share link</button>
+    </div>
+    <p class="small muted" id="share-note" aria-live="polite"></p>
+    <div class="tabs" role="tablist" aria-label="CI system">
+      <button type="button" role="tab" id="t-gh" aria-controls="p-gh" aria-selected="true">GitHub Actions</button>
+      <button type="button" role="tab" id="t-gl" aria-controls="p-gl" aria-selected="false" tabindex="-1">GitLab CI</button>
+    </div>
+    <div role="tabpanel" id="p-gh" aria-labelledby="t-gh"><div class="outbox"><button type="button" class="btn btn-sm copy" data-copy="o-gh">Copy</button><pre class="code-out" id="o-gh"></pre></div></div>
+    <div role="tabpanel" id="p-gl" aria-labelledby="t-gl" hidden><div class="outbox"><button type="button" class="btn btn-sm copy" data-copy="o-gl">Copy</button><pre class="code-out" id="o-gl"></pre></div></div>
+    <p class="small muted">A skeleton, not a finished pipeline: the <span class="mono">make</span> targets stand in for your real commands, and checkout and approval are written the way each system does them.</p>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>A pipeline is a graph, not a list. Stages that don’t depend on each other run side by side, and the longest chain (the critical path) sets the total time.</li>
+    <li>Order is a security property: sign after you build and test, deploy only what was signed, and make production wait for the checks.</li>
+    <li>A scan nobody waits for, or one that never fails, is a report. Decide which scans can stop a release.</li>
+    <li>The pipeline is production infrastructure. It holds deploy keys and signing identities, so it deserves the same care as the app.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The rules are a reasonable baseline, not a standard; real pipelines vary. Stage times are illustrative.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: SAST, provenance…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Fix “Ship it fast”:</b> load it and work through the review until it’s clean. Each fix changes what the next problem is.</li>
+      <li><b>Deploy before you sign:</b> in “Locked down”, select staging and untick Sign. Then remove Sign entirely and see what changes.</li>
+      <li><b>Parallel is faster:</b> in “Locked down”, make SAST wait for Unit tests and watch the total time.</li>
+      <li><b>A loop:</b> make Build wait for Smoke test. Nothing can start.</li>
+      <li><b>Report-only:</b> in “Typical”, the dependency scan can’t fail the build. Tick “Fail the pipeline on findings” and make production wait for it.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

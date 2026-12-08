@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>SBOM Explorer · Eric’s Lab</title>
+<meta name="description" content="Open a CycloneDX or SPDX SBOM in your browser: dependency tree, “why is this here?”, license summary, quality check against the minimum elements, and a VEX overlay. Nothing is uploaded.">
+<link rel="canonical" href="https://ericwhatley.com/sbom">
+<meta property="og:title" content="SBOM Explorer">
+<meta property="og:description" content="CycloneDX or SPDX in, dependency tree, licenses, quality and VEX out. Read locally; nothing is uploaded.">
+<meta property="og:url" content="https://ericwhatley.com/sbom">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/sbom.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">sbom</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/sbom</p>
+  <h1>SBOM Explorer</h1>
+  <p class="lede" id="lede"></p>
+  <p class="privacy small mono">🔒 Files are read by your browser and never uploaded. There’s no vulnerability lookup here: what you see is what the files say.</p>
+
+  <section class="demo" aria-labelledby="load-h">
+    <h2 id="load-h"><span class="num mono">01</span>Open an SBOM</h2>
+    <div class="dropzone" id="drop">
+      <p>Drop a CycloneDX or SPDX <b>.json</b> file here, or</p>
+      <div class="row" style="justify-content:center">
+        <label class="btn btn-sm primary filebtn">Choose a file<input type="file" id="file" accept=".json,application/json"></label>
+        <button type="button" class="btn btn-sm" id="s-cdx">Sample: CycloneDX with VEX</button>
+        <button type="button" class="btn btn-sm" id="s-spdx">Sample: SPDX</button>
+        <button type="button" class="btn btn-sm" id="paste-t">Paste JSON</button>
+      </div>
+      <div id="paste-box" hidden>
+        <textarea class="t code-in short" id="paste" spellcheck="false" aria-label="Paste SBOM JSON"></textarea>
+        <button type="button" class="btn btn-sm" id="paste-go">Open pasted JSON</button>
+      </div>
+    </div>
+    <div id="load-msg" class="small" aria-live="polite"></div>
+  </section>
+
+  <div id="view" hidden>
+    <section class="demo">
+      <div class="stats" id="stats"></div>
+      <div class="tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="t-tree" aria-controls="p-tree" aria-selected="true">Dependencies</button>
+        <button type="button" role="tab" id="t-lic" aria-controls="p-lic" aria-selected="false" tabindex="-1">Licenses</button>
+        <button type="button" role="tab" id="t-vex" aria-controls="p-vex" aria-selected="false" tabindex="-1">Vulnerabilities &amp; VEX</button>
+        <button type="button" role="tab" id="t-q" aria-controls="p-q" aria-selected="false" tabindex="-1">Quality</button>
+      </div>
+
+      <div role="tabpanel" id="p-tree" aria-labelledby="t-tree">
+        <div class="tree-grid">
+          <div>
+            <input class="t" id="search" type="search" placeholder="Search name, version, purl or license…" aria-label="Search components" autocomplete="off">
+            <p class="small muted" id="tree-note"></p>
+            <div id="tree" class="treebox"></div>
+          </div>
+          <aside id="detail" class="detail" aria-live="polite"></aside>
+        </div>
+      </div>
+      <div role="tabpanel" id="p-lic" aria-labelledby="t-lic" hidden><div id="lic"></div></div>
+      <div role="tabpanel" id="p-vex" aria-labelledby="t-vex" hidden>
+        <div class="row" style="margin-bottom:10px">
+          <label class="btn btn-sm filebtn">Add a VEX file<input type="file" id="vexfile" accept=".json,application/json"></label>
+          <button type="button" class="btn btn-sm" id="s-vex">Add the sample OpenVEX file</button>
+          <span class="small muted" id="vex-msg"></span>
+        </div>
+        <div id="vex"></div>
+      </div>
+      <div role="tabpanel" id="p-q" aria-labelledby="t-q" hidden><div id="q"></div></div>
+    </section>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>An SBOM is an ingredients list for software. Most of the list is stuff you didn’t choose directly: dependencies of dependencies.</li>
+    <li>When a vulnerability drops, the first question is “do we ship that?”, and the second is “how did it get here?”. An SBOM with dependency relationships answers both in seconds.</li>
+    <li>A VEX statement is a claim about exploitability. “Not affected” needs a reason someone can check, or it’s just a guess with a signature on it.</li>
+    <li>An SBOM is only as good as its fields: missing versions, suppliers and identifiers make it hard to match against anything.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. Reads CycloneDX JSON (1.4–1.6) and SPDX 2.x JSON, with VEX from the SBOM, a CycloneDX VEX file or OpenVEX. The sample application, its packages and its CVE numbers are made up. License groupings are a rough guide, not legal advice.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: purl, VEX…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Why is this here?</b> Search for <span class="mono">tinyparse</span>. Two versions, pulled in by different packages. Click one to see the chain that brought it in.</li>
+      <li><b>License surprise:</b> on the Licenses tab, find the strong copyleft packages. One of them arrives through a charting library you’d never suspect.</li>
+      <li><b>Read the VEX:</b> one “not affected” has a reason you can check, one has none. The Vulnerabilities tab flags the difference.</li>
+      <li><b>Two files, one answer:</b> load the SPDX sample (no vulnerabilities in it), then add the sample OpenVEX file. Statements are matched to components by package URL.</li>
+      <li><b>Your own:</b> most build tools can produce one: look for a CycloneDX or SPDX plugin for your package manager.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

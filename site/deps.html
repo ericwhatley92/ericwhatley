@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Dependency Explorer · Eric’s Lab</title>
+<meta name="description" content="Open package-lock.json, requirements.txt, poetry.lock or go.sum in your browser. See the full dependency tree, duplicate versions, install scripts, unpinned and off-registry packages, and what a compromise would reach. Nothing is uploaded.">
+<link rel="canonical" href="https://ericwhatley.com/deps">
+<meta property="og:title" content="Dependency Explorer">
+<meta property="og:description" content="Lockfile in, dependency tree and supply-chain risk signals out. Read locally; nothing is uploaded.">
+<meta property="og:url" content="https://ericwhatley.com/deps">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/deps.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">deps</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/deps</p>
+  <h1>Dependency Explorer</h1>
+  <p class="lede" id="lede"></p>
+  <p class="privacy small mono">🔒 Files are read by your browser and never uploaded. No registry lookups: every signal here comes from the file itself.</p>
+
+  <section class="demo" aria-labelledby="load-h">
+    <h2 id="load-h"><span class="num mono">01</span>Open a lockfile</h2>
+    <div class="dropzone" id="drop">
+      <p>Drop <b>package-lock.json</b>, <b>requirements.txt</b>, <b>poetry.lock</b> or <b>go.sum</b> here, or</p>
+      <div class="row" style="justify-content:center">
+        <label class="btn btn-sm primary filebtn">Choose a file<input type="file" id="file"></label>
+        <button type="button" class="btn btn-sm" data-sample="npm">Sample: npm</button>
+        <button type="button" class="btn btn-sm" data-sample="req">Sample: pip-compile</button>
+        <button type="button" class="btn btn-sm" data-sample="poetry">Sample: Poetry</button>
+        <button type="button" class="btn btn-sm" data-sample="go">Sample: Go</button>
+        <button type="button" class="btn btn-sm" id="paste-t">Paste</button>
+      </div>
+      <div id="paste-box" hidden>
+        <textarea class="t code-in short" id="paste" spellcheck="false" aria-label="Paste a lockfile"></textarea>
+        <button type="button" class="btn btn-sm" id="paste-go">Open pasted text</button>
+      </div>
+    </div>
+    <div id="load-msg" class="small" aria-live="polite"></div>
+  </section>
+
+  <div id="view" hidden>
+    <section class="demo">
+      <div class="stats" id="stats"></div>
+      <div id="notes"></div>
+      <div class="tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="t-tree" aria-controls="p-tree" aria-selected="true">Tree</button>
+        <button type="button" role="tab" id="t-risk" aria-controls="p-risk" aria-selected="false" tabindex="-1">Risk signals</button>
+        <button type="button" role="tab" id="t-shape" aria-controls="p-shape" aria-selected="false" tabindex="-1">Shape &amp; blast radius</button>
+      </div>
+      <div role="tabpanel" id="p-tree" aria-labelledby="t-tree">
+        <div class="tree-grid">
+          <div>
+            <div class="row">
+              <input class="t" id="search" type="search" placeholder="Search packages…" aria-label="Search packages" autocomplete="off" style="flex:1 1 200px">
+              <label class="chk small"><input type="checkbox" id="nodev"> hide dev-only</label>
+            </div>
+            <p class="small muted" id="tree-note"></p>
+            <div id="tree" class="treebox"></div>
+          </div>
+          <aside id="detail" class="detail" aria-live="polite"></aside>
+        </div>
+      </div>
+      <div role="tabpanel" id="p-risk" aria-labelledby="t-risk" hidden><div id="risk"></div></div>
+      <div role="tabpanel" id="p-shape" aria-labelledby="t-shape" hidden><div id="shape"></div></div>
+    </section>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>You chose a handful of packages. You ship all of them, plus everything they chose.</li>
+    <li>The lockfile is the truth: it records exactly what was installed, from where, with which hash. Commit it, and review changes to it like code.</li>
+    <li>A small package deep in the tree that many others depend on has a huge blast radius. That’s where supply-chain attackers aim.</li>
+    <li>Install scripts, unpinned versions and downloads from outside the registry are the easy wins: each one is a way for new code to arrive without anyone reviewing it.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. Reads npm lockfiles v1–v3, requirements.txt (with pip-compile “# via” comments), poetry.lock and go.sum. Maintainer, age and advisory data need a registry lookup, which this page deliberately doesn’t do. Sample package names are made up.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: lockfile, install script…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Install scripts:</b> in the npm sample, two packages run code at install time. One of them you never chose: find out who brought it in.</li>
+      <li><b>Blast radius:</b> the Shape tab ranks packages by how much of the tree depends on them. The top ones are tiny.</li>
+      <li><b>Two copies:</b> search for <span class="mono">tinyparse</span>. Two versions, because one package asked for an older range.</li>
+      <li><b>Flat vs graph:</b> the pip-compile sample has “# via” comments, so you get a real tree. Delete them (Paste) and it goes flat.</li>
+      <li><b>Go:</b> go.sum lists more than you use. The Risk tab separates what’s compiled in from what was only considered.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

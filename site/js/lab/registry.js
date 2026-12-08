@@ -73,5 +73,23 @@ export const LAB = [
     desc: 'Treat shortcuts like loans: principal, interest per sprint, compounding. Compare five ways to handle them, then share the scenario by link.',
     tags: ['tech debt', 'planning', 'trade-offs'],
   },
-  { id: 'more-tools', title: 'More tools: SBOM explorer, dependency explorer, pipeline designer', kind: 'tool', live: false },
+  {
+    id: 'sbom', href: '/sbom', icon: '🧾', live: true, kind: 'tool',
+    title: 'SBOM Explorer',
+    desc: 'Open a CycloneDX or SPDX SBOM: dependency tree, “why is this here?”, licenses by obligation, a quality check, and VEX statements checked for missing reasons.',
+    tags: ['SBOM', 'CycloneDX', 'SPDX', 'VEX', 'licenses'],
+  },
+  {
+    id: 'deps', href: '/deps', icon: '🌳', live: true, kind: 'tool',
+    title: 'Dependency Explorer',
+    desc: 'Open package-lock.json, requirements.txt, poetry.lock or go.sum: the whole tree, duplicate versions, install scripts, unpinned and off-registry packages, and blast radius.',
+    tags: ['npm', 'Python', 'Go', 'supply chain'],
+  },
+  {
+    id: 'pipeline', href: '/pipeline', icon: '🏭', live: true, kind: 'tool',
+    title: 'Pipeline Designer',
+    desc: 'Arrange CI/CD stages as a graph. It flags deploying before signing, scans nobody waits for and loops, shows the critical path, and exports GitHub Actions or GitLab CI YAML.',
+    tags: ['CI/CD', 'signing', 'GitHub Actions', 'GitLab CI'],
+  },
+  { id: 'more-tools', title: 'More tools: threat modeler, architecture decision simulator', kind: 'tool', live: false },
 ];
