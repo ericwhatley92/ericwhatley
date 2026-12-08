@@ -30,10 +30,12 @@ let worker = null, stopped = false;
 function factor(n, limitMs) {
   return new Promise((resolve) => {
     worker?.terminate();
-    worker = new Worker('/js/cryptobreak/worker.js');
-    const t = setTimeout(() => { worker.terminate(); worker = null; resolve({ timeout: true }); }, limitMs);
-    worker.onmessage = (e) => { clearTimeout(t); resolve(e.data); };
-    worker.postMessage({ id: 1, n: n.toString() });
+    // each attempt keeps its own worker, so a stale timer can't kill a newer attempt
+    const w = new Worker('/js/cryptobreak/worker.js');
+    worker = w;
+    const t = setTimeout(() => { w.terminate(); if (worker === w) worker = null; resolve({ timeout: true }); }, limitMs);
+    w.onmessage = (e) => { clearTimeout(t); if (worker === w) worker = null; w.terminate(); resolve(e.data); };
+    w.postMessage({ id: 1, n: n.toString() });
   });
 }
 $('#go').addEventListener('click', async () => {
