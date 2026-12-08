@@ -29,3 +29,11 @@ export function dropTarget(el, onFile) {
   el.addEventListener('dragleave', () => el.classList.remove('drop'));
   el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('drop'); const f = e.dataTransfer.files?.[0]; if (f) onFile(f); });
 }
+
+// save generated text as a file (made in the browser; nothing is fetched)
+export function download(name, text, type = 'text/plain') {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

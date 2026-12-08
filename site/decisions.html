@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Architecture Decision Simulator · Eric’s Lab</title>
+<meta name="description" content="Compare architecture options with weighted scoring: monolith vs microservices, SQL vs NoSQL, queues vs direct calls, or your own. See exactly where the choice flips, how robust it is, and export an ADR in Markdown.">
+<link rel="canonical" href="https://ericwhatley.com/decisions">
+<meta property="og:title" content="Architecture Decision Simulator">
+<meta property="og:description" content="Weights, scores, the point where the choice flips, and an ADR to paste into the repo.">
+<meta property="og:url" content="https://ericwhatley.com/decisions">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/decisions.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">decisions</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/decisions</p>
+  <h1>Architecture Decision Simulator</h1>
+  <p class="lede" id="lede"></p>
+
+  <section class="demo" aria-labelledby="q-h">
+    <h2 id="q-h"><span class="num mono">01</span>The decision</h2>
+    <div class="row" id="presets" style="margin:10px 0"></div>
+    <label class="f">Title<input class="t" id="title" maxlength="140"></label>
+    <label class="f" style="margin-top:8px">Context<textarea class="t" id="context" rows="3" maxlength="2000"></textarea></label>
+  </section>
+
+  <div class="tool-grid">
+    <section class="demo" aria-labelledby="w-h">
+      <h2 id="w-h"><span class="num mono">02</span>What matters here</h2>
+      <div class="row small" id="profiles" style="margin:10px 0"></div>
+      <div id="weights" class="wgrid"></div>
+    </section>
+    <section class="demo" aria-labelledby="r-h">
+      <h2 id="r-h"><span class="num mono">03</span>Result</h2>
+      <div id="result" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <section class="demo" aria-labelledby="s-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="s-h"><span class="num mono">04</span>Scores</h2>
+      <div class="row" id="optbtns"></div>
+    </div>
+    <p class="small muted">1 is poor, 5 is excellent. Hover or focus a score for the reasoning; change any you disagree with.</p>
+    <div class="mtab"><table class="scores" id="scores"></table></div>
+    <div id="why" class="whys"></div>
+  </section>
+
+  <section class="demo" aria-labelledby="f-h">
+    <h2 id="f-h"><span class="num mono">05</span>Where it flips</h2>
+    <div class="row small" id="critbtns" style="margin:10px 0"></div>
+    <figure class="chart"><svg id="sens" viewBox="0 0 760 300" role="img" aria-labelledby="sens-t"><title id="sens-t">Each option’s score as one weight changes from 0 to 10</title></svg></figure>
+    <div id="flips" class="small"></div>
+  </section>
+
+  <section class="demo" aria-labelledby="a-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="a-h"><span class="num mono">06</span>Write it down</h2>
+      <div class="row">
+        <button type="button" class="btn btn-sm primary" id="dl">Download ADR</button>
+        <button type="button" class="btn btn-sm" id="cp">Copy</button>
+        <button type="button" class="btn btn-sm" id="share">🔗 Copy share link</button>
+      </div>
+    </div>
+    <p class="small muted" id="a-msg" aria-live="polite">An Architecture Decision Record, ready for your repo’s docs/adr folder.</p>
+    <pre class="code-out" id="adr"></pre>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Most architecture arguments are really arguments about weights. Agree on what matters first, and the options often sort themselves.</li>
+    <li>A decision that survives reasonable changes to the weights is a safe one. One that flips at the first nudge is a coin toss; spend your time on the facts behind the scores instead.</li>
+    <li>Write down what would change your mind. When the context changes, you’ll know it’s time to revisit.</li>
+    <li>Scores are opinions. Their value is that they’re written down where people can disagree with them.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The preset scores are reasonable starting opinions, not facts about your system: change them.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: ADR, sensitivity…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Same options, different company:</b> on the application question, switch between “Startup” and “Large org”. Same scores, different answer.</li>
+      <li><b>Find the flip:</b> in step 05, pick Scalability. Even at 10, microservices doesn’t win with these scores. Which scores would have to change before it does?</li>
+      <li><b>A coin toss:</b> the database question with balanced weights is nearly a tie. Look at its robustness, then decide which score you’d go and verify.</li>
+      <li><b>Disagree:</b> change a score you think is wrong. The result, the flips and the ADR all update.</li>
+      <li><b>Your own:</b> pick “Your own decision”, name the options, score them, and download the ADR.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

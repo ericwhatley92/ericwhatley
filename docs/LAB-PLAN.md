@@ -23,8 +23,9 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 8 `/neural`, `/evolution` | ✅ live |
 | 9 `/alignment`, `/memory` (toy, no LLM) | ✅ live |
 | 10 Tools part 1: `/json`, `/regex`, `/tech-debt` | ✅ live |
-| 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ built |
-| 12–15 | not started |
+| 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ live |
+| 12 Tools part 3: `/threat-model`, `/decisions` | ✅ built |
+| 13–15 | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -199,6 +200,13 @@ Built (Chunk 11):
   - weighted scoring across cost, security, performance and maintainability, with sliders for the weights;
   - shows where the choice flips;
   - exports an ADR in Markdown.
+
+Built (Chunk 12):
+- The network editor turned out to be specific to its scenarios (devices snap into fixed zones), so `/threat-model` has its own SVG editor: drag elements and boundaries, resize boundaries, draw flows by clicking, keyboard moves. An element is inside a boundary when its center is.
+- STRIDE prompts are generated per boundary-crossing flow: S, T, I, D always, R when the sender is external, E for the receiving process or store. Priority rises for flows into a more trusted zone and for missing encryption or authentication.
+- Work autosaves to localStorage (this browser only); export is Markdown or JSON, and JSON can be opened again.
+- `/decisions` computes flip points exactly (each option's weighted sum is linear in one weight) and robustness by nudging every weight ±50%. Ties are called ties, in the result and in the ADR.
+- The engineering view's hero now has a “Check out the lab” button next to “Play something”.
 
 ## Chunk 13: Games, part 1: Incident Commander and Pipeline Factory (L)
 - **Incident Commander:**

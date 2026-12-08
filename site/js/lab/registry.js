@@ -91,5 +91,18 @@ export const LAB = [
     desc: 'Arrange CI/CD stages as a graph. It flags deploying before signing, scans nobody waits for and loops, shows the critical path, and exports GitHub Actions or GitLab CI YAML.',
     tags: ['CI/CD', 'signing', 'GitHub Actions', 'GitLab CI'],
   },
-  { id: 'more-tools', title: 'More tools: threat modeler, architecture decision simulator', kind: 'tool', live: false },
+  {
+    id: 'threat-model', href: '/threat-model', icon: '🛡️', live: true, kind: 'tool',
+    title: 'Threat Modeler',
+    desc: 'Draw a data-flow diagram with trust boundaries and get STRIDE questions for every flow that crosses one. Answer them, then export Markdown for the design doc.',
+    tags: ['threat modeling', 'STRIDE', 'trust boundaries'],
+  },
+  {
+    id: 'decisions', href: '/decisions', icon: '⚖️', live: true, kind: 'tool',
+    title: 'Architecture Decision Simulator',
+    desc: 'Monolith or microservices, SQL or NoSQL, queues or calls: weigh what matters, see exactly where the choice flips and how robust it is, and export an ADR.',
+    tags: ['architecture', 'trade-offs', 'ADR'],
+  },
+  { id: 'games-next', title: 'Games: Incident Commander, Pipeline Factory, Data Center Tycoon', kind: 'game', live: false },
+  { id: 'civ', title: 'A civilization simulator that runs while you’re away', kind: 'experiment', live: false },
 ];

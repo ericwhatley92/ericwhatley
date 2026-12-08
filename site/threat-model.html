@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Threat Modeler · Eric’s Lab</title>
+<meta name="description" content="Draw a data-flow diagram with trust boundaries and get STRIDE questions for every flow that crosses one. Track answers and export Markdown or JSON. Runs entirely in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/threat-model">
+<meta property="og:title" content="Threat Modeler">
+<meta property="og:description" content="Components, data flows and trust boundaries in; STRIDE prompts for every boundary crossing out. Local only.">
+<meta property="og:url" content="https://ericwhatley.com/threat-model">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/threat-model.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">threat-model</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/threat-model</p>
+  <h1>Threat Modeler</h1>
+  <p class="lede" id="lede"></p>
+  <p class="privacy small mono">🔒 Runs in this tab and saves only to this browser. Export to keep or share it.</p>
+
+  <section class="demo" aria-labelledby="d-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="d-h"><span class="num mono">01</span>Draw the system</h2>
+      <input class="t title-in" id="title" aria-label="System name" maxlength="120" spellcheck="false">
+    </div>
+    <div class="row toolbar" role="toolbar" aria-label="Add to the diagram">
+      <button type="button" class="btn btn-sm" data-new="external">▭ External entity</button>
+      <button type="button" class="btn btn-sm" data-new="process">◯ Process</button>
+      <button type="button" class="btn btn-sm" data-new="store">☰ Data store</button>
+      <button type="button" class="btn btn-sm" data-new="boundary">⬚ Trust boundary</button>
+      <button type="button" class="btn btn-sm" id="connect" aria-pressed="false">→ Draw a flow</button>
+      <span class="small muted" id="mode-hint"></span>
+    </div>
+    <div class="pipe-grid">
+      <div class="dfdwrap"><svg id="dfd" viewBox="0 0 1000 600" role="application" aria-label="Data-flow diagram. Tab to an element, arrow keys move it, Delete removes it."></svg></div>
+      <aside class="detail" id="panel" aria-live="polite"></aside>
+    </div>
+    <div id="lint" class="small"></div>
+  </section>
+
+  <section class="demo" aria-labelledby="t-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="t-h"><span class="num mono">02</span>Threats to consider</h2>
+      <div class="row small">
+        <label class="chk"><input type="checkbox" id="only-open"> only open</label>
+        <label class="chk"><input type="checkbox" id="only-gaps"> only likely gaps</label>
+      </div>
+    </div>
+    <p class="small muted" id="t-sum"></p>
+    <div id="threats" class="threats"></div>
+  </section>
+
+  <section class="demo" aria-labelledby="x-h">
+    <h2 id="x-h"><span class="num mono">03</span>Save and share</h2>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn btn-sm primary" id="dl-md">Download Markdown</button>
+      <button type="button" class="btn btn-sm" id="cp-md">Copy Markdown</button>
+      <button type="button" class="btn btn-sm" id="dl-json">Download JSON</button>
+      <label class="btn btn-sm filebtn">Open JSON<input type="file" id="open-json" accept=".json,application/json"></label>
+      <button type="button" class="btn btn-sm" id="sample">Load the example</button>
+      <button type="button" class="btn btn-sm" id="blank">Start blank</button>
+    </div>
+    <p class="small muted" id="x-msg" aria-live="polite">Your work is saved in this browser as you go. Markdown is for the design doc; JSON can be opened here again.</p>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Threat modeling asks four questions: what are we building, what can go wrong, what are we doing about it, and did we do a good job?</li>
+    <li>Trust boundaries are where the interesting threats live: wherever data moves between parts you trust differently, something has to check it.</li>
+    <li>STRIDE is a checklist to make sure you ask, not an answer. A question marked “not applicable” with a reason is a finished thought.</li>
+    <li>The diagram is half the value. Drawing it with the team surfaces “wait, that talks to that?” moments no tool can.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. STRIDE was developed at Microsoft; the prompts here are written for this page. The example bookshop is made up.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: STRIDE, trust boundary…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Move a boundary:</b> drag the Orders API outside the internal network. New flows cross a boundary, and new questions appear.</li>
+      <li><b>Close a gap:</b> select the “payment webhook” flow and tick Authenticated. Its spoofing question drops from high priority.</li>
+      <li><b>Draw a flow:</b> press “Draw a flow”, click the Email worker, then the Orders database.</li>
+      <li><b>Answer them:</b> mark questions mitigated, accepted or not applicable with a note, then download the Markdown for your design doc.</li>
+      <li><b>Your own system:</b> “Start blank” and draw it. It saves in this browser as you go.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>
