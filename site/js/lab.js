@@ -1,6 +1,6 @@
 // lab.js: the /lab hub. A wall of tiles from the registry, filterable by category, so everything
 // in the lab is visible at a glance. The hub never goes stale: add to the registry and it appears.
-import { $, $$, html, toHTML, store } from './utils.js';
+import { $, $$, html, toHTML } from './utils.js';
 import { LAB, CATS } from './lab/registry.js';
 import { themeToggle } from './lab/kit.js';
 
@@ -18,13 +18,19 @@ $('#tiles').innerHTML = toHTML(live.map((x) => html`
   </a>`));
 $('#next').innerHTML = toHTML(html`<span class="dim">coming next:</span> ${soon.map((x, i) => html`${i ? ' · ' : ''}${x.title}`)}`);
 
-function filter(cat) {
+// each category is its own address (/lab?cat=tools), so breadcrumbs can link straight to it
+function filter(cat, { push = true } = {}) {
   $$('#filters [data-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
   $$('#tiles .tile').forEach((t) => { t.hidden = !!cat && t.dataset.cat !== cat; });
-  store.set('lab-filter', cat);
+  const url = new URL(location.href);
+  if (cat) url.searchParams.set('cat', cat); else url.searchParams.delete('cat');
+  if (push && url.href !== location.href) history.pushState(null, '', url);
+  document.title = cat ? `${CATS[cat].name} · Eric’s Lab` : 'Eric’s Lab · ericwhatley.com';
 }
 $('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) filter(b.dataset.cat); });
-filter(CATS[store.get('lab-filter', '')] ? store.get('lab-filter', '') : '');
+const fromUrl = () => { const c = new URL(location.href).searchParams.get('cat'); return CATS[c] ? c : ''; };
+addEventListener('popstate', () => filter(fromUrl(), { push: false }));
+filter(fromUrl(), { push: false });
 
 // pick something at random from what's showing, and point at it before going
 $('#surprise').addEventListener('click', () => {

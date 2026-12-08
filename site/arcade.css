@@ -57,3 +57,10 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; backgro
 .foot { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; }
 .foot p { margin: 4px 0; }
 @media (prefers-reduced-motion: reduce) { .game { transition: none; } .game:hover { transform: none; } }
+
+/* breadcrumbs: ericwhatley.com / lab / category / page */
+.crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
+.crumbs a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
+.crumbs a:hover { text-decoration-color: var(--accent); }
+.crumbs .sep { color: var(--dim); }
+.crumbs .here { color: var(--fg); }
