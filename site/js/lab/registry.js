@@ -14,6 +14,8 @@ export const LAB = [
     desc: 'A small Unix-like server with real users, file permissions, processes, cron and a package manager. You’re the admin: fix a broken website, stop a runaway process, set up a team folder.' },
   { id: 'crypto', href: '/crypto', icon: '🔐', live: true, cat: 'security', title: 'Cryptography playground', hook: 'Flip one bit. Break a certificate. Watch ECB leak a picture.',
     desc: 'Hash something and flip one bit. Sign a message, then tamper with it. Break a certificate chain three ways, reuse a nonce, and see why ECB mode leaks the picture.' },
+  { id: 'crypto-ai', href: '/crypto-ai', icon: '🔏', live: true, cat: 'security', fresh: true, title: 'Cryptography meets AI', hook: 'Signed models, watermarks, and a chatbot that leaks its key.',
+    desc: 'Five challenges: verify a model’s signature, tune a watermark detector, compute on encrypted data, stop a federated-learning gradient from leaking a picture, and find the defense that keeps a key out of a prompt.' },
   { id: 'network', href: '/network', icon: '🧱', live: true, cat: 'security', title: 'Network sandbox', hook: 'Firewall a business, then hack one laptop and watch it spread.',
     desc: 'Drag devices between network segments, write firewall rules, and send the business’s traffic through. Then hack one device and watch how far the breach spreads.' },
   { id: 'mission-control', href: '/mission-control', icon: '🛰️', live: true, cat: 'systems', title: 'Mission control', hook: 'Fly a satellite. Survive Failure Cascade.',
@@ -60,5 +62,4 @@ export const LAB = [
     desc: 'An automation puzzle: place, order and staff CI/CD stations so commits reach production quickly without defects escaping. Four levels, three stars each.' },
   { id: 'datacenter', href: '/datacenter', icon: '🏢', live: true, cat: 'games', fresh: true, title: 'Data Center Tycoon', hook: 'Two years, one heat wave too many. Keep the lights on.',
     desc: 'Run a small data center month by month: racks, power, cooling, N+1, SLAs, and a security budget that competes with capacity. Saves in your browser.' },
-  { id: 'crypto-ai', live: false, cat: 'security', title: 'Cryptography meets AI' },
 ];

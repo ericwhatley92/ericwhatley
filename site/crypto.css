@@ -47,6 +47,9 @@ textarea.t { resize: vertical; min-height: 58px; }
 .take b { color: var(--accent); }
 .take ul { margin: 6px 0 0; padding-left: 18px; }
 .status { font-weight: 700; }
+.nextup { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.nextup:hover { border-color: var(--accent); }
+.nextup b { color: var(--accent); font-size: 18px; }
 mark.flip { background: color-mix(in srgb, var(--warn) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 
 /* hashing: 256 bits, the changed ones lit */

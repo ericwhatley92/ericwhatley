@@ -27,8 +27,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 12 Tools part 3: `/threat-model`, `/decisions` | ✅ live |
 | 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ live |
 | 14 Games part 2: `/datacenter` | ✅ live |
-| 15 `/civilization` | ✅ built |
-| 16 Crypto + AI (requested) | not started |
+| 15 `/civilization` | ✅ live (day 60 fingerprint 1a75305b) |
+| 16 Crypto + AI (requested): `/crypto-ai` | ✅ built |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -273,6 +273,13 @@ Eric asked for either a separate game about cryptography as it relates to AI, or
 - **Federated learning:** train across several simulated devices without sharing raw data, then show how a gradient can still leak a secret.
 - **Prompt and key leakage:** an assistant with an API key in its context; why secrets don’t belong in prompts.
 Decide the shape (new game, or a section of `/crypto`) when this chunk starts.
+
+Built (Chunk 16): a separate page, `/crypto-ai`, with five challenges, linked from the end of `/crypto`. Progress is saved under `ew:cryptoai:solved`.
+- **Signed models:** real SHA-256 and ECDSA P-256 through WebCrypto, with keys generated on each load. Five downloads: genuine; tampered after signing; re-signed by an unknown key; a genuine but outdated version (rollback); unsigned with a README hash.
+- **Watermarks:** a keyed green/red hash on (previous word, word), mixed properly (the first FNV version's low bit was just character parity). Two-paragraph passages; watermarked writing scores z ≈ 4–6, ordinary writing stays near 0. Thresholds from 2.5 to 4 solve it. A 40% paraphrase and a wrong key both defeat it.
+- **Encrypted compute:** Paillier with BigInt and Mersenne primes 2^31−1 and 2^61−1, deliberately small and printable. A linear score on ciphertexts matches the plaintext result.
+- **Federated learning:** 6×6 pictures; a batch-of-one gradient reconstructs perfectly. Pairwise masks cancel in the sum (secure aggregation); noise alone hides the picture but corrupts the total.
+- **Prompt secrets:** HelpBot is rule-based, not an LLM. A "never reveal" rule stops only direct asks, the output filter is beaten by spelling the key out, and only removing the key from the prompt holds.
 
 ## Deferred: needs external infrastructure
 

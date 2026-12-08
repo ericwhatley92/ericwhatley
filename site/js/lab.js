@@ -16,7 +16,7 @@ $('#tiles').innerHTML = toHTML(live.map((x) => html`
     <span class="t-text"><b>${x.title}${x.fresh ? html` <i class="new">new</i>` : ''}</b><span class="t-hook">${x.hook}</span></span>
     <span class="t-cat mono">${CATS[x.cat].name}</span>
   </a>`));
-$('#next').innerHTML = toHTML(html`<span class="dim">coming next:</span> ${soon.map((x, i) => html`${i ? ' · ' : ''}${x.title}`)}`);
+$('#next').innerHTML = soon.length ? toHTML(html`<span class="dim">coming next:</span> ${soon.map((x, i) => html`${i ? ' · ' : ''}${x.title}`)}`) : '';
 
 // each category is its own address (/lab?cat=tools), so breadcrumbs can link straight to it
 function filter(cat, { push = true } = {}) {

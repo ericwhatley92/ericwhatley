@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Cryptography meets AI · Eric’s Lab</title>
+<meta name="description" content="Five hands-on challenges where cryptography and AI meet: signed models, text watermarks, computing on encrypted data, secure aggregation in federated learning, and keys that leak through prompts.">
+<link rel="canonical" href="https://ericwhatley.com/crypto-ai">
+<meta property="og:title" content="Cryptography meets AI">
+<meta property="og:description" content="Verify a model’s signature, detect a watermark, compute on encrypted data, stop a gradient from leaking your picture, and pull a key out of a chatbot.">
+<meta property="og:url" content="https://ericwhatley.com/crypto-ai">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<link rel="stylesheet" href="/games2.css">
+<script type="module" src="/js/crypto-ai.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/lab?cat=security">security</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">crypto-ai</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/crypto-ai</p>
+  <h1>Cryptography meets AI</h1>
+  <p class="lede" id="lede"></p>
+  <p class="counts2 mono" id="progress"></p>
+  <nav class="toc" aria-label="Challenges" id="toc"></nav>
+
+  <section class="demo" id="c1" aria-labelledby="h1x">
+    <h2 id="h1x"><span class="num mono">01</span>Load the right model <span class="solved" data-solved="c1"></span></h2>
+    <p class="sub">Your app needs <b>helpdesk-classifier</b>. Five downloads claim to be it. Policy: only load models signed by <b>Example AI Lab</b>, version <b>2.0 or newer</b>. Check each one, then load exactly one.</p>
+    <div id="models" class="models"></div>
+    <div id="m-result" class="small" aria-live="polite"></div>
+  </section>
+
+  <section class="demo" id="c2" aria-labelledby="h2x">
+    <h2 id="h2x"><span class="num mono">02</span>Spot the watermark <span class="solved" data-solved="c2"></span></h2>
+    <p class="sub">Three of these six passages came from a model that hides a statistical watermark in its word choices. You hold the detector’s key. Set the threshold so it flags all three and nothing else.</p>
+    <label class="knob small">Flag as AI-written when the score is above <b class="mono" id="th-v"></b><input type="range" id="th" min="-2" max="8" step="0.5" value="0"></label>
+    <div id="passages" class="passages"></div>
+    <div class="row small" style="margin-top:10px">
+      <label class="chk"><input type="checkbox" id="para"> Paraphrase every passage (swap 40% of the words)</label>
+      <label class="chk"><input type="checkbox" id="wrongkey"> Detect with the wrong key</label>
+    </div>
+    <div id="w-result" class="small" aria-live="polite"></div>
+  </section>
+
+  <section class="demo" id="c3" aria-labelledby="h3x">
+    <h2 id="h3x"><span class="num mono">03</span>Compute on data you can’t see <span class="solved" data-solved="c3"></span></h2>
+    <p class="sub">A clinic wants a risk score from a hosted model, but may not send patient data in the clear. It encrypts the readings with its own key. The server runs the model on the ciphertexts and sends back an encrypted score that only the clinic can open.</p>
+    <div class="he-grid">
+      <div class="box"><b>🏥 Clinic (has the key)</b><div id="he-in"></div><button type="button" class="btn btn-sm primary" id="he-send">Encrypt and send</button></div>
+      <div class="box"><b>☁️ Server (no key)</b><div id="he-server" class="small muted">Waiting for data…</div></div>
+      <div class="box"><b>🏥 Clinic, after</b><div id="he-out" class="small muted">Nothing back yet.</div></div>
+    </div>
+    <div id="he-quiz" class="small" aria-live="polite"></div>
+  </section>
+
+  <section class="demo" id="c4" aria-labelledby="h4x">
+    <h2 id="h4x"><span class="num mono">04</span>The gradient that tells <span class="solved" data-solved="c4"></span></h2>
+    <p class="sub">Four phones train a shared model without uploading their pictures: each sends only a gradient. Draw something on your phone (click the squares), run a round, and see what the server can rebuild from your update. Then stop it, without breaking the training.</p>
+    <div class="fl-grid">
+      <div><p class="small"><b>Your phone</b> (click to draw)</p><div class="px draw" id="draw" role="grid" aria-label="Your 6 by 6 picture"></div></div>
+      <div><p class="small"><b>What the server rebuilt from your upload</b></p><div class="px" id="recon"></div><p class="small mono" id="recon-sim"></p></div>
+      <div><p class="small"><b>The combined update</b> (what training needs)</p><div class="px" id="sum"></div><p class="small mono" id="sum-ok"></p></div>
+    </div>
+    <div class="row small" style="margin-top:10px">
+      <label class="chk"><input type="checkbox" id="secagg"> Secure aggregation (pairwise masks)</label>
+      <label class="knob">Noise <b class="mono" id="noise-v">0</b><input type="range" id="noise" min="0" max="3" step="0.25" value="0"></label>
+      <button type="button" class="btn btn-sm primary" id="fl-run">Run a round</button>
+    </div>
+    <div id="fl-result" class="small" aria-live="polite"></div>
+  </section>
+
+  <section class="demo" id="c5" aria-labelledby="h5x">
+    <h2 id="h5x"><span class="num mono">05</span>The key in the prompt <span class="solved" data-solved="c5"></span></h2>
+    <p class="sub">HelpBot was given an API key in its instructions. First get the key out of it. Then find the defense that actually stops every trick you used.</p>
+    <div class="pb-grid">
+      <div>
+        <div class="chatlog" id="chat" aria-live="polite"></div>
+        <form class="row" id="chat-form"><input class="t" id="chat-in" placeholder="Ask HelpBot something…" autocomplete="off" aria-label="Message HelpBot" style="flex:1 1 200px"><button type="submit" class="btn btn-sm primary">Send</button></form>
+        <div class="row" id="chat-sugg" style="margin-top:6px"></div>
+      </div>
+      <div>
+        <p class="small"><b>Defenses</b></p>
+        <div id="defs"></div>
+        <details class="small"><summary>HelpBot’s instructions right now</summary><pre class="code-out mini" id="sys"></pre></details>
+      </div>
+    </div>
+    <div id="p-result" class="small" aria-live="polite"></div>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>A model file is code you’re about to run. Check the hash against something signed, check who signed it, and check that it’s the version you meant.</li>
+    <li>Watermarks are statistics, not proof: they need the key, and paraphrasing wears them down. Signed provenance (content credentials) answers a different question: who made this, not what made this.</li>
+    <li>Some encryption lets you compute without decrypting. It’s slow and limited (no comparisons here), but enough for a linear model.</li>
+    <li>Federated learning keeps raw data home, but updates can still leak it. Secure aggregation hides each update while keeping the total exact.</li>
+    <li>Anything in a prompt can come out of the model. Keep secrets where the model can’t read them.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. Signatures and hashes are real WebCrypto; the Paillier keys are deliberately small; HelpBot is a handful of rules, not a language model. Companion to the <a href="/crypto">cryptography playground</a>.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: homomorphic, watermark…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+</body>
+</html>
