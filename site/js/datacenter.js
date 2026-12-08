@@ -31,12 +31,16 @@ function render() {
   put($('#floor'), html`<div class="racks" aria-label="${G.racks} racks built, ${G.racks - freeRacks(G)} in use, ${MAX_RACKS} spaces">${cells}</div>
     <p class="small"><span class="lgd used"></span> in use (99.9%) <span class="lgd gold"></span> in use (99.99%) <span class="lgd free"></span> built, empty <span class="lgd none"></span> floor space</p>
     <p class="small">${G.racks} built · ${G.racks - freeRacks(G)} rented · ${freeRacks(G)} ready for customers</p>
-    <div class="row"><button type="button" class="btn btn-sm" data-buy="rack" ${G.over || G.racks >= MAX_RACKS ? 'disabled' : ''}>Build a rack <span class="mins">${$k(PRICE.rack)}</span></button></div>`);
+    <div class="row">${G.racks >= MAX_RACKS
+      ? html`<button type="button" class="btn btn-sm" data-buy="rack" aria-disabled="true" title="The floor is full: all ${MAX_RACKS} rack spaces are built. To grow from here, fill empty racks with 99.99% customers, who pay half again as much per rack, and stay up so they renew.">Floor full (${MAX_RACKS}/${MAX_RACKS})</button><span class="small muted">No space for more racks. Grow by earning more per rack instead.</span>`
+      : html`<button type="button" class="btn btn-sm" data-buy="rack" ${G.over ? 'disabled' : ''}>Build a rack <span class="mins">${$k(PRICE.rack)}</span></button>`}</div>`);
   // power and cooling: the redundancy the player can see (broken generators are hidden until tested)
   const genNeed = Math.ceil(L / GEN_KW), coolNeed = Math.ceil(L / COOL_KW), coolHeat = Math.ceil(L / (COOL_KW * 0.75));
   put($('#power'), html`<p>IT load: <b class="mono">${L} kW</b> <span class="muted small">(${RACK_KW} kW per rented rack)</span></p>
     <div class="pc-row"><span>⚡ Utility feed</span><span class="mono">${G.utility} kW</span><span class="small ${L > G.utility * 0.85 ? 'warn' : 'muted'}">${Math.round((100 * L) / G.utility)}% used${G.utilityPending ? ` · +200 kW arriving in ${G.utilityPending} month${G.utilityPending > 1 ? 's' : ''}` : ''}</span>
-      <button type="button" class="btn btn-sm" data-buy="utility" ${G.over || G.utilityPending ? 'disabled' : ''}>Upgrade +200 kW <span class="mins">${$k(PRICE.utility)} · 2 months</span></button></div>
+      ${G.utilityPending
+        ? html`<button type="button" class="btn btn-sm" data-buy="utility" aria-disabled="true" title="An upgrade is already on order. The utility can only do one at a time; it arrives in ${G.utilityPending} month${G.utilityPending > 1 ? 's' : ''}.">Upgrade on order <span class="mins">arrives in ${G.utilityPending} month${G.utilityPending > 1 ? 's' : ''}</span></button>`
+        : html`<button type="button" class="btn btn-sm" data-buy="utility" ${G.over ? 'disabled' : ''}>Upgrade +200 kW <span class="mins">${$k(PRICE.utility)} · 2 months</span></button>`}</div>
     <div class="pc-row"><span>🔋 Generators</span><span class="mono">${G.generators} × ${GEN_KW} kW</span><span class="small">need ${genNeed} for an outage: ${spareTxt(G.generators - genNeed)}</span>
       <button type="button" class="btn btn-sm" data-buy="generator" ${G.over ? 'disabled' : ''}>Add a generator <span class="mins">${$k(PRICE.generator)}</span></button></div>
     <div class="pc-row"><span>❄️ Cooling units</span><span class="mono">${G.cooling} × ${COOL_KW} kW</span><span class="small">normal: ${spareTxt(G.cooling - coolNeed)} · heat wave: ${spareTxt(G.cooling - coolHeat)}</span>
@@ -97,7 +101,7 @@ function renderEnd() {
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.dataset.buy) { flash = buy(G, b.dataset.buy) ?? ''; render(); }
+  if (b.dataset.buy) { flash = buy(G, b.dataset.buy) ?? ''; render(); } // a refused purchase says why in the budget line
   if (b.dataset.accept) { flash = accept(G, b.dataset.accept) ?? ''; render(); }
 });
 $('#ops').addEventListener('change', (e) => { const k = e.target.dataset.prog; if (k) { G.programs[k] = e.target.checked; render(); } });

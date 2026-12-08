@@ -80,6 +80,7 @@
 .goals { list-style: none; padding: 0; margin: 6px 0; } .goals li { margin: 3px 0; }
 
 /* data center tycoon */
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .dc-grid { grid-template-columns: minmax(0, 1fr); } }
 .dc-grid .demo { margin: 0; }

@@ -83,7 +83,7 @@ function makeOffers(g) {
 export function buy(g, what) {
   const cost = PRICE[what];
   if (g.cash < cost) return 'Not enough cash.';
-  if (what === 'rack' && g.racks >= MAX_RACKS) return 'The floor is full.';
+  if (what === 'rack' && g.racks >= MAX_RACKS) return `The floor is full: all ${MAX_RACKS} rack spaces are built.`;
   if (what === 'utility' && g.utilityPending) return 'An upgrade is already on order.';
   g.cash -= cost;
   if (what === 'rack') g.racks++;
