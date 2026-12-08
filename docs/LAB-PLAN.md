@@ -29,7 +29,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 14 Games part 2: `/datacenter` | ✅ live |
 | 15 `/civilization` | ✅ live (day 60 fingerprint 1a75305b) |
 | 16 Crypto + AI (requested): `/crypto-ai` | ✅ live |
-| 16b What if AI breaks cryptography (requested): `/crypto-break` | ✅ built |
+| 16b What if AI breaks cryptography (requested): `/crypto-break` | ✅ live |
+| 17 ASCEND, Age I (requested): `/ascend` (plan in docs/ASCEND-PLAN.md) | built, not pushed |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.

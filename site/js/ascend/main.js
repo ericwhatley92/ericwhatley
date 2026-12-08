@@ -1,0 +1,277 @@
+// main.js: ASCEND's shell. Title screen, the game loop, input, panels and saving.
+// The simulation lives in engine/ and systems/ and knows nothing about the page.
+import { $, $$, store } from '../utils.js';
+import * as S from './engine/sim.js';
+import * as Save from './engine/save.js';
+import { BUILDINGS } from './content/buildings.js';
+import { createMap } from './ui/map.js';
+import * as P from './ui/panels.js';
+import { autoPane, editor, blankRule, fromTemplate, TEMPLATES } from './ui/rules-editor.js';
+
+const HOURS_PER_SECOND = 2;            // at 1×: a day is 12 seconds, a season 6 minutes
+const AUTOSAVE_MS = 60_000, EXPORT_NUDGE_MS = 90 * 60_000;
+
+let s = null, slot = null, speed = 1, acc = 0, last = 0, dirty = true, lastPanel = 0, lastSave = 0, wonSeen = false;
+const view = { tab: 'build', placing: null, sel: null, hover: null, overlay: null, trace: null, confirmDemolish: null, savedAt: null, snaps: [], editing: null, ruleErr: '' };
+const map = createMap($('#map'), { onClick: clickTile, onHover: hover, onLeave: () => { view.hover = null; $('#tip').hidden = true; dirty = true; } });
+
+// ── title screen
+async function showTitle() {
+  if (s) await saveNow();
+  s = null; slot = null;
+  $('#game').hidden = true; $('#title').hidden = false;
+  document.title = 'ASCEND · a civilization engineering simulator';
+  $('#ng-seed').value = String(1 + Math.floor(Math.random() * 999999));
+  let list = [];
+  try { list = (await Save.listSlots()).sort((a, b) => b.savedAt - a.savedAt); }
+  catch { $('#title-err').textContent = 'This browser is blocking storage (private mode?). You can play, but export a file to keep your progress.'; }
+  $('#slots').innerHTML = list.map((x) => `<div class="slot"><div><b>${esc(x.name)}</b><br><span class="small muted">Age ${x.age} · year ${Math.floor(x.t / 24 / S.DAYS_PER_YEAR) + 1} · played ${Math.round((x.playMs ?? 0) / 60000)} min · saved ${new Date(x.savedAt).toLocaleString()}</span></div>
+    <div class="row"><button class="btn primary" data-load="${esc(x.slot)}" type="button">Continue →</button><button class="btn btn-sm danger" data-del="${esc(x.slot)}" type="button" title="Delete this save">🗑</button></div></div>`).join('');
+  if (!list.length && !store.get('ascend:seen')) setTimeout(() => $('#howto').showModal(), 300);
+}
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+$('#slots').addEventListener('click', async (e) => {
+  const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
+  if (l) { const st = await Save.loadSlot(l.dataset.load).catch((err) => { $('#title-err').textContent = err.message; }); if (st) start(st, l.dataset.load); }
+  if (d) {
+    if (d.dataset.confirm !== '1') { d.dataset.confirm = '1'; d.textContent = 'Delete forever?'; return; }
+    await Save.deleteSlot(d.dataset.del); showTitle();
+  }
+});
+$('#ng-go').addEventListener('click', () => {
+  const name = $('#ng-name').value.trim().slice(0, 40) || 'New Horizon';
+  const seed = Math.abs(parseInt($('#ng-seed').value, 10)) % 1e9 || 1 + Math.floor(Math.random() * 999999);
+  const st = S.newGame({ seed, name });
+  start(st, `civ-${st.created}`);
+});
+$('#ng-reroll').addEventListener('click', () => { $('#ng-seed').value = String(1 + Math.floor(Math.random() * 999999)); });
+$('#b-import').addEventListener('click', () => $('#f-import').click());
+$('#f-import').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { const st = await Save.importFile(f); start(st, `civ-${st.created ?? Date.now()}`); }
+  catch (err) { $('#title-err').textContent = err.message; }
+});
+$('#b-howto').addEventListener('click', () => $('#howto').showModal());
+$('#b-help').addEventListener('click', () => { speed = 0; $('#howto').showModal(); });
+$('#howto-close').addEventListener('click', () => { $('#howto').close(); store.set('ascend:seen', true); });
+$('#won-close').addEventListener('click', () => $('#won').close());
+$('#b-home').addEventListener('click', (e) => { e.preventDefault(); showTitle(); });
+$('#theme').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); store.set('theme', t); dirty = true;
+});
+
+// ── the game
+function start(state, slotId) {
+  s = state; slot = slotId; speed = 1; acc = 0; wonSeen = !!s.won[1];
+  Object.assign(view, { tab: 'build', placing: null, sel: null, trace: null, editing: null, ruleErr: '', savedAt: null, snaps: [] });
+  $('#title').hidden = true; $('#game').hidden = false;
+  $('#g-name').textContent = s.name;
+  document.title = `${s.name} · ASCEND`;
+  selectTab('build');
+  saveNow();
+  dirty = true; renderAll();
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!s) { last = now; return; }
+  const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
+  if (speed > 0 && s.pop.n > 0 && !document.hidden) {
+    s.playMs += dt * 1000;
+    acc += dt * speed * HOURS_PER_SECOND;
+    let n = 0;
+    while (acc >= 1 && n < 48) { S.tick(s, 1); acc -= 1; n++; dirty = true; }
+    if (n === 48) acc = 0;
+  }
+  if (dirty) { map.draw(s, view); $('#g-clock').textContent = P.clock(s); $('#resbar').innerHTML = P.resbar(s); dirty = false; }
+  if (now - lastPanel > 400) { lastPanel = now; renderPanels(); }
+  if (Date.now() - lastSave > AUTOSAVE_MS) saveNow();
+  if (s.won[1] && !wonSeen) {
+    wonSeen = true; speed = 0;
+    $('#won-body').textContent = `${s.name} has ${s.pop.n} people, knows ironworking, and has forged ${Math.floor(s.made.irontools)} iron tools, in ${Math.floor(s.won[1] / 24 / S.DAYS_PER_YEAR * 10) / 10} years. That’s the end of Age I as it exists today. Age II (Industrialization: power, machines, rail) is being built, and this save will carry over.`;
+    $('#won').showModal();
+  }
+}
+requestAnimationFrame(frame);
+
+let renderedLog = null;
+function renderPanels() {
+  if (!s) return;
+  const pane = $(`#p-${view.tab}`);
+  // don't rebuild a pane while someone is typing in it or holding a select open
+  const busy = pane.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if (!busy) {
+    const y = pane.scrollTop;
+    if (view.tab === 'build') pane.innerHTML = P.buildPane(s, view);
+    else if (view.tab === 'research') pane.innerHTML = P.researchPane(s);
+    else if (view.tab === 'insights') pane.innerHTML = P.insightsPane(s, view);
+    else if (view.tab === 'civ') pane.innerHTML = P.civPane(s, view);
+    else if (view.tab === 'auto' && !view.editing) pane.innerHTML = autoPane(s, view);
+    pane.scrollTop = y;
+  }
+  $('#goal').innerHTML = P.goalCard(s);
+  if (s.log.at(-1) !== renderedLog) { $('#log').innerHTML = P.logView(s); renderedLog = s.log.at(-1); }
+  const urgent = s.pop.hungry > 0.05 || s.pop.thirsty > 0.05 || s.pop.cold > 0.05 || s.b.some((b) => b.fire);
+  $('#t-insights').innerHTML = `Insights${urgent ? '<span class="dot" aria-label="urgent"></span>' : ''}`;
+  $$('.speed .btn').forEach((b) => b.classList.toggle('on', +b.dataset.speed === speed));
+  const nudge = s.playMs - (s.lastExportPlay ?? 0) > EXPORT_NUDGE_MS;
+  $('#banner').hidden = !nudge;
+  if (nudge) $('#banner').innerHTML = '💾 You’ve played a while since your last export. Browser storage can be cleared; a file can’t. <button class="btn btn-sm" data-act="export" type="button">Export now</button> <button class="btn btn-sm" data-act="nudge-later" type="button">Later</button>';
+}
+function renderAll() { dirty = true; lastPanel = 0; renderedLog = null; }
+
+function selectTab(tab) {
+  view.tab = tab; view.editing = null;
+  $$('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.id === `t-${tab}`)));
+  $$('.pane').forEach((p) => { p.hidden = p.id !== `p-${tab}`; });
+  if (tab === 'civ' && slot) Save.listSnapshots(slot).then((x) => { view.snaps = x; lastPanel = 0; }).catch(() => {});
+  lastPanel = 0;
+}
+$$('.tab').forEach((t) => t.addEventListener('click', () => selectTab(t.id.slice(2))));
+
+// ── map input
+function clickTile(x, y, e) {
+  if (x < 0) { setPlacing(null); return; }
+  if (view.placing) {
+    const err = S.command(s, { do: 'build', type: view.placing, x, y });
+    if (err) flash(err, e);
+    else { flash(`${BUILDINGS[view.placing].name} built.`, e, true); if (!e.shiftKey) setPlacing(null); soonSave(); }
+    renderAll(); return;
+  }
+  const b = S.buildingAt(s, x, y);
+  view.sel = b ? b.id : null; view.confirmDemolish = null;
+  if (b && view.tab !== 'build') selectTab('build');
+  renderAll();
+}
+function hover(t, e) {
+  view.hover = t; dirty = true;
+  const tip = $('#tip');
+  if (!t) { tip.hidden = true; return; }
+  let text = '';
+  if (view.placing) { const p = S.siteProblem(s, view.placing, t.x, t.y); text = p ? `<span class="bad">✗ ${esc(p)}</span>` : `<span class="good">✓ ${esc(BUILDINGS[view.placing].name)} can go here.</span> Click to build.`; }
+  else {
+    const b = S.buildingAt(s, t.x, t.y);
+    const k = t.y * s.map.w + t.x, terr = ['Water', 'Grassland', 'Forest', 'Rock', 'Clay bank', 'Iron vein'][s.map.t[k]];
+    text = b ? `<b>${esc(BUILDINGS[b.type].name)}</b>${b.status ? ` · ${esc(b.status)}` : ''}${BUILDINGS[b.type].workers ? ` · ${b.workers}/${BUILDINGS[b.type].workers} workers` : ''}`
+      : `${terr}${s.map.t[k] === 2 ? ` (${Math.round(s.map.forest[k] * 100)}% trees)` : ''}`;
+  }
+  tip.innerHTML = text; tip.hidden = false;
+  const r = $('#mapwrap').getBoundingClientRect();
+  tip.style.left = `${Math.min(e.clientX - r.left + 14, r.width - 290)}px`; tip.style.top = `${e.clientY - r.top + 16}px`;
+}
+let flashTimer = 0;
+function flash(msg, e, ok = false) {
+  const tip = $('#tip'); tip.innerHTML = ok ? `<span class="good">${esc(msg)}</span>` : `<span class="bad">${esc(msg)}</span>`; tip.hidden = false;
+  if (e?.clientX) { const r = $('#mapwrap').getBoundingClientRect(); tip.style.left = `${Math.min(e.clientX - r.left + 14, r.width - 290)}px`; tip.style.top = `${e.clientY - r.top + 16}px`; }
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => { if (!view.hover) tip.hidden = true; }, 2200);
+}
+function setPlacing(type) {
+  view.placing = type; view.sel = null;
+  $('#placing').hidden = !type;
+  if (type) $('#placing').textContent = `Placing ${BUILDINGS[type].name}: click the map · Shift-click to place several · Esc to stop`;
+  renderAll();
+}
+
+// ── panel actions (event delegation)
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-act]'); if (!a || !s) return;
+  const act = a.dataset.act, d = a.dataset;
+  const cmd = (c) => { const err = S.command(s, c); if (err) flash(err); else soonSave(); renderAll(); return err; };
+  if (act === 'place') { if (view.tab !== 'build') selectTab('build'); setPlacing(view.placing === d.type ? null : d.type); }
+  else if (act === 'tab') selectTab(d.tab);
+  else if (act === 'unselect') { view.sel = null; renderAll(); }
+  else if (act === 'select') { view.sel = +d.id; selectTab('build'); renderAll(); }
+  else if (act === 'prio') cmd({ do: 'prio', type: d.type, p: +d.p });
+  else if (act === 'toggle') cmd({ do: 'toggle', id: +d.id });
+  else if (act === 'demolish') {
+    if (view.confirmDemolish !== +d.id) { view.confirmDemolish = +d.id; renderAll(); return; }
+    cmd({ do: 'demolish', id: +d.id }); view.sel = null; view.confirmDemolish = null;
+  }
+  else if (act === 'research') cmd({ do: 'research', id: d.id });
+  else if (act === 'trace') { view.trace = view.trace === d.res ? null : d.res; renderAll(); }
+  else if (act === 'overlay') { view.overlay = view.overlay === d.o ? null : d.o; renderAll(); }
+  else if (act === 'save') { await saveNow(); flash('Saved.', null, true); }
+  else if (act === 'export') exportNow();
+  else if (act === 'nudge-later') { s.lastExportPlay = s.playMs - EXPORT_NUDGE_MS + 30 * 60_000; renderAll(); }
+  else if (act === 'home') showTitle();
+  else if (act === 'restore') {
+    const st = await Save.loadSnapshot(slot, +d.i);
+    if (st) { start(st, slot); flash('Restored the recovery point.', null, true); }
+  }
+  // automation
+  else if (act === 'rule-new' || act === 'rule-tpl' || act === 'rule-edit') {
+    const draft = act === 'rule-new' ? blankRule() : act === 'rule-tpl' ? fromTemplate(s, TEMPLATES[+d.i]) : structuredClone(s.rules.find((r) => r.id === d.id));
+    if (act === 'rule-tpl') { if (!cmd({ do: 'saveRule', rule: draft })) { view.tab = 'auto'; } return; }
+    openEditor(draft);
+  }
+  else if (act === 'rule-toggle') { const r = s.rules.find((x) => x.id === d.id); if (r) { r.on = !r.on; delete s.ruleState[r.id]; renderAll(); } }
+  else if (act === 'rule-del') cmd({ do: 'deleteRule', id: d.id });
+  else if (act === 'rules-export') download(`${slug(s.name)}.rules.json`, Save.exportRules(s.rules));
+  else if (act === 'rules-import') pickFile('.json,application/json', async (f) => {
+    try {
+      const rules = await Save.importRules(f);
+      let added = 0;
+      for (const r of rules) { r.id = `r${Date.now().toString(36)}${added}`; if (!S.command(s, { do: 'saveRule', rule: r })) added++; }
+      view.ruleErr = added < rules.length ? `Imported ${added} of ${rules.length} rules (out of rule slots).` : '';
+      flash(`Imported ${added} rule${added === 1 ? '' : 's'}.`, null, true);
+    } catch (err) { view.ruleErr = err.message; }
+    renderAll();
+  });
+});
+function openEditor(draft) {
+  view.editing = draft.id;
+  const pane = $('#p-auto');
+  pane.innerHTML = autoPane(s, view);
+  editor(pane.querySelector('#editor-slot'), s, draft, {
+    onSave: (rule) => { const err = S.command(s, { do: 'saveRule', rule }); if (err) return err; view.editing = null; renderAll(); return null; },
+    onCancel: () => { view.editing = null; renderAll(); },
+  });
+}
+
+// ── keyboard
+document.addEventListener('keydown', (e) => {
+  if (!s || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) || $('#howto').open || $('#won').open) return;
+  if (e.key === ' ') { e.preventDefault(); speed = speed ? 0 : 1; renderAll(); }
+  else if (['1', '2', '3', '4'].includes(e.key)) { speed = [1, 2, 4, 8][+e.key - 1]; renderAll(); }
+  else if (e.key === 'Escape') { setPlacing(null); view.sel = null; renderAll(); }
+});
+$$('.speed .btn').forEach((b) => b.addEventListener('click', () => { speed = +b.dataset.speed; lastPanel = 0; }));
+
+// ── saving
+// a save a few seconds after the player changes something, so a closed tab loses almost nothing
+let soonTimer = 0;
+const soonSave = () => { clearTimeout(soonTimer); soonTimer = setTimeout(saveNow, 3000); };
+async function saveNow() {
+  if (!s || !slot) return;
+  lastSave = Date.now();
+  try { view.savedAt = await Save.saveSlot(slot, s); $('#g-saved').textContent = `saved ${new Date(view.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`; }
+  catch { $('#g-saved').textContent = 'not saved: storage blocked. Export a file.'; }
+}
+async function exportNow() {
+  s.lastExportPlay = s.playMs;
+  download(`${slug(s.name)}-y${S.yearOf(s)}.ascend.json.gz`, await Save.exportBlob(s));
+  saveNow(); renderAll();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+window.addEventListener('pagehide', () => { saveNow(); });
+
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'civilization';
+function download(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function pickFile(accept, fn) {
+  const i = Object.assign(document.createElement('input'), { type: 'file', accept });
+  i.addEventListener('change', () => i.files[0] && fn(i.files[0]));
+  i.click();
+}
+
+// for the curious (and for testing): the live state is one console line away
+window.ascend = { get state() { return s; }, sim: S };
+
+showTitle();

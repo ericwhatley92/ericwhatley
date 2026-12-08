@@ -29,6 +29,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/ascend",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/datacenter",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },

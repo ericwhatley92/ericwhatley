@@ -1,0 +1,119 @@
+// save.js: local-first persistence. IndexedDB holds save slots and rotating recovery snapshots;
+// export writes a gzipped, checksummed file; import verifies, migrates and validates before loading.
+// Saves never expire: migrations[v] upgrades a save from version v to v + 1.
+import { VERSION, CONTENT_VERSION } from './sim.js';
+import { BUILDINGS } from '../content/buildings.js';
+import { RESOURCE_IDS } from '../content/resources.js';
+import { TECH } from '../content/tech.js';
+import { validateRule } from './rules.js';
+
+const DB = 'ascend', SNAPSHOTS = 5;
+export const FORMAT = 'ascend-civilization';
+
+// ── a tiny promise wrapper around IndexedDB
+let dbp = null;
+function db() {
+  dbp ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => { const d = req.result; d.createObjectStore('slots'); d.createObjectStore('snapshots'); d.createObjectStore('meta'); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbp;
+}
+async function op(store, mode, fn) {
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(store, mode), st = tx.objectStore(store), req = fn(st);
+    tx.oncomplete = () => resolve(req?.result);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+export const listSlots = async () => {
+  const keys = await op('slots', 'readonly', (st) => st.getAllKeys());
+  const vals = await op('slots', 'readonly', (st) => st.getAll());
+  return keys.map((k, i) => ({ slot: k, name: vals[i].state.name, t: vals[i].state.t, age: vals[i].state.age, savedAt: vals[i].savedAt, playMs: vals[i].state.playMs, seed: vals[i].state.seed }));
+};
+export const loadSlot = async (slot) => { const v = await op('slots', 'readonly', (st) => st.get(slot)); return v ? migrate(structuredClone(v.state)) : null; };
+export const deleteSlot = async (slot) => { await op('slots', 'readwrite', (st) => st.delete(slot)); await op('snapshots', 'readwrite', (st) => st.delete(slot)); };
+export const getMeta = (k) => op('meta', 'readonly', (st) => st.get(k));
+export const setMeta = (k, v) => op('meta', 'readwrite', (st) => st.put(v, k));
+
+export async function saveSlot(slot, state) {
+  const savedAt = Date.now();
+  await op('slots', 'readwrite', (st) => st.put({ state, savedAt }, slot));
+  // keep the last few saves, spaced at least ten minutes apart, as recovery points
+  const snaps = (await op('snapshots', 'readonly', (st) => st.get(slot))) ?? [];
+  if (!snaps.length || savedAt - snaps.at(-1).savedAt > 10 * 60 * 1000) {
+    snaps.push({ savedAt, state: structuredClone(state) });
+    while (snaps.length > SNAPSHOTS) snaps.shift();
+    await op('snapshots', 'readwrite', (st) => st.put(snaps, slot));
+  }
+  return savedAt;
+}
+export const listSnapshots = async (slot) => ((await op('snapshots', 'readonly', (st) => st.get(slot))) ?? []).map((x) => ({ savedAt: x.savedAt, t: x.state.t, pop: x.state.pop.n }));
+export const loadSnapshot = async (slot, i) => { const snaps = await op('snapshots', 'readonly', (st) => st.get(slot)); return snaps?.[i] ? migrate(structuredClone(snaps[i].state)) : null; };
+
+// ── export and import
+async function sha256hex(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function exportBlob(state) {
+  const body = JSON.stringify(state);
+  const envelope = JSON.stringify({ format: FORMAT, version: VERSION, content: CONTENT_VERSION, savedAt: new Date().toISOString(), checksum: await sha256hex(body), state: body });
+  const gz = new Blob([envelope]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Response(gz).blob();
+}
+export async function importFile(file) {
+  if (file.size > 20_000_000) throw new Error('That file is too large to be an ASCEND save.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text;
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  else text = new TextDecoder().decode(bytes);   // an uncompressed export also works
+  let env;
+  try { env = JSON.parse(text); } catch { throw new Error('Not an ASCEND save: the file isn’t valid JSON.'); }
+  if (env.format !== FORMAT || typeof env.state !== 'string') throw new Error('Not an ASCEND save file.');
+  if (env.version > VERSION) throw new Error(`This save is from a newer version of ASCEND (v${env.version}). Reload the page to get the latest.`);
+  if ((await sha256hex(env.state)) !== env.checksum) throw new Error('The file is damaged: its checksum doesn’t match. Try another export, or a recovery snapshot.');
+  const state = migrate(JSON.parse(env.state));
+  const err = validateState(state);
+  if (err) throw new Error(`The save didn’t pass validation: ${err}`);
+  return state;
+}
+
+// ── migrations: each upgrades one version. Add one whenever the state shape changes.
+const migrations = {
+  // 1: (state) => { ...; state.v = 2; return state; },
+};
+export function migrate(state) {
+  while (state.v < VERSION) {
+    const m = migrations[state.v];
+    if (!m) throw new Error(`No migration from save version ${state.v}.`);
+    state = m(state);
+  }
+  return state;
+}
+
+// structural checks on anything loaded from outside
+export function validateState(s) {
+  if (!s || typeof s !== 'object') return 'empty';
+  if (!s.map || !Array.isArray(s.map.t) || s.map.t.length !== s.map.w * s.map.h) return 'map';
+  if (!Array.isArray(s.b) || s.b.some((b) => !BUILDINGS[b.type] || !Number.isInteger(b.x) || !Number.isInteger(b.y))) return 'buildings';
+  if (!s.res || RESOURCE_IDS.some((r) => !Number.isFinite(s.res[r]))) return 'resources';
+  if (!s.pop || !Number.isFinite(s.pop.n)) return 'population';
+  if (!s.research || s.research.done.some((t) => !TECH[t])) return 'research';
+  if (!Array.isArray(s.rules) || s.rules.some((r) => validateRule(r))) return 'automation rules';
+  if (!s.rng || !Number.isFinite(s.rng.r)) return 'random state';
+  return null;
+}
+
+// automation blueprints: just the rules, as a small JSON file
+export function exportRules(rules) { return new Blob([JSON.stringify({ format: 'ascend-rules', version: 1, rules }, null, 2)], { type: 'application/json' }); }
+export async function importRules(file) {
+  let o;
+  try { o = JSON.parse(await file.text()); } catch { throw new Error('Not valid JSON.'); }
+  if (o.format !== 'ascend-rules' || !Array.isArray(o.rules)) throw new Error('Not an ASCEND rules blueprint.');
+  for (const r of o.rules) { const e = validateRule(r); if (e) throw new Error(`Rule “${r?.name ?? '?'}”: ${e}`); }
+  return o.rules;
+}
