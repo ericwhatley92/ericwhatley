@@ -19,7 +19,12 @@ export const LAB = [
     desc: 'Drag devices between network segments, write firewall rules, and send the business’s traffic through. Then hack one device and watch how far the breach spreads.',
     tags: ['segmentation', 'firewalls', 'default deny', 'lateral movement'],
   },
-  { id: 'distributed', title: 'Distributed systems playground', kind: 'experiment', live: false },
+  {
+    id: 'distributed', href: '/distributed', icon: '🕸️', live: true, kind: 'experiment',
+    title: 'Distributed systems playground',
+    desc: 'Crash servers in a live Raft cluster and split the network. Merge offline edits with a CRDT. Watch a 10-second database slowdown turn into an outage that won’t end, then fix it.',
+    tags: ['Raft', 'consensus', 'CRDTs', 'retries', 'circuit breakers'],
+  },
   { id: 'mission-control', title: 'Mission control', kind: 'experiment', live: false },
   { id: 'neural', title: 'A neural network you can watch learn', kind: 'experiment', live: false },
   { id: 'evolution', title: 'Evolution simulator', kind: 'experiment', live: false },

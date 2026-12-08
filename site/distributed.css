@@ -1,0 +1,45 @@
+/* distributed.css: the distributed systems playground. Layered on arcade.css and crypto.css. */
+.raft-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .raft-grid { grid-template-columns: 1fr; } }
+#ring { width: 100%; height: auto; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; }
+.mesh { stroke: var(--line); stroke-width: 1.5; }
+.mesh.cutoff { stroke-dasharray: 3 6; opacity: 0.5; }
+.cut { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 10 6; }
+.msg { fill: var(--dim); }
+.m-vote\? { fill: var(--warn); } .m-vote { fill: var(--warn); opacity: 0.7; }
+.m-heartbeat { fill: var(--good); } .m-append { fill: var(--hl); } .m-ack { fill: var(--good); opacity: 0.55; }
+.msg.lost { opacity: 0.25; }
+.srv { cursor: pointer; }
+.srv circle { fill: var(--card); stroke: var(--dim); stroke-width: 3; }
+.srv.leader circle { stroke: var(--accent); stroke-width: 5; fill: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.srv.candidate circle { stroke: var(--warn); stroke-width: 4; }
+.srv.dead circle { fill: var(--bg); stroke: var(--bad); stroke-dasharray: 5 4; }
+.srv .sn { fill: var(--fg); font: 700 16px "JetBrains Mono", monospace; pointer-events: none; }
+.srv .st { fill: var(--dim); font: 600 11px "Space Grotesk", sans-serif; pointer-events: none; }
+.srv.dead .sn, .srv.dead .st { fill: var(--bad); }
+.srv:focus-visible { outline: none; } .srv:focus-visible circle { stroke: var(--accent); stroke-width: 5; }
+.timer { fill: none; stroke: var(--warn); stroke-width: 3; opacity: 0.7; }
+label.f.inline { flex-direction: row; align-items: center; gap: 6px; }
+label.f.inline select, label.f.inline input[type=range] { accent-color: var(--accent); }
+label.f.inline select { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+
+.logs { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.logrow { display: grid; grid-template-columns: 28px 1fr; gap: 6px; align-items: center; font-size: 12px; }
+.logrow.dead { opacity: 0.4; }
+.cells { display: flex; gap: 3px; flex-wrap: wrap; }
+.cells i { width: 26px; height: 22px; border-radius: 5px; display: grid; place-items: center; font: 600 11px "JetBrains Mono", monospace; font-style: normal; border: 2px solid var(--c, var(--line)); color: var(--fg); }
+.cells i.done { background: var(--c); color: #071009; }
+.cells i.empty { border-style: dashed; border-color: var(--line); opacity: 0.35; }
+.events { list-style: none; margin: 6px 0 0; padding-left: 0; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.ev-leader { color: var(--good); } .ev-crash, .ev-fail { color: var(--bad); } .ev-rollback { color: var(--warn); } .ev-commit { color: var(--hl); }
+
+.replica .big { font: 700 34px "Space Grotesk", sans-serif; }
+.chk { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; }
+.chk input { accent-color: var(--accent); }
+[data-mode][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#chart { width: 100%; height: auto; margin-top: 12px; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; color: var(--dim); }
+.legend span::before { content: ''; display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; background: currentColor; }
+.l-off { color: var(--dim); } .l-good { color: var(--good); } .l-fail { color: var(--bad); } .l-q { color: var(--warn); }
+.l-slow::before { height: 10px !important; background: rgba(255, 180, 84, 0.35) !important; } .l-open::before { height: 10px !important; background: rgba(90, 169, 255, 0.35) !important; }
+.l-slow, .l-open { color: var(--dim); }

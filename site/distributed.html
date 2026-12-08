@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Distributed systems playground · Eric’s Lab</title>
+<meta name="description" content="Crash servers in a live Raft cluster, partition the network, merge offline edits with a CRDT, and watch a retry storm turn into a metastable outage. All in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/distributed">
+<meta property="og:title" content="Distributed systems playground">
+<meta property="og:description" content="A live Raft cluster you can break, CRDTs vs last-writer-wins, and the retry storm that won’t end.">
+<meta property="og:url" content="https://ericwhatley.com/distributed">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/distributed.css">
+<script type="module" src="/js/distributed.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 How it works</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="kicker mono">$ cd ~/lab/distributed</p>
+  <h1>Distributed systems playground</h1>
+  <p class="lede">Three experiments about computers that have to agree over an unreliable network. Crash things, cut cables, and watch which designs survive.</p>
+  <nav class="toc mono" aria-label="Experiments on this page"><a href="#raft">1 · consensus</a><a href="#crdt">2 · offline merges</a><a href="#cascade">3 · retry storms</a></nav>
+  <section class="demo" id="raft" aria-labelledby="h-raft"></section>
+  <section class="demo" id="crdt" aria-labelledby="h-crdt"></section>
+  <section class="demo" id="cascade" aria-labelledby="h-cascade"></section>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The Raft demo is a real implementation of leader election and log replication (no snapshots or membership changes) running on a simulated network.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: quorum, CRDT, backoff…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 How it works</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how it works">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Consensus:</b> five servers run Raft. The ring around a follower is its election timer; when it runs out, that server asks for votes. Dots are messages: yellow vote requests, green heartbeats, blue log entries. Click a server to crash or restart it. Try: write a few entries, cut off the leader, write again, then heal.</li>
+      <li><b>Offline merges:</b> go offline, like on both devices, then sync. Compare the two strategies.</li>
+      <li><b>Retry storms:</b> slow the database, then try each retry policy and defense. The shaded bands show when the database was slow and when the breaker was open.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>
