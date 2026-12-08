@@ -6,6 +6,7 @@ import { BUILDINGS } from '../content/buildings.js';
 import { RESOURCE_IDS } from '../content/resources.js';
 import { TECH } from '../content/tech.js';
 import { validateRule } from './rules.js';
+import { generate, LAND, idx } from './world.js';
 
 const DB = 'ascend', SNAPSHOTS = 5;
 export const FORMAT = 'ascend-civilization';
@@ -34,7 +35,8 @@ export const listSlots = async () => {
   const vals = await op('slots', 'readonly', (st) => st.getAll());
   return keys.map((k, i) => ({ slot: k, name: vals[i].state.name, t: vals[i].state.t, age: vals[i].state.age, savedAt: vals[i].savedAt, playMs: vals[i].state.playMs, seed: vals[i].state.seed }));
 };
-export const loadSlot = async (slot) => { const v = await op('slots', 'readonly', (st) => st.get(slot)); return v ? migrate(structuredClone(v.state)) : null; };
+export const loadSlot = async (slot) => { const v = await op('slots', 'readonly', (st) => st.get(slot)); return v ? checked(migrate(structuredClone(v.state))) : null; };
+function checked(state) { const err = validateState(state); if (err) throw new Error(`This save didn’t pass validation: ${err}`); return state; }
 export const deleteSlot = async (slot) => { await op('slots', 'readwrite', (st) => st.delete(slot)); await op('snapshots', 'readwrite', (st) => st.delete(slot)); };
 export const getMeta = (k) => op('meta', 'readonly', (st) => st.get(k));
 export const setMeta = (k, v) => op('meta', 'readwrite', (st) => st.put(v, k));
@@ -52,7 +54,7 @@ export async function saveSlot(slot, state) {
   return savedAt;
 }
 export const listSnapshots = async (slot) => ((await op('snapshots', 'readonly', (st) => st.get(slot))) ?? []).map((x) => ({ savedAt: x.savedAt, t: x.state.t, pop: x.state.pop.n }));
-export const loadSnapshot = async (slot, i) => { const snaps = await op('snapshots', 'readonly', (st) => st.get(slot)); return snaps?.[i] ? migrate(structuredClone(snaps[i].state)) : null; };
+export const loadSnapshot = async (slot, i) => { const snaps = await op('snapshots', 'readonly', (st) => st.get(slot)); return snaps?.[i] ? checked(migrate(structuredClone(snaps[i].state))) : null; };
 
 // ── export and import
 async function sha256hex(text) {
@@ -69,7 +71,10 @@ export async function importFile(file) {
   if (file.size > 20_000_000) throw new Error('That file is too large to be an ASCEND save.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   let text;
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    try { text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    catch { throw new Error('The file is damaged: it can’t be decompressed. Try another export, or a recovery point.'); }
+  }
   else text = new TextDecoder().decode(bytes);   // an uncompressed export also works
   let env;
   try { env = JSON.parse(text); } catch { throw new Error('Not an ASCEND save: the file isn’t valid JSON.'); }
@@ -83,14 +88,33 @@ export async function importFile(file) {
 }
 
 // ── migrations: each upgrades one version. Add one whenever the state shape changes.
-const migrations = {
-  // 1: (state) => { ...; state.v = 2; return state; },
+// Never edit an existing migration once it has shipped: saves in the wild depend on it exactly.
+export const migrations = {
+  // v1 → v2: the valley grew from 34 × 22 to 64 × 40, with Age I in the middle. The old valley is
+  // kept tile for tile in the middle of a newly generated one, and everything on it moves with it.
+  1: (state) => {
+    const old = state.map, L = LAND[0];
+    if (old.w !== L.w || old.h !== L.h) throw new Error(`Unexpected v1 map size ${old.w}×${old.h}.`);
+    const map = generate(state.seed);
+    for (let y = 0; y < old.h; y++) for (let x = 0; x < old.w; x++) {
+      const k = idx(L.x + x, L.y + y);
+      map.t[k] = old.t[y * old.w + x]; map.forest[k] = old.forest[y * old.w + x];
+    }
+    map.start = { x: old.start.x + L.x, y: old.start.y + L.y };
+    state.map = map;
+    for (const b of state.b) { b.x += L.x; b.y += L.y; }
+    state.v = 2;
+    return state;
+  },
 };
-export function migrate(state) {
-  while (state.v < VERSION) {
-    const m = migrations[state.v];
+export function migrate(state, table = migrations, target = VERSION) {
+  if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
+  while (state.v < target) {
+    const m = table[state.v];
     if (!m) throw new Error(`No migration from save version ${state.v}.`);
+    const from = state.v;
     state = m(state);
+    if (!(state?.v > from)) throw new Error(`The migration from version ${from} didn’t advance the version.`);
   }
   return state;
 }
@@ -98,11 +122,21 @@ export function migrate(state) {
 // structural checks on anything loaded from outside
 export function validateState(s) {
   if (!s || typeof s !== 'object') return 'empty';
-  if (!s.map || !Array.isArray(s.map.t) || s.map.t.length !== s.map.w * s.map.h) return 'map';
-  if (!Array.isArray(s.b) || s.b.some((b) => !BUILDINGS[b.type] || !Number.isInteger(b.x) || !Number.isInteger(b.y))) return 'buildings';
-  if (!s.res || RESOURCE_IDS.some((r) => !Number.isFinite(s.res[r]))) return 'resources';
-  if (!s.pop || !Number.isFinite(s.pop.n)) return 'population';
-  if (!s.research || s.research.done.some((t) => !TECH[t])) return 'research';
+  if (s.v !== VERSION) return 'version';
+  const m = s.map;
+  if (!m || !Number.isInteger(m.w) || !Number.isInteger(m.h) || !Array.isArray(m.t) || m.t.length !== m.w * m.h || m.t.some((v) => !Number.isInteger(v) || v < 0 || v > 5)) return 'map';
+  if (!Array.isArray(m.forest) || m.forest.length !== m.t.length || m.forest.some((v) => !Number.isFinite(v) || v < 0 || v > 1)) return 'forest';
+  if (!Number.isFinite(s.t) || s.t < 0 || !Number.isInteger(s.age) || s.age < 1 || s.age > 7) return 'time';
+  const ids = new Set(), spots = new Set();
+  for (const b of Array.isArray(s.b) ? s.b : [null]) {
+    if (!b || !BUILDINGS[b.type] || !Number.isInteger(b.id) || !Number.isInteger(b.x) || !Number.isInteger(b.y) || b.x < 0 || b.y < 0 || b.x >= m.w || b.y >= m.h) return 'buildings';
+    if (ids.has(b.id) || spots.has(`${b.x},${b.y}`)) return 'buildings overlap';
+    ids.add(b.id); spots.add(`${b.x},${b.y}`);
+  }
+  if (!s.b.some((b) => b.type === 'hall')) return 'town hall';
+  if (!s.res || RESOURCE_IDS.some((r) => !Number.isFinite(s.res[r]) || s.res[r] < -1e-6)) return 'resources';
+  if (!s.pop || !Number.isInteger(s.pop.n) || s.pop.n < 0 || !Number.isFinite(s.pop.health) || !Number.isFinite(s.pop.stability)) return 'population';
+  if (!s.research || !Array.isArray(s.research.done) || s.research.done.some((t) => !TECH[t]) || (s.research.current && !TECH[s.research.current])) return 'research';
   if (!Array.isArray(s.rules) || s.rules.some((r) => validateRule(r))) return 'automation rules';
   if (!s.rng || !Number.isFinite(s.rng.r)) return 'random state';
   return null;

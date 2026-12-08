@@ -9,9 +9,10 @@ import { AGES } from '../content/ages.js';
 import * as S from '../engine/sim.js';
 import { flows, winterForecast, whyChain, problems } from '../systems/insights.js';
 import { WORK_SHARE, prioOf } from '../systems/economy.js';
+import { iconURL } from './art.js';
 
 export const num = (v) => (Math.abs(v) < 10 ? (Math.round(v * 10) / 10).toString() : Math.round(v).toLocaleString());
-const sw = (type) => { const d = BUILDINGS[type]; return html`<span class="sw" style="background:${d.color}" aria-hidden="true">${d.letter}</span>`; };
+const sw = (type, season = 1) => html`<img class="sw" src="${iconURL(type, season)}" alt="" width="24" height="24">`;
 const cap1 = (t) => t[0].toUpperCase() + t.slice(1);
 
 export function clock(s) {

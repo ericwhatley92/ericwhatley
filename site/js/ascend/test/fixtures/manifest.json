@@ -347,6 +347,340 @@
     "prio": {},
     "log": 2
    }
+  },
+  {
+   "file": "v2-age1.0-fresh.ascend.json.gz",
+   "version": 2,
+   "content": "age1.0",
+   "made": "2026-12-08",
+   "scenario": "fresh",
+   "fingerprint": "eda7e15f",
+   "expect": {
+    "name": "Fresh Start",
+    "seed": 101,
+    "t": 144,
+    "age": 1,
+    "pop": 8,
+    "won": 0,
+    "buildings": {
+     "hall": 1
+    },
+    "off": 0,
+    "burning": 0,
+    "tech": [],
+    "current": null,
+    "res": {
+     "food": 80,
+     "wood": 60,
+     "stone": 16,
+     "clay": 0,
+     "pottery": 0,
+     "tools": 0,
+     "ore": 0,
+     "charcoal": 0,
+     "iron": 0,
+     "irontools": 0
+    },
+    "rules": [],
+    "prio": {},
+    "log": 2
+   }
+  },
+  {
+   "file": "v2-age1.0-midgame.ascend.json.gz",
+   "version": 2,
+   "content": "age1.0",
+   "made": "2026-12-08",
+   "scenario": "midgame",
+   "fingerprint": "8301e071",
+   "expect": {
+    "name": "Midgame With Rules",
+    "seed": 4242,
+    "t": 3792,
+    "age": 1,
+    "pop": 20,
+    "won": 0,
+    "buildings": {
+     "hall": 1,
+     "well": 2,
+     "woodcutter": 1,
+     "hut": 4,
+     "scholar": 1,
+     "quarry": 1,
+     "farm": 3,
+     "store": 1
+    },
+    "off": 0,
+    "burning": 0,
+    "tech": [
+     "agriculture",
+     "herbalism",
+     "pottery",
+     "toolmaking"
+    ],
+    "current": null,
+    "res": {
+     "food": 548.892,
+     "wood": 550,
+     "stone": 550,
+     "clay": 0,
+     "pottery": 0,
+     "tools": 0,
+     "ore": 0,
+     "charcoal": 0,
+     "iron": 0,
+     "irontools": 0
+    },
+    "rules": [
+     "Feed people first",
+     "Keep the fires going",
+     "Don’t burn the firewood"
+    ],
+    "prio": {
+     "forager": 4,
+     "woodcutter": 3,
+     "quarry": 3,
+     "scholar": 3,
+     "farm": 4,
+     "claypit": 3,
+     "kiln": 3,
+     "workshop": 3,
+     "mine": 3,
+     "charcoal": 3,
+     "smelter": 3,
+     "smithy": 3
+    },
+    "log": 17
+   }
+  },
+  {
+   "file": "v2-age1.0-won.ascend.json.gz",
+   "version": 2,
+   "content": "age1.0",
+   "made": "2026-12-08",
+   "scenario": "won",
+   "fingerprint": "5a812e2b",
+   "expect": {
+    "name": "Age One Complete",
+    "seed": 77,
+    "t": 4944,
+    "age": 1,
+    "pop": 52,
+    "won": 0,
+    "buildings": {
+     "hall": 1,
+     "well": 2,
+     "woodcutter": 3,
+     "hut": 5,
+     "scholar": 1,
+     "quarry": 1,
+     "farm": 6,
+     "store": 2,
+     "claypit": 1,
+     "kiln": 1,
+     "workshop": 1,
+     "granary": 3,
+     "stonehouse": 12,
+     "mine": 1,
+     "charcoal": 1,
+     "smelter": 1,
+     "smithy": 1
+    },
+    "off": 0,
+    "burning": 0,
+    "tech": [
+     "agriculture",
+     "granaries",
+     "herbalism",
+     "ironworking",
+     "irrigation",
+     "ledgers",
+     "masonry",
+     "mining",
+     "pottery",
+     "records",
+     "smelting",
+     "toolmaking"
+    ],
+    "current": null,
+    "res": {
+     "food": 1697.377,
+     "wood": 157.179,
+     "stone": 799.857,
+     "clay": 451.142,
+     "pottery": 553.062,
+     "tools": 145.821,
+     "ore": 325.011,
+     "charcoal": 0,
+     "iron": 5.852,
+     "irontools": 0
+    },
+    "rules": [],
+    "prio": {
+     "forager": 4,
+     "woodcutter": 3,
+     "quarry": 3,
+     "scholar": 3,
+     "farm": 4,
+     "claypit": 3,
+     "kiln": 3,
+     "workshop": 3,
+     "mine": 3,
+     "charcoal": 3,
+     "smelter": 5,
+     "smithy": 3
+    },
+    "log": 43
+   }
+  },
+  {
+   "file": "v2-age1.0-crisis.ascend.json.gz",
+   "version": 2,
+   "content": "age1.0",
+   "made": "2026-12-08",
+   "scenario": "crisis",
+   "fingerprint": "5e6b344a",
+   "expect": {
+    "name": "Hungry Summer",
+    "seed": 9,
+    "t": 1224,
+    "age": 1,
+    "pop": 6,
+    "won": 0,
+    "buildings": {
+     "hall": 1,
+     "forager": 1,
+     "hut": 2,
+     "woodcutter": 1
+    },
+    "off": 0,
+    "burning": 0,
+    "tech": [],
+    "current": null,
+    "res": {
+     "food": 0,
+     "wood": 206.489,
+     "stone": 16,
+     "clay": 0,
+     "pottery": 0,
+     "tools": 0,
+     "ore": 0,
+     "charcoal": 0,
+     "iron": 0,
+     "irontools": 0
+    },
+    "rules": [],
+    "prio": {},
+    "log": 5
+   }
+  },
+  {
+   "file": "v2-age1.0-edge.ascend.json.gz",
+   "version": 2,
+   "content": "age1.0",
+   "made": "2026-12-08",
+   "scenario": "edge",
+   "fingerprint": "9cd72773",
+   "expect": {
+    "name": "Ñandú 🏔️ <b>&\"quotes\"</b>",
+    "seed": 31337,
+    "t": 1824,
+    "age": 1,
+    "pop": 19,
+    "won": 0,
+    "buildings": {
+     "hall": 1,
+     "well": 2,
+     "woodcutter": 1,
+     "hut": 5,
+     "scholar": 1,
+     "quarry": 1,
+     "farm": 3,
+     "store": 1,
+     "claypit": 1,
+     "kiln": 1,
+     "workshop": 1
+    },
+    "off": 1,
+    "burning": 1,
+    "tech": [
+     "agriculture",
+     "granaries",
+     "herbalism",
+     "pottery",
+     "records",
+     "toolmaking"
+    ],
+    "current": null,
+    "res": {
+     "food": 548.933,
+     "wood": 309.203,
+     "stone": 109.48,
+     "clay": 0,
+     "pottery": 0,
+     "tools": 0,
+     "ore": 0,
+     "charcoal": 0,
+     "iron": 0,
+     "irontools": 0
+    },
+    "rules": [
+     "Edge “rule” ✓"
+    ],
+    "prio": {
+     "forager": 4,
+     "woodcutter": 3,
+     "quarry": 1,
+     "scholar": 5,
+     "farm": 4,
+     "claypit": 3,
+     "kiln": 5,
+     "workshop": 3,
+     "mine": 3,
+     "charcoal": 3,
+     "smelter": 3,
+     "smithy": 3
+    },
+    "log": 13
+   }
+  },
+  {
+   "file": "v2-age1.0-fresh-plain.ascend.json",
+   "version": 2,
+   "content": "age1.0",
+   "made": "2026-12-08",
+   "scenario": "fresh-plain",
+   "fingerprint": "eda7e15f",
+   "expect": {
+    "name": "Fresh Start",
+    "seed": 101,
+    "t": 144,
+    "age": 1,
+    "pop": 8,
+    "won": 0,
+    "buildings": {
+     "hall": 1
+    },
+    "off": 0,
+    "burning": 0,
+    "tech": [],
+    "current": null,
+    "res": {
+     "food": 80,
+     "wood": 60,
+     "stone": 16,
+     "clay": 0,
+     "pottery": 0,
+     "tools": 0,
+     "ore": 0,
+     "charcoal": 0,
+     "iron": 0,
+     "irontools": 0
+    },
+    "rules": [],
+    "prio": {},
+    "log": 2
+   }
   }
  ]
 }

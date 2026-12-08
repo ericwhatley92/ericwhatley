@@ -1,7 +1,7 @@
 // sim.js: the simulation core. Owns the state shape, validates player commands, and advances time
 // one game hour at a time by running each system in order. No DOM, no Date, no Math.random:
 // the same save plus the same commands always produces the same future.
-import { generate, T, TNAME, idx, inMap, dist } from './world.js';
+import { generate, T, TNAME, idx, inMap, dist, landFor, inLand } from './world.js';
 import { rand } from './rng.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { TECH } from '../content/tech.js';
@@ -13,7 +13,7 @@ import { hazards } from '../systems/hazards.js';
 import { research } from '../systems/research.js';
 import { runRules, ruleSlots, validateRule } from './rules.js';
 
-export const VERSION = 1;
+export const VERSION = 2;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
 export const CONTENT_VERSION = 'age1.0';
 export const HOURS_PER_DAY = 24, DAYS_PER_SEASON = 30, SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const DAYS_PER_YEAR = DAYS_PER_SEASON * 4;
@@ -42,6 +42,8 @@ export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 
 }
 
 export function note(s, msg, cls = '') { s.log.push({ t: s.t, msg, cls }); if (s.log.length > 300) s.log.splice(0, s.log.length - 300); }
+export const land = (s) => landFor(s.age);
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 export const known = (s, techId) => !techId || s.research.done.includes(techId);
 export const effect = (s, key) => s.research.done.reduce((a, id) => a + (TECH[id].effects?.[key] ?? 0), 0);
 export const has = (s, key) => s.research.done.some((id) => TECH[id].effects?.[key]);
@@ -60,6 +62,7 @@ export function countNear(s, x, y, terrain, radius) {
 export function siteProblem(s, type, x, y) {
   const def = BUILDINGS[type];
   if (!inMap(x, y)) return 'Off the map.';
+  if (!inLand(land(s), x, y)) return `This land opens in Age ${ROMAN[Math.min(s.age + 1, 7)]}${AGES[s.age]?.name ? ` (${AGES[s.age].name})` : ''}.`;
   if (buildingAt(s, x, y)) return 'Something is already built here.';
   const tile = s.map.t[idx(x, y)];
   if (tile === T.water) return 'Can’t build on water.';

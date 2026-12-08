@@ -69,6 +69,7 @@ function start(state, slotId) {
   Object.assign(view, { tab: 'build', placing: null, sel: null, trace: null, editing: null, ruleErr: '', savedAt: null, snaps: [] });
   $('#title').hidden = true; $('#game').hidden = false;
   $('#g-name').textContent = s.name;
+  map.refit();
   document.title = `${s.name} · ASCEND`;
   selectTab('build');
   saveNow();
@@ -86,7 +87,8 @@ function frame(now) {
     while (acc >= 1 && n < 48) { S.tick(s, 1); acc -= 1; n++; dirty = true; }
     if (n === 48) acc = 0;
   }
-  if (dirty) { map.draw(s, view); $('#g-clock').textContent = P.clock(s); $('#resbar').innerHTML = P.resbar(s); dirty = false; }
+  map.draw(s, view, document.hidden ? 0 : speed);
+  if (dirty) { $('#g-clock').textContent = P.clock(s); $('#resbar').innerHTML = P.resbar(s); dirty = false; }
   if (now - lastPanel > 400) { lastPanel = now; renderPanels(); }
   if (Date.now() - lastSave > AUTOSAVE_MS) saveNow();
   if (s.won[1] && !wonSeen) {
@@ -141,6 +143,7 @@ function clickTile(x, y, e) {
     else { flash(`${BUILDINGS[view.placing].name} built.`, e, true); if (!e.shiftKey) setPlacing(null); soonSave(); }
     renderAll(); return;
   }
+  map.poke(s, x, y);
   const b = S.buildingAt(s, x, y);
   view.sel = b ? b.id : null; view.confirmDemolish = null;
   if (b && view.tab !== 'build') selectTab('build');
@@ -231,12 +234,21 @@ function openEditor(draft) {
   });
 }
 
-// ── keyboard
+// ── keyboard and the map's own buttons
+const PAN = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+$('#mapctl').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cam]'); if (!b) return;
+  ({ in: () => map.zoom(1.35), out: () => map.zoom(0.74), home: () => map.home(), all: () => map.whole() })[b.dataset.cam]();
+});
 document.addEventListener('keydown', (e) => {
   if (!s || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) || $('#howto').open || $('#won').open) return;
   if (e.key === ' ') { e.preventDefault(); speed = speed ? 0 : 1; renderAll(); }
   else if (['1', '2', '3', '4'].includes(e.key)) { speed = [1, 2, 4, 8][+e.key - 1]; renderAll(); }
   else if (e.key === 'Escape') { setPlacing(null); view.sel = null; renderAll(); }
+  else if (e.key === '+' || e.key === '=') map.zoom(1.25);
+  else if (e.key === '-' || e.key === '_') map.zoom(0.8);
+  else if (e.key === 'Home' || e.key === 'h') map.home();
+  else if (PAN[e.key]) { e.preventDefault(); map.pan(...PAN[e.key]); }
 });
 $$('.speed .btn').forEach((b) => b.addEventListener('click', () => { speed = +b.dataset.speed; lastPanel = 0; }));
 

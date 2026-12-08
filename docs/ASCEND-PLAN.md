@@ -102,11 +102,17 @@ Sandbox, Survival, Architect (efficiency and reliability), Autonomous (minimize 
 ## Testing
 Each system has headless checks (run in the browser console or a test page): determinism (same seed + commands = same hash), save round-trip, every migration, rule validation, and balance runs (a scripted "reasonable player" survives the first winter; a neglectful one doesn't).
 
+### Save compatibility (the rule: every save ever exported keeps loading)
+- `site/js/ascend/test/fixtures/` holds real exports from every save version (`v1-…`, `v2-…`) and a `manifest.json` of what each must still contain after import. They are never edited or deleted.
+- When `VERSION` (save format) or `CONTENT_VERSION` changes: add a migration in `engine/save.js` (`migrations[old]`), generate new fixtures with `test/make-fixtures.js`, and add them. The suite fails until both exist.
+- Run the suite at `/js/ascend/test/` (52 tests today): every fixture imports, migrates, keeps its contents and runs ten more days; round trips are exact and replay identically; corruption, truncation, tampering, junk files and newer-version saves fail with clear messages; validation rejects 18 kinds of broken state; migrations chain, can't skip or stall; IndexedDB slots and old-version slots load; rule blueprints round-trip.
+
 ## Status
 | Milestone | State |
 |---|---|
 | 1 Foundations (Age I) | built, local (not yet pushed) |
-| 2 Age I depth (sickness events, trade caravans, a second map size, tutorial polish) | next |
+| 1b Living map | built: drawn building icons, walkers, birds, smoke, sparks, snow, day and night, click stories, pan and zoom, a 64 × 40 valley with land that opens by age (save v2, migrated from v1) |
+| 2 Age I depth (sickness events, trade caravans, tutorial polish) | next |
 | 3 Age II Industrialization | planned |
 
 ### Milestone 1 notes

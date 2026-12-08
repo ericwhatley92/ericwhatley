@@ -1,0 +1,235 @@
+// saves.test.js: the save/export/import compatibility suite. Every save ever exported must keep
+// loading, so this runs every historical fixture in test/fixtures through today's importer, plus
+// unit tests for corruption, tampering, migrations, validation and determinism.
+// Run it at /js/ascend/test/ (the runner page) or: (await import('/js/ascend/test/saves.test.js')).run()
+import * as S from '../engine/sim.js';
+import * as Save from '../engine/save.js';
+import { summary } from './make-fixtures.js';
+import { run as bot, REASONABLE } from './bot.js';
+import { LAND } from '../engine/world.js';
+import { RESOURCE_IDS } from '../content/resources.js';
+
+const BASE = new URL('./fixtures/', import.meta.url);
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+function eq(a, b, msg) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error(`${msg ?? 'not equal'}\n  got:      ${x.slice(0, 300)}\n  expected: ${y.slice(0, 300)}`); }
+function ok(v, msg) { if (!v) throw new Error(msg ?? 'expected true'); }
+async function rejects(p, re, msg) {
+  try { await p; } catch (e) { if (re && !re.test(e.message)) throw new Error(`${msg ?? 'wrong error'}: “${e.message}” doesn’t match ${re}`); return e; }
+  throw new Error(msg ?? 'expected an error, but it succeeded');
+}
+const fileOf = (bytes, name = 'x.ascend.json.gz') => new File([bytes], name);
+const gunzip = async (blob) => new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const gzip = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+const enc = (t) => new TextEncoder().encode(t), dec = (b) => new TextDecoder().decode(b);
+async function sha(text) { const d = await crypto.subtle.digest('SHA-256', enc(text)); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+// a hand-made export around any state, for crafting bad saves
+async function envelope(state, over = {}) {
+  const body = typeof state === 'string' ? state : JSON.stringify(state);
+  return enc(JSON.stringify({ format: Save.FORMAT, version: state.v ?? S.VERSION, content: S.CONTENT_VERSION, savedAt: '2026-01-01T00:00:00Z', checksum: await sha(body), state: body, ...over }));
+}
+function healthy(s, label) {
+  ok(!Save.validateState(s), `${label}: invalid after load (${Save.validateState(s)})`);
+  S.tick(s, 24 * 10);
+  ok(!Save.validateState(s), `${label}: invalid after ten more days (${Save.validateState(s)})`);
+  ok(RESOURCE_IDS.every((r) => Number.isFinite(s.res[r])) && Number.isFinite(s.pop.health), `${label}: NaN after ten more days`);
+}
+
+// ── 1. every historical fixture still imports
+let manifest = null;
+async function getManifest() { manifest ??= await (await fetch(new URL('manifest.json', BASE), { cache: 'no-store' })).json(); return manifest; }
+async function fixture(f) { return fileOf(new Uint8Array(await (await fetch(new URL(f.file, BASE), { cache: 'no-store' })).arrayBuffer()), f.file); }
+
+test('the manifest lists fixtures and every file exists', async () => {
+  const m = await getManifest();
+  ok(m.fixtures.length >= 6, 'expected at least the six v1 fixtures');
+  for (const f of m.fixtures) ok((await fetch(new URL(f.file, BASE), { method: 'HEAD', cache: 'no-store' })).ok, `missing ${f.file}`);
+});
+test('there is a fixture for the current save version and content version', async () => {
+  const m = await getManifest();
+  ok(m.fixtures.some((f) => f.version === S.VERSION), `No fixture for save version ${S.VERSION}. Generate one with test/make-fixtures.js and add it; never replace older ones.`);
+  ok(m.fixtures.some((f) => f.content === S.CONTENT_VERSION), `No fixture for content ${S.CONTENT_VERSION}. Generate one with test/make-fixtures.js.`);
+});
+test('fixture versions only go up, and none is from the future', async () => {
+  const m = await getManifest();
+  ok(m.fixtures.every((f) => f.version <= S.VERSION), 'a fixture claims a newer version than this code');
+  for (let v = 1; v <= S.VERSION; v++) ok(m.fixtures.some((f) => f.version === v), `no fixture for version ${v}: its history is missing`);
+});
+export async function fixtureTests() {
+  const m = await getManifest();
+  for (const f of m.fixtures) {
+    test(`fixture ${f.file} imports, keeps its contents, and runs`, async () => {
+      const s = await Save.importFile(await fixture(f));
+      eq(s.v, S.VERSION, 'not migrated to the current version');
+      eq(summary(s), f.expect, 'contents changed on import');
+      if (f.version === S.VERSION) eq(S.fingerprint(s), f.fingerprint, 'a same-version import must be exact');
+      healthy(s, f.file);
+    });
+  }
+}
+
+// ── 2. round trips and determinism
+test('export → import is exact, and the future is identical', async () => {
+  const a = bot(4242, 60, REASONABLE, 999).s;
+  const b = await Save.importFile(fileOf(await (await Save.exportBlob(a)).arrayBuffer()));
+  eq(S.fingerprint(b), S.fingerprint(a));
+  S.tick(a, 24 * 30); S.tick(b, 24 * 30);
+  eq(S.fingerprint(b), S.fingerprint(a), 'diverged after import');
+});
+test('exports are gzip and carry format, version and checksum', async () => {
+  const s = S.newGame({ seed: 5, name: 'x' });
+  const blob = await Save.exportBlob(s), bytes = new Uint8Array(await blob.arrayBuffer());
+  eq([bytes[0], bytes[1]], [0x1f, 0x8b], 'not gzip');
+  const env = JSON.parse(dec(await gunzip(blob)));
+  eq([env.format, env.version, env.content], [Save.FORMAT, S.VERSION, S.CONTENT_VERSION]);
+  eq(env.checksum, await sha(env.state));
+});
+test('an uncompressed export imports too', async () => {
+  const s = S.newGame({ seed: 6, name: 'plain' });
+  eq(S.fingerprint(await Save.importFile(fileOf(await envelope(s), 'x.json'))), S.fingerprint(s));
+});
+test('unicode and markup in names survive', async () => {
+  const s = S.newGame({ seed: 7, name: 'Ñandú 🏔️ <img src=x onerror=alert(1)> "q" \\ ’' });
+  eq((await Save.importFile(fileOf(await (await Save.exportBlob(s)).arrayBuffer()))).name, s.name);
+});
+test('a large late-game save round-trips', async () => {
+  const s = bot(77, 400, REASONABLE, 999).s;
+  const blob = await Save.exportBlob(s);
+  ok(blob.size < 200_000, `export is ${blob.size} bytes`);
+  eq(S.fingerprint(await Save.importFile(fileOf(await blob.arrayBuffer()))), S.fingerprint(s));
+});
+
+// ── 3. damage and tampering are caught with a useful message
+test('a changed state fails the checksum', async () => {
+  const s = S.newGame({ seed: 8 });
+  const env = JSON.parse(dec(await gunzip(await Save.exportBlob(s))));
+  env.state = env.state.replace('"n":8', '"n":9');
+  await rejects(Save.importFile(fileOf(enc(JSON.stringify(env)))), /checksum/);
+});
+test('a truncated gzip file is rejected', async () => {
+  const bytes = new Uint8Array(await (await Save.exportBlob(S.newGame({ seed: 9 }))).arrayBuffer());
+  await rejects(Save.importFile(fileOf(bytes.slice(0, bytes.length >> 1))));
+});
+test('random corruption never loads a broken state', async () => {
+  const good = new Uint8Array(await (await Save.exportBlob(bot(4242, 30, REASONABLE, 999).s)).arrayBuffer());
+  let seed = 12345; const r = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let i = 0; i < 60; i++) {
+    const bad = good.slice(); const flips = 1 + Math.floor(r() * 4);
+    for (let k = 0; k < flips; k++) bad[10 + Math.floor(r() * (bad.length - 10))] ^= 1 << Math.floor(r() * 8);
+    try { const s = await Save.importFile(fileOf(bad)); ok(!Save.validateState(s), 'corrupt file loaded an invalid state'); }
+    catch (e) { ok(e instanceof Error && e.message.length > 5, `unhelpful error: ${e}`); }
+  }
+});
+test('not-a-save files are rejected clearly', async () => {
+  await rejects(Save.importFile(fileOf(enc('hello'))), /valid JSON/);
+  await rejects(Save.importFile(fileOf(enc('{"format":"something-else","state":"{}"}'))), /Not an ASCEND save/);
+  await rejects(Save.importFile(fileOf(enc('[]'))), /Not an ASCEND save/);
+  await rejects(Save.importFile(fileOf(await gzip(enc('not json inside')))), /valid JSON/);
+  await rejects(Save.importFile(fileOf(new Uint8Array(0))), /valid JSON/);
+  await rejects(Save.importFile(fileOf(new Uint8Array(20_000_001))), /too large/);
+});
+test('a save from a newer version asks for a reload instead of guessing', async () => {
+  const s = S.newGame({ seed: 10 }); s.v = S.VERSION + 1;
+  await rejects(Save.importFile(fileOf(await envelope(s, { version: S.VERSION + 1 }))), /newer version/);
+});
+
+// ── 4. validation catches states that would break the game
+const broken = {
+  'unknown building': (s) => { s.b.push({ id: 999, type: 'spaceport', x: 20, y: 15, on: true }); },
+  'building off the map': (s) => { s.b[0].x = 500; },
+  'two buildings on one tile': (s) => { s.b.push({ ...s.b[0], id: 998 }); },
+  'duplicate ids': (s) => { s.b.push({ ...s.b[0], x: s.b[0].x + 1 }); },
+  'no town hall': (s) => { s.b = []; },
+  'NaN resource': (s) => { s.res.food = NaN; },
+  'missing resource': (s) => { delete s.res.stone; },
+  'negative resource': (s) => { s.res.wood = -50; },
+  'fractional population': (s) => { s.pop.n = 8.5; },
+  'unknown technology': (s) => { s.research.done.push('warp'); },
+  'unknown current research': (s) => { s.research.current = 'warp'; },
+  'bad rule': (s) => { s.rules.push({ id: 'x', name: 'x', on: true, when: { kind: 'res', res: 'gold', op: '<', value: 1 }, then: [{ do: 'notify', text: 'x' }] }); },
+  'rule with a script action': (s) => { s.rules.push({ id: 'x', name: 'x', on: true, when: { kind: 'season', is: 'winter' }, then: [{ do: 'eval', code: 'alert(1)' }] }); },
+  'map size mismatch': (s) => { s.map.t.pop(); },
+  'bad terrain': (s) => { s.map.t[3] = 42; },
+  'forest out of range': (s) => { s.map.forest[3] = 7; },
+  'bad age': (s) => { s.age = 99; },
+  'missing random state': (s) => { delete s.rng; },
+};
+for (const [name, breakIt] of Object.entries(broken)) {
+  test(`validation rejects: ${name}`, async () => {
+    const s = S.newGame({ seed: 11 }); breakIt(s);
+    await rejects(Save.importFile(fileOf(await envelope(s))), /validation/);
+  });
+}
+
+// ── 5. migrations
+test('migrate walks a chain of versions in order', () => {
+  const table = { 1: (s) => ({ ...s, v: 2, a: 1 }), 2: (s) => ({ ...s, v: 3, b: s.a + 1 }) };
+  eq(Save.migrate({ v: 1 }, table, 3), { v: 3, a: 1, b: 2 });
+});
+test('a missing migration is an error, not a silent skip', () => {
+  let err; try { Save.migrate({ v: 1 }, {}, 2); } catch (e) { err = e; }
+  ok(/No migration from save version 1/.test(err?.message), 'expected a missing-migration error');
+});
+test('a migration that doesn’t advance the version is caught', () => {
+  let err; try { Save.migrate({ v: 1 }, { 1: (s) => s }, 2); } catch (e) { err = e; }
+  ok(/didn’t advance/.test(err?.message), 'expected a no-progress error');
+});
+test('a save without a version number is rejected', () => {
+  let err; try { Save.migrate({}); } catch (e) { err = e; }
+  ok(/no version/.test(err?.message), 'expected a no-version error');
+});
+test('every version below the current one has a migration', () => {
+  for (let v = 1; v < S.VERSION; v++) ok(typeof Save.migrations[v] === 'function', `no migration from v${v}`);
+});
+test('v1 → v2 keeps the Age I valley tile for tile and moves buildings with it', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.file === 'v1-age1.0-midgame.ascend.json.gz');
+  const raw = JSON.parse(JSON.parse(dec(await gunzip(await fixture(f)))).state);
+  const s = await Save.importFile(await fixture(f)), L = LAND[0];
+  eq([s.map.w, s.map.h], [64, 40]);
+  for (let y = 0; y < raw.map.h; y++) for (let x = 0; x < raw.map.w; x++) {
+    const k = (L.y + y) * s.map.w + L.x + x;
+    if (s.map.t[k] !== raw.map.t[y * raw.map.w + x] || s.map.forest[k] !== raw.map.forest[y * raw.map.w + x]) throw new Error(`tile ${x},${y} changed`);
+  }
+  raw.b.forEach((b, i) => eq([s.b[i].x, s.b[i].y], [b.x + L.x, b.y + L.y], `building ${b.type} moved wrongly`));
+  for (const b of s.b) ok(!S.siteProblem({ ...s, b: [] }, 'hut', b.x, b.y)?.includes('opens in Age'), `${b.type} ended up outside the Age I land`);
+});
+
+// ── 6. browser storage
+test('a slot saves, lists, loads and deletes', async () => {
+  const s = bot(4242, 20, REASONABLE, 999).s, slot = `test-${Date.now()}`;
+  await Save.saveSlot(slot, s);
+  ok((await Save.listSlots()).some((x) => x.slot === slot), 'not listed');
+  eq(S.fingerprint(await Save.loadSlot(slot)), S.fingerprint(s));
+  eq((await Save.listSnapshots(slot)).length, 1, 'expected one recovery point');
+  await Save.deleteSlot(slot);
+  eq(await Save.loadSlot(slot), null, 'not deleted');
+});
+test('an old-version save in browser storage migrates on load', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.version === 1 && x.scenario === 'edge');
+  const v1 = JSON.parse(JSON.parse(dec(await gunzip(await fixture(f)))).state), slot = `test-old-${Date.now()}`;
+  await Save.saveSlot(slot, v1);
+  const s = await Save.loadSlot(slot);
+  await Save.deleteSlot(slot);
+  eq(s.v, S.VERSION); eq(summary(s), f.expect);
+});
+
+// ── 7. rule blueprints
+test('rule blueprints round-trip and reject anything invalid', async () => {
+  const rules = [{ id: 'a', name: 'Warm', on: true, when: { kind: 'res', res: 'wood', op: '<', value: 50 }, then: [{ do: 'prio', type: 'woodcutter', p: 5 }] }];
+  eq(await Save.importRules(new File([await Save.exportRules(rules).text()], 'r.json')), rules);
+  await rejects(Save.importRules(new File(['{"format":"ascend-rules","rules":[{"id":"x","name":"x","when":{"kind":"stat","stat":"gold","op":"<","value":1},"then":[]}]}'], 'r.json')));
+  await rejects(Save.importRules(new File(['{"rules":[]}'], 'r.json')), /blueprint/);
+  await rejects(Save.importRules(new File(['nope'], 'r.json')), /JSON/);
+});
+
+export async function run(onResult = () => {}) {
+  await fixtureTests();
+  const results = [];
+  for (const t of tests) {
+    const t0 = performance.now();
+    try { await t.fn(); results.push({ name: t.name, ok: true, ms: Math.round(performance.now() - t0) }); }
+    catch (e) { results.push({ name: t.name, ok: false, error: e.message, ms: Math.round(performance.now() - t0) }); }
+    onResult(results.at(-1));
+  }
+  return { passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok), total: results.length, results };
+}

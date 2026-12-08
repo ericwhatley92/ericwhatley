@@ -2,7 +2,11 @@
 // and clay on the riverbanks. The same seed always makes the same valley.
 import { noise, hash2 } from './rng.js';
 
-export const W = 34, H = 22;
+export const W = 64, H = 40;
+// the land each age can build on (Age I is the original 34 x 22 valley, in the middle)
+export const LAND = [{ x: 15, y: 9, w: 34, h: 22 }, { x: 7, y: 4, w: 50, h: 32 }, { x: 0, y: 0, w: W, h: H }];
+export const landFor = (age) => LAND[Math.min(age, LAND.length) - 1];
+export const inLand = (land, x, y) => x >= land.x && y >= land.y && x < land.x + land.w && y < land.y + land.h;
 export const T = { water: 0, grass: 1, forest: 2, rock: 3, clay: 4, ore: 5 };
 export const TNAME = ['water', 'grass', 'forest', 'rock', 'clay', 'ore'];
 export const idx = (x, y) => y * W + x;
@@ -33,8 +37,13 @@ export function generate(seed) {
     const nearWater = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(x + dx, y + dy) && t[idx(x + dx, y + dy)] === T.water);
     if (nearWater && hash2(x, y, seed + 23) > 0.55) t[i] = T.clay;
   }
-  // make sure there's at least one iron vein
-  if (!t.includes(T.ore)) { const r = t.indexOf(T.rock); if (r >= 0) t[r] = T.ore; }
+  // Age I needs rock and an iron vein inside its land
+  const L = LAND[0], inL = (i) => inLand(L, i % W, Math.floor(i / W));
+  if (!t.some((v, i) => inL(i) && (v === T.rock || v === T.ore))) {
+    const cx = L.x + 4, cy = L.y + L.h - 5;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (t[idx(cx + i, cy + j)] !== T.water) t[idx(cx + i, cy + j)] = T.rock;
+  }
+  if (!t.some((v, i) => inL(i) && v === T.ore)) { const r = t.findIndex((v, i) => inL(i) && v === T.rock); if (r >= 0) t[r] = T.ore; }
   const forest = t.map((v) => (v === T.forest ? 1 : 0));
   return { w: W, h: H, t, forest, start: startSite(t, seed) };
 }
@@ -42,7 +51,8 @@ export function generate(seed) {
 // a good start: grass with forest, rock and water all within reach
 function startSite(t, seed) {
   let best = null, bestScore = -1;
-  for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
+  const L = LAND[0];
+  for (let y = L.y + 3; y < L.y + L.h - 3; y++) for (let x = L.x + 3; x < L.x + L.w - 3; x++) {
     if (t[idx(x, y)] !== T.grass) continue;
     let f = 0, r = 0, w = 0, g = 0;
     for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) {
@@ -56,6 +66,6 @@ function startSite(t, seed) {
     const score = Math.min(f, 10) + Math.min(r, 5) * 2 + Math.min(w, 3) * 3 + Math.min(g, 20) * 0.5 + hash2(x, y, seed) * 0.5;
     if (score > bestScore) { bestScore = score; best = { x, y }; }
   }
-  return best ?? { x: W >> 1, y: H >> 1 };
+  return best ?? { x: L.x + (L.w >> 1), y: L.y + (L.h >> 1) };
 }
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

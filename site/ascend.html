@@ -76,11 +76,17 @@
   <div class="main">
     <div class="left">
       <div class="mapwrap" id="mapwrap">
-        <canvas id="map" role="img" aria-label="Map of the valley. Use the Build tab to choose a building, then click a tile to place it."></canvas>
+        <canvas id="map" role="img" aria-label="Map of the valley. Drag to look around, scroll or pinch to zoom. Use the Build tab to choose a building, then click a tile to place it."></canvas>
         <div class="tip" id="tip" hidden></div>
         <div class="placing" id="placing" hidden></div>
         <div class="goal" id="goal"></div>
         <div class="banner" id="banner" hidden></div>
+        <div class="mapctl" id="mapctl" role="group" aria-label="Map view">
+          <button class="btn" data-cam="in" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button class="btn" data-cam="out" type="button" title="Zoom out (−)" aria-label="Zoom out">−</button>
+          <button class="btn" data-cam="home" type="button" title="Back to your land (H)" aria-label="Back to your land">⌂</button>
+          <button class="btn" data-cam="all" type="button" title="The whole valley" aria-label="Show the whole valley">⤢</button>
+        </div>
       </div>
       <div class="log" id="log" aria-live="polite" aria-label="Event log"></div>
     </div>
@@ -106,6 +112,7 @@
   <p>You lead a small settlement through its first years. Keep people fed, watered, housed and warm, then grow it into an iron-working town.</p>
   <ul>
     <li><b>Build</b>: pick a building, then click the map. The ghost turns red and tells you why if a spot won’t work. <kbd>Esc</kbd> cancels, <kbd>Shift</kbd>-click keeps placing.</li>
+    <li><b>Look around</b>: drag the map to pan, scroll or pinch to zoom, or use the arrow keys and <kbd>+</kbd>/<kbd>−</kbd>. <kbd>H</kbd> brings you home. Click anything on the map to see what’s happening there. The fogged land opens in later ages.</li>
     <li><b>Workers</b> go to buildings by priority (food first by default). Click a building to change its priority, switch it off, or ask why it isn’t working.</li>
     <li><b>Seasons</b> matter: farms make nothing in winter and houses burn firewood. Insights forecasts the winter gap before it hits.</li>
     <li><b>When something breaks</b>, open Insights. Click a problem to follow it to its root cause: the thing that’s actually wrong, which is rarely the thing you see first.</li>

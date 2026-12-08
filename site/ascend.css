@@ -85,8 +85,11 @@ input[type="number"] { width: 72px; }
 
 .main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
 .left { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
-.mapwrap { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--bg); padding: 8px; }
-#map { display: block; cursor: crosshair; touch-action: manipulation; border-radius: 6px; }
+.mapwrap { position: relative; min-height: 0; overflow: hidden; background: #14181f; }
+#map { position: absolute; inset: 0; display: block; cursor: grab; cursor: crosshair; touch-action: manipulation; border-radius: 6px; }
+#map.panning { cursor: grabbing; }
+.mapctl { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: grid; gap: 4px; }
+.mapctl .btn { width: 32px; height: 32px; padding: 0; font-size: 16px; background: color-mix(in srgb, var(--card) 88%, transparent); }
 .tip { position: absolute; pointer-events: none; z-index: 3; max-width: 280px; padding: 6px 9px; font-size: 12px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); }
 .tip .bad { font-weight: 600; }
 .placing { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; background: var(--accent); color: var(--accent-ink); }
@@ -118,7 +121,8 @@ input[type="number"] { width: 72px; }
 .card-b .nm { font-size: 13px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
 .card-b .cost { font-size: 11.5px; color: var(--muted); }
 .card-b .cost .no { color: var(--bad); }
-.sw { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; font: 700 11px 'JetBrains Mono', monospace; color: #fff; flex: none; }
+.sw { width: 24px; height: 24px; flex: none; border-radius: 5px; background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+.sel-card .sw { width: 36px; height: 36px; }
 
 .next { padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--accent); margin-bottom: 8px; font-size: 12.5px; }
 .next b { color: var(--accent); }
@@ -179,11 +183,10 @@ dialog ul { padding-left: 18px; }
   #game { height: auto; min-height: 100%; }
   .main { grid-template-columns: 1fr; }
   .left { border-right: 0; }
-  .mapwrap { height: auto; }
+  .mapwrap { height: 62vh; min-height: 300px; }
   .log { height: 120px; }
   .side { border-top: 1px solid var(--line); }
   .pane { max-height: none; overflow: visible; }
-  .goal { position: static; max-width: none; margin-top: 6px; }
-  .mapwrap { display: block; }
+  .goal { max-width: 60%; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
