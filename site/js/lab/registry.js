@@ -25,7 +25,12 @@ export const LAB = [
     desc: 'Crash servers in a live Raft cluster and split the network. Merge offline edits with a CRDT. Watch a 10-second database slowdown turn into an outage that won’t end, then fix it.',
     tags: ['Raft', 'consensus', 'CRDTs', 'retries', 'circuit breakers'],
   },
-  { id: 'mission-control', title: 'Mission control', kind: 'experiment', live: false },
+  {
+    id: 'mission-control', href: '/mission-control', icon: '🛰️', live: true, kind: 'experiment',
+    title: 'Mission control',
+    desc: 'Fly a small satellite through eclipses and short ground passes. Ship flight software without bricking it, then survive Failure Cascade as subsystems break one after another.',
+    tags: ['spacecraft ops', 'telemetry', 'secure boot', 'game'],
+  },
   { id: 'neural', title: 'A neural network you can watch learn', kind: 'experiment', live: false },
   { id: 'evolution', title: 'Evolution simulator', kind: 'experiment', live: false },
   { id: 'tools', title: 'Privacy-first engineering tools', kind: 'tool', live: false },

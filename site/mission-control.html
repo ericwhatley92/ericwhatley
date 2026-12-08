@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Mission control · Eric’s Lab</title>
+<meta name="description" content="Fly a fictional satellite: manage power, heat and attitude through eclipses, queue commands for short ground passes, ship flight software safely, and survive Failure Cascade.">
+<link rel="canonical" href="https://ericwhatley.com/mission-control">
+<meta property="og:title" content="Mission control">
+<meta property="og:description" content="Keep a satellite alive through eclipses, ground passes and cascading failures.">
+<meta property="og:url" content="https://ericwhatley.com/mission-control">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/mission-control.css">
+<script type="module" src="/js/mission.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 How it works</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap mc-wrap">
+  <p class="kicker mono">$ cd ~/lab/mission-control</p>
+  <h1>Mission control</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="row mc-bar">
+    <span class="row" role="group" aria-label="Mode"><button type="button" class="btn btn-sm" data-mode-btn="free" aria-pressed="true">Free flight</button><button type="button" class="btn btn-sm" data-mode-btn="cascade" aria-pressed="false">☄ Failure Cascade</button></span>
+    <span class="row" role="group" aria-label="Speed"><span class="small muted">speed</span><button type="button" class="btn btn-sm" data-speed="1" aria-pressed="false">1×</button><button type="button" class="btn btn-sm" data-speed="5" aria-pressed="true">5×</button><button type="button" class="btn btn-sm" data-speed="20" aria-pressed="false">20×</button></span>
+    <button type="button" class="btn btn-sm" id="pause">⏸ Pause</button>
+    <button type="button" class="btn btn-sm" id="restart">↺ Restart</button>
+  </div>
+  <p class="small" id="clock" aria-live="off"></p>
+
+  <div class="mc-grid">
+    <div class="stack">
+      <div class="orbit-box">
+        <canvas id="orbit" width="440" height="440" role="img" aria-label="Orbit view: Earth, the sun’s direction, the satellite and the ground station"></canvas>
+        <div class="over" id="over" hidden role="alert"></div>
+      </div>
+      <div class="uplink" id="uplink" hidden></div>
+      <section class="box"><h2 class="mono">Active faults</h2><ul class="alarms small" id="alarms"></ul></section>
+      <section class="box"><h2 class="mono">Mission log</h2><ul class="events small" id="events" aria-live="polite"></ul></section>
+    </div>
+    <div class="stack">
+      <section class="box tele">
+        <div class="tcard"><div class="row th"><span>Battery charge</span><span id="c-soc-v" class="mono tv"></span></div><canvas id="c-soc" width="520" height="80"></canvas></div>
+        <div class="tcard"><div class="row th"><span>Battery temperature</span><span id="c-temp-v" class="mono tv"></span></div><canvas id="c-temp" width="520" height="80"></canvas></div>
+        <div class="tcard"><div class="row th"><span>Reaction wheel speed</span><span id="c-wheel-v" class="mono tv"></span></div><canvas id="c-wheel" width="520" height="80"></canvas></div>
+        <div class="tcard"><div class="row th"><span>Power: solar (green) vs. load (red)</span><span id="c-solar-v" class="mono tv"></span></div><canvas id="c-solar" width="520" height="80"></canvas></div>
+        <p class="small muted" style="margin:4px 0 0">Last two orbits. Dark bands: eclipse. Green bands: ground passes. Dashed lines: limits.</p>
+        <div class="row" id="loads" style="margin-top:6px"></div>
+      </section>
+      <section class="box">
+        <h2 class="mono">Commands</h2>
+        <div class="row" id="cmds"></div>
+        <p class="small" id="queue-note" style="margin:10px 0 4px"></p>
+        <ol class="queue small" id="queue"></ol>
+      </section>
+      <section class="box"><h2 class="mono">Flight software update</h2><div id="fsw"></div></section>
+      <section class="box" id="inject"></section>
+    </div>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Spacecraft operations happen in short windows. You plan, queue commands, and wait to see what happened. That’s why onboard software protects itself (safe mode) instead of waiting for you.</li>
+    <li>Subsystems are coupled. Heat affects charging, attitude affects power, power decides what can run. Single failures are survivable; the trouble is how they compound.</li>
+    <li>Shipping software to something you can’t touch: sign it, test it on flight-like hardware, and install it where a watchdog can fall back to the old version.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. EWSAT-1 and its numbers are made up and simplified (a circular orbit, one ground station, toy thermal and power models), but the coupling between them is the real lesson.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/release-gate">Release Gate</a>, the pipeline that builds this flight software · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: eclipse, safe mode…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 How it works</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how it works">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Watch the telemetry.</b> The battery drains in eclipse and recharges in sunlight. The heater keeps it above 0 °C (a cold battery can’t charge). The reaction wheel slowly spins up and gets desaturated automatically.</li>
+      <li><b>Commands queue.</b> Click a command and it waits for the next ground pass, then goes up one every half minute. The orbit view shows when the next pass is.</li>
+      <li><b>Software updates</b> go up the same way. Unsigned images are refused. Untested builds may hide a bug that only flight hardware shows. Installing to the backup bank lets the spacecraft fall back on its own.</li>
+      <li><b>Failure Cascade</b> breaks things over time. Click “What should I do?” on a fault for the response, then queue the command and survive until the pass.</li>
+      <li>Speed changes how fast simulated time runs. At 5×, an orbit takes 18 seconds.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

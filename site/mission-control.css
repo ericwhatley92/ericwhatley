@@ -1,0 +1,31 @@
+/* mission-control.css: layered on arcade.css and crypto.css. */
+.mc-wrap { max-width: 1240px; }
+.mc-bar { gap: 14px; }
+[data-mode-btn][aria-pressed="true"], [data-speed][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card-2)); }
+.mc-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 8px; }
+@media (max-width: 980px) { .mc-grid { grid-template-columns: 1fr; } }
+.box h2 { font-size: 13px; margin: 0 0 8px; letter-spacing: 0.08em; }
+.orbit-box { position: relative; max-width: 440px; width: 100%; margin: 0 auto; }
+#orbit { width: 100%; max-width: 440px; margin: 0 auto; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block; }
+.over { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; padding: 24px; background: rgba(5, 10, 20, 0.88); color: #e6edf5; border-radius: 14px; }
+.over h2 { margin: 0; font-size: 26px; text-transform: none; letter-spacing: 0; color: #ff6b78; }
+.over p { margin: 4px 0; }
+.tele { display: flex; flex-direction: column; gap: 10px; }
+.tcard canvas { width: 100%; height: 64px; display: block; background: var(--bg); border-radius: 8px; border: 1px solid var(--line); }
+.th { justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.tv { font-weight: 700; }
+.tv.good { color: var(--good); } .tv.warn { color: var(--warn); } .tv.bad { color: var(--bad); }
+.chip { font: 12px "JetBrains Mono", monospace; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+.cmd { font-family: "JetBrains Mono", monospace; }
+.queue { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.queue li { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.alarms, .events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.events { max-height: 280px; overflow-y: auto; }
+.ev-bad, .ev-dead { color: var(--bad); } .ev-ok { color: var(--good); } .ev-warn { color: var(--warn); } .ev-pass { color: var(--hl); } .ev-cmd { color: var(--fg); }
+.chk { display: flex; gap: 6px; align-items: center; font-size: 13.5px; margin: 4px 0; }
+.chk input { accent-color: var(--accent); }
+/* the uplink animation, shared with Release Gate */
+.uplink { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #050a14; }
+.uplink canvas { display: block; width: 100%; }
+.uplink-cap { position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; color: #dfe9f5; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.uplink-skip { position: absolute; top: 8px; right: 8px; opacity: 0.8; }
