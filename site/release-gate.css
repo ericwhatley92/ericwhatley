@@ -220,3 +220,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .uplink-skip { position: absolute; top: 8px; right: 8px; opacity: 0.8; }
 .howto-body .rules { margin: 0; }
 .howto-body kbd { font: 12px "JetBrains Mono", monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--card2); }
+
+/* breadcrumb back out of the game (shared with common-picture) */
+.top .crumbs { font-family: "JetBrains Mono", monospace; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 13px; margin-bottom: -2px; }
+.top .crumbs a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
+.top .crumbs a:hover { text-decoration-color: var(--accent); }
+.top .crumbs .sep { color: var(--muted); }
+.top .crumbs .here { color: var(--fg); }

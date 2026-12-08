@@ -25,7 +25,7 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 10 Tools part 1: `/json`, `/regex`, `/tech-debt` | ✅ live |
 | 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ live |
 | 12 Tools part 3: `/threat-model`, `/decisions` | ✅ live |
-| 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ built |
+| 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ live |
 | 14–15 | not started |
 | 16 Crypto + AI (requested) | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
