@@ -78,3 +78,27 @@
 .k-source { --kc: var(--dim); } .k-build { --kc: var(--hl); } .k-test { --kc: var(--good); } .k-scan { --kc: var(--warn); }
 .k-release { --kc: var(--purple); } .k-deploy { --kc: var(--accent); } .k-gate { --kc: var(--bad); }
 .goals { list-style: none; padding: 0; margin: 6px 0; } .goals li { margin: 3px 0; }
+
+/* data center tycoon */
+.dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .dc-grid { grid-template-columns: minmax(0, 1fr); } }
+.dc-grid .demo { margin: 0; }
+.racks { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: 10px 0; max-width: 360px; }
+.rk, .lgd { display: block; aspect-ratio: 1 / 1.8; border-radius: 3px; border: 1px solid var(--line); }
+.lgd { display: inline-block; width: 10px; height: 14px; vertical-align: -2px; margin: 0 4px 0 8px; aspect-ratio: auto; }
+.rk.used, .lgd.used { background: var(--hl); border-color: var(--hl); }
+.rk.gold, .lgd.gold { background: var(--warn); border-color: var(--warn); }
+.rk.free, .lgd.free { background: var(--card-2); border-color: var(--accent); }
+.rk.none, .lgd.none { background: transparent; border-style: dashed; opacity: 0.5; }
+.pc-row { display: grid; grid-template-columns: 130px 90px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.pc-row .btn { grid-column: 1 / -1; justify-self: start; }
+.offer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); margin: 6px 0; }
+.prog { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; cursor: pointer; background: var(--card-2); }
+.prog.on { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.prog input { accent-color: var(--accent); margin-top: 3px; }
+.run-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.run-bar .btn.primary { font-size: 16px; padding: 10px 18px; }
+.events { margin: 8px 0; padding-left: 18px; }
+.events li { margin: 4px 0; }
+.events li.bad { color: var(--bad); } .events li.warn { color: var(--warn); } .events li.good { color: var(--good); }
+.spark { width: 100%; max-width: 420px; height: 60px; color: var(--accent); display: block; }

@@ -56,6 +56,8 @@ export const LAB = [
     desc: 'Investigate, contain and evict an attacker on a made-up company network. Every action costs time; acting too early destroys evidence, too late and it spreads.' },
   { id: 'pipeline-factory', href: '/pipeline-factory', icon: '⚙️', live: true, cat: 'games', fresh: true, title: 'Pipeline Factory', hook: 'Commits on a conveyor belt. Ship fast, ship nothing broken.',
     desc: 'An automation puzzle: place, order and staff CI/CD stations so commits reach production quickly without defects escaping. Four levels, three stars each.' },
-  { id: 'next-games', live: false, cat: 'games', title: 'Data Center Tycoon' },
+  { id: 'datacenter', href: '/datacenter', icon: '🏢', live: true, cat: 'games', fresh: true, title: 'Data Center Tycoon', hook: 'Two years, one heat wave too many. Keep the lights on.',
+    desc: 'Run a small data center month by month: racks, power, cooling, N+1, SLAs, and a security budget that competes with capacity. Saves in your browser.' },
+  { id: 'crypto-ai', live: false, cat: 'security', title: 'Cryptography meets AI' },
   { id: 'civ', live: false, cat: 'ai', title: 'A civilization that keeps running while you’re away' },
 ];

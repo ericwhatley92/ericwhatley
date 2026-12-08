@@ -26,7 +26,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ live |
 | 12 Tools part 3: `/threat-model`, `/decisions` | ✅ live |
 | 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ live |
-| 14–15 | not started |
+| 14 Games part 2: `/datacenter` | ✅ built |
+| 15 | not started |
 | 16 Crypto + AI (requested) | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
@@ -234,6 +235,19 @@ Built (Chunk 13), plus two requests:
 - Events include a heat wave, a utility outage, a failed generator test and a ransomware wave.
 - Security spending competes with capacity.
 - Saved in localStorage.
+
+Built (Chunk 14):
+- `/datacenter` is turn-based, 24 months, saved under `ew:dc:v1`. Rented racks draw 10 kW. Generators are 100 kW and cooling units 50 kW (75% in a heat wave, 65% in record heat). The utility upgrade takes 2 months.
+- A fixed storyline, forecast a month ahead: generator inspection (month 4), heat waves (7, 8, 19, 20), utility outages (10, 21), and a ransomware wave (14). Random cooling failures, generators that quietly stop working (found by monthly tests), and occasional opportunistic ransomware.
+- SLAs: 99.9% allows 43 minutes a month, 99.99% allows 4.3. Missing one costs credits and may lose the customer. The score is company value gained (cash plus equipment at half price) and uptime.
+- Balance, averaged over 8 seeds, by strategy (company value gained):
+  - do nothing: −$0.49M;
+  - fill racks with no redundancy: −$0.56M;
+  - add N redundancy: +$0.85M;
+  - add N+1: +$0.93M;
+  - N+1 sized for heat, plus generator tests: +$1.31M;
+  - all of that plus backups, patching and EDR: +$1.53M, at 99.96% uptime.
+- Also built this round: breadcrumbs follow the lab (`ericwhatley.com / lab / <category> / <page>`), with `/lab?cat=…` as category pages and `/games` as the games category.
 
 ## Chunk 15: `/civilization` with no server (L–XL)
 - A deterministic, seeded agent simulation. Day 0 is launch day, and each real day is one sim day.
