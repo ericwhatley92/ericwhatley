@@ -99,7 +99,7 @@ function startSnake() {
 const isGamesDir = (p) => /^(\.\/|~\/)?games\/?$/.test(p);
 const isLabDir = (p) => /^(\.\/|~\/)?lab\/?$/.test(p);
 function listLab() {
-  print(html`<span class="t-accent">crypto/</span>  <span class="t-accent">os/</span>  <span class="t-accent">network/</span>  <span class="t-accent">distributed/</span>  <span class="t-accent">mission-control/</span>  <span class="t-accent">neural/</span>  <span class="t-accent">evolution/</span>  <span class="t-dim">(more on the bench)</span>`);
+  print(html`<span class="t-accent">crypto/</span>  <span class="t-accent">os/</span>  <span class="t-accent">network/</span>  <span class="t-accent">distributed/</span>  <span class="t-accent">mission-control/</span>  <span class="t-accent">neural/</span>  <span class="t-accent">evolution/</span>  <span class="t-accent">alignment/</span>  <span class="t-accent">memory/</span>  <span class="t-dim">(tools are next)</span>`);
   print(html`<span class="t-cmd">cd lab</span><span class="t-dim"> opens the lab: interactive experiments you can poke at.</span>`);
 }
 function listGames() {

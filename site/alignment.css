@@ -1,0 +1,15 @@
+/* alignment.css: layered on arcade.css and crypto.css. */
+.al-wrap { max-width: 1180px; }
+.al-grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 12px; }
+@media (max-width: 940px) { .al-grid { grid-template-columns: 1fr; } }
+[data-world][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card-2)); }
+.brief { margin: 0; }
+#grid { width: 100%; max-width: 560px; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.box h2 { font-size: 13px; margin: 0 0 8px; letter-spacing: 0.08em; }
+.knobs { display: flex; flex-direction: column; gap: 8px; }
+.knob { display: grid; grid-template-columns: 1fr 120px 44px; gap: 8px; align-items: center; font-size: 14px; }
+.knob input { accent-color: var(--accent); width: 100%; }
+.knob b { text-align: right; }
+.chk { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.chk input { accent-color: var(--accent); }
+@media (max-width: 420px) { .knob { grid-template-columns: 1fr 90px 40px; } }

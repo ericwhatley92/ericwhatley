@@ -43,5 +43,17 @@ export const LAB = [
     desc: 'Creatures with three genes, food, predators and mutation. Add predators and they get bigger; starve them and they see farther. Seeded, so you can share a run.',
     tags: ['natural selection', 'trade-offs', 'simulation'],
   },
+  {
+    id: 'alignment', href: '/alignment', icon: '🏺', live: true, kind: 'experiment',
+    title: 'Be careful what you reward',
+    desc: 'Write a reward, train a learning agent on it in your browser, and watch it find the loophole: it smashes the vase, knocks over the bin to clean it again, and drives in circles instead of finishing.',
+    tags: ['reinforcement learning', 'specification gaming', 'AI alignment'],
+  },
+  {
+    id: 'memory', href: '/memory', icon: '🔎', live: true, kind: 'experiment',
+    title: 'How AI “memory” works',
+    desc: 'Every step of retrieval on a made-up handbook: chunks, embeddings, nearest neighbors and the context window, plus a prompt injection hiding in the team wiki.',
+    tags: ['embeddings', 'RAG', 'context window', 'prompt injection'],
+  },
   { id: 'tools', title: 'Privacy-first engineering tools', kind: 'tool', live: false },
 ];

@@ -16,8 +16,13 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 1 Hidden treasures | ✅ live |
 | 2 `/lab` hub + kit | ✅ live |
 | 3 `/crypto` | ✅ live |
-| 4 `/os` (ewnix) | ✅ built, committed, not pushed |
-| 5–15 | not started |
+| 4 `/os` (ewnix) | ✅ live |
+| 5 `/network` | ✅ live |
+| 6 `/distributed` | ✅ live |
+| 7 `/mission-control` + Failure Cascade | ✅ live |
+| 8 `/neural`, `/evolution` | ✅ live |
+| 9 `/alignment`, `/memory` (toy, no LLM) | ✅ live |
+| 10–15 | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.

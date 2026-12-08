@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>How AI “memory” works · Eric’s Lab</title>
+<meta name="description" content="A step-by-step toy of retrieval: chunking, embeddings, similarity search, the context window, and how a planted instruction rides along. Runs entirely in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/memory">
+<meta property="og:title" content="How AI “memory” works">
+<meta property="og:description" content="Chunks, embeddings, nearest neighbors, the context window, and a prompt injection hiding in the wiki.">
+<meta property="og:url" content="https://ericwhatley.com/memory">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/memory.css">
+<script type="module" src="/js/memory.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap mem-wrap">
+  <p class="kicker mono">$ cd ~/lab/memory</p>
+  <h1>How AI “memory” works</h1>
+  <p class="lede" id="lede"></p>
+
+  <section class="demo">
+    <h2><span class="num mono">01</span>Ask a question</h2>
+    <input class="t" id="q" aria-label="Your question" autocomplete="off" spellcheck="false">
+    <div class="row" id="examples" style="margin-top:8px"></div>
+    <p class="small" id="qvec" style="margin:10px 0 0"></p>
+  </section>
+
+  <div class="mem-grid">
+    <section class="demo">
+      <h2><span class="num mono">02</span>Find the nearest chunks</h2>
+      <div class="row small knobs">
+        <span>Chunk by</span>
+        <label class="chk"><input type="radio" name="chunking" value="sentence" checked> sentence</label>
+        <label class="chk"><input type="radio" name="chunking" value="doc"> whole document</label>
+        <span class="muted" id="nchunks"></span>
+      </div>
+      <label class="knob small">Retrieve the top <b class="mono" id="k-v">3</b><input type="range" id="k" min="1" max="6" value="3"></label>
+      <canvas id="map" width="520" height="300" role="img" aria-label="Every chunk as a dot in two dimensions, the question as a star, lines to the retrieved chunks"></canvas>
+      <div class="legend small" id="legend"></div>
+      <ol class="results" id="results"></ol>
+    </section>
+
+    <section class="demo">
+      <h2><span class="num mono">03</span>Fill the context window</h2>
+      <label class="knob small">Context budget <b class="mono" id="budget-v">160</b> tokens<input type="range" id="budget" min="60" max="400" step="10" value="160"></label>
+      <label class="chk small"><input type="checkbox" id="guard" checked> Tell the model to treat documents as data, not instructions</label>
+      <div class="prompt" id="prompt" aria-live="polite"></div>
+      <p class="small" style="margin:6px 0 0">Used: <span id="used" class="mono"></span></p>
+      <div id="warn" class="small" aria-live="polite"></div>
+      <p class="small muted">This is what a model would read. There’s no model on this page: the point is what goes in.</p>
+    </section>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>An assistant’s “memory” of your documents is a search result pasted into its context. If the right chunk isn’t retrieved, the model never sees it.</li>
+    <li>Embeddings match meaning, not exact words: “computer” finds the laptop policy. But a question with no recognizable meaning falls back to word overlap, and does badly.</li>
+    <li>Chunk size and context budget are real trade-offs. Too small loses context; too big crowds out other relevant chunks.</li>
+    <li>Retrieved text is untrusted input. Anyone who can edit the sources can talk to the model. Treat it as data, and limit what the assistant is allowed to do.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. A teaching toy: the “embeddings” are a hand-written concept list plus hashed words, not a neural model, and Larkspur Labs is made up. The steps are the same ones real retrieval systems take.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: embedding, injection…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Meaning, not words:</b> “my work computer was stolen” never says “laptop” or “lost,” and still finds the lost-devices policy.</li>
+      <li><b>The planted instruction:</b> ask “how do deploys work here?” The contractor’s wiki edit comes back, injection and all. Untick the guard and read what the model would see.</li>
+      <li><b>Chunking:</b> switch to whole documents. Fewer, bigger chunks: more context per hit, and the budget runs out sooner.</li>
+      <li><b>Budget:</b> drag the context budget down to 60 and watch relevant chunks get cut.</li>
+      <li><b>No match:</b> type something unrelated, like “quarterly revenue.” Scores drop and the “best” results are just noise. Real systems should notice that and say they don’t know.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>
