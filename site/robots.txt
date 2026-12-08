@@ -5,3 +5,5 @@ Allow: /
 # Disallow: /secrets   <- nice try. There is no /secrets.
 Disallow: /ring0      # definitely nothing interesting here. please do not look.
 Disallow: /descent    # it only goes down from here
+
+Sitemap: https://ericwhatley.com/sitemap.xml

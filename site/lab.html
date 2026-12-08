@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Eric’s Lab · ericwhatley.com</title>
+<meta name="description" content="Interactive security and software engineering experiments that run entirely in your browser. No accounts, no trackers.">
+<link rel="canonical" href="https://ericwhatley.com/lab">
+<meta property="og:title" content="Eric’s Lab">
+<meta property="og:description" content="Interactive security and software engineering experiments that run entirely in your browser.">
+<meta property="og:url" content="https://ericwhatley.com/lab">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<style>
+  .bench { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .bench li { padding: 6px 12px; border-radius: 999px; border: 1px dashed var(--line); color: var(--dim); font-size: 14px; }
+  .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .principles li { padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--dim); }
+  .principles b { display: block; color: var(--fg); font-size: 15px; }
+</style>
+<script type="module" src="/js/lab.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="home mono" href="/?view=engineering">← ericwhatley.com</a>
+  <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+</header>
+
+<main class="wrap">
+  <p class="kicker mono">$ cd ~/lab</p>
+  <h1>Eric’s Lab</h1>
+  <p class="lede">Interactive experiments with security and software engineering ideas. Each one is something you can poke at until it makes sense. Everything runs in your browser.</p>
+
+  <h2 class="mono">Experiments</h2>
+  <div class="grid big" id="experiments"></div>
+
+  <h2 class="mono">On the bench <span class="dim">· coming later</span></h2>
+  <ul class="bench mono" id="bench"></ul>
+
+  <h2 class="mono">Games</h2>
+  <div class="grid">
+    <a class="game" href="/games">
+      <span class="g-top"><span class="g-icon" aria-hidden="true">🕹</span></span>
+      <b>All the games</b>
+      <span class="g-desc">Release Gate, Common Picture, one game per job on the résumé, and the arcade. Each one is secretly a lesson.</span>
+      <span class="play mono">open →</span>
+    </a>
+  </div>
+
+  <h2 class="mono">House rules</h2>
+  <ul class="principles">
+    <li><b>Runs in your browser</b>Nothing you type or paste is sent anywhere.</li>
+    <li><b>No accounts, no trackers</b>No cookies, no analytics. The only thing stored is in your own browser.</li>
+    <li><b>Made up on purpose</b>Systems, companies and data in the lab are fictional.</li>
+  </ul>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley: the code, the simulations and the explanations.</p>
+  <p><a href="/">ericwhatley.com</a> · <a href="/games">games</a></p>
+</footer>
+</body>
+</html>

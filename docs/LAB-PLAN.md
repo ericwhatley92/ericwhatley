@@ -1,0 +1,225 @@
+# Eric's Lab: build plan
+
+We build one chunk at a time. Each chunk ends with a commit and a local test, and gets pushed only after Eric says to. Chunks 1–14 run entirely in the browser on the static site. Anything that needs a server, an API key, a scheduler, storage, or a third-party service is in **Deferred** at the end.
+
+## Rules for every chunk
+- Static HTML/CSS/ES modules, no build step, no dependencies. Strict CSP: no inline scripts, `connect-src 'self'`.
+- No trackers, analytics, accounts or cookies. Data a visitor pastes into a tool (JSON, SBOMs, lockfiles) never leaves their browser.
+- Credit is honest: "Built by Claude, Anthropic's AI, for Eric Whatley." Never "I built".
+- Everything is generic and made up. No real program names and no clearance level.
+- Each page gets a favicon block, the theme toggle, a "How to play / How it works" dialog where it fits, and `reducedMotion` support.
+- Each page gets a card on `/lab` (once the hub exists) and an entry in `vercel.json` if it should be `noindex`.
+
+## Status
+| Chunk | State |
+|---|---|
+| 1 Hidden treasures | ✅ built (commit pending push) |
+| 2 `/lab` hub + kit | ✅ built (commit pending push) |
+| 3 `/crypto` | ✅ built (commit pending push) |
+| 4–15 | not started |
+| AI pages (D1–D3) | on hold: Eric decides later |
+
+Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
+
+Notes from building 1–3:
+- Eggs now have a `bonus` flag. Bonus eggs (Patch Tuesday, Read-only Friday, On call) depend on the date or time and don't count toward the certificate. Core eggs: 20.
+- Pages without the main site's UI record eggs with `markEgg(id)` from `utils.js`.
+- The print résumé is **two pages**, not one: ten years of roles doesn't fit on one page without cutting content.
+- "Off the books" (five hidden terminal commands) replaced the planned separate eggs for each new command.
+- The `/crypto` hidden egg is **Trust anchor** (cause 3 different certificate errors), not a ring0 flag.
+
+## What already exists (don't rebuild it)
+- 16 eggs in `js/eggs.js`, a site terminal with about 40 commands, and the arcade games: Patch, Phish and Firewall.
+- `/ring0`: a CTF with six `EW{...}` flags. It already has a response-header flag (`X-Ring0-Flag`), a view-source flag, and a crypto challenge.
+- `/.well-known/security.txt` (has a flag), `robots.txt` (lures people to `/ring0` and `/descent`), and `humans.txt`. `humans.txt` says "Easter eggs: 13", which is stale.
+- Games: `/release-gate`, `/common-picture`, `/career` (8 games), and `/games` as the hub.
+
+---
+
+## Chunk 1: Hidden treasures (S–M)
+Small eggs. They're cheap and quick to ship.
+- **Honeypots:** `/wp-admin`, `/wp-login.php`, `/.env`, `/.git/config` and `/phpmyadmin` all go to one deadpan page via `vercel.json` rewrites. "Not WordPress. Nice try. Your request was logged nowhere, because this site doesn't log." Fake `.env` contents point to an egg. New egg: **Script kiddie**.
+- **Terminal `cat /etc/passwd`:** a joke passwd file with accounts like `impostor_syndrome:x:1001:...:/home/coffee:/bin/false`. Also make `cat /etc/shadow` print "Permission denied. Obviously."
+- **New terminal commands:**
+  - `traceroute eric`: one hop per job, from data.js;
+  - `uptime`: time since the first job started;
+  - `fortune`: security proverbs;
+  - `ps aux`: processes such as `overthinking --daemon`;
+  - `crontab -l`.
+- **Time-based:**
+  - On the second Tuesday of the month, a Patch Tuesday banner, and Patch Tuesday scores ×1.5.
+  - On Fridays, Release Gate says "Deploying on a Friday? Bold."
+  - From 2 to 5 a.m. local time, the terminal says "On call too?"
+  - Each of these is a quiet egg: **Patch Tuesday**, **Read-only Friday**, **On call**.
+- **Tab title** changes to "come back, the build is failing" while the tab is hidden.
+- **Print stylesheet** for the professional view: a clean one-page résumé with the footer "Printed it. Old school. Respect."
+- **All eggs found:** a printable certificate that credits Claude for the build. It's generated from the egg list, so it never goes stale.
+- **Fix:** `humans.txt` gets the real egg count.
+- **Done when:**
+  - every new egg can be unlocked locally;
+  - the honeypot routes return 200 with the page (checked with `vercel.json` rewrite syntax, then on the live site after push);
+  - printing to PDF gives one page.
+
+## Chunk 2: `/lab` hub and shared lab kit (M)
+- **`/lab` page** with sections: Experiments, AI (no LLM), Tools, Games (linking to `/games`). Cards are generated from one registry (`js/lab/registry.js`) like `arcade.js`, with "coming soon" hidden.
+- **Links:** nav link on the engineering view, a terminal `cd lab`, and a link from `/games`.
+- **`js/lab/kit.js`:** a seeded RNG, a fixed-step sim loop with pause/step/speed, an SVG graph helper (nodes, edges, drag), a canvas sizing helper, and a shared "How it works" dialog (reusing `learn.js`).
+- **Done when:** the hub renders with the first experiment (Chunk 3) listed, and the kit has a small self-test page in local mode only.
+
+## Chunk 3: `/crypto` Cryptography playground (M)
+- **Hashing:** SHA-256 via WebCrypto. An avalanche view flips one bit and shows the diff.
+- **Signatures:** generate an ECDSA keypair with WebCrypto, then sign, tamper and verify.
+- **Merkle tree:** edit a leaf and watch the root change; prove inclusion.
+- **Certificate chain:** a fictional root → intermediate → leaf. Break any link (expired, wrong issuer, name mismatch) and see why the browser would reject it. This ties back to the "Not secure" question.
+- **Encryption:** AES-GCM encrypt and decrypt, a nonce-reuse demo, and why ECB shows the penguin (an original image, not the famous one).
+- **Easter egg:** a hidden flag in the Merkle section for `/ring0` fans.
+
+## Chunk 4: `/os` Browser-based operating system (XL, likely two sessions)
+- **4a, core:**
+  - a virtual filesystem with users, groups, rwx bits and setuid;
+  - a process table with `ps`, `kill`, `top` and signals;
+  - a shell with pipes, redirection, env vars and `$PATH`;
+  - `su`/`sudo` with a sudoers file;
+  - a package manager, `apt`-like, with a fake repo and signed package metadata;
+  - state saved in localStorage with a `reset` command.
+- **4b, intentionally vulnerable apps.** Each one is a small privilege-escalation lesson:
+  - a world-writable cron script;
+  - a setuid binary that calls `ls` without a full path (PATH hijack);
+  - secrets in `.bash_history`;
+  - a package from an unsigned repo (supply chain);
+  - a log-reader with path traversal.
+  - Reaching root shows an `EW{}` flag and unlocks a "How to fix it" writeup for each bug.
+- Reuses the site terminal's patterns but is its own module. It does not change `terminal.js`.
+
+## Chunk 5: `/network` Network sandbox (L)
+- Drag devices onto the canvas: laptop, server, IoT camera, database, firewall, switch.
+- Draw links and set VLANs or segments.
+- Add firewall rules (src, dst, port, allow/deny, first match wins).
+- **Simulate traffic:** packets animate along their paths, and blocked packets show which rule blocked them.
+- **Threat mode:** compromise one device and watch lateral movement spread through whatever the rules allow.
+- **Scenarios:** "flat network", "segment the cameras", "the database is reachable from guest Wi-Fi".
+- The diagram editor is built so the Threat Modeler (Chunk 11) can reuse it.
+
+## Chunk 6: `/distributed` Distributed systems playground (L)
+- Five nodes running Raft-style leader election, shown with terms and heartbeats.
+- Kill or revive a node, partition the network by dragging a line, and add latency or packet loss.
+- **Replication:** write to the leader and watch the log replicate and commit. Shows split-brain and why it needs a majority.
+- **Eventual-consistency mode:** last-writer-wins vs a CRDT counter, with conflicting writes.
+- **Cascading failure:** a retry-storm demo, then turn on backoff and circuit breakers and watch it recover.
+
+## Chunk 7: `/mission-control` plus Failure Cascade (L–XL)
+- A fictional spacecraft with these subsystems:
+  - power: solar, battery and eclipse periods;
+  - thermal;
+  - attitude;
+  - comms windows, which depend on ground-station passes;
+  - flight software.
+- **Orbit:** a simple 2-D Keplerian orbit. Ground contact only during passes, and the command queue sends at the next pass.
+- **Telemetry:** live strip charts with red and yellow limits.
+- **Failure Cascade (the game mode):** failures get harder over time, and one failure leads to the next, such as heater stuck → battery cold → low power → safe mode. Score is time kept alive.
+- **Software update:** uplinking a flight-software build runs Release Gate's checks in miniature, and a bad build can brick a subsystem. Reuses `uplink.js`.
+- Failure Cascade from your list is merged in here, since it's the same spacecraft.
+
+## Chunk 8: AI, part 1, no LLM: `/neural` and `/evolution` (M–L)
+- **`/neural`:** build a small multilayer neural network (layers, activations, learning rate) and train it live on 2-D toy datasets with backprop written in plain JS. Shows the decision boundary, the loss curve, and the weights as edge thickness. Original design, not a copy of another playground.
+- **`/evolution`:** creatures with small genomes (speed, sense range, size, and a tiny neural controller), food, and predators. Selection and mutation across generations, with charts of trait averages. Seeded, so a run can be shared by its seed.
+
+## Chunk 9: AI, part 2, no LLM: `/alignment` and `/memory` (M–L)
+- **`/alignment`:** a gridworld where a tabular Q-learning agent learns from a reward function you edit. Each scenario shows specification gaming, such as rewarding "dirt removed" when making a mess and cleaning it up earns more, or a vase on the shortest path. Change the objective, retrain, and compare.
+- **`/memory`:** how retrieval works.
+  - It uses a small built-in vector set: hand-built or precomputed embeddings for a few hundred words or sentences, shipped as JSON.
+  - It shows text chunks, a 2-D projection, cosine similarity, top-k retrieval, and what ends up in the context window.
+  - It says plainly that real embeddings come from a model. A version with a real embedding model is in Deferred.
+
+## Chunk 10: Tools, part 1 (M)
+- **JSON Workbench:**
+  - format and minify;
+  - validate with line and column errors;
+  - infer a JSON Schema from a sample;
+  - structural diff of two documents;
+  - JSONPath query.
+- **Regex Laboratory:**
+  - live matching with highlighted groups;
+  - a plain-English breakdown of the pattern, built from our own small regex parser;
+  - a catastrophic-backtracking warning, which ties into the ReDoS card in Trust but VEX.
+- **Technical Debt Calculator:**
+  - models interest on deferred work: debt items with "interest" (time lost per sprint) and a paydown cost;
+  - charts total cost over time for pay now vs later;
+  - export as a shareable URL fragment, which stays client-side.
+
+## Chunk 11: Tools, part 2 (L)
+- **SBOM Explorer:**
+  - drop in a CycloneDX or SPDX JSON file, read locally with FileReader;
+  - shows a dependency tree, a license summary and a component search;
+  - shows a VEX overlay if one is included, which ties into Trust but VEX;
+  - ships with a sample SBOM;
+  - no live vulnerability lookup; that's in Deferred.
+- **Dependency Explorer:**
+  - parses `package-lock.json`, `requirements.txt`/`poetry.lock` and `go.sum` locally;
+  - shows a transitive graph, depth, duplicate versions and "one maintainer far down the tree" risk heuristics from the file alone;
+  - live advisory data is in Deferred.
+- **Pipeline Designer:**
+  - drag stages (build, test, SAST, SBOM, sign, deploy) with dependencies and gates;
+  - validates ordering, for example "you deploy before you sign";
+  - exports YAML in a GitHub Actions and a GitLab CI flavor;
+  - shares a stage model with Pipeline Factory (Chunk 12).
+
+## Chunk 12: Tools, part 3 (L)
+- **Threat Modeler:**
+  - draw components, data flows and trust boundaries, reusing the network editor;
+  - STRIDE prompts are generated for every flow that crosses a boundary;
+  - exports Markdown or JSON;
+  - everything stays local.
+- **Architecture Decision Simulator:**
+  - choose options such as monolith vs services, SQL vs NoSQL, or a queue vs direct calls;
+  - weighted scoring across cost, security, performance and maintainability, with sliders for the weights;
+  - shows where the choice flips;
+  - exports an ADR in Markdown.
+
+## Chunk 13: Games, part 1: Incident Commander and Pipeline Factory (L)
+- **Incident Commander:**
+  - investigate a fictional breach on a timeline;
+  - every action costs time: isolate, image, reset credentials, notify;
+  - balance containment, evidence preservation and business uptime;
+  - acting too early destroys evidence, and acting too late spreads the attacker;
+  - field guide and How to play, like the other games.
+- **Pipeline Factory:**
+  - an automation puzzle where commits flow along conveyor-style paths through build, test and sign machines;
+  - throughput vs defects that escape;
+  - uses the Pipeline Designer's stage model.
+
+## Chunk 14: Games, part 2: Data Center Tycoon (L)
+- Racks, power, cooling, redundancy (N+1), budget and SLAs.
+- Events include a heat wave, a utility outage, a failed generator test and a ransomware wave.
+- Security spending competes with capacity.
+- Saved in localStorage.
+
+## Chunk 15: `/civilization` with no server (L–XL)
+- A deterministic, seeded agent simulation. Day 0 is launch day, and each real day is one sim day.
+- Every visitor's browser recomputes the same history from the seed, with cached checkpoints in localStorage. Everyone sees the same society, and it "changes overnight" with no server.
+- Agents have needs, jobs and relationships. They form a market, prices, guilds or institutions, and events.
+- A daily chronicle is written from templates: "Day 41: the millers' guild raised bread prices; a drought in the east."
+- LLM-written chronicles are in Deferred.
+
+---
+
+## Deferred: needs external infrastructure
+
+| # | Item | What it needs | Notes / decision for Eric |
+|---|------|---------------|---------------------------|
+| D1 | **LLM foundation** | (a) a Vercel serverless function that proxies to the Claude API, with an API key in env, rate limiting (needs storage such as Vercel KV/Upstash), and a spend cap; **or** (b) bring your own key: the visitor's browser calls the API directly with their own key, and `connect-src` adds the API host. | (a) Eric pays, and visitor text goes to Anthropic, so the privacy note must say so. (b) No server and no cost, but fewer visitors will try it. Choose one before D2. |
+| D2 | `/council`, `/agents`, `/prompt-lab`, `/architect` | D1 | Council: several personas debate, rebut and decide. Agents: role-split agents with a shared task board. Prompt lab: one question, several strategies, compare answers across runs. Architect: description → generated interactive model, reusing the Chunk 5/12 editor to show it. |
+| D3 | `/civilization` overnight with LLM narration | D1 + a scheduled job (Vercel Cron) + storage for daily entries | Chunk 15 already gives the "check it every morning" feel without this. |
+| D4 | `/memory` with real embeddings | D1 (an embeddings API), **or** a self-hosted small embedding model (about 25 MB, served from our own domain so the CSP stays intact) | The self-hosted option needs no server, only a large download. Decide based on size. |
+| D5 | Live vulnerability data for the SBOM and Dependency explorers | Calls to OSV.dev or a similar service | Package names would leave the browser, which breaks the "nothing leaves your browser" promise unless it's an explicit opt-in button. |
+
+## Overlaps already handled
+- Failure Cascade is a mode of Mission Control.
+- The Pipeline Designer (tool) and Pipeline Factory (game) share one stage model, and the tool is built first.
+- The Threat Modeler reuses the Network Sandbox editor.
+- Release Gate appears inside Mission Control's update flow.
+
+## Open decisions (none block Chunk 1)
+1. Should `/lab` and the tools be indexed by search engines? The games are `noindex` today. Tools are useful to strangers, so indexing them could make sense.
+2. D1: proxy (Eric pays) or bring your own key?
+3. The order of Chunks 3–15 is a suggestion. Any of them can go next after Chunk 2.
