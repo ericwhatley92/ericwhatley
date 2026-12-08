@@ -1,5 +1,5 @@
 // games.js — three mini-games. Each exports a factory: mount(root) -> { start, stop }.
-import { $, $$, html, toHTML, rand, pick, store, clamp, toast } from './utils.js';
+import { $, $$, html, toHTML, rand, pick, store, clamp, toast, isPatchTuesday } from './utils.js';
 import { egg, confetti } from './eggs.js';
 
 const best = (k) => store.get('best:' + k, 0);
@@ -72,10 +72,11 @@ export function patchTuesday(root) {
   root.addEventListener('pointerdown', (e) => {
     const t = e.target.closest('.pt-host'); if (!t || !running) return;
     const v = state.get(t); if (!v) return;
-    score = Math.max(0, score + v.s.pts);
+    const pts = v.s.pts > 0 && isPatchTuesday() ? Math.round(v.s.pts * 1.5) : v.s.pts;   // patch day bonus
+    score = Math.max(0, score + pts);
     const pop = document.createElement('span');
-    pop.className = 'pt-pop' + (v.s.pts < 0 ? ' neg' : '');
-    pop.textContent = v.s.pts < 0 ? `${v.s.pts} (should've VEX'd it)` : `+${v.s.pts}`;
+    pop.className = 'pt-pop' + (pts < 0 ? ' neg' : '');
+    pop.textContent = pts < 0 ? `${pts} (should've VEX'd it)` : `+${pts}`;
     t.append(pop); setTimeout(() => pop.remove(), 700);
     clear(t); t.classList.add('patched'); setTimeout(() => t.classList.remove('patched'), 250);
     setHud();

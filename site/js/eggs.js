@@ -18,7 +18,17 @@ export const EGGS = [
   { id: 'ring0',    name: 'Ring 0',            hint: 'Some directories don’t show up in a plain ls' },
   { id: 'bottom',   name: 'The bottom',        hint: 'Ring 0 isn’t the floor' },
   { id: 'snake',    name: 'Snake charmer',     hint: 'One game only runs in the terminal' },
+  { id: 'honeypot', name: 'Script kiddie',     hint: 'Every bot on the internet tries the same few URLs' },
+  { id: 'passwd',   name: 'World-readable',    hint: 'Every Unix box has a file anyone can read' },
+  { id: 'offbooks', name: 'Off the books',     hint: 'Run five commands that help doesn’t list' },
+  { id: 'trust',    name: 'Trust anchor',      hint: 'Break a certificate chain three different ways' },
+  // Bonus eggs depend on when you visit. They don't count toward the certificate.
+  { id: 'patchday', name: 'Patch Tuesday',     hint: 'Visit on the second Tuesday of a month', bonus: true },
+  { id: 'friday',   name: 'Read-only Friday',  hint: 'Open Release Gate on a Friday', bonus: true },
+  { id: 'oncall',   name: 'On call',           hint: 'Open the terminal between 2 and 5 a.m.', bonus: true },
 ];
+export const CORE = EGGS.filter((e) => !e.bonus);
+export const BONUS = EGGS.filter((e) => e.bonus);
 
 // A Set that persists itself. Subclassing builtins: still underrated.
 class PersistentSet extends Set {
@@ -26,13 +36,15 @@ class PersistentSet extends Set {
   add(v) { const had = this.has(v); super.add(v); if (!had && this.key) store.set(this.key, [...this]); return !had; }
 }
 export const found = new PersistentSet('eggs');
+export const coreFound = () => CORE.filter((e) => found.has(e.id)).length;
 
 export function egg(id) {
   const meta = EGGS.find((e) => e.id === id);
   if (!meta || !found.add(id)) return false;
-  toast(`Easter egg: ${meta.name}  (${found.size}/${EGGS.length})`, { icon: '🥚', ms: 4200, kind: 'egg' });
-  emit('egg', { id, total: found.size });
-  if (found.size === EGGS.length) setTimeout(() => { confetti(400); toast('All eggs found. You are hereby a Certified Easter Egg Professional (CEEP).', { icon: '🏆', ms: 7000, kind: 'egg' }); }, 900);
+  const n = coreFound();
+  toast(meta.bonus ? `Bonus egg: ${meta.name}` : `Easter egg: ${meta.name}  (${n}/${CORE.length})`, { icon: '🥚', ms: 4200, kind: 'egg' });
+  emit('egg', { id, total: n });
+  if (!meta.bonus && n === CORE.length) setTimeout(() => { confetti(400); toast('All eggs found. You are hereby a Certified Easter Egg Professional (CEEP). Your certificate is at /certificate.', { icon: '🏆', ms: 8000, kind: 'egg' }); }, 900);
   return true;
 }
 

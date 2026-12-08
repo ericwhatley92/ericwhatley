@@ -32,6 +32,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="print.css" media="print">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -54,6 +55,7 @@
       <a href="#skills">skills</a>
       <a href="#arcade">arcade</a>
       <a href="/games">games</a>
+      <a href="/lab">lab</a>
       <a href="#contact">contact</a>
     </nav>
     <div class="nav-actions">
@@ -99,7 +101,7 @@
               <li><span class="t-accent">›</span> career as a <span class="t-warn">git log</span></li>
               <li><span class="t-accent">›</span> skills as an <span class="t-warn">nmap</span> scan</li>
               <li><span class="t-accent">›</span> 3 security mini-games</li>
-              <li><span class="t-accent">›</span> 13 easter eggs</li>
+              <li><span class="t-accent">›</span> <span id="egg-total">20</span> easter eggs</li>
             </ul>
           </div>
           <button class="btn btn-primary eng-card-go" type="button" data-set-mode="eng">Enter engineering mode <span aria-hidden="true">→</span></button>
@@ -294,7 +296,7 @@
         <article class="hood-card"><h3 class="mono">sha256(this page)</h3><p>The footer fetches this page's own source and hashes it with <code>crypto.subtle</code>. A page-integrity readout, mostly for fun.</p></article>
       </div>
       <details class="eggs-panel">
-        <summary class="mono">🥚 Easter egg tracker <span id="egg-progress">0/13</span></summary>
+        <summary class="mono">🥚 Easter egg tracker <span id="egg-progress">0/20</span></summary>
         <ul id="egg-list" class="egg-list mono"></ul>
       </details>
     </section>

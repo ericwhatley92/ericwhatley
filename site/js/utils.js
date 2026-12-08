@@ -102,3 +102,15 @@ export function since(iso) {
 
 export const fmtMonth = (ym) =>
   ym ? new Date(ym + '-02').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Present';
+
+// ── eggs found on pages without the main site's toast UI (ring0, /crypto, the honeypot).
+//    eggs.js reads the same list, so the tracker on the main page picks these up.
+export function markEgg(id) {
+  const eggs = store.get('eggs', []);
+  if (eggs.includes(id)) return false;
+  store.set('eggs', [...eggs, id]);
+  return true;
+}
+
+// ── the second Tuesday of the month: Microsoft's patch day, and a holiday here.
+export const isPatchTuesday = (d = new Date()) => d.getDay() === 2 && d.getDate() >= 8 && d.getDate() <= 14;

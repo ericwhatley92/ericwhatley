@@ -41,8 +41,28 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/honeypot",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/certificate",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/.well-known/security.txt",
       "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
     }
+  ],
+  "rewrites": [
+    { "source": "/wp-admin", "destination": "/honeypot" },
+    { "source": "/wp-admin/:path*", "destination": "/honeypot" },
+    { "source": "/wp-login.php", "destination": "/honeypot" },
+    { "source": "/wp-content/:path*", "destination": "/honeypot" },
+    { "source": "/xmlrpc.php", "destination": "/honeypot" },
+    { "source": "/.env", "destination": "/honeypot" },
+    { "source": "/.env.:suffix", "destination": "/honeypot" },
+    { "source": "/.git/:path*", "destination": "/honeypot" },
+    { "source": "/phpmyadmin", "destination": "/honeypot" },
+    { "source": "/phpmyadmin/:path*", "destination": "/honeypot" }
   ]
 }

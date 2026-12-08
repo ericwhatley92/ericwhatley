@@ -7,4 +7,4 @@
   Standards: HTML, CSS, ES modules
   Dependencies: none
   Cookies: none
-  Easter eggs: 13
+  Easter eggs: yes. The terminal's eggs command counts them.

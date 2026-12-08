@@ -1,8 +1,8 @@
 // main.js — wires everything together.
-import { $, $$, html, toHTML, sleep, rand, store, on, emit, toast, scramble, cycle, cyrb53, since, fmtMonth, reducedMotion } from './utils.js';
+import { $, $$, html, toHTML, sleep, rand, store, on, emit, toast, scramble, cycle, cyrb53, since, fmtMonth, reducedMotion, isPatchTuesday } from './utils.js';
 import { CONFIG, ROLES_ROTATOR, EXPERIENCE, SKILL_PORTS, RECOMMENDATION } from './data.js';
-import { EGGS, found, egg, confetti, matrix, releaseBugs, clearBugs } from './eggs.js';
-import { initTerminal, runCommand } from './terminal.js';
+import { CORE, BONUS, found, coreFound, egg, confetti, matrix, releaseBugs, clearBugs } from './eggs.js';
+import { initTerminal, runCommand, termOpened } from './terminal.js';
 import { patchTuesday, phishOrLegit, firewall } from './games.js';
 import { renderPro } from './pro.js';
 
@@ -270,17 +270,21 @@ function initArcade() {
 }
 
 // ═══ terminal ════════════════════════════════════════════════════════════════
-const openTerm = () => { const t = $('#terminal'); t.hidden = false; requestAnimationFrame(() => t.classList.add('in')); $('#term-input').focus(); };
+const openTerm = () => { const t = $('#terminal'); t.hidden = false; requestAnimationFrame(() => t.classList.add('in')); $('#term-input').focus(); termOpened(); };
 const closeTerm = () => { const t = $('#terminal'); t.classList.remove('in'); setTimeout(() => (t.hidden = true), 200); };
 const termOpen = () => !$('#terminal').hidden;
 
 // ═══ eggs UI ═════════════════════════════════════════════════════════════════
 function renderEggs() {
-  $('#egg-count span').textContent = found.size;
-  $('#egg-progress').textContent = `${found.size}/${EGGS.length}`;
-  $('#egg-list').innerHTML = toHTML(EGGS.map((e) => found.has(e.id)
+  const n = coreFound(), item = (e) => found.has(e.id)
     ? html`<li class="got">🥚 <b>${e.name}</b></li>`
-    : html`<li>·· <span class="t-dim">${e.hint}</span></li>`));
+    : html`<li>·· <span class="t-dim">${e.hint}</span></li>`;
+  $('#egg-count span').textContent = n;
+  $('#egg-progress').textContent = `${n}/${CORE.length}`;
+  $('#egg-total').textContent = CORE.length;
+  $('#egg-list').innerHTML = toHTML(html`${CORE.map(item)}
+    <li class="egg-sub">bonus · depends on when you visit · not needed for the certificate</li>${BONUS.map(item)}
+    <li class="egg-sub">${n === CORE.length ? html`🏆 <a href="/certificate">Print your certificate</a>` : html`find all ${CORE.length} and a certificate unlocks`}</li>`);
 }
 
 // ═══ keyboard: konami, "hire", backtick ═════════════════════════════════════
@@ -449,6 +453,7 @@ function contact() {
 let engStarted = false, heroStarted = false;
 function startEng() {
   if (engStarted) return; engStarted = true;
+  if (isPatchTuesday()) { toast('It’s Patch Tuesday. Patch Tuesday scores are worth 1.5× today.', { icon: '🩹', ms: 5000 }); egg('patchday'); }
   renderLog(); renderNmap(); renderRec(); initArcade(); network(); cookieBanner(); integrity();
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { scramble(e.target); io.unobserve(e.target); } }), { threshold: 0.6 });
   $$('h2[data-scramble]').forEach((h) => io.observe(h));
@@ -494,6 +499,11 @@ $('#uptime').textContent = `${u.y}y ${u.m}m`;
 $('#uptime').title = `${u.y} years, ${u.m} months, ${u.d} days of uptime since Feb 2016`;
 
 renderPro(); renderEggs();
+const pageTitle = document.title;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && isEng()) document.title = 'come back, the build is failing';
+  else document.title = pageTitle;
+});
 initTerminal(); keyboard(); pranks(); consoleEasterEgg(); scanBar(); contact();
 
 $('#term-btn').addEventListener('click', () => (termOpen() ? closeTerm() : openTerm()));

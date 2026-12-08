@@ -2,7 +2,7 @@
 // still resolve to *something* (a helpful "did you mean").
 import { $, html, raw, toHTML, sleep, lev, emit, cyrb53, since, fmtMonth, toast, store } from './utils.js';
 import { EXPERIENCE, CERTS, EDUCATION, SKILL_PORTS, CONFIG } from './data.js';
-import { egg, matrix, confetti, EGGS, found } from './eggs.js';
+import { egg, matrix, confetti, CORE, BONUS, found, coreFound } from './eggs.js';
 
 const out = () => $('#term-out');
 const input = () => $('#term-input');
@@ -95,12 +95,71 @@ function startSnake() {
   g.timer = setInterval(tick, g.speed);
 }
 
-// ── ~/games is a real directory: ls lists it, cd opens the games page
+// ── ~/games and ~/lab are real directories: ls lists them, cd opens the page
 const isGamesDir = (p) => /^(\.\/|~\/)?games\/?$/.test(p);
+const isLabDir = (p) => /^(\.\/|~\/)?lab\/?$/.test(p);
+function listLab() {
+  print(html`<span class="t-accent">crypto/</span>  <span class="t-dim">(more on the bench)</span>`);
+  print(html`<span class="t-cmd">cd lab</span><span class="t-dim"> opens the lab: interactive experiments you can poke at.</span>`);
+}
 function listGames() {
   print(html`<span class="t-accent">release-gate/</span>  <span class="t-accent">common-picture/</span>  <span class="t-accent">career/</span>  patch  phish  firewall  snake`);
   print(html`<span class="t-dim">play patch|phish|firewall runs one on the page. </span><span class="t-cmd">snake</span><span class="t-dim"> runs right here. </span><span class="t-cmd">cd games</span><span class="t-dim"> opens all of them.</span>`);
 }
+
+// ── /etc/passwd is world-readable on every Unix box. So is this one.
+function catPasswd(f) {
+  if (f.includes('..')) print(html`<span class="t-warn">path traversal detected… and allowed, because /etc/passwd is world-readable anyway.</span>`);
+  [
+    'root:x:0:0:root:/root:/bin/bash',
+    'eric:x:1000:1000:Eric Whatley,,,Huntsville AL:/home/eric:/bin/bash',
+    'guest:x:1001:1001:you:/home/guest:/bin/rbash',
+    'impostor_syndrome:x:1002:1002:starts at boot, never exits:/home/eric:/bin/false',
+    'auditor:x:1003:1003:here every quarter:/var/evidence:/bin/sh',
+    'stig:x:1004:1004:CAT I findings,,,:/etc/stig:/usr/sbin/nologin',
+    'recruiter:x:1005:1005:always welcome:/home/eric/inbox:/usr/bin/hire',
+    'coffee:x:418:418:I’m a teapot:/dev/mug:/usr/sbin/nologin',
+    'nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin',
+  ].forEach((l) => print(l));
+  print(html`<span class="t-dim">The x means the password hash lives in /etc/shadow, which you can’t read. That split is why this file can be public.</span>`);
+  egg('passwd');
+}
+
+const FORTUNES = [
+  'There are two kinds of companies: those that have been breached, and those that don’t know yet.',
+  'The S in IoT stands for security.',
+  'A POA&M is a promise with a due date. Keep it.',
+  'Compliance is the floor. Security is the building.',
+  'If it isn’t in the SBOM, it’s still in the binary.',
+  'Trust, but verify the signature.',
+  'Every “temporary” firewall rule is permanent.',
+  'Your threat model is wrong. Write it down anyway, so you can fix it.',
+  'Rotate the key you’re thinking about right now.',
+  'The audit log you didn’t turn on is the one you’ll need.',
+  'Least privilege: because “admin” is not a personality.',
+  'It’s always DNS. Except when it’s the certificate.',
+  'Patch early, patch often, test the rollback.',
+  'Nobody reads the banner. Write it well anyway.',
+];
+const PROCS = [
+  ['root', 1, '0.0', '0.1', 'init --coffee'],
+  ['eric', 214, '12.3', '4.2', 'ansible-playbook harden.yml --check'],
+  ['eric', 411, '8.0', '2.1', 'overthinking --daemon'],
+  ['eric', 418, '0.0', '0.0', 'coffee --brew --strength=11'],
+  ['eric', 512, '3.4', '1.8', 'standup --minutes=15   (running 40m)'],
+  ['eric', 777, '0.9', '6.6', 'impostor_syndrome --quiet'],
+  ['root', 1337, '0.1', '0.3', 'auditd'],
+  ['eric', 2016, '99.9', '42.0', 'career --since 2016 --no-sleep'],
+  ['guest', 9001, '0.2', '0.1', 'ps aux   (that’s you)'],
+];
+const CRON = [
+  ['0 7 * * 1-5', 'coffee --brew'],
+  ['0 9 8-14 * 2', 'patch --everything   # Patch Tuesday, roughly'],
+  ['*/15 * * * *', 'check-pager || sleep'],
+  ['0 0 1 */3 *', 'rotate-keys --all   # quarterly, like the SSP says'],
+  ['30 16 * * 5', 'echo "no deploys" > /etc/motd'],
+  ['@reboot', 'impostor_syndrome --quiet'],
+];
 
 // ── the command table ──────────────────────────────────────────
 const base = {
@@ -125,13 +184,14 @@ const base = {
     desc: 'list files',
     run(args) {
       if (args.some((a) => isGamesDir(a))) return listGames();
+      if (args.some((a) => isLabDir(a))) return listLab();
       if (args.some((a) => /^-\w*l/.test(a))) {
         print('total 1337');
         [['drwxr-xr-x', 'guest', '.'], ['drwxr-xr-x', 'root ', '..'], ['drwx--x--x', 'root ', '<span class="t-warn">.ring0/</span>'], ['-rw-------', 'root ', '.secrets'],
-          ['-rw-r--r--', 'guest', 'resume.txt'], ['-rw-r--r--', 'guest', 'resume.pdf'], ['-rw-r--r--', 'guest', 'certs.txt'], ['-rw-r--r--', 'guest', 'education.txt'], ['-r--------', 'root ', 'clearance.txt'], ['-rw-r--r--', 'guest', 'skills.nmap'], ['drwxr-xr-x', 'guest', 'games/']]
+          ['-rw-r--r--', 'guest', 'resume.txt'], ['-rw-r--r--', 'guest', 'resume.pdf'], ['-rw-r--r--', 'guest', 'certs.txt'], ['-rw-r--r--', 'guest', 'education.txt'], ['-r--------', 'root ', 'clearance.txt'], ['-rw-r--r--', 'guest', 'skills.nmap'], ['drwxr-xr-x', 'guest', 'games/'], ['drwxr-xr-x', 'guest', 'lab/']]
           .forEach(([m, o, n]) => print(html`<span class="t-dim">${m}  1 ${o} ${o}  4096 Dec  5 13:37</span> ${raw(n)}`));
-      } else if (args.includes('-a')) print(html`<span class="t-dim">.  ..  </span><span class="t-warn">.ring0/</span>  .secrets  resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/`);
-      else print('resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/');
+      } else if (args.includes('-a')) print(html`<span class="t-dim">.  ..  </span><span class="t-warn">.ring0/</span>  .secrets  resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/  lab/`);
+      else print('resume.txt  resume.pdf  certs.txt  education.txt  clearance.txt  skills.nmap  games/  lab/');
     },
   },
   cat: {
@@ -152,7 +212,12 @@ const base = {
         'resume.pdf': () => { print('cat: resume.pdf: binary file. Try: wget resume.pdf'); },
       };
       if (!f) return print('usage: cat <file>');
-      if (isGamesDir(f)) return print(`cat: ${f}: Is a directory. Try ls ${f} or cd ${f}.`);
+      if (isGamesDir(f) || isLabDir(f)) return print(`cat: ${f}: Is a directory. Try ls ${f} or cd ${f}.`);
+      if (/(^|\/)etc\/passwd$/.test(f)) return catPasswd(f);
+      if (/(^|\/)etc\/shadow$/.test(f)) {
+        print(`cat: ${f}: Permission denied`);
+        return print(html`<span class="t-dim">Good. That one should be 0640 root:shadow. The password hashes live there.</span>`);
+      }
       (files[f] || (() => print(`cat: ${f}: No such file or directory`)))();
     },
   },
@@ -281,8 +346,12 @@ const base = {
   eggs: {
     desc: 'easter egg progress',
     run() {
-      print(`${found.size}/${EGGS.length} found`);
-      EGGS.forEach((e) => print(found.has(e.id) ? html`<span class="t-ok">🥚 ${e.name}</span>` : html`<span class="t-dim">·  ${e.hint}</span>`));
+      const n = coreFound(), line = (e) => print(found.has(e.id) ? html`<span class="t-ok">🥚 ${e.name}</span>` : html`<span class="t-dim">·  ${e.hint}</span>`);
+      print(`${n}/${CORE.length} found`);
+      CORE.forEach(line);
+      print(html`<span class="t-dim">bonus (depends on when you visit):</span>`);
+      BONUS.forEach(line);
+      if (n === CORE.length) print(html`🏆 All found. Your certificate: <a href="/certificate">/certificate</a>`);
     },
   },
   history: { desc: 'command history', run() { history.forEach((h, i) => print(`${String(i + 1).padStart(4)}  ${h}`)); } },
@@ -345,19 +414,58 @@ const base = {
         for (const l of ['[    0.000000] switching CPL 3 → 0', '[    0.001337] mapping kernel pages… ok', '[    0.031337] SMEP/SMAP: ignored (it’s my site)']) { await sleep(260); print(html`<span class="t-warn">${l}</span>`); }
         await sleep(500);
         location.href = '/ring0';
-      } else if (isGamesDir(d)) {
-        print(html`<span class="t-dim">opening ~/games…</span>`);
+      } else if (isGamesDir(d) || isLabDir(d)) {
+        const where = isLabDir(d) ? 'lab' : 'games';
+        print(html`<span class="t-dim">opening ~/${where}…</span>`);
         await sleep(400);
-        location.href = '/games';
+        location.href = `/${where}`;
       } else if (['~', '.', '/home/guest'].includes(d)) print(html`<span class="t-dim">(you're already home)</span>`);
       else print(`cd: ${d}: No such file or directory`);
+    },
+  },
+  traceroute: {
+    hidden: true,
+    async run([host = 'eric']) {
+      if (!/^eric/i.test(host)) return print(`traceroute: ${host}: try traceroute eric`);
+      const hops = [...EXPERIENCE].reverse();
+      print(`traceroute to eric (Huntsville, AL), ${hops.length + 1} hops max, one career`);
+      for (const [i, r] of hops.entries()) {
+        await sleep(240);
+        const ms = (3 + i * 4.2 + Math.random() * 2).toFixed(1);
+        print(html`${String(i + 1).padStart(2)}  ${r.company} <span class="t-dim">(${r.title}, ${r.start.slice(0, 4)})</span>  ${ms} ms`);
+      }
+      await sleep(240);
+      print(html`${String(hops.length + 1).padStart(2)}  <span class="t-accent">eric</span>  <span class="t-ok">reachable</span> <span class="t-dim">· try</span> <span class="t-cmd">contact</span>`);
+    },
+  },
+  uptime: {
+    hidden: true,
+    run() {
+      const u = since(CONFIG.careerStart), t = new Date().toTimeString().slice(0, 8);
+      print(`${t} up ${u.y} years, ${u.m} months, ${u.d} days,  1 user,  load average: 0.42, 0.42, 0.42`);
+      print(html`<span class="t-dim">(career uptime since ${fmtMonth(CONFIG.careerStart.slice(0, 7))}. Load is mostly coffee.)</span>`);
+    },
+  },
+  fortune: { hidden: true, run() { print(FORTUNES[Math.floor(Math.random() * FORTUNES.length)]); } },
+  ps: {
+    hidden: true,
+    run() {
+      print(html`<span class="t-dim">USER       PID %CPU %MEM COMMAND</span>`);
+      PROCS.forEach(([u, pid, cpu, mem, cmd]) => print(`${u.padEnd(10)} ${String(pid).padStart(4)} ${cpu.padStart(4)} ${mem.padStart(4)} ${cmd}`, 'pre'));
+    },
+  },
+  crontab: {
+    hidden: true,
+    run(args) {
+      if (!args.includes('-l')) return print('usage: crontab -l   (editing Eric’s crontab needs sudo, and you know how that goes)');
+      CRON.forEach(([when, what]) => print(html`<span class="t-warn">${when.padEnd(14)}</span> ${what}`, 'pre'));
     },
   },
   man: { hidden: true, run([x]) { x === 'eric' ? base.whoami.run() : print(`No manual entry for ${x || '(nothing)'}`); } },
   exploit: { hidden: true, run() { print('Nice try. Rules of engagement not signed.'); } },
 };
 base.pro = { hidden: true, run() { base.mode.run(['professional']); } };
-const aliases = { '?': 'help', resume: 'wget', curl: 'wget', download: 'wget', professional: 'pro', skills: 'nmap', email: 'contact', cls: 'clear', vi: 'vim', nvim: 'vim', nano: 'vim', emacs: 'vim', quit: 'exit', logout: 'exit' };
+const aliases = { top: 'ps', htop: 'ps', '?': 'help', resume: 'wget', curl: 'wget', download: 'wget', professional: 'pro', skills: 'nmap', email: 'contact', cls: 'clear', vi: 'vim', nvim: 'vim', nano: 'vim', emacs: 'vim', quit: 'exit', logout: 'exit' };
 
 const commands = new Proxy(base, {
   get(t, k) {
@@ -381,7 +489,12 @@ async function execute(line) {
   if (!trimmed) return;
   history.push(trimmed); hIdx = history.length;
   const [cmd, ...args] = trimmed.split(/\s+/);
-  await commands[cmd.toLowerCase()].run(args);
+  const name = cmd.toLowerCase(), real = Object.hasOwn(aliases, name) ? aliases[name] : name;
+  if (Object.hasOwn(base, real) && base[real].hidden && real !== 'pro') {      // "Off the books": five unlisted commands
+    const seen = new Set(store.get('hiddenCmds', [])); seen.add(real); store.set('hiddenCmds', [...seen]);
+    if (seen.size >= 5) egg('offbooks');
+  }
+  await commands[name].run(args);
 }
 
 function vimInput(line) {
@@ -429,3 +542,14 @@ export function initTerminal() {
 }
 
 export const runCommand = (line) => execute(line);
+
+// The first time the terminal opens: a word for anyone here in the small hours.
+let greeted = false;
+export function termOpened() {
+  if (greeted) return; greeted = true;
+  const h = new Date().getHours();
+  if (h >= 2 && h < 5) {
+    print(html`<span class="t-warn">It’s ${new Date().toTimeString().slice(0, 5)}. On call too?</span> <span class="t-dim">Hope the pager stays quiet. Hydrate.</span>`);
+    egg('oncall');
+  }
+}

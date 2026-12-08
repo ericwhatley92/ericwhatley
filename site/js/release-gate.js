@@ -2,7 +2,7 @@
 // You build the CI/CD pipeline; merge requests carrying hidden defects flow through it.
 // Catch the defects, produce the release evidence, and keep the pipeline fast enough
 // that nobody reaches for [skip ci].
-import { $, html, toHTML, store, clamp } from './utils.js';
+import { $, html, toHTML, store, clamp, markEgg } from './utils.js';
 import { CONFIG } from './data.js';
 import { GLOSSARY, TIPS, LESSONS } from './rg-glossary.js';
 import { uplink } from './uplink.js';
@@ -515,3 +515,12 @@ const best = store.get('rg:best', 0);
 if (best) $('#best').textContent = `Best score on this browser: ${best}`;
 render();
 requestAnimationFrame(frame);
+
+// ── Read-only Friday: everyone in ops knows the rule. The game lets you break it.
+if (new Date().getDay() === 5) {
+  const p = document.createElement('p');
+  p.className = 'learn';
+  p.innerHTML = toHTML(html`<b>⚠ It’s Friday.</b> Deploying on a Friday? Bold. The pipeline doesn’t care what day it is, which is sort of the point of having one.`);
+  $('#s-brief h1').after(p);
+  markEgg('friday');
+}
