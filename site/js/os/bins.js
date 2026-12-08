@@ -178,8 +178,20 @@ export const BINS = {
         p.vfs.unlink(r.path, p.ctx, { dir: true });
       } else p.vfs.unlink(r.path, p.ctx);
     };
+    // rm -rf / (or /*): as root, ewnix lets you. The page plays out the consequences.
+    const top = Object.keys(p.vfs.raw('/')?.c ?? {}), targets = rest.map((x) => normalize(x, p.ctx.cwd));
+    if (rec && (targets.includes('/') || (top.length > 3 && top.every((t) => targets.includes(`/${t}`))))) {
+      if (p.ctx.euid !== 0) { p.err("it is dangerous to operate recursively on '/'\n(and you aren’t root, so almost all of it would fail with Permission denied anyway)"); return 1; }
+      const paths = [];
+      const walk = (n, at) => { for (const [k, c] of Object.entries(n.c ?? {})) { if (paths.length > 400) return; const q = `${at}/${k}`; if (c.t === 'd') walk(c, q); paths.push(q); } };
+      walk(p.vfs.raw('/'), '');
+      p.sys.flags.meltdown = { at: Date.now(), paths, lost: [...p.sys.done], pending: true, guarded: targets.includes('/') && !p.args.includes('--no-preserve-root') };
+      p.vfs.raw('/').c = {};
+      p.sys.done = new Set();
+      p.sys.emit('meltdown');
+      return 0;
+    }
     for (const path of rest) {
-      if (normalize(path, p.ctx.cwd) === '/' && rec) { p.err("it is dangerous to operate recursively on '/'"); s = 1; continue; }
       try { remove(path); }
       catch (e) { if (!(force && e.code === 'ENOENT')) { p.err(`cannot remove '${path}': ${FsError.MSG[e.code] ?? e.message}`); s = 1; } }
     }

@@ -50,3 +50,14 @@
 .cheats summary { cursor: pointer; }
 .cheats ul { padding-left: 18px; margin: 6px 0 0; }
 @media (max-width: 920px) { .panel-os { position: static; max-height: none; } .ewterm { height: 62vh; } }
+
+/* rm -rf / : the machine is gone */
+.ewterm.dead { animation: ew-die 1.6s ease-out forwards; }
+.ewterm.dead .t-in { opacity: 0.35; }
+@keyframes ew-die { 0% { filter: none; } 8% { filter: brightness(2) hue-rotate(-40deg); } 16% { filter: none; } 24% { filter: brightness(1.6) saturate(3) hue-rotate(-60deg); } 100% { filter: grayscale(1) brightness(0.7); } }
+@media (prefers-reduced-motion: reduce) { .ewterm.dead { animation: none; filter: grayscale(1) brightness(0.7); } }
+.dead-box { margin: 0 0 16px; padding: 16px 20px; border: 2px solid var(--bad); border-radius: 14px; background: color-mix(in srgb, var(--bad) 8%, var(--card)); }
+.dead-box h2 { margin: 0 0 8px; color: var(--bad); text-transform: none; letter-spacing: 0; font-size: 24px; }
+.dead-box p { margin: 8px 0; }
+.dead-box ul { margin: 6px 0 12px; padding-left: 20px; }
+.dead-box li { margin: 5px 0; }

@@ -24,8 +24,10 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 9 `/alignment`, `/memory` (toy, no LLM) | ✅ live |
 | 10 Tools part 1: `/json`, `/regex`, `/tech-debt` | ✅ live |
 | 11 Tools part 2: `/sbom`, `/deps`, `/pipeline` | ✅ live |
-| 12 Tools part 3: `/threat-model`, `/decisions` | ✅ built |
-| 13–15 | not started |
+| 12 Tools part 3: `/threat-model`, `/decisions` | ✅ live |
+| 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ built |
+| 14–15 | not started |
+| 16 Crypto + AI (requested) | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -220,6 +222,13 @@ Built (Chunk 12):
   - throughput vs defects that escape;
   - uses the Pipeline Designer's stage model.
 
+Built (Chunk 13), plus two requests:
+- `/incident`: turn-based. Every action costs minutes and the scripted attacker (seeded timings) uses them: credential dump, quiet move to the IT admin’s laptop before the first alert, file server, domain controller, database exfiltration, backups, then ransomware around 4 hours in. Containing one host while the attacker controls another tips them off and halves their remaining timings. Blocking C2 freezes the implants, except a DNS backup channel on the DC once they’re Domain Admin. You declare it contained; if they still have a foothold, the score is cut and the debrief says where. Scored on data, spread, evidence, uptime and notification.
+- `/pipeline-factory`: four levels on a seeded belt, using `js/pipeline/stages.js` for names, icons and minutes. Catch rates and costs live in `js/factory/sim.js`. Each level was brute-force checked: the starting line fails at least one goal, and a three-star line exists within budget. Defect goals require something to ship.
+- Both games are `noindex` (header and meta) and listed on `/games` and `/lab`.
+- `/os`: `sudo rm -rf /` (and `rm -rf /*`) as root now wipes the filesystem, erases task progress, plays a kernel panic, and leaves the machine dead across reloads until “Reinstall”. The message explains `--no-preserve-root`, least privilege and tested backups. As guest it still refuses.
+- `/lab` redesigned as a tile wall: one-line hooks, category filters, “new” badges, a Surprise-me button, and the games included. The registry now carries `cat`, `hook` and `fresh` fields.
+
 ## Chunk 14: Games, part 2: Data Center Tycoon (L)
 - Racks, power, cooling, redundancy (N+1), budget and SLAs.
 - Events include a heat wave, a utility outage, a failed generator test and a ransomware wave.
@@ -234,6 +243,15 @@ Built (Chunk 12):
 - LLM-written chronicles are in Deferred.
 
 ---
+
+## Chunk 16: Cryptography and AI (M), requested
+Eric asked for either a separate game about cryptography as it relates to AI, or that angle added to `/crypto`. Browser-only ideas to choose from:
+- **Signed models:** a model registry where some weights files were swapped; verify signatures and hashes before loading (supply chain for AI).
+- **Watermarks and provenance:** tell AI-generated images or text apart using a toy statistical watermark, then see how cropping or paraphrasing weakens it; contrast with signed content credentials.
+- **Private inference:** add encrypted numbers with a toy homomorphic scheme, so a server can compute on data it can’t read.
+- **Federated learning:** train across several simulated devices without sharing raw data, then show how a gradient can still leak a secret.
+- **Prompt and key leakage:** an assistant with an API key in its context; why secrets don’t belong in prompts.
+Decide the shape (new game, or a section of `/crypto`) when this chunk starts.
 
 ## Deferred: needs external infrastructure
 

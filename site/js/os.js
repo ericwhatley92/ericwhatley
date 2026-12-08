@@ -1,6 +1,6 @@
 // os.js: the /os page. Boots ewnix (from this browser's saved copy, or factory fresh), logs in as
 // guest, and wires the terminal, cron's clock and the task panel together.
-import { $, html, toHTML, markEgg } from './utils.js';
+import { $, html, toHTML, markEgg, sleep, reducedMotion } from './utils.js';
 import { themeToggle } from './lab/kit.js';
 import { System, CRON_SECONDS } from './os/system.js';
 import { Shell } from './os/shell.js';
@@ -49,8 +49,10 @@ function prompt() {
   status();
 }
 
+let dead = !!sys.flags.meltdown && !sys.flags.meltdown.pending;
 async function runLine(line) {
   if (!line.trim()) return;
+  if (dead) { term.write(`-sh: ${line.trim().split(/\s+/)[0]}: No such file or directory\n`, 'c-err'); return; }
   term.busy = true;
   term.root.classList.add('busy');
   try { await shell.interactive(line, io); }
@@ -60,11 +62,66 @@ async function runLine(line) {
     term.write('logout\n', 'c-dim');
     if (!shell.popSession()) { term.write(`\n${HOST} login: guest (logged back in automatically)\n`, 'c-dim'); login(); }
   }
+  if (sys.flags.meltdown?.pending) { await meltdown(); return; }
   term.busy = false;
   term.root.classList.remove('busy');
   sys.save();
   prompt();
   watcher.evaluate(null);
+}
+
+// ── sudo rm -rf /: ewnix lets you, and then it's gone
+async function meltdown() {
+  const M = sys.flags.meltdown;
+  M.pending = false; dead = true;
+  sys.save();
+  renderTasks();
+  const fast = reducedMotion();
+  for (let i = 0; i < M.paths.length; i++) { term.write(`removed '${M.paths[i]}'\n`, 'c-dim'); if (!fast && i % 5 === 0) await sleep(10); }
+  if (M.paths.length > 400) term.write('removed …\n', 'c-dim');
+  for (const [l, ms] of [['cron[214]: /bin/sh: No such file or directory', 300], ['sshd[88]: fatal: /etc/ssh/sshd_config: No such file or directory', 250], ['-sh: /etc/profile: No such file or directory', 250], ['systemd-journald[61]: Failed to write entry: No such file or directory', 500]]) { term.write(`${l}\n`, 'c-err'); if (!fast) await sleep(ms); }
+  term.write('\n[ 4242.133701] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00\n[ 4242.133702] ---[ end Kernel panic - not syncing: Attempted to kill init! ]---\n', 'c-err');
+  showDead(true);
+}
+function showDead(fresh) {
+  const M = sys.flags.meltdown, lost = M.lost ?? [];
+  term.root.classList.add('dead');
+  term.input.disabled = true;
+  term.busy = false; term.root.classList.remove('busy');
+  term.setPrompt('', false);
+  $('#status').textContent = 'ewnix is not running';
+  const egg = fresh && markEgg('rmrf');
+  const box = $('#dead');
+  box.hidden = false;
+  box.innerHTML = toHTML(html`<h2>💀 ewnix is gone.</h2>
+    <p>You ran <span class="mono">rm -rf /</span> as root. Nothing stopped you: every program, every config file, every user’s home directory, and the logs that would have shown what happened. The machine panicked because the first program it ever runs no longer exists.</p>
+    <p class="bad"><b>Your task progress is gone too.</b> ${lost.length ? html`You had finished ${lost.length} of ${TASKS.length} tasks (${lost.map((id) => TASKS.find((t) => t.id === id)?.title ?? id).join(', ')}). All of it went with the disk.` : 'You hadn’t finished any tasks yet, which is the only good news here.'}</p>
+    <p><b>In the real world,</b> this is where you walk into your boss’s office and explain it. Then everyone finds out whether the backups actually restore, and how long the business is down while they do.</p>
+    <p><b>What would have saved you:</b></p>
+    <ul>
+      <li>${M.guarded ? html`Real Linux would have refused this exact command: GNU <span class="mono">rm</span> won’t touch <span class="mono">/</span> without <span class="mono">--no-preserve-root</span>, a guard added after enough people did exactly this. ewnix took the guard out to show you why it’s there. <span class="mono">rm -rf /*</span> has no such guard anywhere.` : html`Nothing in real Linux stops <span class="mono">rm -rf /*</span>: the shell expands the * into a list of folders before rm ever sees a lone slash.`}</li>
+      <li><span class="mono">sudo</span> isn’t a password for “do it anyway”. It’s you taking responsibility for the command. Read it twice, especially the spaces: <span class="mono">rm -rf / tmp/build</span> is one typo away from a normal cleanup.</li>
+      <li>Least privilege: work as a normal user and borrow root only for the one command that needs it.</li>
+      <li>Backups you’ve tested restoring, and snapshots before risky work. A backup you’ve never restored is a hope, not a backup.</li>
+    </ul>
+    ${egg ? html`<p>🥚 Easter egg found: Disaster recovery.</p>` : ''}
+    <div class="row"><button type="button" class="btn primary" id="reinstall">Reinstall ewnix from scratch</button></div>`);
+  $('#reinstall').addEventListener('click', () => reinstall());
+  if (fresh) box.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+}
+async function reinstall(msg = 'Reinstalled ewnix from the original image. Every task starts over.') {
+  await sys.factoryReset();
+  dead = false;
+  watcher.reset();
+  shell.sessions.length = 0;
+  sys.procs = sys.procs.filter((p) => !p.session);
+  term.root.classList.remove('dead');
+  term.input.disabled = false;
+  $('#dead').hidden = true;
+  term.busy = false; term.root.classList.remove('busy');
+  term.clear(); revealed.clear();
+  term.write(`${msg}\n\n`, 'c-warn');
+  login(); prompt(); renderTasks(); term.focus();
 }
 
 // ── status bar: who you are, when cron runs next, mail
@@ -77,6 +134,7 @@ function status() {
   $('#status').textContent = `${sys.uname(ctx.euid)} (uid ${ctx.euid}) · ${shell.sessions.length > 1 ? `${shell.sessions.length} nested shells · ` : ''}${cron}${mail}`;
 }
 setInterval(async () => {
+  if (dead) return;
   if (Date.now() >= nextTick) { nextTick = Date.now() + CRON_SECONDS * 1000; await sys.cronTick(); }
   status();
 }, 1000);
@@ -108,19 +166,20 @@ $('#tasks').addEventListener('click', (e) => {
 const watcher = taskWatcher(sys, (t) => { term.write(`✓ Task done: ${t.title}\n`, 'c-ok'); renderTasks(); });
 
 $('#reset').addEventListener('click', async () => {
-  if (!confirm('Reset ewnix to factory settings? Every file you changed on this machine is lost.')) return;
-  await sys.factoryReset();
-  watcher.reset();
-  shell.sessions.length = 0;
-  sys.procs = sys.procs.filter((p) => !p.session);
-  term.clear(); revealed.clear();
-  term.write('Machine reset to factory settings.\n\n', 'c-warn');
-  login(); prompt(); renderTasks(); term.focus();
+  if (!dead && !confirm('Reset ewnix to factory settings? Every file you changed on this machine is lost.')) return;
+  await reinstall('Machine reset to factory settings.');
 });
 
-login();
-prompt();
-renderTasks();
-watcher.evaluate(null);
-term.focus();
+if (dead) {
+  // it stays dead across reloads, until it's reinstalled
+  term.write('ewnix boot: /sbin/init: No such file or directory\n[    2.000017] Kernel panic - not syncing: No working init found.\n', 'c-err');
+  renderTasks();
+  showDead(false);
+} else {
+  login();
+  prompt();
+  renderTasks();
+  watcher.evaluate(null);
+  term.focus();
+}
 $('#boot-note')?.remove();

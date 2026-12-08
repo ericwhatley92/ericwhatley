@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0e0c">
+<title>Pipeline Factory · Eric’s Lab</title>
+<meta name="description" content="An automation puzzle: build a line of CI/CD stations that ships fast without shipping defects.">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<link rel="stylesheet" href="/games2.css">
+<script type="module" src="/js/pipeline-factory.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">pipeline-factory</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 How to play</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ make factory</p>
+  <h1>Pipeline Factory</h1>
+  <p class="lede" id="lede"></p>
+
+  <section class="demo" aria-labelledby="h-line">
+    <h2 id="h-line"><span class="num mono">01</span>Build the line</h2>
+    <div class="pf-level" id="levels" role="group" aria-label="Level"></div>
+    <div class="pf-goal" id="goal"></div>
+    <div class="belt-wrap"><div class="belt" id="belt"></div></div>
+    <div class="palette2" id="palette"></div>
+    <p class="small" id="budget"></p>
+    <div class="row">
+      <button type="button" class="btn primary" id="run">▶ Run the line</button>
+      <label class="chk small"><input type="checkbox" id="fast"> fast</label>
+    </div>
+  </section>
+
+  <section class="demo" id="result" hidden aria-live="polite"></section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Fail fast: cheap checks first. A secret scan that takes a minute shouldn’t wait behind a ten-minute test run.</li>
+    <li>A line runs at the speed of its slowest station. Find the growing queue, then add capacity there, not everywhere.</li>
+    <li>Every check misses something. Layers catch what single checks don’t.</li>
+    <li>Flaky tests cost real throughput: they reject good work, and people stop trusting the line.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. Stations come from the same model as the <a href="/pipeline">Pipeline Designer</a>. Times and catch rates are made up but in the right spirit.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/games">games</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: bottleneck, flaky…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 How to play</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how to play">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li>Commits arrive on the left and ride the belt to production on the right.</li>
+      <li>Add stations from the list below the belt. Each one costs budget, takes time per commit, and catches some kinds of defect.</li>
+      <li>Use ◀ ▶ to reorder, + and − to add or remove parallel workers, ✕ to remove a station. Some stations need others before them.</li>
+      <li>Press Run. Red dots are commits with a hidden defect. Watch where the queues grow.</li>
+      <li>Each level has three goals, one star each. The commits are the same every run, so changes are a fair comparison.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

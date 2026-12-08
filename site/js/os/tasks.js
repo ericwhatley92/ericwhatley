@@ -72,6 +72,7 @@ export const TASKS = [
 export function taskWatcher(sys, onChange) {
   const scratch = Object.fromEntries(TASKS.map((t) => [t.id, {}]));
   const evaluate = (ev) => {
+    if (sys.flags?.meltdown) return; // a wiped machine completes nothing
     let changed = false;
     for (const t of TASKS) {
       if (sys.done.has(t.id)) continue;

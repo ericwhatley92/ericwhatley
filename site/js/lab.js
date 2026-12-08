@@ -1,17 +1,37 @@
-// lab.js: the /lab hub. Cards come from the registry, so the hub never goes stale.
-import { $, html, toHTML } from './utils.js';
-import { LAB } from './lab/registry.js';
+// lab.js: the /lab hub. A wall of tiles from the registry, filterable by category, so everything
+// in the lab is visible at a glance. The hub never goes stale: add to the registry and it appears.
+import { $, $$, html, toHTML, store } from './utils.js';
+import { LAB, CATS } from './lab/registry.js';
 import { themeToggle } from './lab/kit.js';
 
-const card = (x) => html`
-  <a class="game" href="${x.href}">
-    <span class="g-top"><span class="g-icon" aria-hidden="true">${x.icon}</span></span>
-    <b>${x.title}</b>
-    <span class="g-desc">${x.desc}</span>
-    <span class="tags mono">${x.tags.map((t) => html`<i>${t}</i>`)}</span>
-    <span class="play mono">open →</span>
-  </a>`;
-$('#experiments').innerHTML = toHTML(LAB.filter((x) => x.live && x.kind !== 'tool').map(card));
-$('#tools').innerHTML = toHTML(LAB.filter((x) => x.live && x.kind === 'tool').map(card));
-$('#bench').innerHTML = toHTML(LAB.filter((x) => !x.live).map((x) => html`<li>${x.title}</li>`));
 themeToggle($('#theme'));
+const live = LAB.filter((x) => x.live), soon = LAB.filter((x) => !x.live);
+const n = (c) => live.filter((x) => x.cat === c).length;
+
+$('#counts').innerHTML = toHTML(html`<b>${live.length}</b> things to try · ${n('security') + n('ai') + n('systems')} experiments · ${n('tools')} tools · ${n('games')} games`);
+$('#filters').innerHTML = toHTML(html`<button type="button" data-cat="" aria-pressed="true">All <span>${live.length}</span></button>${Object.entries(CATS).map(([k, c]) => html`<button type="button" data-cat="${k}" aria-pressed="false" style="--c:var(${c.color})">${c.name} <span>${n(k)}</span></button>`)}`);
+$('#tiles').innerHTML = toHTML(live.map((x) => html`
+  <a class="tile" href="${x.href}" data-cat="${x.cat}" style="--c:var(${CATS[x.cat].color})" title="${x.desc}">
+    <span class="t-icon" aria-hidden="true">${x.icon}</span>
+    <span class="t-text"><b>${x.title}${x.fresh ? html` <i class="new">new</i>` : ''}</b><span class="t-hook">${x.hook}</span></span>
+    <span class="t-cat mono">${CATS[x.cat].name}</span>
+  </a>`));
+$('#next').innerHTML = toHTML(html`<span class="dim">coming next:</span> ${soon.map((x, i) => html`${i ? ' · ' : ''}${x.title}`)}`);
+
+function filter(cat) {
+  $$('#filters [data-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
+  $$('#tiles .tile').forEach((t) => { t.hidden = !!cat && t.dataset.cat !== cat; });
+  store.set('lab-filter', cat);
+}
+$('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) filter(b.dataset.cat); });
+filter(CATS[store.get('lab-filter', '')] ? store.get('lab-filter', '') : '');
+
+// pick something at random from what's showing, and point at it before going
+$('#surprise').addEventListener('click', () => {
+  const shown = $$('#tiles .tile').filter((t) => !t.hidden);
+  const pick = shown[Math.floor(Math.random() * shown.length)];
+  if (!pick) return;
+  pick.classList.add('picked');
+  pick.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  setTimeout(() => { location.href = pick.getAttribute('href'); }, 650);
+});
