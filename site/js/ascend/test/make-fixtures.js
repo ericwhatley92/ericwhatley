@@ -1,0 +1,69 @@
+// make-fixtures.js: builds a set of real exports from the CURRENT engine, for the save-compatibility
+// tests. Run it in a browser console on the site when VERSION or CONTENT_VERSION changes:
+//   const F = await import('/js/ascend/test/make-fixtures.js'); const out = await F.make();
+// then save each out[i].base64 as test/fixtures/<out[i].file> and add out[i].entry to manifest.json.
+// Never overwrite or delete an existing fixture: they're the history every future version must load.
+import * as S from '../engine/sim.js';
+import { exportBlob } from '../engine/save.js';
+import { run, REASONABLE, NEGLECT } from './bot.js';
+import { TEMPLATES, fromTemplate } from '../ui/rules-editor.js';
+
+// what a loader must preserve, whatever migrations do to coordinates or layout
+export function summary(s) {
+  const types = {};
+  for (const b of s.b) types[b.type] = (types[b.type] ?? 0) + 1;
+  return {
+    name: s.name, seed: s.seed, t: s.t, age: s.age, pop: s.pop.n, won: Object.keys(s.won).length,
+    buildings: types, off: s.b.filter((b) => !b.on).length, burning: s.b.filter((b) => b.fire).length,
+    tech: [...s.research.done].sort(), current: s.research.current,
+    res: Object.fromEntries(Object.entries(s.res).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
+    rules: s.rules.map((r) => r.name), prio: { ...s.prio }, log: s.log.length,
+  };
+}
+
+function scenarios() {
+  const out = [];
+  out.push(['fresh', S.newGame({ seed: 101, name: 'Fresh Start' })]);
+
+  const mid = run(4242, 150, REASONABLE, 999).s;
+  mid.name = 'Midgame With Rules';
+  for (const t of TEMPLATES.slice(0, 3)) { const r = fromTemplate(mid, t); r.id = `fx-${t.name.length}`; if (mid.rules.length < 3 + (mid.research.done.includes('ledgers') ? 3 : 0)) mid.rules.push(r); }
+  S.tick(mid, 48);
+  out.push(['midgame', mid]);
+
+  const won = run(77, 200, REASONABLE, 999).s;
+  won.name = 'Age One Complete';
+  out.push(['won', won]);
+
+  const crisis = run(9, 45, NEGLECT, 999).s;
+  crisis.name = 'Hungry Summer';
+  out.push(['crisis', crisis]);
+
+  // awkward data: unicode and markup in the name, switched-off and burning buildings, overrides
+  const edge = run(31337, 70, REASONABLE, 999).s;
+  edge.name = 'Ñandú 🏔️ <b>&"quotes"</b>';
+  edge.b.find((b) => b.type === 'forager' || b.type === 'farm').on = false;
+  const wooden = edge.b.find((b) => b.type === 'hut'); if (wooden) wooden.fire = 6;
+  edge.prio.quarry = 1; edge.prio.scholar = 5;
+  edge.research.done.push('records');
+  edge.rules.push({ id: 'fx-edge', name: 'Edge “rule” ✓', on: false, when: { kind: 'season', is: 'winter' }, and: { kind: 'stat', stat: 'foodDays', op: '>', value: 2.5 }, then: [{ do: 'notify', text: 'Snow & ice <again>' }, { do: 'power', type: 'woodcutter', on: true }] });
+  out.push(['edge', edge]);
+  return out;
+}
+
+const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+
+export async function make(today = new Date().toISOString().slice(0, 10)) {
+  const res = [];
+  for (const [id, s] of scenarios()) {
+    const file = `v${S.VERSION}-${S.CONTENT_VERSION}-${id}.ascend.json.gz`;
+    const bytes = new Uint8Array(await (await exportBlob(s)).arrayBuffer());
+    res.push({ file, base64: b64(bytes), entry: { file, version: S.VERSION, content: S.CONTENT_VERSION, made: today, scenario: id, fingerprint: S.fingerprint(s), expect: summary(s) } });
+  }
+  // one uncompressed export too: the importer accepts plain JSON envelopes
+  const plain = res[0];
+  const json = new TextDecoder().decode(new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(plain.base64), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+  const pfile = plain.file.replace('.json.gz', '.json').replace('-fresh', '-fresh-plain');
+  res.push({ file: pfile, base64: btoa(unescape(encodeURIComponent(json))), entry: { ...plain.entry, file: pfile, scenario: 'fresh-plain' } });
+  return res;
+}
