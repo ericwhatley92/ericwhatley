@@ -13,10 +13,11 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 ## Status
 | Chunk | State |
 |---|---|
-| 1 Hidden treasures | ✅ built (commit pending push) |
-| 2 `/lab` hub + kit | ✅ built (commit pending push) |
-| 3 `/crypto` | ✅ built (commit pending push) |
-| 4–15 | not started |
+| 1 Hidden treasures | ✅ live |
+| 2 `/lab` hub + kit | ✅ live |
+| 3 `/crypto` | ✅ live |
+| 4 `/os` (ewnix) | ✅ built, committed, not pushed |
+| 5–15 | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -74,7 +75,11 @@ Small eggs. They're cheap and quick to ship.
 - **Encryption:** AES-GCM encrypt and decrypt, a nonce-reuse demo, and why ECB shows the penguin (an original image, not the famous one).
 - **Easter egg:** a hidden flag in the Merkle section for `/ring0` fans.
 
-## Chunk 4: `/os` Browser-based operating system (XL, likely two sessions)
+## Chunk 4: `/os` Browser-based operating system: BUILT, scope changed
+**What shipped:** ewnix, an explorable Unix-like machine where the visitor is the admin (sudo with their own password). Real permission semantics (rwx, setuid/setgid, sticky, umask), users and groups read from /etc, a shell with pipes/redirects/expansion/scripts, ~70 commands, processes and signals, services, cron with mail, a signed package repo, a nano-style editor, persistence and factory reset. Seven sysadmin tasks, checked against machine state: whoami, private file, fix the 403 website, stop a runaway process, install a package, schedule a cron job, set up a setgid team folder. Finishing all of them unlocks the **Sysadmin** egg.
+**Dropped (decided 2026-12-08):** the intentionally vulnerable apps and privilege-escalation path (4b below). Not to be rebuilt.
+
+Original plan, kept for reference:
 - **4a, core:**
   - a virtual filesystem with users, groups, rwx bits and setuid;
   - a process table with `ps`, `kill`, `top` and signals;

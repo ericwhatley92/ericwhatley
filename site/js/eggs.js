@@ -22,6 +22,7 @@ export const EGGS = [
   { id: 'passwd',   name: 'World-readable',    hint: 'Every Unix box has a file anyone can read' },
   { id: 'offbooks', name: 'Off the books',     hint: 'Run five commands that help doesn’t list' },
   { id: 'trust',    name: 'Trust anchor',      hint: 'Break a certificate chain three different ways' },
+  { id: 'sysadmin', name: 'Sysadmin',          hint: 'The lab has a whole computer. Keep it running.' },
   // Bonus eggs depend on when you visit. They don't count toward the certificate.
   { id: 'patchday', name: 'Patch Tuesday',     hint: 'Visit on the second Tuesday of a month', bonus: true },
   { id: 'friday',   name: 'Read-only Friday',  hint: 'Open Release Gate on a Friday', bonus: true },

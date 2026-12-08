@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>ewnix · Eric’s Lab</title>
+<meta name="description" content="A small Unix-like computer that runs in your browser. Real permissions, users, processes, cron and a package manager, plus sysadmin tasks to learn with.">
+<link rel="canonical" href="https://ericwhatley.com/os">
+<meta property="og:title" content="ewnix: a whole computer in your browser">
+<meta property="og:description" content="Explore a Unix-like system with real permissions, processes, cron and packages. Fix a broken website, stop a runaway process, set up a team folder.">
+<meta property="og:url" content="https://ericwhatley.com/os">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/os.css">
+<script type="module" src="/js/os.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button type="button" class="btn btn-sm" id="reset">↺ Reset machine</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap os-wrap">
+  <p class="kicker mono">$ ssh guest@ewnix</p>
+  <h1>ewnix</h1>
+  <p class="lede">A small Unix-like computer, running entirely in your browser. Users, groups, file permissions, processes, cron and a package manager all work the way they do on a real server. You’re the admin. Explore, break things, and work through the tasks.</p>
+
+  <div class="os-grid">
+    <section class="ewterm" id="term" aria-label="ewnix terminal">
+      <div class="t-bar"><span class="t-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="mono" id="status">booting…</span></div>
+      <div class="t-out mono" role="log" aria-live="polite"><div class="tl c-dim" id="boot-note">Booting ewnix…</div></div>
+      <form class="t-in mono" autocomplete="off"><label class="t-ps1" for="t-input">guest@ewnix:~$ </label><input class="t-input" id="t-input" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" autocomplete="off"></form>
+    </section>
+
+    <aside class="panel-os" aria-label="Tasks">
+      <h2 class="mono">Tasks <span class="muted" id="task-count">0/7</span></h2>
+      <ol class="tasks" id="tasks"></ol>
+      <p class="small good" id="all-done" hidden>All done. You just did a sysadmin’s week in ten minutes.</p>
+      <details class="small cheats">
+        <summary>Keys and tips</summary>
+        <ul>
+          <li><kbd>Tab</kbd> completes commands and paths. <kbd>↑</kbd>/<kbd>↓</kbd> walk history.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>C</kbd> stops a command, <kbd>Ctrl</kbd>+<kbd>L</kbd> clears the screen.</li>
+          <li><span class="mono">help</span> lists every command; <span class="mono">man chmod</span> explains one.</li>
+          <li>Your password is <span class="mono">guest</span>. <span class="mono">sudo</span> asks for it.</li>
+          <li>The machine is saved in this browser. Reset puts it back.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. ewnix is a simulation written in JavaScript: no real operating system or network is involved, and nothing you type leaves your browser.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+</body>
+</html>

@@ -7,7 +7,12 @@ export const LAB = [
     desc: 'Hash something and flip one bit. Sign a message, then tamper with it. Break a certificate chain three ways, reuse a nonce, and see why ECB mode leaks the picture.',
     tags: ['SHA-256', 'signatures', 'Merkle trees', 'TLS certificates', 'AES'],
   },
-  { id: 'os', title: 'A whole operating system, in your browser', kind: 'experiment', live: false },
+  {
+    id: 'os', href: '/os', icon: '>_', live: true, kind: 'experiment',
+    title: 'ewnix: a computer in your browser',
+    desc: 'A small Unix-like server with real users, file permissions, processes, cron and a package manager. You’re the admin: fix a broken website, stop a runaway process, set up a team folder.',
+    tags: ['permissions', 'processes', 'cron', 'sudo', 'packages'],
+  },
   { id: 'network', title: 'Network sandbox', kind: 'experiment', live: false },
   { id: 'distributed', title: 'Distributed systems playground', kind: 'experiment', live: false },
   { id: 'mission-control', title: 'Mission control', kind: 'experiment', live: false },
