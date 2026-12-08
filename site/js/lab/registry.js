@@ -14,6 +14,8 @@ export const LAB = [
     desc: 'A small Unix-like server with real users, file permissions, processes, cron and a package manager. You’re the admin: fix a broken website, stop a runaway process, set up a team folder.' },
   { id: 'crypto', href: '/crypto', icon: '🔐', live: true, cat: 'security', title: 'Cryptography playground', hook: 'Flip one bit. Break a certificate. Watch ECB leak a picture.',
     desc: 'Hash something and flip one bit. Sign a message, then tamper with it. Break a certificate chain three ways, reuse a nonce, and see why ECB mode leaks the picture.' },
+  { id: 'crypto-break', href: '/crypto-break', icon: '💥', live: true, cat: 'security', fresh: true, title: 'When cryptography breaks', hook: 'What if AI could break encryption? Watch what falls.',
+    desc: 'Factor a real RSA key in your browser, see why real keys hold, then turn the what-if dial: which algorithms and everyday systems fall if AI (or a quantum computer) breaks the math, and why recorded traffic is already at risk.' },
   { id: 'crypto-ai', href: '/crypto-ai', icon: '🔏', live: true, cat: 'security', fresh: true, title: 'Cryptography meets AI', hook: 'Signed models, watermarks, and a chatbot that leaks its key.',
     desc: 'Five challenges: verify a model’s signature, tune a watermark detector, compute on encrypted data, stop a federated-learning gradient from leaking a picture, and find the defense that keeps a key out of a prompt.' },
   { id: 'network', href: '/network', icon: '🧱', live: true, cat: 'security', title: 'Network sandbox', hook: 'Firewall a business, then hack one laptop and watch it spread.',

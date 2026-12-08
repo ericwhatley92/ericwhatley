@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>When cryptography breaks · Eric’s Lab</title>
+<meta name="description" content="What would happen if AI, or a quantum computer, could break today's cryptography? Factor a real RSA key in your browser, turn the what-if dial and watch which systems fall, and see why recorded traffic is already at risk.">
+<link rel="canonical" href="https://ericwhatley.com/crypto-break">
+<meta property="og:title" content="When cryptography breaks">
+<meta property="og:description" content="Break an RSA key in your browser, then ask what happens to websites, updates, banking and Bitcoin if AI gets good enough to break the rest.">
+<meta property="og:url" content="https://ericwhatley.com/crypto-break">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<link rel="stylesheet" href="/games2.css">
+<script type="module" src="/js/crypto-break.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/lab?cat=security">security</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">crypto-break</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ ./what-if --ai-breaks-crypto</p>
+  <h1>When cryptography breaks</h1>
+  <p class="lede" id="lede"></p>
+  <div class="reality" id="reality"></div>
+  <nav class="toc" aria-label="Sections"><a href="#s1">1 · break a key</a><a href="#s2">2 · the what-if dial</a><a href="#s3">3 · harvest now, decrypt later</a><a href="#s4">4 · what to do</a></nav>
+
+  <section class="demo" id="s1" aria-labelledby="h1x">
+    <h2 id="h1x"><span class="num mono">01</span>Break a key, for real</h2>
+    <p class="sub">Your browser makes an RSA key pair, encrypts a message with the public half, then tries to break it the way an attacker would: by factoring the public number back into its two secret primes. It starts small and doubles down until it hits its time limit.</p>
+    <label class="f" style="max-width:420px">Secret message<input class="t" id="msg" value="Meet at the north gate at dawn." maxlength="60"></label>
+    <div class="row" style="margin:10px 0"><button type="button" class="btn primary" id="go">Break bigger and bigger keys</button><button type="button" class="btn btn-sm" id="stop" hidden>Stop</button></div>
+    <div id="ladder"></div>
+    <div id="broken" aria-live="polite"></div>
+    <div id="extrap"></div>
+  </section>
+
+  <section class="demo" id="s2" aria-labelledby="h2x">
+    <h2 id="h2x"><span class="num mono">02</span>The what-if dial</h2>
+    <p class="sub">Pick what a hypothetical AI can do. Everything below updates: how much security each algorithm has left, and what that means for the systems you use every day. The labels say which parts are real today and which are speculation.</p>
+    <div class="row" id="presets"></div>
+    <div class="caps" id="caps"></div>
+    <label class="chk small" style="margin:10px 0"><input type="checkbox" id="migrated"> After migrating to post-quantum cryptography</label>
+    <div class="wi-grid">
+      <div><h3 class="h3">Algorithms</h3><table class="algos" id="algos"></table></div>
+      <div><h3 class="h3">Systems</h3><div class="systems" id="systems"></div></div>
+    </div>
+  </section>
+
+  <section class="demo" id="s3" aria-labelledby="h3x">
+    <h2 id="h3x"><span class="num mono">03</span>Harvest now, decrypt later</h2>
+    <p class="sub">An attacker doesn’t need the breakthrough today. They can record encrypted traffic now and read it the day it arrives. If your data has to stay secret longer than the time left before a break, minus the time it takes you to switch, it’s already exposed.</p>
+    <div class="row" id="hn-ex"></div>
+    <div class="knobgrid">
+      <label class="knob2">How long the data must stay secret <b class="mono" id="v-x"></b><input type="range" id="x" min="1" max="50" value="10"></label>
+      <label class="knob2">How long your migration takes <b class="mono" id="v-y"></b><input type="range" id="y" min="1" max="15" value="5"></label>
+      <label class="knob2">Years until cryptography breaks <b class="mono" id="v-z"></b><input type="range" id="z" min="1" max="40" value="15"></label>
+    </div>
+    <div id="mosca" aria-live="polite"></div>
+  </section>
+
+  <section class="demo" id="s4" aria-labelledby="h4x">
+    <h2 id="h4x"><span class="num mono">04</span>What to do about it</h2>
+    <ol class="todo">
+      <li><b>Know what you have.</b> Make an inventory of where your organization uses RSA, elliptic curves and Diffie-Hellman: certificates, VPNs, code signing, databases, devices. You can’t migrate what you can’t find.</li>
+      <li><b>Build for change.</b> Crypto agility: algorithms chosen by configuration rather than hard-coded, so the next swap takes weeks, not years.</li>
+      <li><b>Start with long-lived secrets.</b> Anything that must stay confidential for a decade or more is the first to move to post-quantum key exchange (ML-KEM), usually in a hybrid with today’s algorithms.</li>
+      <li><b>Plan signature changes.</b> Software signing, certificates and firmware roots of trust move to ML-DSA or hash-based signatures; devices in the field may need new roots of trust.</li>
+      <li><b>Keep symmetric keys long.</b> AES-256 and SHA-256 hold up well under every scenario on this page.</li>
+      <li><b>Fix the boring things first.</b> The near-term AI risk is to software and passwords, not the math: patch, use password managers and passkeys, and review code.</li>
+    </ol>
+    <p class="small muted">See also: <a href="/crypto">the cryptography playground</a> for how these primitives work, and <a href="/crypto-ai">cryptography meets AI</a> for where they meet machine learning today.</p>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Good cryptography isn’t broken by being clever at it; it’s broken by a new kind of capability, or by the software around it.</li>
+    <li>Not everything falls together: public-key algorithms are the fragile part, while symmetric encryption and hashes have big safety margins.</li>
+    <li>The danger starts before the breakthrough: anything recorded today can be read later.</li>
+    <li>The fix is a migration, and migrations take years. That’s why it’s already under way.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The factoring is real (Pollard’s rho on small keys). The extrapolation uses the published cost of the number field sieve, anchored to RSA-768. The what-if scenarios are speculation, labeled as such.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: post-quantum, Shor…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+</body>
+</html>

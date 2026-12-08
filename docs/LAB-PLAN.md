@@ -28,7 +28,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 13 Games part 1: `/incident`, `/pipeline-factory` | ✅ live |
 | 14 Games part 2: `/datacenter` | ✅ live |
 | 15 `/civilization` | ✅ live (day 60 fingerprint 1a75305b) |
-| 16 Crypto + AI (requested): `/crypto-ai` | ✅ built |
+| 16 Crypto + AI (requested): `/crypto-ai` | ✅ live |
+| 16b What if AI breaks cryptography (requested): `/crypto-break` | ✅ built |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -280,6 +281,13 @@ Built (Chunk 16): a separate page, `/crypto-ai`, with five challenges, linked fr
 - **Encrypted compute:** Paillier with BigInt and Mersenne primes 2^31−1 and 2^61−1, deliberately small and printable. A linear score on ciphertexts matches the plaintext result.
 - **Federated learning:** 6×6 pictures; a batch-of-one gradient reconstructs perfectly. Pairwise masks cancel in the sum (secure aggregation); noise alone hides the picture but corrupts the total.
 - **Prompt secrets:** HelpBot is rule-based, not an LLM. A "never reveal" rule stops only direct asks, the output filter is beaten by spelling the key out, and only removing the key from the prompt holds.
+
+## Chunk 16b: When cryptography breaks (requested after 16)
+Eric clarified that the crypto-and-AI game should show what could happen to cryptography if AI becomes able to break it. He chose a separate page, keeping `/crypto-ai`.
+- `/crypto-break`. **Break a key:** real RSA key generation (Miller–Rabin) and Pollard's rho in a worker with an 8 s limit; it typically breaks about 100-bit keys. The extrapolation uses the number field sieve cost L[1/3, 1.923], anchored to RSA-768 = 2,000 core-years, so RSA-2048 comes out around 3×10¹⁵ core-years. Quantum estimates are quoted as published estimates.
+- **What-if dial:** capabilities (bugs at scale, password guessing, bits shaved off, factoring/discrete-log broken, lattices broken), each labeled real or speculative. Algorithms carry their security levels; 10 everyday systems fall to their weakest link. Post-quantum migration supports hybrid key exchange and dual-signed updates. Bitcoin can't migrate unilaterally. Passwords are modeled with slow hashing, so "today" shows nothing falling and password databases at risk.
+- **Harvest now, decrypt later:** Mosca's inequality with a timeline.
+- The page states up front that there's no public evidence AI breaks modern encryption; quantum is the credible threat to public-key cryptography.
 
 ## Deferred: needs external infrastructure
 
