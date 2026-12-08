@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Cryptography playground · Eric’s Lab</title>
+<meta name="description" content="Interactive cryptography demos in your browser: the avalanche effect, digital signatures, Merkle trees, certificate chains, ECB mode and nonce reuse. Nothing leaves the page.">
+<link rel="canonical" href="https://ericwhatley.com/crypto">
+<meta property="og:title" content="Cryptography playground">
+<meta property="og:description" content="Flip one bit, tamper with a signature, break a certificate chain, reuse a nonce. Hands-on cryptography in the browser.">
+<meta property="og:url" content="https://ericwhatley.com/crypto">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<script type="module" src="/js/crypto.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono"><a href="/?view=engineering">← ericwhatley.com</a><a href="/lab">lab</a></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 How it works</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="kicker mono">$ cd ~/lab/crypto</p>
+  <h1>Cryptography playground</h1>
+  <p class="lede">Five small experiments with the cryptography that holds the internet together. Change things, break things, and watch what happens. It all runs on your browser’s built-in WebCrypto, so nothing you type leaves this page.</p>
+
+  <nav class="toc mono" aria-label="Experiments on this page">
+    <a href="#hashing">1 · hashing</a><a href="#signatures">2 · signatures</a><a href="#merkle">3 · Merkle trees</a><a href="#certs">4 · certificates</a><a href="#encryption">5 · encryption</a>
+  </nav>
+
+  <section class="demo" id="hashing" aria-labelledby="h-hash"></section>
+  <section class="demo" id="signatures" aria-labelledby="h-sig"></section>
+  <section class="demo" id="merkle" aria-labelledby="h-merkle"></section>
+  <section class="demo" id="certs" aria-labelledby="h-certs"></section>
+  <section class="demo" id="encryption" aria-labelledby="h-enc"></section>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. Real algorithms (SHA-256, ECDSA P-256, AES-GCM) from the browser’s WebCrypto API. The certificates and companies are made up.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head">
+    <h2 id="guide-h">📖 Field guide</h2>
+    <button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button>
+  </div>
+  <input id="guide-q" type="search" placeholder="Search terms: nonce, SAN, Merkle…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head">
+    <h2 id="howto-h">💡 How it works</h2>
+    <button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how it works">✕</button>
+  </div>
+  <div class="guide-list">
+    <p>Each section is a small experiment. There’s no score and no wrong move. Try to break things.</p>
+    <ul>
+      <li><b>Hashing:</b> type anything, then flip one bit and see how much of the hash changes.</li>
+      <li><b>Signatures:</b> sign a message, then tamper with the message, the signature or the key, and watch verification fail.</li>
+      <li><b>Merkle trees:</b> edit any record and watch the change ripple up to the root. Pick a record to see its inclusion proof.</li>
+      <li><b>Certificates:</b> break the chain a browser checks before it shows a padlock, one way at a time.</li>
+      <li><b>Encryption:</b> see why ECB mode leaks the picture, and how reusing a nonce gives away a secret message.</li>
+    </ul>
+    <p>Dotted-underlined words have a definition on hover or tap. The field guide lists all of them.</p>
+    <p class="muted">All of it runs locally with the browser’s WebCrypto API. Keys are generated fresh on each visit and never leave the page.</p>
+  </div>
+</dialog>
+</body>
+</html>
