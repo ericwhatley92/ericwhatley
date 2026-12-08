@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>JSON Workbench · Eric’s Lab</title>
+<meta name="description" content="Format, validate, diff and query JSON in your browser. Plain-English error messages with line and column, schema inference, a structural diff and JSONPath. Nothing you paste leaves the page.">
+<link rel="canonical" href="https://ericwhatley.com/json">
+<meta property="og:title" content="JSON Workbench">
+<meta property="og:description" content="Errors that say what’s wrong, a schema from a sample, a diff that ignores key order, and JSONPath. All local.">
+<meta property="og:url" content="https://ericwhatley.com/json">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/json.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">json</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/json</p>
+  <h1>JSON Workbench</h1>
+  <p class="lede" id="lede"></p>
+  <p class="privacy small mono">🔒 Runs in this tab. Nothing you paste is sent anywhere or saved.</p>
+
+  <div class="tool-grid">
+    <section class="demo" aria-labelledby="in-h">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="in-h"><span class="num mono">A</span>Your JSON</h2>
+        <div class="row">
+          <button type="button" class="btn btn-sm" id="s-good">Sample</button>
+          <button type="button" class="btn btn-sm" id="s-bad">Broken sample</button>
+          <button type="button" class="btn btn-sm" id="s-clear">Clear</button>
+        </div>
+      </div>
+      <textarea class="t code-in" id="a" spellcheck="false" autocomplete="off" aria-label="JSON document A" placeholder="Paste JSON, or drop a .json file here"></textarea>
+      <div id="status" class="small" aria-live="polite"></div>
+    </section>
+
+    <section class="demo" aria-label="Tools">
+      <div class="tabs" role="tablist" aria-label="Tool">
+        <button type="button" role="tab" id="t-fmt" aria-controls="p-fmt" aria-selected="true">Format</button>
+        <button type="button" role="tab" id="t-schema" aria-controls="p-schema" aria-selected="false" tabindex="-1">Schema</button>
+        <button type="button" role="tab" id="t-diff" aria-controls="p-diff" aria-selected="false" tabindex="-1">Diff</button>
+        <button type="button" role="tab" id="t-query" aria-controls="p-query" aria-selected="false" tabindex="-1">Query</button>
+      </div>
+
+      <div role="tabpanel" id="p-fmt" aria-labelledby="t-fmt">
+        <div class="row small knobs">
+          <label class="chk"><input type="radio" name="ind" value="2" checked> 2 spaces</label>
+          <label class="chk"><input type="radio" name="ind" value="4"> 4 spaces</label>
+          <label class="chk"><input type="radio" name="ind" value="0"> minified</label>
+          <label class="chk"><input type="checkbox" id="sort"> sort keys</label>
+          <button type="button" class="btn btn-sm" id="use-fmt">Replace input with this</button>
+        </div>
+        <div class="outbox"><button type="button" class="btn btn-sm copy" data-copy="o-fmt">Copy</button><pre class="code-out" id="o-fmt"></pre></div>
+        <p class="small muted" id="sizes"></p>
+      </div>
+
+      <div role="tabpanel" id="p-schema" aria-labelledby="t-schema" hidden>
+        <p class="small muted" id="schema-note"></p>
+        <div class="outbox"><button type="button" class="btn btn-sm copy" data-copy="o-schema">Copy</button><pre class="code-out" id="o-schema"></pre></div>
+      </div>
+
+      <div role="tabpanel" id="p-diff" aria-labelledby="t-diff" hidden>
+        <label class="f">Compare A with B
+          <textarea class="t code-in short" id="b" spellcheck="false" autocomplete="off" aria-label="JSON document B"></textarea>
+        </label>
+        <div id="b-status" class="small"></div>
+        <p class="small muted" id="diff-note"></p>
+        <ul class="diff" id="o-diff" aria-live="polite"></ul>
+      </div>
+
+      <div role="tabpanel" id="p-query" aria-labelledby="t-query" hidden>
+        <label class="f">JSONPath<input class="t" id="q" spellcheck="false" autocomplete="off" value="$.services[?(@.public && @.replicas < 2)].name"></label>
+        <div class="row" id="q-ex" style="margin:8px 0"></div>
+        <p class="small" id="q-status" aria-live="polite"></p>
+        <ol class="qres" id="o-query"></ol>
+        <details class="small cheat"><summary>JSONPath cheat sheet</summary>
+          <table>
+            <tr><td class="mono">$</td><td>the whole document</td></tr>
+            <tr><td class="mono">.name  ['name']</td><td>a key</td></tr>
+            <tr><td class="mono">[0]  [-1]  [0,2]</td><td>array items (negative counts from the end)</td></tr>
+            <tr><td class="mono">[1:3]</td><td>a slice: items 1 and 2</td></tr>
+            <tr><td class="mono">*  [*]</td><td>every child</td></tr>
+            <tr><td class="mono">..name</td><td>name, at any depth</td></tr>
+            <tr><td class="mono">[?(@.x &gt; 3)]</td><td>children where the test is true: == != &lt; &lt;= &gt; &gt;=, &amp;&amp;, ||, !</td></tr>
+            <tr><td class="mono">[?(@.x)]</td><td>children that have x</td></tr>
+          </table>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Most broken JSON is one of a few mistakes: a trailing comma, single quotes, a comment, or a missing comma. The error position is usually just after the real mistake.</li>
+    <li>Valid isn’t the same as safe: duplicate keys, huge numbers and a <span class="mono">__proto__</span> key all parse, and each can surprise the code that reads them.</li>
+    <li>Compare meaning, not text. Two files can differ on every line and say the same thing.</li>
+    <li>Paste-in web tools see whatever you paste, including tokens and customer data. Prefer ones that run locally, like this one.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The parser, schema inference, diff and JSONPath engine are written from scratch for this page. The JSONPath here is a common subset, not every dialect.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: schema, JSONPath…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Fix the broken sample:</b> load it and follow the errors one at a time. Each fix reveals the next mistake.</li>
+      <li><b>Valid but risky:</b> add a second <span class="mono">"name"</span> key to the first service, or set an id to 12345678901234567890. It still parses; read the warnings.</li>
+      <li><b>Diff ignores order:</b> on the Diff tab, move the services around in B. Services carry an <span class="mono">id</span>, so they’re matched by id, not position.</li>
+      <li><b>Type changes:</b> in B, write <span class="mono">"replicas": "3"</span>. The diff flags a number turning into a string, a classic config bug.</li>
+      <li><b>Query:</b> try <span class="mono">$..port</span> to find every port at any depth.</li>
+      <li><b>Your own file:</b> drop a .json file on the input. It’s read by your browser and goes nowhere.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

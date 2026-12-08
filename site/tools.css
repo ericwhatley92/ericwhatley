@@ -1,0 +1,114 @@
+/* tools.css: shared by the lab tools (/json, /regex, /tech-debt). Layered on arcade.css and crypto.css. */
+.tool-wrap { max-width: 1240px; }
+.tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 980px) { .tool-grid { grid-template-columns: minmax(0, 1fr); } }
+.tool-grid .demo { margin: 0; }
+.demo h2 { text-transform: none; letter-spacing: 0; font-size: 22px; margin: 0; }
+.demo h2 .num { color: var(--accent); font-size: 14px; margin-right: 8px; }
+.privacy { color: var(--dim); margin: -4px 0 16px; }
+.knobs { gap: 10px 14px; margin-bottom: 10px; }
+.chk { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.chk input { accent-color: var(--accent); }
+
+textarea.code-in { min-height: 420px; margin-top: 12px; font-size: 13px; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
+textarea.code-in.short { min-height: 200px; margin-top: 4px; }
+textarea.code-in.drop { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.outbox { position: relative; }
+.outbox .copy { position: absolute; top: 8px; right: 8px; }
+pre.code-out {
+  margin: 0; padding: 12px 14px; max-height: 520px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  font: 12.5px/1.5 "JetBrains Mono", ui-monospace, monospace; white-space: pre; tab-size: 2;
+}
+pre.code-out.mini { max-height: 180px; padding: 6px 10px; margin-top: 4px; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 14px; overflow-x: auto; }
+.tabs [role=tab] {
+  font: 600 14px "Space Grotesk", system-ui, sans-serif; color: var(--dim); background: none; border: 0; border-bottom: 2px solid transparent;
+  padding: 8px 12px; cursor: pointer; white-space: nowrap;
+}
+.tabs [role=tab][aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+.tabs [role=tab]:hover { color: var(--fg); }
+
+.err { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--bad); border-radius: 10px; background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.err p { margin: 0 0 6px; }
+.excerpt { margin: 0 0 8px; padding: 8px 10px; background: var(--bg); border-radius: 8px; overflow-x: auto; font: 12.5px/1.45 "JetBrains Mono", ui-monospace, monospace; }
+#status > p { margin: 10px 0 0; }
+.warns { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+.warns li { margin: 4px 0; }
+
+.diff, .qres { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.diff li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); overflow-wrap: anywhere; }
+.diff li.muted, .diff li.good { display: block; border: 0; background: none; padding: 0; }
+.diff .ic { font-weight: 700; font-size: 16px; }
+.diff li.d-type { border-color: var(--bad); }
+.qres li { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); overflow-wrap: anywhere; }
+.cheat { margin-top: 14px; }
+.cheat summary { cursor: pointer; color: var(--accent); }
+.cheat table { border-collapse: collapse; margin-top: 8px; }
+.cheat td { padding: 3px 12px 3px 0; vertical-align: top; }
+
+/* regex */
+.patrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.patrow .slash { color: var(--dim); font-size: 20px; }
+.patrow input.t { flex: 1 1 260px; font-size: 16px; }
+.flags { display: inline-flex; gap: 4px; }
+.flag { font: 600 14px "JetBrains Mono", monospace; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card-2); color: var(--dim); cursor: pointer; }
+.flag[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.presets { margin-top: 12px; }
+#pat-err p { margin: 8px 0 0; }
+textarea.code-in.mid { min-height: 180px; white-space: pre-wrap; }
+.hl { margin-top: 12px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.7; max-height: 360px; overflow: auto; }
+.hl mark { color: inherit; border-radius: 3px; padding: 1px 0; }
+.hl mark.m0 { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.hl mark.m1 { background: color-mix(in srgb, var(--hl) 25%, transparent); }
+.g1 { --gc: #ffb454; } .g2 { --gc: #ff6bd6; } .g3 { --gc: #5aa9ff; } .g4 { --gc: #c9a0ff; } .g5 { --gc: #4ef0a0; } .g6 { --gc: #ff8a5a; }
+.hl mark[class*=" g"] { box-shadow: inset 0 -2px 0 var(--gc); background: color-mix(in srgb, var(--gc) 22%, transparent); }
+.gk { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--gc); margin-right: 5px; }
+.zero { display: inline-block; width: 2px; height: 1.1em; vertical-align: text-bottom; background: var(--warn); margin: 0 1px; }
+.mtab { margin-top: 12px; overflow-x: auto; }
+.mtab table, .benchtab { border-collapse: collapse; font-size: 13px; width: 100%; }
+.mtab th, .mtab td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mtab th { color: var(--dim); font-weight: 600; white-space: nowrap; }
+.explain .xtree, .explain ul { list-style: none; margin: 0; padding-left: 0; }
+.explain ul ul { padding-left: 18px; border-left: 1px dashed var(--line); margin: 4px 0 4px 6px; }
+.explain li { margin: 5px 0; line-height: 1.5; }
+code.frag, .finding code, #redos code { font: 12.5px "JetBrains Mono", monospace; background: var(--card-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--accent); overflow-wrap: anywhere; }
+.finding { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); margin: 8px 0; }
+.finding.exp { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, transparent); }
+.finding.poly { border-color: var(--warn); }
+.finding p { margin: 6px 0 0; }
+#redos > p { margin: 8px 0; }
+#bench { margin-top: 10px; }
+.benchtab td { padding: 3px 8px 3px 0; white-space: nowrap; }
+.benchtab td.barcell { width: 100%; }
+.hbar { display: block; height: 10px; border-radius: 999px; background: var(--warn); min-width: 2px; transition: width 0.3s; }
+.hbar.dead { background: var(--bad); }
+
+/* tech debt */
+:root, :root[data-theme="dark"] { --purple: #c9a0ff; }
+:root[data-theme="light"] { --purple: #7a3fc4; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.debt-scroll { overflow-x: auto; margin-top: 12px; position: relative; }
+table.debt { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+table.debt th { text-align: left; font-size: 12.5px; font-weight: 600; padding: 0 8px 6px 0; vertical-align: bottom; }
+table.debt td { padding: 4px 8px 4px 0; vertical-align: middle; }
+table.debt input.t { padding: 6px 8px; font-size: 13px; }
+table.debt input.num { width: 92px; }
+table.debt td.be { white-space: nowrap; font-size: 13.5px; }
+.knobgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px 24px; margin-top: 12px; }
+.knob2 { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.knob2 b { color: var(--accent); font-size: 13px; font-weight: 500; }
+.knob2 input { accent-color: var(--accent); width: 100%; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin: 12px 0 16px; }
+.card { border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 12px; background: var(--card-2); }
+.card.top-pick { box-shadow: 0 0 0 1px var(--c); }
+.card p { margin: 6px 0 0; }
+.card .big { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; }
+.badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); }
+.chart { margin: 0; overflow-x: auto; }
+.chart svg { width: 100%; min-width: 600px; height: auto; display: block; }
+.chart figcaption { margin-top: 6px; color: var(--dim); line-height: 1.6; }
+.insights { margin: 12px 0 0; padding-left: 18px; }
+.insights li { margin: 4px 0; }
+#share-note { margin: 6px 0 0; }

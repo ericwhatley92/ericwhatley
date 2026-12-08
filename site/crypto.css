@@ -4,8 +4,11 @@
 
 [hidden] { display: none !important; }
 .top-r { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.crumbs { display: flex; gap: 14px; font-size: 14px; }
-.crumbs a { text-decoration: none; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
+.crumbs a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
+.crumbs a:hover { text-decoration-color: var(--accent); }
+.crumbs .sep { color: var(--dim); }
+.crumbs .here { color: var(--fg); }
 .btn {
   font: 600 14px "Space Grotesk", system-ui, sans-serif; color: var(--fg); background: var(--card-2); border: 1px solid var(--line);
   padding: 8px 13px; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block;

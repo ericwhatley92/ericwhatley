@@ -22,7 +22,8 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 7 `/mission-control` + Failure Cascade | ✅ live |
 | 8 `/neural`, `/evolution` | ✅ live |
 | 9 `/alignment`, `/memory` (toy, no LLM) | ✅ live |
-| 10–15 | not started |
+| 10 Tools part 1: `/json`, `/regex`, `/tech-debt` | ✅ live |
+| 11–15 | not started |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
@@ -156,6 +157,12 @@ Original plan, kept for reference:
   - models interest on deferred work: debt items with "interest" (time lost per sprint) and a paydown cost;
   - charts total cost over time for pay now vs later;
   - export as a shareable URL fragment, which stays client-side.
+
+Built (Chunk 10):
+- Tools get their own **Tools** section on `/lab` (`kind: 'tool'` in the registry) and share `tools.css`.
+- Regex patterns run in a Web Worker that the page kills after a time limit, so a catastrophic pattern can't freeze the tab. The ReDoS checker tests for ambiguity with the real engine on tiny strings, then measures the blow-up in the worker.
+- Tech debt adds a fifth strategy, "Only what pays back," because "some debt isn't worth paying" is the main lesson. Growth is capped at 20%/sprint to keep compounding believable.
+- Lab pages now use a real breadcrumb (`ericwhatley.com / lab / page`), and `/lab` explains why the lab exists. In the site terminal, `cd lab/<name>` opens a page.
 
 ## Chunk 11: Tools, part 2 (L)
 - **SBOM Explorer:**

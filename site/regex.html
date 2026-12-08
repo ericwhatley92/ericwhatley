@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Regex Laboratory · Eric’s Lab</title>
+<meta name="description" content="Test a regular expression live, read it back in plain English, and find out whether it can freeze a server. Catastrophic backtracking (ReDoS) detection with a safe, measured demo. Runs in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/regex">
+<meta property="og:title" content="Regex Laboratory">
+<meta property="og:description" content="Live matching with highlighted groups, a plain-English breakdown, and a ReDoS check that measures the blow-up safely.">
+<meta property="og:url" content="https://ericwhatley.com/regex">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/regex.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">regex</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/regex</p>
+  <h1>Regex Laboratory</h1>
+  <p class="lede" id="lede"></p>
+  <p class="privacy small mono">🔒 Runs in this tab. Patterns run in a separate worker with a time limit, so even a catastrophic one can’t freeze the page.</p>
+
+  <section class="demo" aria-labelledby="pat-h">
+    <h2 id="pat-h"><span class="num mono">01</span>Pattern</h2>
+    <div class="patrow mono">
+      <span class="slash" aria-hidden="true">/</span>
+      <input class="t" id="pat" spellcheck="false" autocomplete="off" aria-label="Regular expression pattern">
+      <span class="slash" aria-hidden="true">/</span>
+      <div class="flags" id="flags" role="group" aria-label="Flags"></div>
+    </div>
+    <div id="pat-err" class="small" aria-live="polite"></div>
+    <div class="row presets" id="presets"></div>
+  </section>
+
+  <div class="tool-grid">
+    <section class="demo" aria-labelledby="txt-h">
+      <h2 id="txt-h"><span class="num mono">02</span>Test text</h2>
+      <textarea class="t code-in mid" id="txt" spellcheck="false" autocomplete="off" aria-label="Text to test against"></textarea>
+      <label class="f" style="margin-top:10px">Replace with (optional: $1, $&lt;name&gt;, $&amp;)
+        <input class="t" id="rep" spellcheck="false" autocomplete="off">
+      </label>
+    </section>
+    <section class="demo" aria-labelledby="m-h">
+      <h2 id="m-h"><span class="num mono">03</span>Matches <span class="small muted mono" id="m-count"></span></h2>
+      <div class="hl mono" id="hl" aria-live="polite"></div>
+      <div id="m-table"></div>
+      <div id="rep-out"></div>
+    </section>
+  </div>
+
+  <div class="tool-grid">
+    <section class="demo" aria-labelledby="ex-h">
+      <h2 id="ex-h"><span class="num mono">04</span>In plain English</h2>
+      <div id="explain" class="explain"></div>
+    </section>
+    <section class="demo" aria-labelledby="bt-h">
+      <h2 id="bt-h"><span class="num mono">05</span>Can it freeze a server?</h2>
+      <div id="redos" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Read a regex as a sequence of small decisions. If you can’t explain each piece, neither can the next person who maintains it.</li>
+    <li>Most regex engines (JavaScript, Python, Java, PCRE) backtrack. When a loop can split the same text more than one way, a failed match tries every split, and the work doubles with each extra character.</li>
+    <li>ReDoS is a denial of service from one short request. Fix the pattern so each character has one way to match, cap input length, or use a linear-time engine like RE2.</li>
+    <li>“Matches what I want” isn’t enough. Test what it shouldn’t match, too: 999.999.999.999 is not an IP address.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The regex parser, explainer and backtracking checker are written from scratch for this page. The checker is a heuristic: it catches the classic shapes, not every possible slow pattern.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: backtracking, lookahead…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Freeze it (safely):</b> load “💣 search box”, then run the attack in step 05. Each extra character roughly doubles the time. Then load “✅ search box, fixed” and run it again.</li>
+      <li><b>Too loose:</b> the IPv4 preset happily matches 999.999.999.999. Try tightening it.</li>
+      <li><b>Named groups:</b> the dates preset rewrites dates as month/day/year with <span class="mono">$&lt;month&gt;/$&lt;day&gt;/$&lt;year&gt;</span>.</li>
+      <li><b>Lazy vs greedy:</b> on any text with quotes, compare <span class="mono">".*"</span> with <span class="mono">".*?"</span>.</li>
+      <li><b>Flags:</b> turn off <span class="mono">m</span> on the log preset and watch ^ and $ stop meaning “line”.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

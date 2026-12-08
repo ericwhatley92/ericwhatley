@@ -1,5 +1,5 @@
 // registry.js: everything in the lab, in one list. /lab renders its cards from this, so adding an
-// experiment is one entry here plus its page. `live: false` entries show up as "on the bench".
+// experiment or tool is one entry here plus its page. `live: false` entries show up as "on the bench".
 export const LAB = [
   {
     id: 'crypto', href: '/crypto', icon: '🔐', live: true, kind: 'experiment',
@@ -55,5 +55,23 @@ export const LAB = [
     desc: 'Every step of retrieval on a made-up handbook: chunks, embeddings, nearest neighbors and the context window, plus a prompt injection hiding in the team wiki.',
     tags: ['embeddings', 'RAG', 'context window', 'prompt injection'],
   },
-  { id: 'tools', title: 'Privacy-first engineering tools', kind: 'tool', live: false },
+  {
+    id: 'json', href: '/json', icon: '{ }', live: true, kind: 'tool',
+    title: 'JSON Workbench',
+    desc: 'Format, validate, diff and query JSON. Errors that say what’s actually wrong, a schema guessed from a sample, and a diff that ignores key order.',
+    tags: ['validation', 'JSON Schema', 'diff', 'JSONPath'],
+  },
+  {
+    id: 'regex', href: '/regex', icon: '.*', live: true, kind: 'tool',
+    title: 'Regex Laboratory',
+    desc: 'Live matching with highlighted groups, the pattern read back in plain English, and a check for patterns that can freeze a server, with a safe, measured demo.',
+    tags: ['regex', 'ReDoS', 'backtracking'],
+  },
+  {
+    id: 'tech-debt', href: '/tech-debt', icon: '💸', live: true, kind: 'tool',
+    title: 'Technical Debt Calculator',
+    desc: 'Treat shortcuts like loans: principal, interest per sprint, compounding. Compare five ways to handle them, then share the scenario by link.',
+    tags: ['tech debt', 'planning', 'trade-offs'],
+  },
+  { id: 'more-tools', title: 'More tools: SBOM explorer, dependency explorer, pipeline designer', kind: 'tool', live: false },
 ];

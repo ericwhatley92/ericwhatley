@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Technical Debt Calculator · Eric’s Lab</title>
+<meta name="description" content="Model technical debt like a loan: principal, interest per sprint, and compounding. Compare paying now, later, steadily, never, or only what pays back. Share a scenario by link; nothing is stored on a server.">
+<link rel="canonical" href="https://ericwhatley.com/tech-debt">
+<meta property="og:title" content="Technical Debt Calculator">
+<meta property="og:description" content="Principal, interest and compounding for the shortcuts in your codebase. Five strategies, one chart, and a link to share it.">
+<meta property="og:url" content="https://ericwhatley.com/tech-debt">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<script type="module" src="/js/tech-debt.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">tech-debt</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap">
+  <p class="kicker mono">$ cd ~/lab/tech-debt</p>
+  <h1>Technical Debt Calculator</h1>
+  <p class="lede" id="lede"></p>
+  <p class="privacy small mono">🔒 Runs in this tab. A share link carries the scenario after the #, which browsers never send to the server.</p>
+
+  <section class="demo" aria-labelledby="items-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="items-h"><span class="num mono">01</span>The debt</h2>
+      <div class="row">
+        <button type="button" class="btn btn-sm" id="add">+ Add item</button>
+        <button type="button" class="btn btn-sm" id="reset">Reset to example</button>
+      </div>
+    </div>
+    <div class="debt-scroll">
+      <table class="debt">
+        <thead><tr>
+          <th scope="col">Shortcut</th>
+          <th scope="col" id="h-fix">Fix today <span class="muted">(hours)</span></th>
+          <th scope="col" id="h-int">Interest <span class="muted">(hours/sprint)</span></th>
+          <th scope="col" id="h-gr">Gets worse <span class="muted">(%/sprint)</span></th>
+          <th scope="col">Pays back in</th>
+          <th scope="col"><span class="sr">Remove</span></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="demo" aria-labelledby="team-h">
+    <h2 id="team-h"><span class="num mono">02</span>The team</h2>
+    <div class="knobgrid">
+      <label class="knob2">Look ahead <b class="mono" id="v-h"></b><input type="range" id="horizon" min="6" max="78" step="1"></label>
+      <label class="knob2">Team capacity <b class="mono" id="v-c"></b><input type="range" id="capacity" min="40" max="800" step="10"></label>
+      <label class="knob2">“Pay later” happens at sprint <b class="mono" id="v-l"></b><input type="range" id="later" min="1" max="77" step="1"></label>
+      <label class="knob2">“Steady budget” spends <b class="mono" id="v-p"></b><input type="range" id="pct" min="0" max="50" step="1"></label>
+    </div>
+  </section>
+
+  <section class="demo" aria-labelledby="out-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="out-h"><span class="num mono">03</span>Five ways to handle it</h2>
+      <button type="button" class="btn btn-sm" id="share">🔗 Copy share link</button>
+    </div>
+    <p class="small muted" id="share-note" aria-live="polite"></p>
+    <div class="cards" id="cards"></div>
+    <figure class="chart">
+      <svg id="chart" viewBox="0 0 760 320" role="img" aria-labelledby="chart-t"><title id="chart-t">Total hours spent on debt over time, one line per strategy</title></svg>
+      <figcaption class="small mono" id="readout" aria-live="off"></figcaption>
+    </figure>
+    <div id="insight" class="small"></div>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>Debt is a loan. The principal is the fix; the interest is the time it costs every sprint you don’t fix it. Interest you pay never reduces the principal.</li>
+    <li>Not all debt is worth paying. If a fix won’t pay back within the time you care about, carrying it on purpose is a fine decision. Write that down.</li>
+    <li>Debt that compounds (more code built on the shortcut every sprint) gets expensive fast, and so does fixing it later.</li>
+    <li>A small, steady budget usually beats a heroic cleanup sprint someday, because “someday” keeps sliding and interest keeps running.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. A teaching model, not a forecast: real interest is hard to measure and varies sprint to sprint. The example items are made up.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: interest, break-even…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close things to try">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>Not worth it:</b> the giant config file takes years to pay back. “Only what pays back” skips it and wins anyway.</li>
+      <li><b>Compounding:</b> set the auth checks to get 6% worse per sprint and stretch the look-ahead to 52 sprints. Watch “never” curve upward.</li>
+      <li><b>Someday:</b> drag “pay later” to sprint 40. The cleanup costs more than it would have today, plus all the interest along the way.</li>
+      <li><b>Zero budget:</b> set the steady budget to 0%. It becomes “never.” At 5%, it already does most of the work.</li>
+      <li><b>Your own:</b> replace the examples with your team’s real shortcuts, then copy the share link into the planning doc.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

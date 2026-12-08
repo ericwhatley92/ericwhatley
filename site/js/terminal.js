@@ -98,9 +98,11 @@ function startSnake() {
 // ── ~/games and ~/lab are real directories: ls lists them, cd opens the page
 const isGamesDir = (p) => /^(\.\/|~\/)?games\/?$/.test(p);
 const isLabDir = (p) => /^(\.\/|~\/)?lab\/?$/.test(p);
+const LAB_DIRS = ['crypto', 'os', 'network', 'distributed', 'mission-control', 'neural', 'evolution', 'alignment', 'memory', 'json', 'regex', 'tech-debt'];
+const labSub = (p) => { const m = /^(?:\.\/|~\/)?lab\/([\w-]+)\/?$/.exec(p); return m && LAB_DIRS.includes(m[1]) ? m[1] : null; };
 function listLab() {
-  print(html`<span class="t-accent">crypto/</span>  <span class="t-accent">os/</span>  <span class="t-accent">network/</span>  <span class="t-accent">distributed/</span>  <span class="t-accent">mission-control/</span>  <span class="t-accent">neural/</span>  <span class="t-accent">evolution/</span>  <span class="t-accent">alignment/</span>  <span class="t-accent">memory/</span>  <span class="t-dim">(tools are next)</span>`);
-  print(html`<span class="t-cmd">cd lab</span><span class="t-dim"> opens the lab: interactive experiments you can poke at.</span>`);
+  print(html`${LAB_DIRS.map((d, i) => html`${i ? '  ' : ''}<span class="t-accent">${d}/</span>`)}`);
+  print(html`<span class="t-cmd">cd lab</span><span class="t-dim"> opens the lab; </span><span class="t-cmd">cd lab/regex</span><span class="t-dim"> opens one thing in it.</span>`);
 }
 function listGames() {
   print(html`<span class="t-accent">release-gate/</span>  <span class="t-accent">common-picture/</span>  <span class="t-accent">career/</span>  patch  phish  firewall  snake`);
@@ -419,6 +421,10 @@ const base = {
         print(html`<span class="t-dim">opening ~/${where}…</span>`);
         await sleep(400);
         location.href = `/${where}`;
+      } else if (labSub(d)) {
+        print(html`<span class="t-dim">opening ~/lab/${labSub(d)}…</span>`);
+        await sleep(400);
+        location.href = `/${labSub(d)}`;
       } else if (['~', '.', '/home/guest'].includes(d)) print(html`<span class="t-dim">(you're already home)</span>`);
       else print(`cd: ${d}: No such file or directory`);
     },

@@ -4,8 +4,11 @@
 :root { --good: #4ef0a0; --bad: #ff6b78; --warn: #ffb454; --panel: var(--card); }
 :root[data-theme="light"] { --good: #0a8a55; --bad: #c42b3a; --warn: #a85b00; }
 
-.crumbs { display: flex; gap: 16px; font-size: 14px; }
-.crumbs a { text-decoration: none; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
+.crumbs a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
+.crumbs a:hover { text-decoration-color: var(--accent); }
+.crumbs .sep { color: var(--dim); }
+.crumbs .here { color: var(--fg); }
 .picker { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 14px; margin-bottom: 6px; scrollbar-width: thin; }
 .picker a {
   flex: none; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; text-decoration: none;
