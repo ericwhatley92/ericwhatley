@@ -122,7 +122,30 @@ function drawFast() {
   const st = $('#status'), label = r.regulated ? 'Regulated' : r.misaligned ? 'Misaligned' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.walled ? 'Data wall' : 'Operational';
   if (st.textContent !== label) { st.textContent = label; st.className = `pill ${label === 'Operational' ? '' : 'warnpill'}`; }
 }
-function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); el.innerHTML = html; shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
+// patch a pane in place instead of replacing it: buttons stay the same elements, so a purchase
+// (auto-buy can make one every second) never swaps a button out from under the pointer mid-click
+function morph(el, html) {
+  const tpl = document.createElement('template'); tpl.innerHTML = html;
+  patchKids(el, tpl.content);
+}
+function patchKids(to, from) {
+  const a = [...to.childNodes], b = [...from.childNodes];
+  for (let i = 0; i < b.length; i++) {
+    const x = a[i], y = b[i];
+    if (!x) { to.append(y); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { x.replaceWith(y); continue; }
+    if (x.nodeType === 3 || x.nodeType === 8) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+    // text the live updater owns (data-live, data-max) stays as drawFast left it
+    const owned = ['live', 'max'].find((k) => x.dataset[k] !== undefined);
+    if (owned) { if (y.dataset[owned] === x.dataset[owned]) continue; x.replaceWith(y); continue; }
+    const keepDisabled = x.hasAttribute('data-need') && y.hasAttribute('data-need');   // drawFast sets disabled from data-need
+    for (const { name } of [...x.attributes]) if (!y.hasAttribute(name) && !(keepDisabled && name === 'disabled')) x.removeAttribute(name);
+    for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value && !(keepDisabled && name === 'disabled')) x.setAttribute(name, value);
+    patchKids(x, y);
+  }
+  for (let i = a.length - 1; i >= b.length; i--) a[i].remove();
+}
+function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); morph(el, html); shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
 function drawPanels() {
   const r = S.rates(s);
   $('#era').textContent = siify(`Year ${S.year(s)} · ${AGES[s.age].name}`, siFrac(s));
