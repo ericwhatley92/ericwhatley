@@ -5,8 +5,8 @@ const has = (s, id) => s.tech.includes(id);
 
 export const TECH = {
   // ── Age I
-  optim: { age: 1, name: 'Better optimizers', cost: 8, fx: { mul: { click: 2, 'b:laptop': 2 } },
-    desc: 'Adam, then something better than Adam. Clicks and laptops ×2.' },
+  optim: { age: 1, name: 'Better optimizers', cost: 8, fx: { mul: { click: 2, 'b:oldlaptop': 2, 'b:laptop': 2 } },
+    desc: 'Adam, then something better than Adam. Clicks and both kinds of laptop ×2.' },
   transformers: { age: 1, name: 'Attention, everywhere', cost: 30, fx: { mul: { train: 0.75 } },
     desc: 'Training runs cost 25% less.' },
   kernels: { age: 1, name: 'Kernel fusion', cost: 90, fx: { mul: { 'b:laptop': 2, 'b:workstation': 2 } },
@@ -48,7 +48,28 @@ export const TECH = {
   rsi: { age: 2, name: 'Recursive self-improvement', cost: 1e9, fx: { mul: { research: 2, compute: 2 } },
     need: (s) => ((s.b.lab ?? 0) < 20 ? `Needs 20 Autonomous Labs (you have ${s.b.lab ?? 0}).`
       : !s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p)) ? 'Needs an answer to the Automation Crisis first.' : null),
-    desc: 'The model improves the model that improves the model. The door to Superintelligence.' },
+    desc: 'The model improves the model that improves the model. Opens the Superintelligence Age.' },
+  // ── Age III
+  debate: { age: 3, name: 'AI debate', cost: 3e9, fx: { add: { align: 10 } },
+    desc: 'Two copies argue; a person judges. Lies are harder to win with. +10 alignment.' },
+  nanofab: { age: 3, name: 'Nanofabrication', cost: 6e9, fx: {},
+    desc: 'Building things one atom at a time, at scale. Unlocks the Self-designing Foundry.' },
+  fusion: { age: 3, name: 'Fusion ignition', cost: 1e10, capital: 1e9, fx: {},
+    desc: 'The model solves plasma stability on a Tuesday. Unlocks Fusion plants.' },
+  proof: { age: 3, name: 'Formal reasoning', cost: 3e10, fx: { mul: { research: 2, wall: 2 } },
+    desc: 'Every claim comes with a machine-checked proof. Research ×2; data wall ×2.' },
+  worldsim: { age: 3, name: 'World simulators', cost: 8e10, fx: { mul: { wall: 3 } },
+    desc: 'Fresh data from simulated worlds, as much as you like. Data wall ×3.' },
+  mechinterp: { age: 3, name: 'Mechanistic interpretability', cost: 2e11, fx: { mul: { 'b:oversight': 2 }, add: { align: 5, trust: 5 } },
+    desc: 'You can read the model’s thoughts, neuron by neuron. Oversight Labs ×2, +5 alignment, +5 trust.' },
+  matter: { age: 3, name: 'Programmable matter', cost: 5e11, fx: { mul: { build: 0.6 } },
+    desc: 'Materials that rearrange themselves on request. Infrastructure 40% cheaper.' },
+  nanomed: { age: 3, name: 'Nanomedicine', cost: 1e12, fx: { add: { trust: 15 }, mul: { disp: 0.8 } },
+    desc: 'Most diseases become a prescription. +15 trust; displacement ×0.8.' },
+  asi: { age: 3, name: 'Superintelligence', cost: 4e12, fx: { mul: { compute: 2, research: 2 } },
+    need: (s) => ((s.b.oversight ?? 0) < 10 ? `Needs 10 Oversight Labs (you have ${s.b.oversight ?? 0}).`
+      : s.align < 60 ? `Needs alignment 60 or more (now ${Math.floor(s.align)}).` : null),
+    desc: 'A mind beyond every human mind put together, and on your side. Opens The Singularity.' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

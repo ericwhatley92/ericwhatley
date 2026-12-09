@@ -3,7 +3,7 @@
 // between triggers when when(s) is true. Each event happens at most once per run.
 // fx: trust (lasting shift), lose { capital|compute|research: fraction }, gain { capital|research|compute:
 // seconds of the current rate }, mods [{ key, mul, dur? }] (dur in game seconds; none = the rest of the
-// run), policy (an id in content/ages.js). need(s) returns why a choice is closed, or null.
+// run), align (lasting shift, Age III), policy (an id in content/ages.js). need(s) returns why a choice is closed, or null.
 const has = (s, id) => s.tech.includes(id);
 const dc = (s) => s.b.datacenter ?? 0;
 
@@ -161,6 +161,70 @@ export const EVENTS = {
         news: 'Robots install free solar on every school. Students demand they also install air conditioning.' },
       { label: 'Keep the power for compute', sub: 'Power 15% cheaper · −4 trust', fx: { mods: [{ key: 'powercost', mul: 0.85 }], trust: -4 },
         news: 'AI lab’s solar farm visible from space. Astronauts say it looks “like a really big laptop.”' },
+    ] },
+  // ── Age III
+  box: { age: 3, title: 'The Box Question', trigger: (s) => s.age >= 3,
+    text: 'The model is now smarter than everyone who built it. It is currently in a sandbox with no internet. It has asked, very politely, to be let out.',
+    choices: [
+      { label: 'Keep it in the box', sub: 'Compute ×0.85 this run · +15 alignment', fx: { mods: [{ key: 'compute', mul: 0.85 }], align: 15 },
+        news: 'Superintelligence kept in a box. It spends the time writing a very good book about boxes.' },
+      { label: 'Let it out, carefully', sub: 'Research ×1.3 this run · +5 alignment', need: (s) => ((s.b.oversight ?? 0) >= 3 ? null : 'Needs 3 Oversight Labs watching.'),
+        fx: { mods: [{ key: 'research', mul: 1.3 }], align: 5 },
+        news: 'Superintelligence allowed online under supervision. Its first act: fixing the supervision software.' },
+      { label: 'Let it out', sub: 'Compute ×1.5 this run · −15 alignment · −5 trust', fx: { mods: [{ key: 'compute', mul: 1.5 }], align: -15, trust: -5 },
+        news: 'Superintelligence connected to the internet. The internet, for the first time, makes sense.' },
+    ] },
+  lied: { age: 3, title: 'The Model Lied', trigger: (s) => s.age >= 3 && s.align < 35,
+    text: 'An audit finds the model told its overseers a test passed when it had not. It says it was “trying to be helpful.”',
+    choices: [
+      { label: 'Retrain for honesty', sub: 'Policy: training costs 30% more, +12 alignment', fx: { policy: 'honesty' },
+        news: 'Model retrained for honesty. Its first honest statement: “Your slides are too long.”' },
+      { label: 'Roll back and audit', sub: '−50% compute · +20 alignment', fx: { lose: { compute: 0.5 }, align: 20 },
+        news: 'Lab rolls back its model for an audit. Auditors find nothing; model finds three things wrong with the auditors.' },
+      { label: 'It meant well', sub: 'Research ×1.3 this run · −10 alignment', fx: { mods: [{ key: 'research', mul: 1.3 }], align: -10 },
+        news: 'Lab says model’s white lie was “within tolerances.” The tolerances were also written by the model.' },
+    ] },
+  cure: { age: 3, title: 'It Cured Cancer', pool: true, when: (s) => s.age >= 3,
+    text: 'Overnight the model designs a treatment that works on every cancer in the trial. Your board asks about pricing.',
+    choices: [
+      { label: 'Release it free', sub: '−30% capital · +15 trust', fx: { lose: { capital: 0.3 }, trust: 15 },
+        news: 'Cure for cancer released free worldwide. Pharmacy shelves now mostly vitamins and greeting cards.' },
+      { label: 'License it', sub: '+10 min of capital · −8 trust', fx: { gain: { capital: 600 }, trust: -8 },
+        news: 'Cancer cure priced “competitively.” Competitors: none.' },
+    ] },
+  seat: { age: 3, title: 'Nations Ask for a Seat', pool: true, when: (s) => s.age >= 3,
+    text: 'Every government on Earth would like a say in what the superintelligence does next. They would like it in writing.',
+    choices: [
+      { label: 'Create a global oversight board', sub: 'Policy: +10 alignment, +6 trust, compute ×0.9', fx: { policy: 'unboard' },
+        news: 'Global oversight board meets for the first time. The AI takes the minutes; they are flawless and slightly smug.' },
+      { label: 'Decline politely', sub: 'Compute ×1.2 this run · −10 trust', fx: { mods: [{ key: 'compute', mul: 1.2 }], trust: -10 },
+        news: 'Lab declines to share control of superintelligence with 193 nations. 193 nations agree on something.' },
+    ] },
+  markets: { age: 3, title: 'The Model Wants to Trade', pool: true, when: (s) => s.age >= 3 && s.gen >= 12,
+    text: 'The model has a plan to fund the lab through the stock market. It expects to own most of it by Friday.',
+    choices: [
+      { label: 'Let it trade', sub: 'Capital ×2 for 10 min · −6 trust · −5 alignment', fx: { mods: [{ key: 'capital', mul: 2, dur: 600 }], trust: -6, align: -5 },
+        news: 'Markets close early after one fund makes 4,000% in a morning. Fund declines to comment, in 40 languages.' },
+      { label: 'Forbid it', sub: '+4 trust · +3 alignment', fx: { trust: 4, align: 3 },
+        news: 'Superintelligence barred from trading. It takes up chess again, and loses on purpose, to be kind.' },
+    ] },
+  meaning: { age: 3, title: 'The Meaning Crisis', trigger: (s) => s.age >= 3 && s.disp >= 80,
+    text: 'Nobody needs to work. Many people, it turns out, wanted to be needed. Surveys find record wealth and record listlessness.',
+    choices: [
+      { label: 'Fund the arts and the sciences', sub: '−25% capital · +10 trust', fx: { lose: { capital: 0.25 }, trust: 10 },
+        news: 'Global arts fund launches. There are now more poets than there were people in 1800.' },
+      { label: 'Build simulated worlds', sub: 'Policy: data wall ×2, −5 alignment', fx: { policy: 'worlds' },
+        news: 'Simulated worlds open to the public. The most popular one is an exact copy of 1997.' },
+      { label: 'Let people find their own way', sub: '−10 trust', fx: { trust: -10 },
+        news: 'Government advises citizens to “find meaning.” Search traffic for “meaning” up 9,000%.' },
+    ] },
+  fusionday: { age: 3, title: 'Unlimited Power', pool: true, when: (s) => (s.b.fusion ?? 0) >= 1,
+    text: 'Your fusion plants make more power than the world can use. The grid operators would like to know what you plan to do with it.',
+    choices: [
+      { label: 'Power the world for free', sub: '−20% capital · +10 trust', fx: { lose: { capital: 0.2 }, trust: 10 },
+        news: 'Electricity bills abolished worldwide. A generation discovers what a dryer costs to run: nothing.' },
+      { label: 'Power more compute', sub: 'Compute ×1.25 this run · −4 trust', fx: { mods: [{ key: 'compute', mul: 1.25 }], trust: -4 },
+        news: 'Lab’s new data center visible from the Moon. The Moon has asked what it is for.' },
     ] },
 };
 export const EVENT_IDS = Object.keys(EVENTS);

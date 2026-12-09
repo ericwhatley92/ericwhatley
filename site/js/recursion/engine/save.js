@@ -10,6 +10,7 @@ import { NEWS } from '../content/news.js';
 import { NODES } from '../content/tree.js';
 import { POLICIES } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
+import { UPGRADES } from '../content/upgrades.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
 export const FORMAT = 'recursion-save';
@@ -88,8 +89,22 @@ export async function importFile(file) {
   return { state, settings };
 }
 
-// ── migrations: migrations[v] upgrades v → v + 1. None yet: version 1 is the first format.
-export const migrations = {};
+// ── migrations: migrations[v] upgrades v → v + 1. Shipped migrations are never edited.
+export const migrations = {
+  // v1 → v2 (content r2.0): the upgrade shelf, sparks, alignment, Age III and The Singularity.
+  // v1's "Laptop GPU" keeps its id and becomes the Gaming laptop; a finished v1 game (Recursive
+  // self-improvement) steps into Age III, which is what the end card promised.
+  1: (s) => {
+    s.v = 2; s.content = 'r2.0';
+    s.up = []; s.align = 50; s.alignBase = 50;
+    s.stats.computeCycle = s.stats.computeAll; s.stats.sparks = 0;
+    Object.assign(s.prestige, { sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {} });
+    Object.assign(s.auto, { upgrades: false, tree: false });
+    s.spark = { next: s.playT + 150, until: 0 };
+    if (s.tech.includes('rsi') && s.age < 3) { s.age = 3; s.ageT = s.t; s.won = false; s.flags.wonSeen = false; }
+    return s;
+  },
+};
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
   while (state.v < target) {
@@ -117,19 +132,25 @@ export function validateState(s) {
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';
+  if (!idsOf(s.up, UPGRADES)) return 'upgrades';
+  if (![s.align, s.alignBase].every((x) => fin(x) && x >= 0 && x <= 100)) return 'alignment';
+  if (!s.spark || !fin(s.spark.next) || !nn(s.spark.until)) return 'sparks';
   if (!idsOf(s.policies, POLICIES)) return 'policies';
   if (!Array.isArray(s.mods) || s.mods.some((m) => typeof m?.key !== 'string' || !fin(m.mul) || m.mul < 0 || !fin(m.until))) return 'modifiers';
   if (![s.trust, s.trustBase].every((x) => fin(x) && x >= 0 && x <= 100) || !(fin(s.disp) && s.disp >= 0 && s.disp <= 100)) return 'trust';
   if (typeof s.won !== 'boolean' || !s.flags || !Number.isInteger(s.flags.overdraw) || typeof s.flags.wonSeen !== 'boolean' || typeof s.flags.walled !== 'boolean') return 'flags';
   const st = s.stats;
-  if (!st || ['computeAll', 'computeRun', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
+  if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
   if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
   const P = s.prestige;
   if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !Number.isInteger(P.knowledge) || !Number.isInteger(P.knowledgeAll) || P.knowledge < 0 || P.knowledge > P.knowledgeAll) return 'prestige';
   if (!idsOf(P.tree, NODES) || P.tree.some((id) => NODES[id].after && !P.tree.includes(NODES[id].after))) return 'specialization tree';
-  if (!P.lv || typeof P.lv !== 'object' || Array.isArray(P.lv) || Object.entries(P.lv).some(([id, n]) => !NODES[id]?.repeat || !P.tree.includes(id) || !Number.isInteger(n) || n < 1 || n > 1000)) return 'tree levels';
+  const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= 1000);
+  if (!levels(P.lv, P.tree)) return 'tree levels';
+  if (!Number.isInteger(P.sings) || P.sings < 0 || !Number.isInteger(P.shards) || !Number.isInteger(P.shardsAll) || P.shards < 0 || P.shards > P.shardsAll) return 'singularity';
+  if (!idsOf(P.memory, NODES) || !levels(P.memLv, P.memory)) return 'tree memory';
   const a = s.auto;
-  if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0) return 'automation';
+  if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill', 'upgrades', 'tree'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0) return 'automation';
   if (!idsOf(s.ach, ACHIEVEMENTS)) return 'achievements';
   const N = s.news;
   const newsId = (id) => typeof id === 'string' && (Object.hasOwn(NEWS, id) || /^ev:\w+:\d$/.test(id) || /^ach:\w+$/.test(id));

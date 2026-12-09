@@ -6,7 +6,8 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.j
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
-import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS } from '../content/tree.js';
+import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
+import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1 } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS } from '../content/achievements.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
@@ -24,6 +25,7 @@ export function resources(s, r) {
   rows.push(`<div class="rs"><span>Power</span><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity"><i data-bar="power"></i></span></div>`);
   if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><span>Data wall</span><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
   rows.push(`<div class="rs"><span>Public trust</span><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
+  if (s.age >= 3) rows.push(`<div class="rs"><span>Alignment</span><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
   if (s.age >= 2) {
     rows.push(`<div class="rs"><span>Displacement</span><b class="mono" data-live="disp"></b><span class="bar disp" title="Share of the global workforce the machines now do"><i data-bar="disp"></i></span></div>`);
     rows.push(`<div class="rs"><span>Robots</span><b class="mono" data-live="robots"></b><span class="muted small mono" data-live="robotsRate"></span></div>`);
@@ -32,10 +34,12 @@ export function resources(s, r) {
 }
 export function goal(s) {
   const a = AGES[s.age];
-  if (s.won) return `<b>Age ${s.age}: ${esc(a.name)}</b> · Superintelligence is next. Your save will carry over when Age III ships. Meanwhile: distill, specialize, and automate.`;
+  if (s.won) return `<b>Age ${s.age}: ${esc(a.name)}</b> · <span>The Singularity is open (Distill tab). The Orbital Age is next; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Singularity →</button>`;
   const checks = s.age === 1
     ? [[`Model generation 8 (${s.gen}/8)`, s.gen >= 8], ['Generalization', s.tech.includes('general')]]
-    : [[`20 Autonomous Labs (${s.b.lab ?? 0}/20)`, (s.b.lab ?? 0) >= 20], ['Answer the Automation Crisis', s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p))], ['Recursive self-improvement', s.tech.includes('rsi')]];
+    : s.age === 2
+      ? [[`20 Autonomous Labs (${s.b.lab ?? 0}/20)`, (s.b.lab ?? 0) >= 20], ['Answer the Automation Crisis', s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p))], ['Recursive self-improvement', s.tech.includes('rsi')]]
+      : [[`10 Oversight Labs (${s.b.oversight ?? 0}/10)`, (s.b.oversight ?? 0) >= 10], [`Alignment 60+ (${Math.floor(s.align)})`, s.align >= 60], ['Superintelligence', s.tech.includes('asi')]];
   const wall = s.flags.walled && S.knowledgePending(s) >= 1
     ? `<span class="wallhint">You’ve hit the data wall: more hardware barely helps now. <button type="button" class="btn btn-sm primary" data-tab-go="distill">Distill to go higher →</button></span>` : '';
   return `<b>Goal · ${esc(a.name)}</b> ${checks.map(([t, ok]) => `<span class="ck ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</span>`).join('')}${wall}`;
@@ -53,14 +57,24 @@ export function eventCard(s) {
 }
 
 // ── Build
-export function paneBuild(s, r) {
+export const BUY_NS = [1, 5, 10, 25, 100, 'max'];
+const SHELF_SHOWN = 8;   // the cheapest upgrades; more appear as you buy, so the buildings stay in view
+const buyBar = (n) => `<div class="buyn" role="group" aria-label="How many to buy at once"><span class="small muted">Buy</span>${BUY_NS.map((x) => `<button type="button" class="btn btn-sm ${x === n ? 'on' : ''}" data-buyn="${x}" aria-pressed="${x === n}">${x === 'max' ? 'Max' : `×${x}`}</button>`).join('')}</div>`;
+export function paneBuild(s, r, ctx) {
   const ids = COMPUTE_IDS.filter((id) => S.buildingOpen(s, id));
   const next = COMPUTE_IDS.find((id) => !S.buildingOpen(s, id) && BUILDINGS[id].age <= MAX_AGE_V1);
   const autos = AUTOMATION.filter((a) => S.autoOpen(s, a.key) && s.auto[a.key]).map((a) => a.name);
+  const shelf = S.shelf(s);
   return `${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
-    <div class="list">${ids.map((id) => buildingRow(s, r, id)).join('')}
+    ${shelf.length ? `<h3 class="shelf-h">Upgrades</h3><div class="shelf">${shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('')}</div>${shelf.length > SHELF_SHOWN ? `<p class="small muted">+${shelf.length - SHELF_SHOWN} more on the shelf; the cheapest show first.</p>` : ''}` : ''}
+    <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
+    <div class="list">${ids.map((id) => buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
-    <p class="small muted">Owning ${TIERS.slice(0, 3).join(', ')}… of one building doubles its output each time. Laptops and workstations run off the wall; everything else needs power.</p>`;
+    <p class="small muted">Owning ${TIERS.slice(0, 3).join(', ')}… of one building doubles its output each time, and so does each building upgrade. Laptops and workstations run off the wall socket; everything else needs power.${s.age >= 3 ? ' Auto-buy keeps alignment above 55 before it buys more self-improving machines, and buys Oversight Labs while it is under 60.' : ''}</p>`;
+}
+function upTile(s, id) {
+  const U = UPGRADES[id], B = U.building ? BUILDINGS[U.building] : null;
+  return `<button type="button" class="up" data-up="${id}" ${need('compute', U.cost)} title="${esc(`${U.name}: ${U.desc}`)}">${icon(B ? B.icon : 'cursor')}<b>${esc(U.name)}</b><span class="small muted">${esc(U.desc)}</span><span class="mono small">${flop(U.cost)}</span></button>`;
 }
 function lockReason(id) {
   const B = BUILDINGS[id];
@@ -68,29 +82,39 @@ function lockReason(id) {
   if (B.age > 1) return `Opens in ${AGES[B.age].name}.`;
   return `Research ${TECH[B.req].name} to unlock.`;
 }
-function buildingRow(s, r, id) {
-  const B = BUILDINGS[id], n = s.b[id] ?? 0, cost = S.buildingCost(s, id), cur = S.currencyOf(id);
+// the cost line: the next n, or (Max) a live label main.js fills with how many you can afford
+function costLine(s, id, n) {
+  const cur = S.currencyOf(id);
+  if (n === 'max') return `<span class="small" data-max="${id}"></span>`;
+  return `<span class="small">${n > 1 ? `×${n} for` : 'Cost:'} <span class="mono">${fmtCost(cur, S.bulkCost(s, id, n))}</span></span>`;
+}
+const needFor = (s, id, n) => need(S.currencyOf(id), n === 'max' ? S.buildingCost(s, id) : S.bulkCost(s, id, n));
+function buildingRow(s, r, id, buyN) {
+  const B = BUILDINGS[id], n = s.b[id] ?? 0;
   const nextTier = TIERS.find((t) => t > n);
-  const each = B.out ? `${flop(B.out * S.M(s, 'b:' + id), 1)}/s each` : `${num(B.research * S.M(s, 'research'))} research/s each`;
+  const each = B.out ? `${flop(B.out * S.M(s, 'b:' + id), 1)}/s each` : B.research ? `${num(B.research * S.M(s, 'b:' + id) * S.M(s, 'research'))} research/s each` : `raises alignment`;
   const bits = [each];
   if (B.draw) bits.push(`${num(B.draw * S.M(s, 'draw') * S.M(s, 'draw:' + id), 2)} MW`);
   if (B.robots) bits.push(`${num(B.robots * S.M(s, 'robots'), 2)} robots/s`);
+  if (B.strain) bits.push('strains alignment');
   if (n && r.per[id]) bits.push(`making ${flop(r.per[id])}/s`);
-  return `<button type="button" class="item" data-buy="${id}" ${need(cur, cost)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
-    <span class="small">Cost: <span class="mono">${fmtCost(cur, cost)}</span></span><span class="small muted">${esc(bits.join(' · '))}${nextTier ? ` · ×2 at ${nextTier}` : ''}</span></div><span class="count mono">${n}</span></button>`;
+  return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
+    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier ? ` · ×2 at ${nextTier}` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
 
 // ── Power
-export function panePower(s, r) {
+export function panePower(s, r, ctx) {
   const ids = POWER_IDS.filter((id) => S.buildingOpen(s, id));
   return `<p class="small">Capacity <b class="mono" data-live="cap"></b> · draw <b class="mono" data-live="draw"></b>. When draw is above capacity, everything bigger than a workstation slows down to match. Power is bought with capital, which your models earn.</p>
+    <div class="row between"><h3>Power</h3>${buyBar(ctx.buyN)}</div>
     <div class="list">${ids.map((id) => {
-      const B = BUILDINGS[id], n = s.b[id] ?? 0, cost = S.buildingCost(s, id);
-      return `<button type="button" class="item" data-buy="${id}" ${need('capital', cost)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
-        <span class="small">Cost: <span class="mono">${money(cost)}</span></span><span class="small muted">+${num(B.cap)} MW each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
+      const B = BUILDINGS[id], n = s.b[id] ?? 0;
+      return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
+        ${costLine(s, id, ctx.buyN)}<span class="small muted">+${num(B.cap)} MW each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
     }).join('')}</div>
     ${r.gasPenalty ? `<p class="small warn">Gas turbines are costing you ${num(r.gasPenalty, 1)} trust.</p>` : ''}
-    ${!S.buildingOpen(s, 'nuclear') ? '<p class="small muted">Nuclear opens with the Small modular reactors breakthrough.</p>' : ''}`;
+    ${!S.buildingOpen(s, 'nuclear') ? '<p class="small muted">Nuclear opens with the Small modular reactors breakthrough.</p>' : ''}
+    ${s.age >= 3 && !S.buildingOpen(s, 'fusion') ? '<p class="small muted">Fusion opens with the Fusion ignition breakthrough.</p>' : ''}`;
 }
 
 // ── Lab: models and breakthroughs
@@ -121,6 +145,7 @@ export function paneSociety(s, r) {
   if (r.unrest) trustNotes.push('<b class="bad">Unrest:</b> high displacement with low trust, capital ×0.7.');
   return `<p>Trust drifts toward <b class="mono" data-live="trustTarget"></b>. Events, policies, breakthroughs and your power choices move that target.</p>
     ${trustNotes.length ? `<p class="small">${trustNotes.join(' ')}</p>` : ''}
+    ${s.age >= 3 ? `<p class="small">Alignment drifts toward <b class="mono" data-live="alignTarget"></b>. Oversight Labs pull it up; Self-Improving Clusters, Foundries and Arcologies pull it down. At 70 or more, research ×1.5. Under 30 the model is <b>misaligned</b>: compute ×0.6 and trust falls. Superintelligence needs 60.</p>` : ''}
     ${s.age >= 2 ? `<p class="small">Displacement grows with Autonomous Labs, factories, AGI Cloud, fabs and robots. It lowers trust unless a policy answers it, and it triggers crises at 10%, 38% and 60%.</p>` : '<p class="small muted">In the AGI Age, the machines start doing people’s jobs. That changes everything here.</p>'}
     <h3>Policies</h3>
     ${s.policies.length ? `<ul class="plain">${s.policies.map((p) => `<li><b>${esc(POLICIES[p].name)}</b> <span class="small muted">${esc(POLICIES[p].desc)}</span></li>`).join('')}</ul>` : '<p class="small muted">None yet. Some event choices set a lasting policy.</p>'}
@@ -129,13 +154,13 @@ export function paneSociety(s, r) {
     <h3>Decisions this run</h3>
     ${s.events.done.length ? `<ul class="plain small">${s.events.done.map((id) => `<li>${esc(EVENTS[id].title)}: <b>${esc(EVENTS[id].choices[s.events.last[id]]?.label ?? '')}</b></li>`).join('')}</ul>` : '<p class="small muted">None yet.</p>'}`;
 }
-const MOD_NAMES = { compute: 'Compute', capital: 'Capital', research: 'Research', train: 'Training cost', build: 'Infrastructure cost', powercost: 'Power cost', draw: 'Power draw', robots: 'Robot output', click: 'Clicks' };
+const MOD_NAMES = { clickAll: 'Clicks (spark)', compute: 'Compute', capital: 'Capital', research: 'Research', train: 'Training cost', build: 'Infrastructure cost', powercost: 'Power cost', draw: 'Power draw', robots: 'Robot output', click: 'Clicks' };
 const modName = (k) => MOD_NAMES[k] ?? (k.startsWith('b:') ? BUILDINGS[k.slice(2)]?.name ?? k : k.startsWith('draw:') ? `${BUILDINGS[k.slice(5)]?.name ?? k} power draw` : k);
 
 // ── Distill: prestige, the trees, automation
 export function paneDistill(s) {
   const P = s.prestige, k = S.knowledgePending(s), total = S.knowledgeTotal(s);
-  const nextAt = (total + 1) ** 3 * KNOW_DIV;
+  const nextAt = ((total + 1) / S.knowGain(s)) ** 3 * KNOW_DIV;
   const off = S.offlineRule(s);
   return `<div class="prestige">
       <p class="kicker">Prestige · layer 1 of 5</p><h2>Model Distillation</h2>
@@ -143,14 +168,15 @@ export function paneDistill(s) {
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
       <p>Knowledge: <b class="mono">${P.knowledge}</b> to spend · <b class="mono">${P.knowledgeAll}</b> earned (each gives +${KNOW_BONUS * 100}% compute: ×${S.knowledgeMul(s).toFixed(2)} now)</p>
       <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}>Distill for +${k} Knowledge</button>
-      <p class="small muted">Knowledge = ∛(all-time compute ÷ ${num(KNOW_DIV)}). Next point at ${flop(nextAt)} all-time (now <span data-live="computeAll"></span>). No timing trap: one long run earns the same as many short ones.</p>
+      <p class="small muted">Knowledge = ∛(compute ${P.sings ? 'since your last Singularity' : 'all time'} ÷ ${num(KNOW_DIV)})${S.knowGain(s) !== 1 ? ` × ${num(S.knowGain(s), 2)}` : ''}. Next point at ${flop(nextAt)} (now <span data-live="computeCycle"></span>). No timing trap: one long run earns the same as many short ones.</p>
       ${P.distills ? `<p class="small">Distilled ${P.distills} time${P.distills > 1 ? 's' : ''}.</p>` : ''}
     </div>
+    ${s.age >= 3 || P.sings ? singularityBox(s) : ''}
     <h3>Specialization</h3>
     <div class="trees">${Object.entries(TREES).map(([tid, T]) => `<div class="tree ${T.later ? 'later' : ''}"><b>${T.icon} ${esc(T.name)}</b><span class="small muted">${esc(T.desc)}</span>
-      ${T.later ? '' : NODE_IDS.filter((id) => NODES[id].tree === tid).map((id) => {
+      ${T.later || (T.cur === 'shards' && !P.sings) ? '' : NODE_IDS.filter((id) => NODES[id].tree === tid).map((id) => {
         const N = NODES[id], lv = S.nodeLevel(s, id), own = !N.repeat && lv > 0, why = S.nodeNeed(s, id), cost = S.nodeCost(s, id);
-        return `<button type="button" class="node ${own ? 'own' : ''} ${N.repeat ? 'deep' : ''}" data-node="${id}" ${own || why ? 'disabled' : ''} title="${esc(why && !own ? why : N.desc)}"><b>${esc(N.name)}${N.repeat ? ` <span class="mono">Lv ${lv}</span>` : ''}</b><span>${esc(N.desc)}</span><span class="mono small">${own ? '✓ owned' : `${num(cost)} Knowledge`}</span></button>`;
+        return `<button type="button" class="node ${own ? 'own' : ''} ${N.repeat ? 'deep' : ''} ${N.cur === 'shards' ? 'shard' : ''}" data-node="${id}" ${own || why ? 'disabled' : ''} title="${esc(why && !own ? why : N.desc)}"><b>${esc(N.name)}${N.repeat ? ` <span class="mono">Lv ${lv}</span>` : ''}</b><span>${esc(N.desc)}</span><span class="mono small">${own ? '✓ owned' : `${num(cost)} ${N.cur === 'shards' ? 'Shard' + (cost === 1 ? '' : 's') : 'Knowledge'}`}</span></button>`;
       }).join('')}</div>`).join('')}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
     <h3>Automation</h3>
@@ -159,9 +185,32 @@ export function paneDistill(s) {
       const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
         : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt">× Knowledge earned</label>` : '';
       return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
-        <span class="small muted">${open ? esc(a.desc) : `Unlocks at distillation ${a.at}.`}</span>${extra}</div>`;
+        <span class="small muted">${open ? esc(a.desc) : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at distillation ${a.at}.`}</span>${extra}</div>`;
     }).join('')}</div>`;
 }
+
+function singularityBox(s) {
+  const P = s.prestige, g = S.shardGain(s), ready = s.tech.includes('asi');
+  return `<div class="prestige sing">
+      <p class="kicker">Prestige · layer 2 of 5</p><h2>The Singularity</h2>
+      <p class="small">Fold everything this cycle learned into <b>Intelligence Shards</b>. A Singularity resets what a distillation does, and also Knowledge and the Computational, Intellectual, Industrial and Humanist trees. The Temporal and Expansionist trees, automation and achievements stay.</p>
+      <p class="small">Each Shard ever earned: compute +${SHARD_COMPUTE * 100}%, and the data wall moves out with (1 + Shards)^1.5, so the next cycle climbs faster and further. Spend Shards in the Expansionist tree.</p>
+      <p>Shards: <b class="mono">${P.shards}</b> to spend · <b class="mono">${P.shardsAll}</b> earned · ${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}</p>
+      <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? `Go through The Singularity for +${g} Shard${g === 1 ? '' : 's'}` : 'Needs Superintelligence this run'}</button>
+      <p class="small muted">Shards = √(Knowledge earned this cycle ÷ ${SHARD_DIV}), rounded down. You have ${P.knowledgeAll} Knowledge earned this cycle.</p>
+    </div>`;
+}
+
+// ── the lab, drawn: one row per kind of infrastructure, like a shelf of machines (UI only)
+export function scene(s) {
+  const rows = COMPUTE_IDS.filter((id) => s.b[id]).map((id) => {
+    const n = s.b[id], show = Math.min(n, 30);
+    return `<div class="srow" title="${esc(`${BUILDINGS[id].name}: ${n}`)}"><span class="sicons">${icon(BUILDINGS[id].icon).repeat(show)}</span><span class="mono small muted">${n > show ? `+${n - show}` : ''}</span></div>`;
+  });
+  return rows.length ? rows.join('') : '<p class="small muted">An empty desk, for now. Grandma’s laptop is in a box somewhere.</p>';
+}
+// the chip grows up: stage 0 is an old laptop CPU, stage 4 designs itself
+export function chipStage(s) { return s.age >= 3 ? 4 : s.age >= 2 ? 3 : s.gen >= 4 ? 2 : s.gen >= 1 || (s.b.workstation ?? 0) > 0 ? 1 : 0; }
 
 // ── Records: stats, achievements, saves, settings
 export function paneRecords(s, ctx) {
@@ -181,6 +230,8 @@ export function paneRecords(s, ctx) {
       <dt>Time this run</dt><dd class="mono" data-live="runT"></dd>
       <dt>Time played</dt><dd class="mono" data-live="playT"></dd>
       <dt>Events answered</dt><dd class="mono">${s.stats.events}</dd>
+      <dt>Sparks caught</dt><dd class="mono">${s.stats.sparks}</dd>
+      ${s.prestige.sings ? `<dt>Singularities</dt><dd class="mono">${s.prestige.sings}</dd>` : ''}
       <dt>Headlines seen</dt><dd class="mono">${seen}/${newsTotal} <button type="button" class="btn btn-sm" data-open="archive">Archive</button></dd>
     </dl>
     ${s.stats.runs.length ? `<h3>Past runs</h3><table class="runs small"><tr><th>#</th><th>Length</th><th>Reached</th><th>Knowledge</th></tr>${s.stats.runs.map((x, i) => `<tr><td>${s.prestige.distills - s.stats.runs.length + i + 1}</td><td>${dur(x.t)}</td><td>Age ${x.age} · gen ${x.gen}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : ''}
@@ -193,6 +244,7 @@ export function paneRecords(s, ctx) {
       <label><input type="checkbox" data-set="ticker" ${ctx.settings.ticker ? 'checked' : ''}> News ticker</label>
       <label><input type="checkbox" data-set="sci" ${ctx.settings.sci ? 'checked' : ''}> Scientific notation</label>
       <label><input type="checkbox" data-set="calm" ${ctx.settings.calm ? 'checked' : ''}> Calm chip (fewer animations)</label>
+      <label><input type="checkbox" data-set="sound" ${ctx.settings.sound ? 'checked' : ''}> Sound effects</label>
     </div>
     <p class="small muted">Settings are kept in this browser and written into every export.</p>
     <div class="row"><button type="button" class="btn danger btn-sm" data-act="wipe">Start over from nothing…</button></div>`;
@@ -207,9 +259,10 @@ export function live(s, r, extra) {
     power: `${num(r.draw, 1)} / ${num(r.cap, 1)} MW`, cap: `${num(r.cap, 1)} MW`, draw: `${num(r.draw, 1)} MW`,
     trust: num(s.trust, 0), trustTarget: num(r.trustTarget, 0), disp: `${num(r.disp, 1)}%`,
     robots: num(s.res.robots), robotsRate: `+${num(r.robots, 2)}/s`,
-    computeRun: flop(s.stats.computeRun), computeAll: flop(s.stats.computeAll), bestRate: `${flop(s.stats.bestRate, 1)}/s`,
+    computeRun: flop(s.stats.computeRun), computeAll: flop(s.stats.computeAll), computeCycle: flop(s.stats.computeCycle), bestRate: `${flop(s.stats.bestRate, 1)}/s`,
     wall: r.raw > r.wall ? `${flop(r.wall)}/s · ×${num(r.raw / r.wall, 1)} past` : `${flop(r.wall)}/s`,
-    clicks: s.stats.clicks.toLocaleString('en-US'), runT: dur(s.t), playT: dur(s.playT), ...extra,
+    clicks: s.stats.clicks.toLocaleString('en-US'), runT: dur(s.t), playT: dur(s.playT),
+    align: num(s.align, 0), alignTarget: num(r.alignTarget, 0), ...extra,
   };
 }
-export const bars = (s, r) => ({ wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
+export const bars = (s, r) => ({ align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });

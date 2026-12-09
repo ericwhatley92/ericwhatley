@@ -1,33 +1,46 @@
 // buildings.js: infrastructure (bought with compute) and power (bought with capital). Plain data.
-// out: FLOP/s each. draw: MW each. cap: MW of capacity each. research / robots: per second each.
-// req: a breakthrough that must be researched first. age: the age it appears in.
+// out: FLOP/s each. draw: MW each (0 = runs off the wall socket and ignores power). cap: MW each.
+// research / robots / align: per second each. req: a breakthrough needed first. age: when it appears.
 export const GROWTH = 1.15;       // each purchase costs 15% more than the last
 export const BASE_CAPACITY = 1;   // MW: the office breaker panel you start with
-export const TIERS = [10, 25, 50, 100, 150, 200, 300, 400];   // owning this many doubles that building's output
+export const TIERS = [25, 50, 100, 150, 200, 300, 400];   // owning this many doubles that building's output
 
 export const BUILDINGS = {
   // ── Age I: compute
-  laptop: { kind: 'compute', age: 1, name: 'Laptop GPU', cost: 15, out: 0.1, draw: 0, icon: 'laptop',
-    desc: 'A gaming laptop running inference at 3 a.m. It sounds like a jet.' },
-  workstation: { kind: 'compute', age: 1, name: 'GPU Workstation', cost: 100, out: 1, draw: 0, icon: 'chip',
+  oldlaptop: { kind: 'compute', age: 1, name: 'Grandma’s old laptop', cost: 15, out: 0.1, draw: 0, icon: 'oldlaptop',
+    desc: 'Twelve years old, one browser toolbar per grandchild, and it still runs a tiny model. Slowly.' },
+  laptop: { kind: 'compute', age: 1, name: 'Gaming laptop', cost: 110, out: 0.8, draw: 0, icon: 'laptop',
+    desc: 'RGB keyboard, a real GPU, and a fan that sounds like a jet at 3 a.m.' },
+  workstation: { kind: 'compute', age: 1, name: 'GPU Workstation', cost: 900, out: 5, draw: 0, icon: 'chip',
     desc: 'Four GPUs, one power strip, and a fan curve set to “yes”.' },
-  rack: { kind: 'compute', age: 1, name: 'Server Rack', cost: 1100, out: 8, draw: 0.4, icon: 'rack',
+  rack: { kind: 'compute', age: 1, name: 'Server Rack', cost: 7500, out: 32, draw: 0.4, icon: 'rack',
     desc: 'Forty-two units of blinking lights. Needs real power.' },
-  datacenter: { kind: 'compute', age: 1, name: 'Data Center', cost: 12000, out: 47, draw: 2.5, icon: 'dc',
+  datacenter: { kind: 'compute', age: 1, name: 'Data Center', cost: 70000, out: 200, draw: 2.5, icon: 'dc',
     desc: 'A windowless building with excellent air conditioning and a nervous utility company.' },
-  campus: { kind: 'compute', age: 1, name: 'Hyperscale Campus', cost: 130000, out: 260, draw: 10, icon: 'campus',
+  campus: { kind: 'compute', age: 1, name: 'Hyperscale Campus', cost: 7e5, out: 1300, draw: 10, icon: 'campus',
     desc: 'Several data centers, a substation, and a water permit someone fought hard for.' },
-  agents: { kind: 'compute', age: 1, name: 'Agent Cluster', cost: 1.4e6, out: 1400, draw: 30, icon: 'agents', req: 'agents',
+  agents: { kind: 'compute', age: 1, name: 'Agent Cluster', cost: 8e6, out: 8500, draw: 30, icon: 'agents', req: 'agents',
     desc: 'Models that write the code that schedules the models. Self-tuning, mostly.' },
   // ── Age II: compute, research and robots
-  lab: { kind: 'compute', age: 2, name: 'Autonomous Lab', cost: 2e7, out: 0, research: 60, draw: 80, icon: 'lab',
+  lab: { kind: 'compute', age: 2, name: 'Autonomous Lab', cost: 1.2e8, out: 0, research: 60, draw: 80, icon: 'lab',
     desc: 'AI researchers that run their own experiments around the clock. They do not attend meetings.' },
-  factory: { kind: 'compute', age: 2, name: 'Robotic Factory', cost: 2e8, out: 20000, robots: 0.4, draw: 200, icon: 'factory', req: 'robotics',
+  factory: { kind: 'compute', age: 2, name: 'Robotic Factory', cost: 1.2e9, out: 1.2e5, robots: 0.4, draw: 200, icon: 'factory', req: 'robotics',
     desc: 'Builds robots, which build things cheaper, which builds more robots.' },
-  agicloud: { kind: 'compute', age: 2, name: 'AGI Cloud', cost: 2e9, out: 120000, draw: 500, icon: 'cloud',
+  agicloud: { kind: 'compute', age: 2, name: 'AGI Cloud', cost: 1.2e10, out: 7e5, draw: 500, icon: 'cloud',
     desc: 'General intelligence, metered by the second. The terms of service are 900 pages.' },
-  fab: { kind: 'compute', age: 2, name: 'AI-designed Fab', cost: 3e10, out: 900000, draw: 1200, icon: 'fab', req: 'fab',
+  fab: { kind: 'compute', age: 2, name: 'AI-designed Fab', cost: 1.8e11, out: 5e6, draw: 1200, icon: 'fab', req: 'fab',
     desc: 'A chip fab running a chip the AI designed for itself. Nobody fully understands the layout.' },
+  // ── Age III: superintelligence
+  theorem: { kind: 'compute', age: 3, name: 'Theorem Engine', cost: 3e12, out: 0, research: 5000, draw: 2000, icon: 'sigma',
+    desc: 'Proves a theorem a minute and writes the paper while it waits for the next one.' },
+  oversight: { kind: 'compute', age: 3, name: 'Oversight Lab', cost: 6e12, out: 0, align: 1, draw: 1500, icon: 'eye',
+    desc: 'People and simpler AIs checking the work of the smarter ones. Raises alignment.' },
+  sicluster: { kind: 'compute', age: 3, name: 'Self-Improving Cluster', cost: 2e13, out: 4e7, draw: 3000, icon: 'spiral', grows: true, strain: 1,
+    desc: 'Rewrites its own code. Its output climbs the longer you stay in this age (up to ×8). Strains alignment.' },
+  foundry: { kind: 'compute', age: 3, name: 'Self-designing Foundry', cost: 3e14, out: 2.5e8, draw: 8000, icon: 'fab', req: 'nanofab', strain: 2,
+    desc: 'Designs and builds the hardware it will run on next. ×1.1 for every Age III breakthrough. Strains alignment.' },
+  arcology: { kind: 'compute', age: 3, name: 'Compute Arcology', cost: 5e15, out: 1.6e9, draw: 30000, icon: 'campus', strain: 3,
+    desc: 'A city-sized machine with a few thousand people living in its cooling towers, by choice. Strains alignment.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 150, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },
@@ -39,6 +52,8 @@ export const BUILDINGS = {
     desc: 'A twenty-year contract with a small modular reactor. Steady as a heartbeat.' },
   robosolar: { kind: 'power', age: 2, name: 'Robot-built solar', cost: 8e6, cap: 3000, req: 'robotics', icon: 'sun',
     desc: 'Robots install panels across a desert in a week. The desert has opinions.' },
+  fusion: { kind: 'power', age: 3, name: 'Fusion plant', cost: 2e9, cap: 60000, req: 'fusion', icon: 'atom',
+    desc: 'A small star in a magnetic bottle. The bottle was designed by the model.' },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS);
 export const COMPUTE_IDS = BUILDING_IDS.filter((id) => BUILDINGS[id].kind === 'compute');

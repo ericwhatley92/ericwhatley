@@ -14,6 +14,7 @@ import { NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, TREES } from '../content/tree.js';
 import { POLICIES, AUTOMATION } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
+import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -150,6 +151,11 @@ test('the validator rejects broken states', () => {
     ['unknown event', (s) => { s.events.active = 'aliens'; }],
     ['choice out of range', (s) => { s.events.last.zoning = 9; }],
     ['reserve out of range', (s) => { s.auto.reserve = 400; }],
+    ['unknown upgrade', (s) => { s.up.push('k_telekinesis'); }],
+    ['alignment over 100', (s) => { s.align = 101; }],
+    ['spent more Shards than earned', (s) => { s.prestige.shards = 1; }],
+    ['tree memory with an unknown node', (s) => { s.prestige.memory = ['zz']; }],
+    ['spark time missing', (s) => { delete s.spark.next; }],
   ];
   for (const [name, f] of cases) { const s = clone(sample()); f(s); ok(Save.validateState(s), `not caught: ${name}`); }
   ok(!Save.validateState(clone(sample())), 'a real state must pass');
@@ -169,7 +175,7 @@ test('distilling resets the run, keeps the meta, and applies start bonuses', () 
   s.prestige.knowledge = 100; s.prestige.knowledgeAll = 100;
   eq(S.treeBuy(s, 'c2'), 'Needs Muscle memory first.');
   eq(S.treeBuy(s, 'c1'), null); eq(S.treeBuy(s, 'c2'), null); eq(S.treeBuy(s, 'c1'), 'Owned.');
-  s.stats.computeAll = 1e30; S.distill(s);
+  s.stats.computeAll = s.stats.computeCycle = 1e30; S.distill(s);
   eq(s.b.workstation, 10, 'Warm start gives 10 workstations');
   ok(!Save.validateState(s), Save.validateState(s));
 });
@@ -238,6 +244,112 @@ test('easter eggs only accept egg achievements, once', () => {
   ok(s.ach.includes('konami') && !s.ach.includes('gen8'));
 });
 
+// ── 5b. version 2: the shelf, bulk buying, sparks, alignment, Age III and The Singularity
+test('v1 → v2: new fields arrive, and a finished v1 game steps into Age III', () => {
+  const s = S.newState(9);
+  s.v = 1; s.content = 'r1.0';
+  delete s.up; delete s.align; delete s.alignBase; delete s.spark;
+  delete s.stats.computeCycle; delete s.stats.sparks;
+  for (const k of ['sings', 'shards', 'shardsAll', 'memory', 'memLv']) delete s.prestige[k];
+  delete s.auto.upgrades; delete s.auto.tree;
+  s.tech = ['general', 'rsi']; s.age = 2; s.won = true; s.flags.wonSeen = true;
+  s.stats.computeAll = 1e12;
+  const m = Save.migrate(s);
+  eq([m.v, m.age, m.won, m.flags.wonSeen, m.stats.computeCycle], [2, 3, false, false, 1e12]);
+  ok(!Save.validateState(m), Save.validateState(m));
+  healthy(m, 'migrated v1');
+});
+test('a new game starts lower: Grandma’s old laptop is the first and cheapest thing to buy', () => {
+  const s = S.newState(10);
+  const open = BUILDING_IDS.filter((id) => BUILDINGS[id].kind === 'compute' && S.buildingOpen(s, id));
+  eq(open[0], 'oldlaptop');
+  ok(open.every((id) => S.buildingCost(s, id) >= S.buildingCost(s, 'oldlaptop')), 'the old laptop is the cheapest');
+  ok(BUILDINGS.oldlaptop.out < BUILDINGS.laptop.out, 'and the weakest');
+});
+test('buying ×N costs the rising sum, Max buys all it can, and it is all or nothing', () => {
+  const s = S.newState(11);
+  const c10 = S.bulkCost(s, 'oldlaptop', 10);
+  let sum = 0; for (let i = 0; i < 10; i++) sum += S.buildingCost(s, 'oldlaptop', i);
+  ok(Math.abs(c10 - sum) / sum < 1e-9, '×10 is the sum of the next ten prices');
+  s.res.compute = c10 - 1;
+  eq(S.buy(s, 'oldlaptop', 10), 'Not enough.'); eq(s.b.oldlaptop, undefined, 'nothing bought');
+  eq(S.maxAfford(s, 'oldlaptop'), 9);
+  eq(S.buy(s, 'oldlaptop', 'max'), null); eq(s.b.oldlaptop, 9);
+  ok(s.res.compute >= 0 && s.res.compute < S.buildingCost(s, 'oldlaptop'), 'Max leaves less than the next one costs');
+  s.res.compute = 0;
+  eq(S.buy(s, 'oldlaptop', 'max'), 'Not enough.');
+});
+test('upgrades show up, double what they name, and reset with a distillation', () => {
+  const s = S.newState(12);
+  ok(!S.shelf(s).length, 'an empty shelf at the start');
+  s.b.oldlaptop = 1; s.stats.clicks = 20; s.res.compute = 1e6;
+  const shelf = S.shelf(s);
+  ok(shelf.includes('k_mouse') && shelf.includes('b_oldlaptop_0'), `shelf: ${shelf}`);
+  const before = S.rates(s).per.oldlaptop, click = S.rates(s).click;
+  eq(S.buyUpgrade(s, 'b_oldlaptop_0'), null); eq(S.buyUpgrade(s, 'k_mouse'), null); eq(S.buyUpgrade(s, 'k_mouse'), 'Owned.');
+  ok(Math.abs(S.rates(s).per.oldlaptop / before - 2) < 1e-9, 'building upgrade ×2');
+  ok(Math.abs(S.rates(s).click / click - 2) < 1e-9, 'click upgrade ×2');
+  s.stats.computeCycle = 1e12; S.distill(s);
+  eq(s.up, [], 'upgrades are part of the run');
+});
+test('sparks appear on schedule, can be caught once, and fade if left', () => {
+  const s = S.newState(13);
+  s.b.oldlaptop = 5;
+  S.advance(s, 400, 1);
+  ok(S.sparkActive(s) || s.spark.next > s.playT, 'scheduled');
+  let caught = 0;
+  for (let i = 0; i < 4000 && caught < 3; i++) { S.step(s, 1); if (S.sparkActive(s)) { const r = S.catchSpark(s); ok(typeof r === 'object' && r.kind, 'caught'); eq(S.catchSpark(s), 'It faded.'); caught++; } }
+  eq([caught, s.stats.sparks], [3, 3]);
+  while (!S.sparkActive(s)) S.step(s, 1);
+  S.advance(s, 20, 1);
+  ok(!S.sparkActive(s), 'a spark left alone fades');
+  ok(!Save.validateState(s), Save.validateState(s));
+});
+test('alignment: oversight raises it, self-improving machines lower it, and it gates Superintelligence', () => {
+  const s = S.newState(14);
+  s.age = 3; s.tech = ['general', 'rsi']; s.res.research = 1e15;
+  const base = S.rates(s).alignTarget;
+  s.b.sicluster = 20;
+  ok(S.rates(s).alignTarget < base - 30, 'strain pulls the target down');
+  s.align = 20;
+  ok(S.rates(s).misaligned, 'under 30 is misaligned');
+  const slow = S.rates(s).raw;
+  s.align = 50;
+  ok(Math.abs(S.rates(s).raw * 0.6 - slow) / slow < 1e-9, 'misaligned: compute ×0.6');
+  s.b.oversight = 12; s.b.fusion = 20;   // oversight draws power: give it some
+  ok(S.rates(s).alignTarget > S.rates({ ...s, b: { ...s.b, oversight: 0 } }).alignTarget + 30, 'oversight pulls it up');
+  s.align = 50;
+  ok(/alignment 60/.test(S.research(s, 'asi')), 'Superintelligence needs alignment 60');
+  s.align = 65;
+  eq(S.research(s, 'asi'), null);
+});
+test('The Singularity: needs Superintelligence, resets Knowledge and four trees, keeps the rest', () => {
+  const s = S.newState(15);
+  const P = s.prestige;
+  P.tree = ['c1', 'c2', 'i1', 't1', 't2']; P.knowledge = 40; P.knowledgeAll = 1000; P.distills = 30;
+  s.stats.computeCycle = 1e20; s.ach.push('distill1');
+  eq(S.singularity(s), 'Needs Superintelligence first.');
+  s.tech.push('asi');
+  const g = S.shardGain(s);
+  eq(g, 10);
+  eq(S.singularity(s), null);
+  eq([P.shards, P.shardsAll, P.sings, P.knowledge, P.knowledgeAll, s.stats.computeCycle, P.distills], [10, 10, 1, 0, 0, 0, 30]);
+  eq([...P.tree].sort(), ['t1', 't2'], 'Temporal stays');
+  eq(P.memory, ['c1', 'c2', 'i1'], 'what to rebuy, in order');
+  eq(s.tech, [], 'a new run');
+  ok(s.ach.includes('distill1'), 'achievements stay');
+  eq(S.treeBuy(s, 'x1'), null); eq(S.treeBuy(s, 'x2'), null);
+  ok(['c1', 'i1', 'n1', 'h1'].every((id) => P.tree.includes(id)), 'Instinct grants the four first nodes');
+  ok(S.dataWall(s) > 1e5 * 11 ** 1.5 * 0.99, 'Shards move the data wall out');
+  ok(!Save.validateState(s), Save.validateState(s));
+  // auto-specialize rebuys from memory once Knowledge comes in
+  eq(S.setAuto(s, 'tree', true), null);
+  P.knowledge = P.knowledgeAll = 10;
+  S.advance(s, 2, 1);
+  ok(P.tree.includes('c2'), 'Warm start was rebought');
+  ok(!Save.validateState(s), Save.validateState(s));
+});
+
 // ── 6. content integrity
 test('content references resolve', () => {
   for (const id of BUILDING_IDS) { const B = BUILDINGS[id]; if (B.req) ok(TECH[B.req], `${id} needs unknown tech ${B.req}`); }
@@ -246,7 +358,9 @@ test('content references resolve', () => {
     if (c.fx.policy) ok(POLICIES[c.fx.policy], `${id}: unknown policy ${c.fx.policy}`);
     ok(c.news && c.label && c.sub, `${id}: a choice is missing text`);
   }
-  for (const a of AUTOMATION) ok('key' in a && Number.isInteger(a.at), 'automation entry');
+  for (const a of AUTOMATION) ok('key' in a && (Number.isInteger(a.at) || Number.isInteger(a.sing)), 'automation entry');
+  for (const id of UPGRADE_IDS) { const U = UPGRADES[id]; ok(U.cost > 0 && U.name && U.desc && typeof U.show === 'function', `${id}: upgrade fields`); if (U.building) ok(BUILDINGS[U.building], `${id}: unknown building`); }
+  for (const id of NODE_IDS) for (const g of NODES[id].grant ?? []) ok(NODES[g] && !NODES[g].after, `${id}: grants ${g}, which must exist and need nothing`);
   for (const id of ACH_IDS) ok(ACHIEVEMENTS[id].egg || ACHIEVEMENTS[id].check, `${id}: no way to earn it`);
   ok(Object.values(NEWS).every((n) => n.text.length > 10), 'empty headline');
   ok(Object.keys(NEWS).length >= 100, `expected at least 100 headlines (have ${Object.keys(NEWS).length})`);
@@ -256,7 +370,7 @@ test('content references resolve', () => {
 // ── 7. balance bands: a content change that breaks the pacing fails here
 test('balance: a reasonable first run hits the data wall with Knowledge to distill', () => {
   const r = bot(21, 3600, REASONABLE);
-  ok(r.at.rack < 600, `first rack at ${r.at.rack}s (want < 10 min)`);
+  ok(r.at.rack < 900, `first rack at ${r.at.rack}s (want < 15 min: Grandma’s laptop comes first now)`);
   ok(r.at.gen1 < 300, `first model at ${r.at.gen1}s (want < 5 min)`);
   ok(r.s.flags.walled, 'should hit the data wall within an hour');
   const k = S.knowledgePending(r.s);

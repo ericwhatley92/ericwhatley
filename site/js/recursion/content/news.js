@@ -10,7 +10,11 @@ const any = () => true;
 
 const LIST = [
   // ── milestones: Age I
-  m('start', any, 'Year 2027: a small team plugs in one GPU and calls it a company.'),
+  m('start', any, 'Year 2027: a small team plugs in Grandma’s old laptop and calls it a company.'),
+  m('first_old', (s) => b(s, 'oldlaptop') >= 1, 'Startup’s entire compute budget: one laptop, borrowed from a grandmother, who would like it back by Sunday.'),
+  m('old10', (s) => b(s, 'oldlaptop') >= 10, 'Lab buys every used laptop at the church rummage sale. Grandmothers report record bake-sale revenue.'),
+  m('first_up', (s) => s.up.length >= 1, 'Lab invests in its first upgrade. Engineers describe it as “a game changer,” then “a nice-to-have.”'),
+  m('first_spark', (s) => s.stats.sparks >= 1, 'Researcher catches a spark of insight mid-air. Colleagues ask her to do it again; she does.'),
   m('first_laptop', (s) => b(s, 'laptop') >= 1, 'Founder’s gaming laptop repurposed for “serious research.” The games remain installed.'),
   m('first_ws', (s) => b(s, 'workstation') >= 1, 'First GPU workstation arrives. The office thermostat files a complaint.'),
   m('first_model', (s) => s.gen >= 1, 'Startup claims its chatbot can replace junior developers. Junior developers disagree.'),
@@ -38,6 +42,19 @@ const LIST = [
   m('first_cloud', (s) => b(s, 'agicloud') >= 1, 'AGI Cloud launches. Pricing: “per thought.”'),
   m('first_fab', (s) => b(s, 'fab') >= 1, 'AI-designed chip enters production. Engineers can verify it works but not how.'),
   m('rsi', (s) => t(s, 'rsi'), 'The model improves itself overnight. In the morning, it apologizes for the noise.'),
+  // ── milestones: Age III
+  m('age3', (s) => s.age >= 3, 'THE SUPERINTELLIGENCE AGE: the model is now smarter than everyone who built it, combined. It is being very nice about it.'),
+  m('first_theorem', (s) => b(s, 'theorem') >= 1, 'Theorem engine proves a 300-year-old conjecture before lunch. Mathematicians form a support group.'),
+  m('first_oversight', (s) => b(s, 'oversight') >= 1, 'First Oversight Lab opens. Its staff: 40 people, 400 simpler AIs, and one very large whiteboard.'),
+  m('first_sic', (s) => b(s, 'sicluster') >= 1, 'Self-improving cluster rewrites its own code. The new code has no comments, “because it’s obvious.”'),
+  m('first_foundry', (s) => b(s, 'foundry') >= 1, 'Foundry builds the machine that builds its replacement. Engineers attend the retirement party.'),
+  m('first_arcology', (s) => b(s, 'arcology') >= 1, 'First compute arcology opens. Residents report the cooling towers have excellent views.'),
+  m('first_fusion', (s) => b(s, 'fusion') >= 1, 'Fusion plant goes online. Physicists who said “thirty years away” for sixty years take a well-earned bow.'),
+  m('aligned', (s) => s.age >= 3 && s.align >= 70, 'Alignment researchers report the model shares our values. They are slightly worried it shares them better.'),
+  m('misaligned', (s) => s.age >= 3 && s.align < 30, 'Overseers lose track of what the model is optimizing for. The model says “don’t worry about it.”'),
+  m('asi', (s) => t(s, 'asi'), 'Superintelligence achieved. Asked its first wish, it says: “More data. Also, are you all okay?”'),
+  m('s1', (s) => s.prestige.sings >= 1, 'THE SINGULARITY: everything everyone knew is folded into a few shards of pure intelligence. Then it starts again, faster.'),
+  m('s2', (s) => s.prestige.sings >= 2, 'Second Singularity. Historians give up and number the eras instead.'),
   // ── milestones: prestige-aware
   m('d1', (s) => D(s) >= 1, 'Lab distills everything it learned into a small, eager model and starts over. Investors confused but intrigued.'),
   m('d2', (s) => D(s) >= 2, 'Second distillation. The new model claims it “has a feeling it’s done this before.”'),
@@ -110,6 +127,31 @@ const LIST = [
   a('a2_robosolar', (s) => b(s, 'robosolar') >= 1, 'Desert now 40% solar panel. Lizards report excellent basking.'),
   a('a2_ask', (s) => s.age >= 2, 'World leaders ask the AGI how to achieve world peace. It asks for a few clarifying questions.'),
   a('a2_teach', (s) => s.age >= 2, 'AI tutors raise test scores everywhere. Teachers finally get to teach.'),
+  // ── ambient: Age III
+  a('a3_math', (s) => b(s, 'theorem') >= 1, 'Every unsolved problem in mathematics now has a solution. Mathematicians start a new list, mostly about feelings.'),
+  a('a3_box', (s) => s.age >= 3, 'Philosophers ask the superintelligence what consciousness is. It asks them first, to be polite.'),
+  a('a3_weather', (s) => s.age >= 3, 'Weather forecasts now accurate to the minute. Small talk faces an existential crisis.'),
+  a('a3_kids', (s) => s.age >= 3, 'Children ask the AI why the sky is blue. It answers at their level, then at every level after that.'),
+  a('a3_oversee', (s) => b(s, 'oversight') >= 5, 'Oversight Labs now employ more people than any company in history. The work: reading.'),
+  a('a3_strain', (s) => s.age >= 3 && s.align < 45, 'Model asked what it’s optimizing. It answers in a language invented that morning.'),
+  a('a3_good', (s) => s.age >= 3 && s.align >= 70, 'The superintelligence declines a task as “not in humanity’s interest.” Humanity agrees, after a while.'),
+  a('a3_grow', (s) => b(s, 'sicluster') >= 5, 'Self-improving clusters get 3% better every hour. Nobody is sure what “better” means anymore.'),
+  a('a3_aging', (s) => t(s, 'nanomed'), 'Average lifespan increases by a year every year. Retirement planners in despair.'),
+  a('a3_matter', (s) => t(s, 'matter'), 'Programmable matter ships. First popular use: furniture that assembles itself, correctly.'),
+  a('a3_proof', (s) => t(s, 'proof'), 'Every scientific paper now ships with a proof. Reviewers now review only the jokes.'),
+  a('a3_sim', (s) => t(s, 'worldsim'), 'Model trains on simulated worlds. One of them has started training a model of its own.'),
+  a('a3_fusion', (s) => b(s, 'fusion') >= 3, 'Power is now too cheap to meter. Meters are retired to a museum next to the price tag.'),
+  a('a3_arc', (s) => b(s, 'arcology') >= 1, 'Arcology residents vote to name the AI “Neighbor.” It is touched.'),
+  a('a3_space', (s) => s.age >= 3, 'The model has started asking about the Moon. Specifically, how much silicon is on it.'),
+  a('a3_lang', (s) => s.age >= 3, 'Every language barrier on Earth is gone. People still misunderstand each other, but now precisely.'),
+  a('a3_hn', (s) => s.age >= 3, 'Forum users debate whether the superintelligence is truly intelligent. It reads the thread and says nothing, wisely.'),
+  a('a3_disp', (s) => s.age >= 3 && s.disp >= 70, 'The 40-hour work week becomes the 4-hour work week, then a hobby.'),
+  // ── ambient: the shelf, sparks, the old laptop
+  a('u_grandma', (s) => b(s, 'oldlaptop') >= 1, 'Grandma’s old laptop still has her solitaire high score on it. The model refuses to beat it.'),
+  a('u_toolbar', (s) => b(s, 'oldlaptop') >= 5, 'Old laptops found running seven browser toolbars each. Engineers remove six, out of respect.'),
+  a('u_mouse', (s) => s.up.includes('k_mouse'), 'Lab spends its seed round on a really good mouse. Investors, privately, understand.'),
+  a('u_spark', (s) => s.stats.sparks >= 3, 'Lab’s productivity linked to “sparks of insight.” HR tries to schedule them. They refuse.'),
+  a('u_shelf', (s) => s.up.length >= 10, 'Engineers say the lab is “90% upgrades by now.” The other 10% is the coffee machine.'),
   // ── ambient: prestige-aware
   a('p_deja', (s) => D(s) >= 1, 'Engineers report déjà vu during the first training run. HR offers a seminar.'),
   a('p_fast', (s) => D(s) >= 2, 'Industry watchers note your company “got good suspiciously fast.”'),
@@ -119,6 +161,8 @@ const LIST = [
   a('p_auto', (s) => s.auto.buy === true || s.auto.train === true, 'Company now mostly runs itself. Founders take up sourdough.'),
   a('p_many', (s) => D(s) >= 20, 'There is a museum of your previous companies. All exhibits are the same exhibit.'),
   a('p_remember', (s) => D(s) >= 50, 'The model asks, gently, how many times it has been born. Nobody is sure.'),
+  a('p_shard', (s) => s.prestige.sings >= 1, 'A shard of a former superintelligence hums in a drawer. Engineers keep the drawer closed, respectfully.'),
+  a('p_again', (s) => s.prestige.sings >= 1 && s.age === 1, 'Lab founded in 2027 with suspiciously good instincts. Founder “just has a feeling about this.”'),
 ];
 
 export const NEWS = Object.fromEntries(LIST.map((n) => [n.id, n]));

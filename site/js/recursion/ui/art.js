@@ -1,19 +1,29 @@
 // art.js: the chip and the line icons, as SVG strings. UI only.
-const G = 5;
-export function chipSVG() {
+// the chip grows up with the lab: more cores, a new label, and (Age III) rings that orbit it
+export const STAGES = [
+  { g: 3, label: 'i3 · 2013' }, { g: 4, label: 'GPU' }, { g: 5, label: 'ACCELERATOR' },
+  { g: 6, label: 'AGI CORE' }, { g: 8, label: 'SELF-DESIGNED' },
+];
+export function chipSVG(stage = 1) {
+  const { g: G, label } = STAGES[stage] ?? STAGES[1];
   let pins = '', cells = '';
-  for (let i = 0; i < 9; i++) {
-    const y = 58 + i * 23;
+  const np = 5 + stage;
+  for (let i = 0; i < np; i++) {
+    const y = 58 + (i * 184) / (np - 1);
     pins += `<line x1="8" y1="${y}" x2="62" y2="${y}"/><line x1="298" y1="${y}" x2="352" y2="${y}"/>`;
   }
-  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells += `<rect class="cell" data-c="${y * G + x}" x="${114 + x * 28}" y="${114 + y * 28}" width="22" height="22" rx="3"/>`;
-  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false">
+  const span = 140, step = span / G, size = step * 0.78, x0 = 110 + (span - (G - 1) * step - size) / 2;
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells += `<rect class="cell" data-c="${y * G + x}" x="${(x0 + x * step).toFixed(1)}" y="${(x0 + y * step).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${(size / 7).toFixed(1)}"/>`;
+  const rings = stage >= 4 ? '<g class="rings"><ellipse cx="180" cy="150" rx="172" ry="56"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(60 180 150)"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(120 180 150)"/></g>' : '';
+  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage}">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
     <circle cx="180" cy="150" r="150" fill="url(#glow)" class="glow"/>
+    ${rings}
     <g class="pins">${pins}</g>
     <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>
-    <rect class="core" x="100" y="100" width="160" height="160" rx="10" transform="translate(0,-30)"/>
+    <rect class="core" x="100" y="70" width="160" height="160" rx="10"/>
     <g transform="translate(0,-30)">${cells}</g>
+    <text class="lbl" x="180" y="254" text-anchor="middle">${label}</text>
   </svg>`;
 }
 const P = {
@@ -33,6 +43,12 @@ const P = {
   atom: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)"/>',
   model: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6.5 16 11.5M8 17.5l8-5"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+  oldlaptop: '<path d="M6 6h12v9H6z"/><path d="M4 18h16M8 9h3M8 12h5"/><circle cx="16" cy="9" r=".6"/>',
+  sigma: '<path d="M18 5H6l6 7-6 7h12"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  spiral: '<path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6 8 8 0 0 1 8-8"/>',
+  cursor: '<path d="M5 3l14 8-6 2-2 6z"/>',
+  spark: '<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 export const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k] ?? P.chip}</svg>`;

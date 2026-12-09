@@ -3,13 +3,13 @@ export const AGES = [
   null,
   { n: 1, name: 'The AI Age', year: 2027, goal: 'Train model generation 8 and research Generalization.' },
   { n: 2, name: 'The AGI Age', year: 2031, goal: 'Run 20 Autonomous Labs, answer the Automation Crisis, and research Recursive self-improvement.' },
-  { n: 3, name: 'The Superintelligence Age', year: 2036, goal: 'Coming next.' },
+  { n: 3, name: 'The Superintelligence Age', year: 2036, goal: 'Run 10 Oversight Labs, keep alignment at 60 or more, and research Superintelligence.' },
   { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Coming later.' },
   { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Coming later.' },
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Coming later.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Coming later.' },
 ];
-export const MAX_AGE_V1 = 2;
+export const MAX_AGE_V1 = 3;   // the last age that is built so far
 
 // ── training: generation n costs TRAIN_BASE × TRAIN_GROWTH^n compute; the newest model sets the rates
 export const TRAIN_BASE = 250, TRAIN_GROWTH = 4.5;
@@ -41,6 +41,12 @@ export const POLICIES = {
     desc: '+5 trust, capital ×0.95.' },
   treaty: { name: 'Compute treaty', fx: { add: { trust: 10 }, mul: { compute: 0.9 } },
     desc: '+10 trust, compute ×0.9.' },
+  unboard: { name: 'Global oversight board', fx: { add: { trust: 6, align: 10 }, mul: { compute: 0.9 } },
+    desc: '+10 alignment, +6 trust, compute ×0.9.' },
+  worlds: { name: 'Simulated worlds', fx: { mul: { wall: 2 }, add: { align: -5 } },
+    desc: 'Data wall ×2, −5 alignment.' },
+  honesty: { name: 'Honesty training', fx: { mul: { train: 1.3 }, add: { align: 12 } },
+    desc: 'Training costs 30% more; +12 alignment.' },
 };
 
 // ── automation: unlocked by the number of distillations (kept forever)
@@ -49,6 +55,8 @@ export const AUTOMATION = [
   { key: 'train', at: 2, name: 'Auto-train', desc: 'Starts the next training run as soon as you can afford it.' },
   { key: 'research', at: 3, name: 'Auto-research', desc: 'Researches the cheapest available breakthrough.' },
   { key: 'power', at: 5, name: 'Auto-power', desc: 'Buys power when draw passes 90% of capacity (never gas).' },
+  { key: 'upgrades', at: 4, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf when it costs under a tenth of your compute.' },
   { key: 'event', at: 8, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
+  { key: 'tree', sing: 1, name: 'Auto-specialize', desc: 'After a Singularity, rebuys your specialization nodes and levels in the order you first bought them.' },
 ];

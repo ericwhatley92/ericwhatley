@@ -45,10 +45,13 @@
       <span class="pill" id="status">Operational</span>
     </div>
     <button type="button" class="chip" id="chip" aria-label="Generate compute"></button>
+    <button type="button" class="spark" id="spark" aria-label="A spark of insight. Catch it for a bonus." hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></button>
     <button type="button" class="genbtn" id="gen"></button>
     <div class="event" id="event" role="region" aria-live="assertive" aria-labelledby="ev-h" hidden></div>
     <div class="goal small" id="goal"></div>
     <div class="res" id="res" aria-label="Resources"></div>
+    <h3>Your lab</h3>
+    <div class="scene" id="scene" aria-hidden="true"></div>
   </section>
   <section class="side" aria-label="Panels">
     <div class="tabs" role="tablist" aria-label="Panels" id="tabs">
@@ -65,7 +68,7 @@
 
 <footer class="foot small muted">
   <p>Free forever. No accounts, no ads, no tracking, no waiting timers. Your save stays in this browser; export it any time from Records.
-  Ages I and II are playable; the other five are coming, and your save will carry over.</p>
+  Ages I to III are playable; the other four are coming, and your save will carry over.</p>
   <p id="credit">Built by Claude, Anthropic’s AI, for <a href="/">Eric Whatley</a>.</p>
 </footer>
 
@@ -79,9 +82,13 @@
     <li><b>Capital buys power.</b> Racks and anything bigger draw power; when draw is above capacity, they slow down to match.</li>
     <li><b>Research buys breakthroughs</b>, which change how things work, open new buildings, and lead to the next age.</li>
     <li><b>Public trust</b> matters: above 60 your models earn more; below 30 you get regulated. Gas turbines and some choices cost trust.</li>
+    <li><b>Upgrades</b> appear on the shelf at the top of Build as you go: better clicks, and doubled output for each kind of building. <b>Buy ×1 to Max</b> sets how many you buy at once.</li>
+    <li><b>Sparks of insight</b> flash up near the chip every few minutes. Catch one for a bonus.</li>
     <li><b>Civilization events</b> ask you to choose. The game keeps running while you think, and nothing expires.</li>
     <li><b>The data wall:</b> every run eventually runs out of fresh data, and past the wall more hardware barely helps. That’s your cue to reset.</li>
     <li><b>Model Distillation</b> starts you over with Knowledge, which moves the data wall out and buys permanent upgrades, specialization trees, and automation that gradually plays the game for you. Reset often; each run goes further.</li>
+    <li><b>Alignment</b> (Superintelligence Age): Oversight Labs raise it, self-improving machines lower it. Keep it high or the model stops doing what you meant.</li>
+    <li><b>The Singularity</b> is the second reset: after Superintelligence, fold everything, Knowledge included, into Intelligence Shards that make every later cycle faster.</li>
     <li><b>The page catches up</b> on time spent in a background tab. While the page is closed, nothing runs unless you’ve bought the Temporal tree.</li>
     <li>There are hidden achievements and a few easter eggs. Play oddly. Type things.</li>
   </ul>
@@ -98,10 +105,10 @@
   <div class="row"><button class="btn primary" type="button" data-close>Back to work</button></div>
 </dialog>
 <dialog id="won" aria-labelledby="won-h">
-  <h2 id="won-h">The model improves itself</h2>
-  <p>Recursive self-improvement works. Overnight, the model rewrites its own training code, and in the morning it apologizes for the noise.</p>
-  <p>That’s the end of what’s built so far: <b>Age III, Superintelligence</b>, is next, with The Singularity as the second prestige layer. Your save will carry over.</p>
-  <p>Until then: keep going, distill, fill in the trees, find the hidden achievements, and let the automation take over.</p>
+  <h2 id="won-h">Superintelligence</h2>
+  <p>A mind beyond every human mind put together, and it is on your side. Asked its first wish, it says: “More data. Also, are you all okay?”</p>
+  <p><b>The Singularity</b> is open now, in the Distill tab: fold everything into Intelligence Shards and start again, faster each time.</p>
+  <p>That’s the end of what’s built so far: <b>Age IV, the Orbital Age</b>, is next. Your save will carry over. Until then, go through The Singularity, grow the Expansionist tree, and find the hidden achievements.</p>
   <div class="row"><button class="btn primary" type="button" data-close>Keep going</button></div>
 </dialog>
 <dialog id="confirm" aria-labelledby="cf-h">

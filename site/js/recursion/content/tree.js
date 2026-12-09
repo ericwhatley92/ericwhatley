@@ -7,6 +7,11 @@ export const DISTILL_MIN = 1;         // the smallest gain you can distill for
 // The data wall: compute per second above WALL_BASE × (1 + Knowledge earned)^WALL_K is softened to the
 // power WALL_EXP. Each run hits it; Knowledge moves it out. That's the reason to reset.
 export const WALL_BASE = 1e5, WALL_K = 1.5, WALL_EXP = 0.35;
+// prestige layer 2, The Singularity: needs Superintelligence in the run. Shards = floor(sqrt(Knowledge
+// earned this cycle ÷ SHARD_DIV)). Each shard ever earned: compute +SHARD_COMPUTE, and the data wall
+// moves out by (1 + shards)^WALL_K too. (Shards must not multiply Knowledge gain: Knowledge already
+// feeds back on itself through the wall, and a multiplier on top of that runs away.)
+export const SHARD_DIV = 10, SHARD_COMPUTE = 0.25;
 
 export const TREES = {
   computational: { name: 'Computational', icon: '⚡', desc: 'Raw output.' },
@@ -14,7 +19,7 @@ export const TREES = {
   industrial: { name: 'Industrial', icon: '🏭', desc: 'Cheaper infrastructure and power.' },
   humanist: { name: 'Humanist', icon: '🤝', desc: 'Trust and the people affected.' },
   temporal: { name: 'Temporal', icon: '⏳', desc: 'Progress while the page is closed.' },
-  expansionist: { name: 'Expansionist', icon: '🚀', desc: 'Opens with The Singularity (Age III).', later: true },
+  expansionist: { name: 'Expansionist', icon: '🚀', desc: 'Bought with Intelligence Shards. Kept through a Singularity.', cur: 'shards' },
   fundamental: { name: 'Fundamental', icon: '∞', desc: 'Opens with The Great Migration (Age V).', later: true },
 };
 
@@ -44,6 +49,11 @@ export const NODES = {
   n5: { tree: 'industrial', name: 'Fresh data', cost: 150, repeat: 1.6, after: 'n4', fx: { mul: { wall: 1.4 } }, desc: 'Data wall ×1.4 per level.' },
   h5: { tree: 'humanist', name: 'Public mandate', cost: 200, repeat: 1.5, after: 'h4', fx: { mul: { capital: 1.3 }, add: { trust: 1 } }, desc: 'Capital ×1.3 and +1 trust per level.' },
   t5: { tree: 'temporal', name: 'Longer memory', cost: 300, repeat: 1.7, after: 't4', offlineHours: 6, desc: '+6 hours of offline progress per level.' },
+  x1: { tree: 'expansionist', cur: 'shards', name: 'Echoes', cost: 1, fx: { mul: { know: 1.5 } }, desc: 'Knowledge gain ×1.5.' },
+  x2: { tree: 'expansionist', cur: 'shards', name: 'Instinct', cost: 2, after: 'x1', grant: ['c1', 'i1', 'n1', 'h1'], desc: 'Owns Muscle memory, Remembered papers, Supply contracts and Good reputation, through every Singularity.' },
+  x3: { tree: 'expansionist', cur: 'shards', name: 'Far horizon', cost: 3, after: 'x2', fx: { mul: { wall: 3 } }, desc: 'Data wall ×3.' },
+  x4: { tree: 'expansionist', cur: 'shards', name: 'Born smart', cost: 5, after: 'x3', start: { gen: 3 }, desc: 'Every run starts with model generation 3.' },
+  x5: { tree: 'expansionist', cur: 'shards', name: 'Dyson dreams', cost: 8, repeat: 1.6, after: 'x4', fx: { mul: { compute: 1.5 } }, desc: 'Compute ×1.5 per level.' },
   t4: { tree: 'temporal', name: 'Never sleeps', cost: 250, after: 't3', offline: { rate: 1, hours: 24 }, desc: 'Offline: full speed, up to 24 hours.' },
 };
 export const NODE_IDS = Object.keys(NODES);

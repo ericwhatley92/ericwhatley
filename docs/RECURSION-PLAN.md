@@ -7,7 +7,20 @@ An incremental (clicker/idle) game for the lab: a lighter sibling of ASCEND with
 Name **RECURSION** (page `/recursion`), chosen by Eric. It fits the nested prestige layers and the line “The intelligence remembers.”
 
 ## Status (2026-12-09)
-v1 is built: Ages I–II, the ticker (~110 headlines), 14 civilization events, 50 achievements (11 of them easter eggs, 7 more hidden), Model Distillation with five trees plus endless depth levels, six automations, the data wall, saves with 7 fixtures, and 34 passing tests at `/js/recursion/test/`. Not pushed yet.
+- **v1** (pushed, commit `44ff052`): Ages I–II, the ticker, 14 civilization events, 50 achievements, Model Distillation with five trees and endless depth levels, six automations, the data wall, saves with 7 fixtures.
+- **v2** (save version 2, content `r2.0`): Eric asked for click upgrades, a lower start (“Grandma’s old laptop”), buy ×1/5/10/25/100/Max, visuals that change as you progress, polish, then Age III. Built:
+  - **The start:** Grandma’s old laptop (15 FLOP, 0.1/s) comes before the gaming laptop. v1’s “Laptop GPU” keeps its id and becomes the Gaming laptop.
+  - **The upgrade shelf:** 9 click upgrades (×2 mouse, keyboard, wrist brace; ×3 copilot; ×5 thought-to-compute; clicks that add a share of compute/s) and three ×2 upgrades per building, at 1, 10 and 25 owned.
+  - **Buy ×1 / ×5 / ×10 / ×25 / ×100 / Max** on Build and Power (all or nothing; Max shows how many and what it costs, live).
+  - **Sparks of insight:** a golden spark near the chip every 2.5–5.5 minutes of play, for 13 seconds. Catch it for Insight (+15% of your compute, up to 15 minutes’ worth), Overclock (×7 for 77 s), Click storm (×77 clicks for 13 s) or Eureka (10 minutes of research). Scheduled with the seeded RNG on play time, so saves stay deterministic.
+  - **Visual progression:** the chip has five stages (“i3 · 2013” 3×3, GPU 4×4, Accelerator 5×5, AGI core 6×6, Self-designed 8×8 with orbiting rings); each age recolors the page (Age II teal, Age III violet); the background warms with log(compute/s); the die turns purple at the data wall and the cores red when misaligned; “Your lab” draws a row of icons per building you own.
+  - **Sound** (off by default, Records → Settings): synthesized blips for clicks, buys, upgrades, sparks, achievements and resets. No audio files.
+  - **Age III, Superintelligence:** Theorem Engines (research), Oversight Labs (alignment), Self-Improving Clusters (output grows ×1→×8 over 90 minutes in the age), Self-designing Foundries (×1.1 per Age III breakthrough), Compute Arcologies, Fusion plants; 9 breakthroughs ending in **Superintelligence**; 7 events (The Box Question, The Model Lied, It Cured Cancer, Nations Ask for a Seat, The Model Wants to Trade, The Meaning Crisis, Unlimited Power); 3 policies.
+  - **Alignment** (0–100, Age III): drifts toward 50 + choices + 12·log₂(1 + oversight) − 10·log₂(1 + strain). 70+: research ×1.5. Under 30: misaligned, compute ×0.6 and trust −10. Superintelligence needs 60 and 10 Oversight Labs. Auto-buy keeps it: it buys Oversight while alignment is under 60 and holds off on straining machines under 55.
+  - **The Singularity** (prestige layer 2): needs Superintelligence in the run. Shards = ⌊√(Knowledge earned this cycle ÷ 10)⌋. Resets Knowledge and the Computational, Intellectual, Industrial and Humanist trees; Temporal, Expansionist, automation and achievements stay. Each Shard: compute +25% and the data wall ×(1 + Shards)^1.5. The **Expansionist** tree (Shards): Echoes (Knowledge ×1.5), Instinct (keeps the four first nodes through every Singularity), Far horizon (wall ×3), Born smart (start at model generation 3), Dyson dreams (endless, compute ×1.5 per level).
+  - **Automation:** Auto-upgrade (distillation 4) and Auto-specialize (first Singularity: rebuys your trees in the order you first bought them, levels included).
+  - ~50 new headlines, 18 new achievements (one more egg: type “grandma”; hidden: 100 old laptops and nothing else, Superintelligence with the model still boxed, alignment under 10).
+  - **Engine:** modifier lookups are cached per step (the shelf added ~60 sources), which keeps long bot runs fast.
 
 ## Decisions from Eric (don't relitigate)
 - **Prestige is the way up.** Every run hits a wall where progress slows to a crawl; that's the cue to reset, and resetting is how you go higher. Something taking too long is part of the design: a reason to prestige.
@@ -61,9 +74,14 @@ New mechanics:
 - **Policy:** the event choices set lasting policies (UBI, augmentation, post-scarcity), shown on a Policies panel, each with an ongoing effect.
 - **Age II goal** (opens the door to Age III, which v1 shows as “coming next”): 10 Autonomous researchers, displacement handled (a policy chosen), and the Recursive Self-Improvement breakthrough. In v1 reaching it shows a “to be continued” card; the save carries over when Age III ships.
 
-### Ages III–VII (roadmap, not v1)
+### Age III: The Superintelligence Age (2036, v2)
+- **Alignment** is the new tension: the machines that make the most compute (Self-Improving Clusters, Foundries, Arcologies) strain it, Oversight Labs and some choices raise it. Misalignment costs compute and trust; Superintelligence needs it at 60.
+- **Self-improvement you can see:** clusters that grow the longer you stay in the age, foundries that get better with each Age III breakthrough.
+- **Fusion** ends power as a limit for a while.
+- **Age III goal:** 10 Oversight Labs, alignment 60+, Superintelligence. That opens **The Singularity**.
+
+### Ages IV–VII (roadmap)
 Each adds a mechanic, not just a multiplier:
-- **III Superintelligence:** recursive self-improvement (a breakthrough that buys the next breakthrough), fusion (power stops being a limit, but a new one appears: heat), medicine (trust), AI-designed hardware (buildings that upgrade themselves).
 - **IV Orbital:** launch windows (cheap launches every so often in game time, not real time), orbital data centers (no power limit, radiation failures), lunar factories, asteroid mining (a materials resource).
 - **V Interplanetary:** four worlds with one trait each: Mars (factories), Mercury (solar power), Europa (cooling), Titan (chemistry); light-lag delays for remote production.
 - **VI Stellar:** Dyson swarm segments, Matrioshka brain layers; the star's output becomes the ceiling.
@@ -74,20 +92,24 @@ Every run eventually runs out of fresh data. Compute per second above the **wall
 
 The wall is `1e5 × (1 + Knowledge earned)^1.5` FLOP/s, times a few multipliers: Scaling laws ×1.25, Self-play ×2, synthetic data (an event choice) ×1.5, and the endless **Fresh data** depth node ×1.4 per level. Knowledge moves it out, so each run goes further than the last. Constants live in `content/tree.js`.
 
-**Measured pacing** (the bot, 3 clicks/s, resetting whenever the gain is at least half its Knowledge):
+**Measured pacing, v2** (the bot: 3 clicks/s, catches every spark, buys upgrades when affordable, resets whenever the gain is at least half its Knowledge, goes through The Singularity as soon as it can; seed 1, 48 hours of play):
 
 | Milestone | Time played |
 |---|---|
 | first model | ~2 min |
-| first data center | ~12 min |
-| hits the data wall | ~30–40 min |
-| first distillation (+3 Knowledge) | ~37 min |
-| AGI Age | ~1.2 h (run 2) |
+| first server rack | ~11 min |
+| first data center | ~14 min |
+| first distillation (+3 Knowledge) | ~28 min |
+| AGI Age | ~49 min |
 | Automation Crisis | ~2.8 h |
-| Age II goal (Recursive self-improvement) | ~12 h, after 9 distillations |
-| tree after 16 h | 14 of 25 nodes, depth levels not started |
+| Superintelligence Age | ~8 h |
+| first Singularity (+13 Shards) | ~26 h |
+| second Singularity | ~30 h |
+| after 48 h | 11 Singularities, 226 Shards, cycles down to ~1.5 h, Dyson dreams level 6 |
 
-Runs lengthen from ~40 minutes to ~2.5 hours as Knowledge grows. Balance tests in the suite fail if a content change breaks these bands.
+Distillation runs lengthen from ~25 minutes to ~3 hours across the first cycle. After a Singularity the first runs take minutes (Shards move the wall out), then lengthen again. The bot plays nonstop and perfectly; people take several times longer. Balance tests in the suite fail if a content change breaks the early bands. (v1, for comparison: first distillation ~37 min, Age II ~1.2 h, Age II goal ~12 h.)
+
+A lesson from tuning: Shards first also multiplied Knowledge gain. Knowledge already feeds back on itself through the wall, so that multiplier ran away (10^177 Knowledge by hour 36). Shards now boost compute and the wall only.
 
 ## Prestige
 Each layer resets everything below it and grants a currency spent on permanent upgrades.
@@ -189,8 +211,8 @@ site/recursion.html, recursion.css
 site/js/recursion/
   main.js            page, loop, input, saving, glue
   engine/  sim.js  save.js  rng.js  num.js
-  content/ buildings.js  tech.js  events.js  news.js  tree.js  ages.js  achievements.js
-  ui/      render.js  art.js
+  content/ buildings.js  upgrades.js  tech.js  events.js  news.js  tree.js  ages.js  achievements.js
+  ui/      render.js  art.js  sound.js
   test/    index.html  run-page.js  saves.test.js  bot.js  make-fixtures.js  fixtures/
 tools/recursion-fixture-server.py
 docs/RECURSION-PLAN.md (this file)
@@ -198,8 +220,8 @@ docs/RECURSION-PLAN.md (this file)
 
 ## Phased roadmap
 1. **v1, first playable (built):** Ages I–II, ticker, events, the data wall, Distillation with five trees, depth levels and automation, achievements and easter eggs, saves, tests, lab wiring.
-2. **Polish:** sound (generative, off by default), number-format and reduced-motion settings, more headlines and events from playtesting, phone layout pass.
-3. **Age III + The Singularity:** recursive self-improvement, fusion and heat, Intelligence Shards, the Expansionist tree.
+2. **v2, polish + Age III (built):** the old-laptop start, the upgrade shelf, bulk buying, sparks, visual stages, sound, Age III with alignment, The Singularity, the Expansionist tree, two more automations.
+3. **Next polish:** more events per age from playtesting, a heat mechanic for fusion-era compute, a phone layout pass for the shelf.
 4. **Ages IV–V + The Great Migration:** launch windows, orbital failures, four worlds with light-lag, Civilization Legacy, auto-colonize.
 5. **Ages VI–VII + Universal Recursion:** Dyson swarms, Matrioshka brains, black holes; old universes keep running as **multiverse** knowledge generators you assign focuses to.
 6. **Transcendence:** Axioms, the Fundamental tree, the ending, and New Game+ rules chosen from Axioms.

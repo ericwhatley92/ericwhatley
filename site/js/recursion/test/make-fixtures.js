@@ -19,9 +19,18 @@ export function summary(s) {
     distills: s.prestige.distills, knowledge: s.prestige.knowledge, knowledgeAll: s.prestige.knowledgeAll,
     tree: [...s.prestige.tree].sort(), levels: { ...s.prestige.lv }, ach: [...s.ach].sort(), seen: s.news.seen.length,
     auto: Object.keys(s.auto).filter((k) => s.auto[k] === true).sort(), won: s.won,
+    // v2 on
+    ...(s.v >= 2 ? { up: [...s.up].sort(), align: Math.round(s.align * 1000) / 1000, sparks: s.stats.sparks, sings: s.prestige.sings, shards: s.prestige.shards, shardsAll: s.prestige.shardsAll } : {}),
   };
 }
 
+// play until a condition holds (checked every 10 minutes of play), so a scenario is what its name says
+function until(seed, plan, cond, maxHours) {
+  const s = S.newState(seed);
+  for (let h = 0; h < maxHours * 6 && !cond(s); h++) run(seed, 600, { ...plan, state: s });
+  if (!cond(s)) throw new Error(`seed ${seed} never reached the scenario`);
+  return s;
+}
 function scenarios() {
   const out = [];
   out.push(['fresh', S.newState(101)]);
@@ -33,15 +42,23 @@ function scenarios() {
   // a player who hasn't answered the first event card yet
   out.push(['event-open', run(105, 1200, { ...REASONABLE, decide: false }).s]);
   // several distillations in, Age II, with eggs found and automation switched on
-  const age2 = run(104, 4 * 3600, PRESTIGE).s;
+  const age2 = until(104, PRESTIGE, (s) => s.age === 2 && s.prestige.distills >= 4, 12);
   for (const e of ['konami', 'sudo', 'ticker']) S.egg(age2, e);
   for (const k of ['buy', 'train', 'research', 'power']) S.setAuto(age2, k, true);
   S.setAuto(age2, 'reserve', 20);
   for (let i = 0; i < 50; i++) S.step(age2);
   out.push(['age2-auto', age2]);
-  // past the end of what's built: Recursive self-improvement done, then distilled again
-  const won = run(2, 13 * 3600, PRESTIGE).s;
-  out.push(['after-won', won]);
+  // v2: the Superintelligence Age, mid-run, with sparks caught and upgrades on the shelf
+  const age3 = until(2, PRESTIGE, (s) => s.age === 3 && (s.b.oversight ?? 0) >= 1, 16);
+  out.push(['age3', structuredClone(age3)]);
+  // after a Singularity: Shards spent, Instinct's free nodes, auto-specialize on
+  if (!age3.tech.includes('asi')) age3.tech.push('asi');
+  S.singularity(age3);
+  for (const id of ['x1', 'x2']) S.treeBuy(age3, id);
+  S.setAuto(age3, 'tree', true); S.setAuto(age3, 'upgrades', true);
+  S.egg(age3, 'grandma');
+  S.advance(age3, 900, 1);
+  out.push(['after-singularity', age3]);
   return out;
 }
 
@@ -49,7 +66,7 @@ const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x80
 export async function make(made = '') {
   const res = [];
   for (const [name, s] of scenarios()) {
-    const blob = await exportBlob(s, name === 'age2-auto' ? { ticker: false, sci: true, calm: true } : null);
+    const blob = await exportBlob(s, name === 'age2-auto' ? { ticker: false, sci: true, calm: true, sound: true, buyN: 'max' } : null);
     const file = `v${S.VERSION}-${S.CONTENT_VERSION}-${name}.recursion.json.gz`;
     res.push({ file, base64: b64(new Uint8Array(await blob.arrayBuffer())), entry: { file, version: S.VERSION, content: S.CONTENT_VERSION, made, scenario: name, fingerprint: S.fingerprint(s), expect: summary(s) } });
     if (name === 'fresh') {

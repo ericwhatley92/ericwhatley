@@ -2,31 +2,34 @@
 // turns input into engine commands, saves, and notices easter eggs. The engine is in engine/sim.js.
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
-import { setScientific, flop, dur, pct, num } from './engine/num.js';
+import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
 import { AGES } from './content/ages.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
+import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const SET_KEY = 'recursion:settings';
-const DEFAULTS = { ticker: true, sci: false, calm: false };
-const cleanSettings = (o) => Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k, typeof o?.[k] === 'boolean' ? o[k] : d]));
+const DEFAULTS = { ticker: true, sci: false, calm: false, sound: false, buyN: 1 };
+const cleanSettings = (o) => Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k,
+  k === 'buyN' ? (R.BUY_NS.includes(o?.[k]) ? o[k] : d) : typeof o?.[k] === 'boolean' ? o[k] : d]));
 let settings = cleanSettings(store.get(SET_KEY));
-const applySettings = () => { setScientific(settings.sci); document.body.classList.toggle('calm', settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches); $('#ticker').hidden = !settings.ticker; };
+const reducedMotion = () => settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const applySettings = () => { setScientific(settings.sci); setSound(settings.sound); document.body.classList.toggle('calm', reducedMotion()); $('#ticker').hidden = !settings.ticker; };
+const saveSettings = () => store.set(SET_KEY, settings);
 
-let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0;
+let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, chipStage = -1;
 const shown = {};   // pane HTML currently in the DOM, to skip identical rebuilds
 
 // ── boot
 async function boot() {
   applySettings();
   themeToggle($('#theme'));
-  $('#chip').innerHTML = chipSVG();
   let loaded = null;
   try { loaded = await Save.loadGame(); }
   catch (e) { toast(`Your save couldn’t be loaded (${e.message}). Starting fresh; recovery points are in Records.`, 'bad', 9000); }
@@ -96,15 +99,31 @@ function drawFast() {
     const can = s.res[cur] >= +amt && (!cur2 || s.res[cur2] >= +amt2);
     if (el.disabled === can) el.disabled = !can;
   }
-  const g = `Generate compute (+${num(r.click, 1)})`;
+  for (const el of $$('[data-max]')) {
+    const id = el.dataset.max, n = S.maxAfford(s, id), cur = S.currencyOf(id), c = n ? S.bulkCost(s, id, n) : S.buildingCost(s, id);
+    const v = `${n ? `×${n} for` : 'Cost:'} ${cur === 'capital' ? money(c) : flop(c)}`;
+    if (el.textContent !== v) el.textContent = v;
+  }
+  const g = `Generate compute (+${flop(r.click, 1)})`;
   if ($('#gen').textContent !== g) $('#gen').textContent = g;
-  const st = $('#status'), label = r.regulated ? 'Regulated' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.walled ? 'Data wall' : 'Operational';
+  const sp = $('#spark'), on = S.sparkActive(s);
+  if (on && sp.hidden) { sp.style.left = `${8 + Math.random() * 76}%`; sp.style.top = `${18 + Math.random() * 50}%`; sp.hidden = false; sfx.spark(); }
+  else if (!on && !sp.hidden) sp.hidden = true;
+  const st = $('#status'), label = r.regulated ? 'Regulated' : r.misaligned ? 'Misaligned' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.walled ? 'Data wall' : 'Operational';
   if (st.textContent !== label) { st.textContent = label; st.className = `pill ${label === 'Operational' ? '' : 'warnpill'}`; }
 }
 function put(id, html) { if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); el.innerHTML = html; shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
 function drawPanels() {
   const r = S.rates(s);
   $('#era').textContent = `Year ${S.year(s)} · ${AGES[s.age].name}`;
+  // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
+  const stage = R.chipStage(s);
+  if (stage !== chipStage) { chipStage = stage; $('#chip').innerHTML = chipSVG(stage); }
+  document.body.dataset.age = String(s.age);
+  document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
+  document.body.classList.toggle('walled', r.walled);
+  document.body.classList.toggle('misaligned', r.misaligned);
+  put('scene', R.scene(s));
   put('res', R.resources(s, r));
   put('goal', R.goal(s));
   const ev = R.eventCard(s);
@@ -117,11 +136,12 @@ function drawPanels() {
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
     t.classList.toggle('dot', t.dataset.tab === 'distill' && S.knowledgePending(s) >= 1 && tab !== 'distill');
   }
-  const view = { build: R.paneBuild, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, records: (x) => R.paneRecords(x, { settings, snaps }) }[tab];
-  put('pane', view(s, r));
+  const ctx = { settings, snaps, buyN: settings.buyN };
+  const view = { build: R.paneBuild, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, records: R.paneRecords }[tab];
+  put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
-  while (lastAch < s.ach.length) { const a = ACHIEVEMENTS[s.ach[lastAch++]]; toast(`🏆 Achievement: ${a.name}`, 'ach'); }
+  while (lastAch < s.ach.length) { const a = ACHIEVEMENTS[s.ach[lastAch++]]; toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach(); }
   if (s.won && !s.flags.wonSeen) { S.ackWon(s); $('#won').showModal(); persist(); }
   drawFast();
 }
@@ -165,6 +185,7 @@ let clickTimes = [];
 function clickChip() {
   const v = S.click(s);
   pulseChip(v);
+  sfx.click();
   const now = performance.now();
   clickTimes = clickTimes.filter((t) => now - t < 2000);
   clickTimes.push(now);
@@ -208,6 +229,14 @@ async function doImport(file) {
 function wire() {
   const chip = $('#chip');
   chip.addEventListener('click', clickChip);
+  $('#spark').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const res = S.catchSpark(s);
+    $('#spark').hidden = true;
+    if (typeof res === 'string') { toast(res, 'bad', 1500); return; }
+    sfx.catch(); dirty = true;
+    toast({ insight: `✦ Insight: +${flop(res.gain)}`, overclock: '✦ Overclock: compute ×7 for 77 seconds', storm: '✦ Click storm: clicks ×77 for 13 seconds. Click!', eureka: `✦ Eureka: +${num(res.gain)} research` }[res.kind], 'sparked', 4000);
+  });
   $('#gen').addEventListener('click', clickChip);
   let holdT = 0;
   chip.addEventListener('pointerdown', () => { holdT = setTimeout(() => egg('hold'), 5000); });
@@ -225,12 +254,15 @@ function wire() {
     const t = e.target.closest('button, [data-close]');
     if (!t) return;
     const d = t.dataset;
-    if (d.buy) act(S.buy, d.buy);
+    if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
+    else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
+    else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
     else if (d.research) act(S.research, d.research);
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
-    else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${S.knowledgePending(s)} Knowledge and start over in 2027. Breakthroughs, buildings, models, policies and resources reset.`, 'Distill', () => { act(S.distill); persist(); lastAch = Math.min(lastAch, s.ach.length); });
+    else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${S.knowledgePending(s)} Knowledge and start over in 2027. Breakthroughs, buildings, upgrades, models, policies and resources reset.`, 'Distill', () => { if (!act(S.distill)) sfx.reset(); persist(); lastAch = Math.min(lastAch, s.ach.length); });
+    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s)} Intelligence Shards and start over in 2027 with no Knowledge. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
     else if (d.act === 'import') $('#f-import').click();
@@ -243,7 +275,7 @@ function wire() {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
     else if (d.autoNum) act(S.setAuto, d.autoNum, +t.value);
-    else if (d.set) { settings[d.set] = t.checked; store.set(SET_KEY, settings); applySettings(); dirty = true; shown.res = shown.pane = null; }
+    else if (d.set) { settings[d.set] = t.checked; saveSettings(); applySettings(); dirty = true; shown.res = shown.pane = null; if (d.set === 'sound') sfx.buy(); }
     else if (t.id === 'f-import' && t.files[0]) { doImport(t.files[0]); t.value = ''; }
   });
   $('#b-help').addEventListener('click', () => $('#help').showModal());
@@ -256,7 +288,7 @@ function wire() {
   $('#theme').addEventListener('click', () => { const now = Date.now(); themeFlips = themeFlips.filter((t) => now - t < 8000); themeFlips.push(now); if (themeFlips.length >= 5) egg('lights'); });
   // typed words and the old code, anywhere outside a text field
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  const WORDS = { sudo: 'sudo', paperclip: 'paperclip', 'hello world': 'hello', recursion: 'recurse' };
+  const WORDS = { sudo: 'sudo', paperclip: 'paperclip', 'hello world': 'hello', recursion: 'recurse', grandma: 'grandma' };
   let keys = [], typed = '';
   document.addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -280,6 +312,7 @@ function toast(msg, kind = '', ms = 3500) {
   el.className = `toast ${kind}`;
   el.textContent = msg;
   $('#toasts').append(el);
+  while ($('#toasts').children.length > 4) $('#toasts').firstElementChild.remove();   // a burst of achievements stays readable
   setTimeout(() => el.remove(), ms);
 }
 
