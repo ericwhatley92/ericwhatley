@@ -74,6 +74,14 @@ export const BUILDINGS = {
     desc: 'Lifts matter off the Sun’s surface for the swarm and the shells. Makes materials.' },
   shellnode: { kind: 'compute', age: 6, name: 'Matrioshka Node', cost: 1e32, out: 1e26, sun: true, draw: 0, icon: 'spiral',
     desc: 'A computer the size of a moon, wrapped around the Sun. Runs on captured sunlight: its output scales with the swarm’s share of the light.' },
+  // ── Age VII. Compute here is held down by the ceiling, far under what the hardware could do, so these
+  // work on the ceiling and the galaxy instead: hives speed the probes, black-hole computers raise the ceiling
+  starhive: { kind: 'compute', age: 7, name: 'Stellar Hive', cost: 1e55, out: 0, hive: true, draw: 0, icon: 'sun',
+    desc: 'A factory for probes in every system you hold. Each one: probes spread 2% faster.' },
+  bhcore: { kind: 'compute', age: 7, name: 'Black-hole Computer', cost: 3e55, out: 0, hawk: true, draw: 0, icon: 'ring',
+    desc: 'Computes on your black hole’s Hawking radiation. Each one raises the ceiling by 2% of the Hawking power: a smaller, hotter black hole runs them harder; none at all, and they stop.' },
+  simciv: { kind: 'compute', age: 7, name: 'Simulated Civilization', cost: 1e56, out: 0, research: 1e16, req: 'ancestors', draw: 0, icon: 'eye',
+    desc: 'A whole civilization, simulated in detail. It does research for you, and it has started writing its own news.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 1200, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },

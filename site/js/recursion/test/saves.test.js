@@ -294,6 +294,49 @@ test('Age VI: the Dyson swarm, the Matrioshka layers and the star ceiling', () =
   ok(!Save.validateState(s), Save.validateState(s));
   s.tech.push('asi'); eq(S.singularity(s), null); eq([s.prestige.swarm, s.prestige.layers], [0, 0], 'and go with The Singularity');
 });
+test('Age VII: probes, the galactic ceiling, the black hole and the simulations', () => {
+  const s = S.newState(11);
+  s.tech.push('general', 'rsi', 'asi', 'launch', 'torch', 'solarmind', 'stellar', 'stellarmind'); s.age = 6; s.prestige.ring = 5; s.settled = ['mars', 'mercury', 'europa', 'titan'];
+  Object.assign(s.prestige, { swarm: 21, layers: 4 });
+  Object.assign(s.res, { compute: 1e60, research: 1e60, capital: 1e30, materials: 0 });
+  s.b.abyss = 40; s.lagN.abyss = 40;
+  eq(S.launchProbe(s), 'Opens in the Cosmic Age.');
+  const cap6 = S.starCap(s);
+  eq(S.research(s, 'probes'), null); eq(s.age, 7);
+  ok(Math.abs(S.starCap(s) / cap6 - 1) < 1e-9, 'no systems yet: the ceiling is the star’s');
+  eq(S.launchProbe(s), 'Not enough materials.');
+  s.res.materials = 1e16;
+  eq(S.launchProbe(s), null); eq([s.prestige.probes, s.prestige.systems], [1, 1]);
+  S.advance(s, 2400, 1);
+  ok(s.prestige.systems > 2.5 && s.prestige.systems < 3, `one probe-time constant: ×e (${s.prestige.systems})`);
+  s.prestige.systems = 1e10; S.advance(s, 60, 1); ok(s.prestige.systems > 1e10 && s.prestige.systems < 1e11, 'growth slows toward the galaxy');
+  s.prestige.systems = 1e8;
+  ok(Math.abs(S.starCap(s) / cap6 / Math.sqrt(1 + 1e8) - 1) < 1e-6, 'ceiling × √(1 + systems)');
+  const hives = S.probeRate(s); eq(S.buy(s, 'starhive'), null); ok(Math.abs(S.probeRate(s) / hives - 1.02) < 1e-9, 'a Stellar Hive: probes +2%');
+  eq(S.buy(s, 'bhcore'), null); eq(S.bhMul(s), 1, 'no black hole, no Hawking power');
+  eq(S.feedBlackHole(s), 'Make a black hole first.');
+  eq(S.makeBlackHole(s), null); eq(s.prestige.bh, 10); eq(S.hawking(s), 1);
+  ok(Math.abs(S.bhMul(s) - 1.02) < 1e-9, 'one computer at Hawking ×1: ceiling +2%');
+  eq(S.makeBlackHole(s), 'You already have one.');
+  s.prestige.bh = 2; eq(S.hawking(s), 25); ok(Math.abs(S.bhMul(s) - 1.5) < 1e-9, 'hotter: +50%');
+  S.advance(s, 1, 1); ok(s.ach.includes('bhhot'), 'Hawking ×10 or more counts');
+  const c0 = s.res.compute, fc = S.feedCost(s);
+  eq(S.feedBlackHole(s), null); ok(Math.abs(s.prestige.bh - 3) < 0.1, `fed: +1 mass (${s.prestige.bh})`); eq(s.res.compute, c0 - fc, 'for five seconds of compute');
+  const before = s.stats.computeAll; s.prestige.bh = 1.05;
+  S.advance(s, 2, 1); eq(s.prestige.bh, 0, 'under mass 1 it evaporates'); eq(s.stats.pops, 1);
+  ok(s.stats.computeAll - before > 100 * S.rates(s).compute, 'in a flash of compute');
+  eq(S.research(s, 'galmind'), 'Needs a billion star systems.');
+  s.prestige.systems = 2e9; eq(S.research(s, 'galmind'), null);
+  // simulations write the news, and the save accepts their headlines
+  eq(S.research(s, 'ancestors'), null); s.b.simciv = 20; let sims = 0;
+  for (let i = 0; i < 400; i++) { S.advance(s, 11, 1); if (/^sim:/.test(s.news.cur?.id ?? '')) { sims++; ok(S.newsText(s.news.cur.id).startsWith('From Simulation #'), s.news.cur.id); } }
+  ok(sims > 50, `the simulations wrote ${sims} headlines`);
+  ok(!Save.validateState(s), Save.validateState(s));
+  s.prestige.knowledgeAll = 1e6; s.stats.computeAll = s.stats.computeCycle = 1e50; s.prestige.bh = 4;
+  eq(S.distill(s), null); eq([s.prestige.probes, s.prestige.systems > 1e9, s.prestige.bh, s.age], [1, true, 4, 1], 'galaxy and black hole stay through a distillation');
+  S.advance(s, 600, 1); eq(s.prestige.bh, 4, 'and wait, frozen, until the Cosmic Age');
+  s.tech.push('asi'); eq(S.singularity(s), null); eq([s.prestige.probes, s.prestige.systems, s.prestige.bh], [0, 0, 0], 'and go with The Singularity');
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;

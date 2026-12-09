@@ -8,7 +8,7 @@ import { BUILDINGS } from './content/buildings.js';
 import { VENTURES, COSMETICS } from './content/shop.js';
 import { TROPHIES } from './content/achievements.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
-import { NEWS } from './content/news.js';
+import { NEWS, SIM_RECURSION } from './content/news.js';
 import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
@@ -121,7 +121,7 @@ function drawFast() {
   const sp = $('#spark'), on = S.sparkActive(s);
   if (on && sp.hidden) { sp.style.left = `${8 + Math.random() * 76}%`; sp.style.top = `${18 + Math.random() * 50}%`; sp.hidden = false; sfx.spark(); }
   else if (!on && !sp.hidden) sp.hidden = true;
-  const st = $('#status'), label = r.regulated ? 'Regulated' : r.misaligned ? 'Misaligned' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.starBound ? 'Star-bound' : r.walled ? 'Data wall' : 'Operational';
+  const st = $('#status'), label = r.regulated ? 'Regulated' : r.misaligned ? 'Misaligned' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.starBound ? (s.age >= 7 ? 'Galaxy-bound' : 'Star-bound') : r.walled ? 'Data wall' : 'Operational';
   if (st.textContent !== label) { st.textContent = label; st.className = `pill ${label === 'Operational' ? '' : 'warnpill'}`; }
 }
 // patch a pane in place instead of replacing it: buttons stay the same elements, so a purchase
@@ -193,6 +193,7 @@ function drawTicker() {
   tickerId = key;
   const el = $('#tk-text');
   el.textContent = siify(S.newsText(cur?.id), siFrac(s));
+  if (cur && +(/^sim:(\d+):/.exec(cur.id)?.[1] ?? -1) === SIM_RECURSION) egg('turtles');   // a simulation playing this game
   el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
 }
 
@@ -324,6 +325,9 @@ function wire() {
     if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
     else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
+    else if ('probe' in d) { if (!act(S.launchProbe)) { sfx.upgrade(); toast(`Probe away. It will build the next ones itself.`, 'good', 3000); } }
+    else if ('bhmake' in d) { if (!act(S.makeBlackHole)) { sfx.upgrade(); toast('A black hole, made to order. Feed it, or it will evaporate.', 'good', 4000); } }
+    else if ('bhfeed' in d) { if (!act(S.feedBlackHole)) sfx.buy(); }
     else if ('swarm' in d) { if (!act(S.launchSwarm)) { sfx.upgrade(); toast(`Collector away. The swarm now catches ${(S.sunlight(s) * 100).toFixed(1)}% of the light.`, 'good', 3000); } }
     else if ('layer' in d) { if (!act(S.buildLayer)) { sfx.upgrade(); toast(`${LAYERS[s.prestige.layers - 1].name} is closed. Star ceiling ×4, data wall ×2.`, 'good', 4000); } }
     else if (d.chipwear) { if (!act(S.wearChip, d.chipwear)) sfx.upgrade(); }
@@ -338,7 +342,7 @@ function wire() {
     else if ('wear' in d) act(S.wearSkin, d.wear);
     else if (d.act === 'respec') confirmBox('Redistribute your Knowledge?', `All ${S.respecRefund(s)} Knowledge spent in the Computational, Intellectual, Industrial and Humanist trees comes back to spend again${s.t < 60 ? '. This run has only just started, so nothing else changes.' : ', and this run starts over in 2027 (your Knowledge progress toward the next point is kept).'} Temporal, Shard and Legacy nodes stay.`, 'Redistribute', () => { if (!act(S.respec)) { sfx.reset(); egg('respec'); } persist(); });
     else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${S.knowledgePending(s)} Knowledge and start over in 2027. Breakthroughs, buildings, upgrades, models, policies and resources reset.`, 'Distill', () => { if (!act(S.distill)) sfx.reset(); persist(); lastAch = Math.min(lastAch, s.ach.length); });
-    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s)} Intelligence Shards and start over in 2027 with no Knowledge, no Ring, no settled worlds and no Dyson swarm or Matrioshka layers. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
+    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s)} Intelligence Shards and start over in 2027 with no Knowledge, no Ring, no settled worlds, no Dyson swarm or Matrioshka layers, and no probes or black hole. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
     else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${S.legacyGain(s)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
@@ -399,7 +403,7 @@ function wire() {
   addEventListener('pagehide', persist);
 }
 // the living scene: what a piece is (clicking it only makes it react; see ui/diorama.js)
-const SCENE_SAYS = { granny: 'Grandma. She’s home. She’s always home.', oven: 'Grandma’s oven. It has been preheated since 1968.', kplate: 'A plate of cookies. Nobody has ever seen it empty.', tea: 'A cup of tea, still steaming.', chair: 'Grandma’s rocking chair.', clock: 'The kitchen clock. It keeps real time.', fridge: 'The fridge: drawings, magnets, leftovers.', photos: 'A photo from every age you’ve reached.', radio: 'The radio. It plays the news.', telescope: 'Grandma’s telescope. She watches what you build.', sunjar: 'A jar of sunlight.', kshelf: 'A trophy for every ten achievements.', kwindow: 'The kitchen window.', note: 'A note on the table.', grandma: 'Grandma, with cookies. Click her to take one.', sun: 'The Sun. Each collector you launch catches more of its light.', swarm: 'The Dyson swarm: collectors catching the Sun’s light.', layers: 'The Matrioshka layers: shells around the Sun, each running on the waste heat of the one inside.', plate: 'Grandma’s cookies. The plate is never empty.', jar: 'The cookie jar. Grandma insisted.', cat: 'Grandma’s cat. Sleeps on whatever is warmest.', neon: 'OPEN 24/7. The lab never closes.', house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
+const SCENE_SAYS = { galaxy: 'The galaxy. The lit stars are yours: your probes copy themselves from one to the next.', blackhole: 'Your black hole. The smaller it gets, the brighter it burns.', probes: 'Probes, on their way to the next star.', starhive: 'A Stellar Hive: a Matrioshka brain in every system you hold.', bhcore: 'A Black-hole Computer, running on Hawking radiation.', simciv: 'A simulated civilization. It has no idea. Mostly.', granny: 'Grandma. She’s home. She’s always home.', oven: 'Grandma’s oven. It has been preheated since 1968.', kplate: 'A plate of cookies. Nobody has ever seen it empty.', tea: 'A cup of tea, still steaming.', chair: 'Grandma’s rocking chair.', clock: 'The kitchen clock. It keeps real time.', fridge: 'The fridge: drawings, magnets, leftovers.', photos: 'A photo from every age you’ve reached.', radio: 'The radio. It plays the news.', telescope: 'Grandma’s telescope. She watches what you build.', sunjar: 'A jar of sunlight.', kshelf: 'A trophy for every ten achievements.', kwindow: 'The kitchen window.', note: 'A note on the table.', grandma: 'Grandma, with cookies. Click her to take one.', sun: 'The Sun. Each collector you launch catches more of its light.', swarm: 'The Dyson swarm: collectors catching the Sun’s light.', layers: 'The Matrioshka layers: shells around the Sun, each running on the waste heat of the one inside.', plate: 'Grandma’s cookies. The plate is never empty.', jar: 'The cookie jar. Grandma insisted.', cat: 'Grandma’s cat. Sleeps on whatever is warmest.', neon: 'OPEN 24/7. The lab never closes.', house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
 function sceneLabel(id) {
   if (SCENE_SAYS[id]) return siify(SCENE_SAYS[id], siFrac(s));
   if (id.startsWith('world:')) return `${WORLDS[id.slice(6)].name}: settled. Build its colonies on the Build tab.`;

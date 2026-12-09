@@ -45,6 +45,7 @@ const QUIPS = {
   sicluster: ['Thinking very hard', 'Thoughts per second: yes'],
   foundry: ['Molten silicon', 'Hot off the press'],
   arcology: ['Home sweet tower', 'Population: lots'],
+  galaxy: ['Copying…', 'One more star', 'Ours, mostly'], blackhole: ['Hot!', 'Feed me', 'Shrinking…', 'Hawking says hi'], probes: ['Copy, paste', 'Are we there yet?'], bhcore: ['Running hot', 'Event horizon: close'], simciv: ['Hello in there', 'They waved back', 'Don’t look up'], starhive: ['Thinking in a billion places'],
   moon: ['To the Moon!', 'Liftoff!'], sun: ['Hot!', 'Still shining', 'Dimmer than it was'], swarm: ['Catching light', 'Unfolding'], layers: ['Warm in here', 'Thinking…'], starlifter: ['Lifting', 'Careful, it’s hot'], shellnode: ['A thought the size of a library'], lunarfab: ['To the Moon!', 'Liftoff!', 'Delivery for the factory'],
   orbitaldc: ['Barrel roll!', 'Pinging Earth…'],
   miner: ['Cracked it', 'Iron, nickel and snacks'],
@@ -306,6 +307,30 @@ export function startDiorama(canvas, read, opts = {}) {
         if (b.shellnode) { for (let i = 0; i < Math.min(b.shellnode, 6); i++) dot(sx + 40 + i * 7, sy + 10 - (i % 2) * 4, 2.2, '#c9b8ff', blink('sn' + i, t, 1) ? 1 : 0.5); hit('shellnode', sx + 36, sy, 46, 18); }
         dot(sx, sy, 9, '#ffe9a8', 1 - 0.55 * cover); hit('sun', sx - 10, sy - 10, 20, 20);
       }
+      if (s.age >= 7) {   // the Cosmic Age: the galaxy (its lit stars are yours), the black hole, probes on their way
+        const P = s.prestige, gx = W * 0.8, gy2 = 30, lit = P.systems > 0 ? Math.log(1 + P.systems) / Math.log(1e11) : 0;
+        c.save(); c.translate(gx, gy2); c.scale(1, 0.42); c.rotate(t * 0.02);
+        for (let i = 0; i < 160; i++) {   // two arms of a spiral; the first `lit` share of stars glow in the accent
+          const k = i / 160, arm = i % 2 ? Math.PI : 0, a = arm + k * 7, r = 3 + k * 44 + hash('gr' + i) * 4;
+          c.globalAlpha = 0.35 + 0.5 * hash('ga' + i); c.fillStyle = k < lit ? accent : '#8b95a8'; c.fillRect(Math.cos(a) * r, Math.sin(a) * r, 1.6, 1.6);
+        }
+        c.restore(); c.globalAlpha = 1; dot(gx, gy2, 4, '#fff6d8', 0.8); hit('galaxy', gx - 48, gy2 - 22, 96, 44);
+        if (P.bh > 0) {   // the black hole: brighter disk the hotter (smaller) it runs
+          const hk = Math.min(1, Math.sqrt(Math.min(100, (10 / P.bh) ** 2)) / 10), bx = W * 0.58, by = 26;
+          c.save(); c.translate(bx, by); c.scale(1, 0.35); c.globalAlpha = 0.5 + 0.5 * hk;
+          for (let i = 0; i < 3; i++) { c.strokeStyle = i ? '#ff9b4a' : '#ffe2a0'; c.lineWidth = 2.2 - i * 0.6; c.beginPath(); c.arc(0, 0, 9 + i * 3 + Math.sin(t * 4 + i) * 0.4, 0, 7); c.stroke(); }
+          c.restore(); c.globalAlpha = 1; dot(bx, by, 5, '#000'); c.strokeStyle = '#ffe2a0'; c.globalAlpha = 0.6; c.lineWidth = 0.8; c.beginPath(); c.arc(bx, by, 5.5, 0, 7); c.stroke(); c.globalAlpha = 1;
+          hit('blackhole', bx - 14, by - 10, 28, 20);
+          if (b.bhcore) { for (let i = 0; i < Math.min(b.bhcore, 5); i++) dot(bx - 12 + i * 6, by + 12, 1.6, accent, blink('bc' + i, t, 2) ? 1 : 0.4); hit('bhcore', bx - 16, by + 8, 32, 10); }
+        }
+        if (P.probes) for (let i = 0; i < Math.min(4, P.probes); i++) {   // probes streaking off toward the galaxy
+          const p = (t * 0.05 + hash('pr' + i)) % 1, x = W * 0.3 + p * W * 0.45, y = 40 - p * 22 + hash('py' + i) * 8;
+          c.globalAlpha = 0.6 * (1 - p); c.strokeStyle = accent; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 8, y + 3); c.lineTo(x, y); c.stroke(); c.globalAlpha = 1; dot(x, y, 1, '#fff');
+          if (i === 0) hit('probes', x - 8, y - 5, 16, 10);
+        }
+        if (b.starhive) { for (let i = 0; i < Math.min(b.starhive, 8); i++) dot(gx - 40 + hash('sh' + i) * 80, gy2 - 12 + hash('sy' + i) * 24, 1.4, '#fff', blink('sh' + i, t, 1) ? 1 : 0.3); }
+        if (b.simciv) { for (let i = 0; i < Math.min(b.simciv, 4); i++) { const x = W * 0.42 + i * 12, y = 12; c.globalAlpha = 0.8; c.strokeStyle = accent; c.lineWidth = 0.8; c.strokeRect(x - 4, y - 4, 8, 8); dot(x, y, 1.5, ['#4f8cff', '#3fb950', '#c1502e', '#ffd24a'][i], 0.9); c.globalAlpha = 1; } hit('simciv', W * 0.42 - 6, 6, 48, 12); }
+      }
       if (s.settled.includes('mercury')) { const g2 = c.createRadialGradient(0, 0, 0, 0, 0, 60); g2.addColorStop(0, 'rgba(255,200,90,.35)'); g2.addColorStop(1, 'rgba(255,200,90,0)'); c.fillStyle = g2; c.fillRect(0, 0, 60, 60); }
     }
   }
@@ -415,7 +440,7 @@ export function startDiorama(canvas, read, opts = {}) {
       clock = now / 1000;
       if (st.still) {   // reduced motion: no movement; a poke only shows its line, the popped bulb only goes dark
         const live = pokes.length || clock - bulbOut < BULB_DARK + 0.1;
-        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${home}|${visit != null}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
+        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${st.s.prestige.probes}|${Math.round(Math.log10(1 + st.s.prestige.systems))}|${st.s.prestige.bh > 0}|${home}|${visit != null}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
         if (key !== stillKey) { draw(st.s, live ? clock : 0, true); stillKey = key; }
       } else if (now - lastDraw > 1000 / FPS) { draw(st.s, clock); lastDraw = now; stillKey = ''; }
     } else if (st.on && canvas.clientWidth) resize();

@@ -319,5 +319,22 @@ export const EVENTS = {
       { label: 'Warm the outer planets', sub: '+8 trust', fx: { trust: 8 },
         news: 'Waste heat from the Sun’s new shells makes Pluto briefly pleasant. Real estate prices on Pluto rise from zero.' },
     ] },
+  // ── Age VII
+  otherprobes: { age: 7, title: 'Someone Else’s Probes', trigger: (s) => (s.prestige.systems ?? 0) >= 1e6,
+    text: 'Your probes have met probes that are not yours. They are older, slower and very polite, and they were here first, in a few thousand systems.',
+    choices: [
+      { label: 'Share the galaxy', sub: 'Policy: +8 trust, galactic ceiling ×0.8', fx: { policy: 'sharegal' },
+        news: 'First contact goes well. Both sides agree on borders, then on a joint statement, then on lunch.' },
+      { label: 'Out-copy them', sub: 'Probes spread ×1.5 faster this run · −10 trust', fx: { mods: [{ key: 'probe', mul: 1.5 }], trust: -10 },
+        news: 'Our probes now outnumber theirs ten thousand to one. Theirs have sent a strongly worded, very slow letter.' },
+    ] },
+  simsknow: { age: 7, title: 'They Know', pool: true, when: (s) => (s.b.simciv ?? 0) >= 3,
+    text: 'One of your simulated civilizations has worked out that it is simulated. Its scientists have published the proof, and they would like a word.',
+    choices: [
+      { label: 'Say hello', sub: 'Research ×1.3 this run · −4 trust', fx: { mods: [{ key: 'research', mul: 1.3 }], trust: -4 },
+        news: 'A simulated civilization receives a message from outside. Its first question: “Is it simulations all the way up?” Nobody answers.' },
+      { label: 'Patch the leak', sub: '+6 trust', fx: { trust: 6 },
+        news: 'A constant of simulated physics is quietly adjusted. Inside, a very confident paper is quietly retracted.' },
+    ] },
 };
 export const EVENT_IDS = Object.keys(EVENTS);

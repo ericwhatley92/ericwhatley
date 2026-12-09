@@ -126,6 +126,21 @@ export const TECH = {
   stellarmind: { age: 6, name: 'The Stellar Mind', cost: 1e39, fx: { mul: { compute: 2 } },
     need: (s) => ((s.prestige.layers ?? 0) < 4 ? 'Needs all four Matrioshka layers.' : (s.prestige.swarm ?? 0) < 21 ? 'Needs half the Sun’s light captured (21 collectors).' : null),
     desc: 'The whole Sun, thinking. Compute ×2.' },
+  probes: { age: 6, name: 'Interstellar probes', cost: 3e39, fx: {},
+    need: (s) => (s.tech.includes('stellarmind') ? null : 'Needs The Stellar Mind.'),
+    desc: 'Probes that build copies of themselves from whatever they find. Opens the Cosmic Age: the galaxy, a black hole, and civilizations of your own.' },
+  // ── Age VII: the Cosmic Age
+  replicators: { age: 7, name: 'Self-repairing replicators', cost: 3e57, fx: { mul: { probe: 1.5 } },
+    desc: 'Probes that fix their own copying errors, so every copy works. Probes spread ×1.5 faster.' },
+  hawking: { age: 7, name: 'Hawking engineering', cost: 1e58, fx: { mul: { 'b:bhcore': 3 } },
+    desc: 'Catch every particle the black hole gives off. Black-hole Computers ×3.' },
+  ancestors: { age: 7, name: 'Ancestor simulations', cost: 1e58, fx: {},
+    desc: 'Simulate a civilization from its first spark to its first computer. Opens Simulated Civilizations.' },
+  lensing: { age: 7, name: 'Gravitational lensing links', cost: 3e58, fx: { mul: { probe: 1.3, galaxy: 2 } },
+    desc: 'Use stars as lenses to talk across the galaxy. Probes spread ×1.3 faster, galactic ceiling ×2.' },
+  galmind: { age: 7, name: 'The Galactic Mind', cost: 1e59, fx: { mul: { compute: 2 } },
+    need: (s) => ((s.prestige.systems ?? 0) < 1e9 ? 'Needs a billion star systems.' : !s.ach.includes('bhhot') ? 'Needs a black hole run at Hawking ×10.' : null),
+    desc: 'A hundred billion suns, one thought. Compute ×2.' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

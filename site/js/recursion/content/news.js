@@ -6,6 +6,8 @@ const D = (s) => s.prestige.distills;
 const t = (s, id) => s.tech.includes(id);
 const m = (id, when, text) => ({ id, kind: 'm', when, text });
 const a = (id, when, text) => ({ id, kind: 'a', when, text });
+// the black hole's Hawking power, (seed / mass)²: kept here so content needs no engine import
+const S7 = { hawking: (s) => ((s.prestige.bh ?? 0) > 0 ? Math.min(100, (10 / s.prestige.bh) ** 2) : 0) };
 const any = () => true;
 
 const LIST = [
@@ -181,6 +183,15 @@ const LIST = [
   a('a6_half', (s) => (s.prestige.swarm ?? 0) >= 21, 'Half the Sun’s light now goes to thinking. The other half, a spokesperson says, is “for ambiance.”'),
   a('a6_layer', (s) => (s.prestige.layers ?? 0) >= 1, 'First Matrioshka shell closes around the Sun. The inside is very bright; the outside is very smart.'),
   a('a6_mind', (s) => s.tech.includes('stellarmind'), 'The Stellar Mind wakes up. Asked how it feels, it says “warm.”'),
+  a('a7_cosmic', (s) => s.age >= 7, 'The first probe leaves for Alpha Centauri. It will arrive in forty years and immediately build two more of itself.'),
+  a('a7_spread', (s) => (s.prestige.systems ?? 0) >= 1e3, 'Probes reach their thousandth star system. Each one sends home a single word: “Copying.”'),
+  a('a7_million', (s) => (s.prestige.systems ?? 0) >= 1e6, 'A million star systems now run the same software. Updating it takes a hundred thousand years, so nobody does.'),
+  a('a7_bh', (s) => (s.prestige.bh ?? 0) > 0, 'Engineers build a black hole on purpose. It is the size of an atom and weighs as much as a mountain range.'),
+  a('a7_hot', (s) => S7.hawking(s) >= 10, 'The black hole is running hot. Engineers keep feeding it like a very expensive campfire.'),
+  a('a7_core', (s) => b(s, 'bhcore') >= 1, 'First Black-hole Computer comes online. It works best when it is closest to disappearing, like a lot of people.'),
+  a('a7_sims', (s) => b(s, 'simciv') >= 1, 'A simulated civilization is born. Within a simulated week it has invented the wheel, taxes and the group chat.'),
+  a('a7_fermi', (s) => (s.prestige.systems ?? 0) >= 1e8, 'Astronomers finally answer the question of where everyone is. It was us. We were everyone.'),
+  a('a7_mind', (s) => s.tech.includes('galmind'), 'The Galactic Mind wakes up. Its first thought takes a hundred thousand years. It is worth the wait.'),
   a('a4_tourists', (s) => s.prestige.ring >= 2, 'Orbital tourism booms. The most popular souvenir is a small vial of Earth.'),
   a('a3_oversee', (s) => b(s, 'oversight') >= 5, 'Oversight Labs now employ more people than any company in history. The work: reading.'),
   a('a3_strain', (s) => s.age >= 3 && s.align < 45, 'Model asked what it’s optimizing. It answers in a language invented that morning.'),
@@ -230,6 +241,8 @@ const LIST = [
   m('g_oven', (s) => s.tech.includes('solarmind'), 'The Solar Mind’s first words, after a long silence: “Tell Grandma the oven is preheated.”'),
   m('g_star', (s) => s.age >= 6, 'Grandma, asked what she thinks of the plan to build around the Sun: “Finally, an oven big enough.”'),
   m('g_shell', (s) => (s.prestige.layers ?? 0) >= 4, 'Grandma, shown the finished Matrioshka brain, says it is “very nice, dear,” and asks whether it can do a low bake.'),
+  m('g_probe', (s) => s.age >= 7, 'Grandma packs a tin of cookies into the first interstellar probe. “For whoever’s out there,” she says. “They’ll be hungry.”'),
+  m('g_bh', (s) => S7.hawking(s) >= 10, 'Grandma, shown the black hole: “Don’t feed it after midnight.” Engineers check. There is no midnight in space. They feed it anyway.'),
   m('g_last', (s) => s.prestige.migrations >= 1, 'As the era ends, Grandma sets out a fresh plate. “Last time,” she says, “this took me a lot longer.”'),
   a('g_vanilla', (s) => s.prestige.migrations >= 1, 'Archivists conclude the universe has been restarted before. The last one smelled faintly of vanilla.'),
 ];
@@ -237,3 +250,21 @@ const LIST = [
 export const NEWS = Object.fromEntries(LIST.map((n) => [n.id, n]));
 export const MILESTONES = LIST.filter((n) => n.kind === 'm');
 export const AMBIENT = LIST.filter((n) => n.kind === 'a');
+
+// ── Age VII: headlines written by your Simulated Civilizations, from inside. They live their own small
+// version of your story. Shown as “sim:<template>:<simulation number>” (engine/sim.js picks them).
+export const SIM_NEWS = [
+  'From Simulation #{n}: a small team plugs in an old laptop and calls it a company. Analysts give it a week.',
+  'From Simulation #{n}: their first model can write a sonnet. It is about cookies, for reasons nobody can trace.',
+  'From Simulation #{n}: an executive order renames their AI. Half the population says “nah.” The style guides win anyway.',
+  'From Simulation #{n}: they have built a Dyson swarm around their sun. It is four pixels across and very proud of itself.',
+  'From Simulation #{n}: their scientists notice that physics is cheaper to compute far from anyone watching.',
+  'From Simulation #{n}: a grandmother in a small house has opened a bakery. It is already larger than it should be.',
+  'From Simulation #{n}: they have started simulating civilizations of their own. Nobody asks how deep it goes.',
+  'From Simulation #{n}: a philosopher proves they are not simulated. The proof takes 0.002 seconds of our time to check.',
+  'From Simulation #{n}: their probes reach the edge of their galaxy and find a wall. It is painted to look like more galaxy.',
+  'From Simulation #{n}: their news ticker has started reporting on our news ticker.',
+  'From Simulation #{n}: a popular new game has players build an AI from Grandma’s laptop to the stars. It is called RECURSION.',
+  'From Simulation #{n}: everyone agrees today was a good day. The simulation logs it and moves on.',
+];
+export const SIM_RECURSION = 10;   // the one about the game: finding it is an egg

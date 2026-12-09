@@ -26,6 +26,7 @@ export function summary(s) {
     // v4 on
     ...(s.v >= 4 ? { settled: [...s.settled].sort(), lagN: Object.fromEntries(Object.entries(s.lagN).map(([k, n]) => [k, Number(n.toPrecision(9))])), migrations: s.prestige.migrations, legacy: s.prestige.legacy, legacyAll: s.prestige.legacyAll } : {}),
     ...(s.v >= 5 ? { swarm: s.prestige.swarm, layers: s.prestige.layers } : {}),
+    ...(s.v >= 6 ? { probes: s.prestige.probes, systems: Number(s.prestige.systems.toPrecision(9)), bh: Number(s.prestige.bh.toPrecision(9)) } : {}),
   };
 }
 
@@ -85,6 +86,17 @@ function scenarios() {
   for (const id of ['starlifter', 'starlifter', 'shellnode']) S.buy(age6, id);
   S.advance(age6, 60, 1);
   out.push(['age6-stellar', age6]);
+  // v6: the Cosmic Age: probes spreading, a black hole being fed, the new buildings
+  const age7 = structuredClone(age6);
+  Object.assign(age7.res, { research: 1e60, compute: 1e60, materials: 1e15 });
+  for (let i = 0; i < 9; i++) S.launchSwarm(age7);
+  for (let i = 0; i < 3; i++) S.buildLayer(age7);
+  S.research(age7, 'stellarmind'); S.research(age7, 'probes');
+  for (let i = 0; i < 3; i++) S.launchProbe(age7);
+  S.makeBlackHole(age7); S.research(age7, 'ancestors');
+  for (const id of ['starhive', 'bhcore', 'simciv']) S.buy(age7, id);
+  S.advance(age7, 60, 1); S.feedBlackHole(age7);
+  out.push(['age7-cosmic', age7]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

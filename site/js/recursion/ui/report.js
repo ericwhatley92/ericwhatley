@@ -5,7 +5,8 @@
 import * as S from '../engine/sim.js';
 import { AGES, RING } from '../content/ages.js';
 import { ACH_IDS } from '../content/achievements.js';
-import { flop, dur } from '../engine/num.js';
+import { flop, dur, num } from '../engine/num.js';
+const galPct = (n) => { const p = (n / 1e11) * 100; return `${p < 0.1 ? p.toPrecision(2) : p.toFixed(1)}%`; };
 import { siFrac, siify } from './si.js';
 import { STAGES } from './art.js';
 
@@ -88,6 +89,13 @@ function picture(c, s, x, y, w, h, col, pic) {
   } else {
     glow(c, cx, cy, h * 0.45, '#ffcf5a', 0.9);
     c.beginPath(); c.arc(cx, cy, h * 0.08, 0, 7); c.fillStyle = '#ffe9a8'; c.fill();
+    if (s.age >= 7) {   // the Cosmic Age: the galaxy behind the Sun, lit as far as the probes have reached
+      const P = s.prestige, lit = P.systems > 0 ? Math.log(1 + P.systems) / Math.log(1e11) : 0;
+      c.save(); c.translate(x + w * 0.78, y + h * 0.3); c.scale(1, 0.45);
+      for (let i = 0; i < 900; i++) { const k = i / 900, a = (i % 2 ? Math.PI : 0) + k * 7, r = 8 + k * h * 0.55 + hash('gr' + i) * 10; c.globalAlpha = 0.3 + 0.6 * hash('ga' + i); c.fillStyle = k < lit ? col : '#8b95a8'; c.fillRect(Math.cos(a) * r, Math.sin(a) * r, 2.5, 2.5); }
+      c.restore(); c.globalAlpha = 1;
+      if (P.bh > 0) { const bx = x + w * 0.18, by = y + h * 0.25; c.save(); c.translate(bx, by); c.scale(1, 0.35); c.strokeStyle = '#ffb26b'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, h * 0.09, 0, 7); c.stroke(); c.restore(); c.beginPath(); c.arc(bx, by, h * 0.05, 0, 7); c.fillStyle = '#000'; c.fill(); c.strokeStyle = '#ffe2a0'; c.lineWidth = 2; c.stroke(); }
+    }
     if (s.age >= 6) {   // the Stellar Age: the swarm around the Sun, and a ring of light for each shell
       const P = s.prestige;
       for (let i = 0; i < Math.min(P.swarm * 6, 400); i++) { const a = hash('a' + i) * 6.283, r = h * (0.1 + hash('r' + i) * 0.06); c.globalAlpha = 0.8; c.fillStyle = '#fff3c4'; c.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2); }
@@ -113,7 +121,7 @@ function picture(c, s, x, y, w, h, col, pic) {
 export const GAME_URL = 'https://ericwhatley.com/recursion';
 export function reportCaption(s) {
   const P = s.prestige, f = siFrac(s);
-  const how = s.age >= 6 ? `${Math.round(S.sunlight(s) * 100)}% of the Sun’s light captured, ${P.layers} of 4 Matrioshka layers` : s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
+  const how = s.age >= 7 ? `${num(P.systems, 0)} star systems${P.bh > 0 ? ', a black hole at Hawking ×' + num(S.hawking(s), 0) : ''}` : s.age >= 6 ? `${Math.round(S.sunlight(s) * 100)}% of the Sun’s light captured, ${P.layers} of 4 Matrioshka layers` : s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
   return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${s.ach.length} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
 }
 export function reportStats(s) {
@@ -123,7 +131,7 @@ export function reportStats(s) {
     ['Fastest rate', `${flop(s.stats.bestRate, 1)}/s`],
     ['Time played', dur(s.playT)],
     ['Resets', [`${P.distills} distillation${P.distills === 1 ? '' : 's'}`, P.sings ? `${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}` : '', P.migrations ? `${P.migrations} Migration${P.migrations === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')],
-    s.age >= 6 ? ['Sunlight captured', `${Math.round(S.sunlight(s) * 100)}% · ${s.prestige.layers} of 4 layers`] : s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
+    s.age >= 7 ? ['Star systems', `${num(s.prestige.systems, 0)} · ${galPct(s.prestige.systems)} of the galaxy`] : s.age >= 6 ? ['Sunlight captured', `${Math.round(S.sunlight(s) * 100)}% · ${s.prestige.layers} of 4 layers`] : s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
     ['Achievements', `${s.ach.length} of ${ACH_IDS.length}`],
     ['Headlines seen', String(s.news.seen.length)],
   ];

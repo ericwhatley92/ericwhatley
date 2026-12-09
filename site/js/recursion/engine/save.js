@@ -7,9 +7,9 @@ import { BUILDINGS } from '../content/buildings.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
-import { NEWS } from '../content/news.js';
+import { NEWS, SIM_NEWS } from '../content/news.js';
 import { NODES } from '../content/tree.js';
-import { POLICIES, RING, WORLDS, LAYERS } from '../content/ages.js';
+import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 
@@ -127,6 +127,12 @@ export const migrations = {
     Object.assign(s.prestige, { swarm: 0, layers: 0 });
     return s;
   },
+  // v5 → v6 (content r6.0): Age VII. Probes and the systems they hold, and the black hole's mass (0: none).
+  5: (s) => {
+    s.v = 6; s.content = 'r6.0';
+    Object.assign(s.prestige, { probes: 0, systems: 0, bh: 0 });
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -156,6 +162,8 @@ export function validateState(s) {
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
   if (!idsOf(s.settled, WORLDS)) return 'worlds';
   if (!Number.isInteger(s.prestige.swarm) || s.prestige.swarm < 0 || s.prestige.swarm > 1e4 || !Number.isInteger(s.prestige.layers) || s.prestige.layers < 0 || s.prestige.layers > LAYERS.length) return 'Dyson swarm';
+  const G = s.prestige;
+  if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > 1e4 || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';
@@ -170,6 +178,7 @@ export function validateState(s) {
   if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
   if (st.siPick !== undefined && !(st.siPick === 'now' || st.siPick === 'later') || (st.siPick !== undefined && st.siAt == null)) return 'stats';
+  if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 7)) return 'stats';
   if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';
   if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id)))))) return 'cosmetics';
@@ -189,7 +198,8 @@ export function validateState(s) {
   if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill', 'upgrades', 'tree', 'colonize'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0) return 'automation';
   if (!idsOf(s.ach, ACHIEVEMENTS)) return 'achievements';
   const N = s.news;
-  const newsId = (id) => typeof id === 'string' && (Object.hasOwn(NEWS, id) || /^ev:\w+:\d$/.test(id) || /^ach:\w+$/.test(id));
+  const simId = (id) => { const m = /^sim:(\d+):(\d+)$/.exec(id); return !!m && +m[1] < SIM_NEWS.length; };
+  const newsId = (id) => typeof id === 'string' && (Object.hasOwn(NEWS, id) || /^ev:\w+:\d$/.test(id) || /^ach:\w+$/.test(id) || simId(id));
   if (!N || !fin(N.next) || !Array.isArray(N.queue) || !N.queue.every(newsId) || !idsOf(N.recent, NEWS) || !idsOf(N.seen, NEWS) || (N.cur !== null && (!newsId(N.cur?.id) || !fin(N.cur.t)))) return 'news';
   const E = s.events;
   if (!E || !fin(E.next) || (E.active !== null && !Object.hasOwn(EVENTS, E.active)) || !idsOf(E.done, EVENTS) || typeof E.last !== 'object' || E.last === null

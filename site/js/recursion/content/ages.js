@@ -7,9 +7,9 @@ export const AGES = [
   { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Complete all five segments of the Orbital Ring.' },
   { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Settle Mercury, Mars, Europa and Titan, and research The Solar Mind.' },
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Capture half the Sun’s light with the Dyson swarm, complete all four Matrioshka layers, and research The Stellar Mind.' },
-  { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Coming later.' },
+  { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Spread to a billion star systems, run a black hole at Hawking ×10, and research The Galactic Mind.' },
 ];
-export const MAX_AGE_V1 = 6;   // the last age that is built so far
+export const MAX_AGE_V1 = 7;   // the last age that is built so far
 
 // ── Age IV: the Orbital Ring megaproject, built in segments from materials. Each segment: compute ×1.5
 // and data wall ×2. All five is the Age IV goal.
@@ -74,6 +74,7 @@ export const POLICIES = {
     desc: '+10 alignment, +6 trust, compute ×0.9.' },
   worlds: { name: 'Simulated worlds', fx: { mul: { wall: 2 }, add: { align: -5 } },
     desc: 'Data wall ×2, −5 alignment.' },
+  sharegal: { name: 'A shared galaxy', fx: { add: { trust: 8 }, mul: { galaxy: 0.8 } }, desc: '+8 trust, galactic ceiling ×0.8.' },
   earthgap: { name: 'Earth’s share of the light', fx: { add: { trust: 8 }, mul: { star: 0.85 } }, desc: '+8 trust, star ceiling ×0.85.' },
   marsvote: { name: 'Martian self-rule', fx: { add: { trust: 6 }, mul: { 'b:marsfab': 0.8 } }, desc: '+6 trust, Mars Foundries ×0.8.' },
   lunartreaty: { name: 'Lunar treaty', fx: { add: { trust: 8 }, mul: { materials: 0.85 } },
@@ -117,3 +118,20 @@ export const LAYERS = [
   { name: 'The third shell', cost: 3e11 }, { name: 'The cold outer shell', cost: 3e12 },
 ];
 export const LAYER_FX = { star: 4, wall: 2 }, LAYER_LEGACY = 0.25;
+
+// ── Age VII: the Cosmic Age. The galaxy becomes the ceiling, a black hole becomes the furnace.
+// Probes: self-replicating, they spread on their own: systems grow as r·N·(1 − N/GALAXY) per second, in the
+// Cosmic Age only. Launching probes (materials, each PROBE.grow× the last) seeds more systems; breakthroughs
+// speed the replication. The ceiling: the star's, × (1 + systems)^GAL_EXP. Like the swarm, systems stay
+// through distillations and go with The Singularity.
+export const GALAXY = 1e11, GAL_EXP = 0.5, GAL_GOAL = 1e9;
+export const PROBE = { cost: 1e10, grow: 1.6, r: 1 / 2400 };
+// Stellar Hives (each: probes spread HIVE_PROBE faster) build probes in every system they reach.
+export const HIVE_PROBE = 0.02;
+// The black hole: made from materials at BH.seed mass. Hawking radiation runs hotter as it shrinks,
+// (seed / mass)², and it evaporates faster too: mass falls by BH.evap / mass² a second. Feed it (+1 mass for
+// BH.feedSec seconds of your compute: compute regrows in seconds each run, materials don't) to keep it small and
+// alive. Under mass 1 it's gone in a flash: BH.flash seconds of compute at once. It freezes outside the Cosmic
+// Age, stays through distillations and goes with The Singularity.
+// Black-hole Computers turn its Hawking power into headroom: each, ceiling + BH.ceil × Hawking.
+export const BH = { seed: 10, evap: 0.2, make: 2e10, feedSec: 5, flash: 600, hot: 10, max: 50, ceil: 0.02 };
