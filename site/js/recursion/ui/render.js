@@ -98,8 +98,8 @@ export function paneBuild(s, r, ctx) {
   const ids = COMPUTE_IDS.filter((id) => S.buildingOpen(s, id));
   const next = COMPUTE_IDS.find((id) => !S.buildingOpen(s, id) && BUILDINGS[id].age <= MAX_AGE_V1);
   const autos = AUTOMATION.filter((a) => S.autoOpen(s, a.key) && s.auto[a.key]).map((a) => a.name);
-  const shelf = S.shelf(s);
-  return `${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
+  const all = S.shelf(s), shelf = all.filter((id) => UPGRADES[id].kind !== 'click');
+  return `${clickCard(s, all.filter((id) => UPGRADES[id].kind === 'click'))}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
     ${shelf.length ? `<h3 class="shelf-h">Upgrades</h3><div class="shelf">${shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('')}</div>${shelf.length > SHELF_SHOWN ? `<p class="small muted">+${shelf.length - SHELF_SHOWN} more on the shelf; the cheapest show first.</p>` : ''}` : ''}
     ${s.age >= 4 ? ringCard(s) : ''}
     ${s.age >= 5 ? worldsCard(s) : ''}
@@ -108,6 +108,14 @@ export function paneBuild(s, r, ctx) {
     <div class="list">${ids.map((id) => buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
     <p class="small muted">Owning ${TIERS.slice(0, 3).join(', ')}… of one building doubles its output each time, and so does each building upgrade. Laptops and workstations run off the wall socket; everything else needs power.${s.age >= 3 ? ' Auto-buy keeps alignment above 55 before it buys more self-improving machines, and buys Oversight Labs while it is under 60.' : ''}</p>`;
+}
+// your clicks: what one is worth, how many this run, and the click upgrades (owned, and on offer). Not a
+// building: you can't buy more clicks, so it gets a card instead of a row (Eric chose this over a row).
+function clickCard(s, offer) {
+  const owned = s.up.filter((id) => UPGRADES[id]?.kind === 'click');
+  return `<div class="ringcard clickcard">${icon('cursor')}<div><b>Your clicks</b> <span class="small mono">+<span data-live="clickEach"></span> a click · <span data-live="clicksRun"></span> this run</span>
+      <span class="small muted">${owned.length ? `Upgrades: ${owned.map((id) => `<span title="${esc(UPGRADES[id].desc)}">${esc(UPGRADES[id].name)}</span>`).join(', ')}.` : 'Click the chip or Generate compute. Click upgrades show up here as you go.'}</span></div>
+    ${offer.length ? `<div class="shelf">${offer.map((id) => upTile(s, id)).join('')}</div>` : ''}</div>`;
 }
 // Age IV: the Orbital Ring, five segments bought with materials
 function ringCard(s) {
@@ -400,6 +408,7 @@ export function live(s, r, extra) {
     clicks: s.stats.clicks.toLocaleString('en-US'), runT: dur(s.t), playT: dur(s.playT),
     align: num(s.align, 0), alignTarget: num(r.alignTarget, 0),
     sun: `${num(S.sunlight(s) * 100, 1)}%`, star: r.star < Infinity ? `ceiling ${flop(r.star)}/s${r.starBound ? ' · star-bound' : ''}` : '',
+    clickEach: flop(r.click, 1), clicksRun: s.stats.clicksRun.toLocaleString('en-US'),
     materials: num(s.res.materials), materialsRate: `+${num(r.materials, 1)}/s`,
     uptime: `${num(r.uptime * 100, 0)}% up`, launch: S.launchOpen(s) ? `launch window: ${dur(S.launchIn(s))}` : `next window ${dur(S.launchIn(s))}`, ...extra,
   };

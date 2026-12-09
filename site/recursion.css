@@ -295,3 +295,4 @@ dialog ul { padding-left: 18px; } dialog li { margin-bottom: 6px; }
 .chip .studs path:nth-child(2n) { animation-delay: .9s; }
 @keyframes stud { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .chip .rgbedge, .chip .googly .pupil, .chip .studs path { animation: none; } }
+.clickcard > .shelf { grid-column: 1 / -1; margin: 4px 0 0; }
