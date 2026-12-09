@@ -67,10 +67,10 @@ export function startDiorama(canvas, read, opts = {}) {
   const show = (h) => {
     hover = h?.id ?? null;
     canvas.style.cursor = h ? 'pointer' : 'default';
-    if (!tip) return;
+    if (!tip) return;   // a caption line under the scene, so it never covers what it describes
     const text = h && opts.label?.(h.id);
-    tip.hidden = !text;
-    if (text) { tip.textContent = text; tip.style.left = `${Math.min(Math.max(0, h.px - tip.offsetWidth / 2), W - tip.offsetWidth)}px`; tip.style.top = `${Math.max(0, h.py - 34)}px`; }
+    tip.textContent = text || tip.dataset.idle || '';
+    tip.classList.toggle('on', !!text);
   };
   canvas.addEventListener('pointermove', (e) => show(find(e)));
   canvas.addEventListener('pointerleave', () => show(null));

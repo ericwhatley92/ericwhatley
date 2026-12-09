@@ -152,9 +152,8 @@ function buildingRow(s, r, id, buyN) {
   if (B.strain) bits.push('strains alignment');
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
-  if (n && r.per[id]) bits.push(`making ${flop(r.per[id])}/s (${shareOf(r.per[id], r.compute)} of your compute)`);
   return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
-    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier ? ` · ×2 at ${nextTier}` : ''}</span></div><span class="count mono">${n}</span></button>`;
+    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier ? ` · ×2 at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
 
 // ── Power
@@ -223,7 +222,7 @@ export function paneDistill(s) {
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
       <p>Knowledge: <b class="mono">${P.knowledge}</b> to spend · <b class="mono">${P.knowledgeAll}</b> earned (each gives +${KNOW_BONUS * 100}% compute: ×${S.knowledgeMul(s).toFixed(2)} now)</p>
       <div class="knownext"><span class="bar"><i data-bar="know"></i></span><span class="small mono" data-live="knowNext"></span></div>
-      <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}>Distill for +${k} Knowledge</button>
+      <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}><span data-live="distillBtn"></span></button>
       <p class="small muted">Knowledge = ∛(compute ${P.sings ? 'since your last Singularity' : 'all time'} ÷ ${num(KNOW_DIV)})${S.knowGain(s) !== 1 ? ` × ${num(S.knowGain(s), 2)}` : ''}. Next point at ${flop(nextAt)} (now <span data-live="computeCycle"></span>). No timing trap: one long run earns the same as many short ones.</p>
       ${P.distills ? `<p class="small">Distilled ${P.distills} time${P.distills > 1 ? 's' : ''}.</p>` : ''}
     </div>
@@ -254,7 +253,7 @@ function singularityBox(s) {
       <p class="small">Fold everything this cycle learned into <b>Intelligence Shards</b>. A Singularity resets what a distillation does, and also Knowledge and the Computational, Intellectual, Industrial and Humanist trees. The Temporal and Expansionist trees, automation and achievements stay.</p>
       <p class="small">Each Shard ever earned: compute +${SHARD_COMPUTE * 100}%, and the data wall moves out with (1 + Shards)^1.5, so the next cycle climbs faster and further. Spend Shards in the Expansionist tree.</p>
       <p>Shards: <b class="mono">${P.shards}</b> to spend · <b class="mono">${P.shardsAll}</b> earned · ${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}</p>
-      <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? `Go through The Singularity for +${g} Shard${g === 1 ? '' : 's'}` : 'Needs Superintelligence this run'}</button>
+      <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="singBtn"></span>' : 'Needs Superintelligence this run'}</button>
       <p class="small muted">Shards = √(Knowledge earned this cycle ÷ ${SHARD_DIV}), rounded down. You have ${P.knowledgeAll} Knowledge earned this cycle.</p>
     </div>`;
 }
@@ -266,7 +265,7 @@ function migrationBox(s) {
       <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring and the settled worlds. The Temporal and Fundamental trees, automation and achievements stay.</p>
       <p class="small">Each Legacy ever earned: +${LEGACY_SHARDS * 100}% Shards from every Singularity. Spend Legacy in the Fundamental tree.</p>
       <p>Legacy: <b class="mono">${P.legacy}</b> to spend · <b class="mono">${P.legacyAll}</b> earned · ${P.migrations} Migration${P.migrations === 1 ? '' : 's'}</p>
-      <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? `Begin The Great Migration for +${g} Legacy` : 'Needs The Solar Mind this run'}</button>
+      <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="migBtn"></span>' : 'Needs The Solar Mind this run'}</button>
       <p class="small muted">Legacy = log₂(1 + Shards earned this era ÷ ${num(LEGACY_DIV)}), rounded down: each doubling of your Shards is one more. You have ${num(P.shardsAll)} Shards earned this era.</p>
     </div>`;
 }
@@ -328,7 +327,15 @@ export function paneRecords(s, ctx) {
 function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.perSec >= KNOW_FAST ? 1 : k.frac; }
 export function live(s, r, extra) {
   const kp = S.knowProgress(s, r.compute);
+  const per = {};
+  // what each building makes, updated in place (a rebuilt row under the pointer eats clicks)
+  for (const id in r.per) per['per:' + id] = r.per[id] ? `making ${flop(r.per[id])}/s (${shareOf(r.per[id], r.compute)} of your compute)` : 'idle';
+  const k = S.knowledgePending(s), g = S.shardGain(s);
   return {
+    ...per,
+    distillBtn: `Distill for +${k} Knowledge`,
+    singBtn: `Go through The Singularity for +${g} Shard${g === 1 ? '' : 's'}`,
+    migBtn: `Begin The Great Migration for +${S.legacyGain(s)} Legacy`,
     knowNext: kp.perSec >= KNOW_FAST ? `+${num(kp.perSec * 60)} Knowledge a minute` : `${pct(kp.frac)} of the way to the next point${kp.perSec > 0 ? `, about ${dur((1 - kp.frac) / kp.perSec)} away` : ''}`,
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,

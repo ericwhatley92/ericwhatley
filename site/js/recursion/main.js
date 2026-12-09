@@ -328,7 +328,7 @@ function sceneLabel(id) {
   if (!B) return null;
   const r = S.rates(s), share = r.compute > 0 && r.per[id] ? ` · ${Math.max(0.1, (100 * r.per[id]) / r.compute).toFixed(r.per[id] / r.compute >= 0.1 ? 0 : 1)}% of your compute` : '';
   const what = B.kind === 'power' ? ` · ${num(n * B.cap, 1)} MW` : B.materials && !B.out ? ' · makes materials' : B.research && !B.out ? ' · does research' : share;
-  return siify(`${B.name} · ${n} owned${what}. Click it.`, siFrac(s));
+  return siify(`${B.name} · ${n} owned${what}.`, siFrac(s));
 }
 let report = null;
 async function openReport() {
