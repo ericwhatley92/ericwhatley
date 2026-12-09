@@ -12,7 +12,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const HOMES = ['hut', 'stonehouse', 'hall'];
 const SMOKY = { kiln: 1, charcoal: 1.6, smelter: 1.4, smithy: 0.8 };
 
-export function createLife() {
+export function createLife({ sound = () => {} } = {}) {
   let walkers = [], parts = [], flocks = [], perched = [], floaters = [], ripples = [], critters = [], flakes = [];
   let plan = 0, birdClock = rnd(4, 9), critterClock = rnd(6, 14), sig = '';
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,7 +58,9 @@ export function createLife() {
   }
 
   // dt: real seconds; gameRate: 0 when paused, else a multiple of normal speed
-  function update(s, dt, gameRate) {
+  let G = {};
+  function update(s, dt, gameRate, gfx = {}) {
+    G = gfx;
     if (!motion) { staff(s); return; }
     plan -= dt;
     if (plan <= 0) { plan = 1.5; staff(s); if (!perched.length || Math.random() < 0.05) perch(s); }
@@ -81,7 +83,7 @@ export function createLife() {
     }
     // emitters
     const chimney = sea === 'winter' || (hour >= 17 && hour < 23) || hour < 7;
-    for (const b of s.b) {
+    if (G.smoke !== false) for (const b of s.b) {
       if (b.fire) { if (Math.random() < dt * 14) smoke(b.x + 0.5, b.y + 0.3, true, 1.6); if (Math.random() < dt * 10) spark(b.x + rnd(0.2, 0.8), b.y + 0.6); continue; }
       if (HOMES.includes(b.type) && chimney && Math.random() < dt * (sea === 'winter' ? 1.4 : 0.6)) smoke(b.x + 0.7, b.y + 0.15, false, 0.8);
       if (SMOKY[b.type] && b.status === 'working' && Math.random() < dt * 2.2 * SMOKY[b.type] * Math.max(0.3, g / 2)) smoke(b.x + 0.5, b.y + 0.1, b.type === 'charcoal' || b.type === 'smelter');
@@ -93,14 +95,14 @@ export function createLife() {
     birdClock -= dt;
     if (birdClock <= 0) {
       birdClock = sea === 'winter' ? rnd(10, 20) : rnd(4, 10);
-      if (perched.length && !night) { const p = pick(perched); flock(p.x, p.y); }
+      if (perched.length && !night && G.animals !== false) { const p = pick(perched); flock(p.x, p.y); if (Math.random() < 0.35) sound('birds'); }
     }
     for (const f of flocks) { f.life += dt; for (const b of f.birds) { b.x += f.vx * dt + Math.sin(f.life * 2 + b.ph) * 0.01; b.y += f.vy * dt; b.ph += dt * 12; } f.vy += 0.15 * dt; }
     flocks = flocks.filter((f) => f.life < 14);
     for (const p of perched) p.hop -= dt;
     // little animals in the grass
     critterClock -= dt;
-    if (critterClock <= 0 && !night && sea !== 'winter') {
+    if (critterClock <= 0 && !night && sea !== 'winter' && G.animals !== false) {
       critterClock = rnd(8, 18);
       for (let tries = 0; tries < 20; tries++) {
         const x = Math.floor(Math.random() * s.map.w), y = Math.floor(Math.random() * s.map.h);
@@ -114,7 +116,7 @@ export function createLife() {
     for (const f of floaters) f.life += dt;
     floaters = floaters.filter((f) => f.life < f.max);
     // snow, in screen space
-    if (sea === 'winter') { while (flakes.length < 140) flakes.push({ x: Math.random(), y: Math.random(), v: rnd(0.03, 0.08), w: rnd(0, 6), r: rnd(0.8, 2) }); }
+    if (sea === 'winter' && G.weather !== false) { while (flakes.length < 140) flakes.push({ x: Math.random(), y: Math.random(), v: rnd(0.03, 0.08), w: rnd(0, 6), r: rnd(0.8, 2) }); }
     else if (flakes.length) flakes.length = 0;
     for (const f of flakes) { f.y += f.v * dt; f.w += dt; f.x += Math.sin(f.w) * 0.0006; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }
   }
@@ -122,14 +124,14 @@ export function createLife() {
   // world-space drawing (the caller has set a transform where one tile is TS units)
   function draw(c, s, TS, t) {
     const night = (() => { const h = hourOf(s); return h < 5 || h >= 21; })();
-    for (const p of perched) {
+    if (G.animals !== false) for (const p of perched) {
       const up = p.hop < 0 ? (p.hop = rnd(3, 9), 0) : p.hop < 0.25 ? 1.2 : 0;
       if (s.map.forest[p.k] < 0.5 || night) continue;
       c.fillStyle = '#1e2a16'; c.fillRect(p.x * TS, p.y * TS - up, 1.8, 1.4);
     }
     for (const cr of critters) { const a = Math.min(1, cr.life * 3, (cr.max - cr.life) * 3); c.globalAlpha = a; c.fillStyle = '#b8a48a'; c.beginPath(); c.ellipse(cr.x * TS, cr.y * TS - Math.max(0, Math.sin(cr.hop)) * 2, 1.8, 1.3, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.fillRect(cr.x * TS - (cr.vx > 0 ? 2.2 : -1.4), cr.y * TS - 1 - Math.max(0, Math.sin(cr.hop)) * 2, 0.9, 0.9); }
     c.globalAlpha = 1;
-    for (const w of walkers) {
+    if (G.people !== false) for (const w of walkers) {
       if (night && w.here) continue;
       const atWork = w.here && w.to === 'job';
       if (w.here && w.to === 'home') continue;   // indoors
@@ -176,14 +178,15 @@ export function createLife() {
   // a click on the map: something small happens, and a line of story
   function poke(s, x, y) {
     const k = idx(x, y), t = s.map.t[k], b = s.b.find((o) => o.x === x && o.y === y);
-    const say = (text, color) => { floaters = floaters.filter((f) => f.life > 0.3 && Math.hypot(f.x - x, f.y - y) > 1); floaters.push({ x: x + 0.5, y: y + 0.2, text, life: 0, max: 4.2, color }); };
+    const say = (text, color) => { if (G.stories === false) return; floaters = floaters.filter((f) => f.life > 0.3 && Math.hypot(f.x - x, f.y - y) > 1); floaters.push({ x: x + 0.5, y: y + 0.2, text, life: 0, max: 4.2, color }); };
     if (b) {
+      sound(b.fire ? 'fire' : 'click');
       if (motion) for (let i = 0; i < 6; i++) smoke(b.x + 0.5, b.y + 0.5, false, 0.5);
       return say(story(s, b), b.fire ? '#ff6b78' : undefined);
     }
-    if (t === T.water) { ripples.push({ x: x + 0.5, y: y + 0.5, life: 0 }); return say(pick(['A fish jumps, and is gone.', 'Cold, clear water. Wells draw on the same river.', 'A heron watches you from the reeds.', 'The current is quick here.'])); }
+    if (t === T.water) { sound('plop'); ripples.push({ x: x + 0.5, y: y + 0.5, life: 0 }); return say(pick(['A fish jumps, and is gone.', 'Cold, clear water. Wells draw on the same river.', 'A heron watches you from the reeds.', 'The current is quick here.'])); }
     if (t === T.forest && s.map.forest[k] > 0.15) {
-      flock(x + 0.5, y + 0.5);
+      flock(x + 0.5, y + 0.5); sound('birds');
       perched = perched.filter((p) => Math.floor(p.x) !== x || Math.floor(p.y) !== y);
       return say(pick(['A flock bursts out of the trees.', 'Starlings scatter, complaining.', 'Old oaks. A woodcutter would love these.', 'Something rustles and runs deeper into the wood.']));
     }
@@ -191,6 +194,7 @@ export function createLife() {
     if (t === T.rock) return say(pick(['Grey stone. A quarry right next to it would cut it.', 'Lichen on granite. Good building stone.']));
     if (t === T.ore) return say('Rust-red streaks in the rock: iron ore. A mine next to it, once you know Mining.');
     if (t === T.clay) return say('Sticky riverbank clay. Pottery would make something of it.');
+    sound('rustle');
     if (motion) critters.push({ x: x + 0.5, y: y + 0.5, vx: rnd(-2, 2), vy: rnd(-0.8, 0.8), life: 0, max: 1.6, hop: 0 });
     return say(pick(['A rabbit bolts for cover.', 'Open grass. Good ground for a farm, or homes.', 'Wildflowers, and bees working them.', 'The wind moves through the long grass.']));
   }

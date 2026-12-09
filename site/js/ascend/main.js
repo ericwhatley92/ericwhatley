@@ -9,13 +9,20 @@ import * as P from './ui/panels.js';
 import { autoPane, editor, blankRule, fromTemplate, TEMPLATES } from './ui/rules-editor.js';
 import { EVENTS } from './content/events.js';
 import { optionsOf } from './systems/events.js';
+import { settings, setSettings, sanitize, onSettings, renderDialog, bindDialog } from './ui/settings.js';
+import { createAudio } from './ui/audio.js';
+
+const audio = createAudio();
+onSettings((st) => audio.setLevels(st.audio));
+// browsers allow sound only after the player does something
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => audio.unlock(), { capture: true });
 
 const HOURS_PER_SECOND = 2;            // at 1×: a day is 12 seconds, a season 6 minutes
 const AUTOSAVE_MS = 60_000, EXPORT_NUDGE_MS = 90 * 60_000;
 
 let s = null, slot = null, speed = 1, acc = 0, last = 0, dirty = true, lastPanel = 0, lastSave = 0, wonSeen = false;
 const view = { tab: 'build', placing: null, sel: null, hover: null, overlay: null, trace: null, confirmDemolish: null, savedAt: null, snaps: [], editing: null, ruleErr: '' };
-const map = createMap($('#map'), { onClick: clickTile, onHover: hover, onLeave: () => { view.hover = null; $('#tip').hidden = true; dirty = true; } });
+const map = createMap($('#map'), { sound: (n) => audio.play(n), onClick: clickTile, onHover: hover, onLeave: () => { view.hover = null; $('#tip').hidden = true; dirty = true; } });
 
 // ── title screen
 async function showTitle() {
@@ -52,10 +59,19 @@ $('#b-import').addEventListener('click', () => $('#f-import').click());
 $('#f-import').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { const st = await Save.importFile(f); start(st, `civ-${st.created ?? Date.now()}`); }
+  try {
+    const { state: st, settings: imported } = await Save.importFull(f);
+    if (imported) setSettings(sanitize(imported));
+    start(st, `civ-${st.created ?? Date.now()}`);
+    if (imported) flash('Loaded, along with the settings saved in the file.', null, true);
+  }
   catch (err) { $('#title-err').textContent = err.message; }
 });
 $('#b-howto').addEventListener('click', () => $('#howto').showModal());
+const setDlg = $('#settings');
+bindDialog(setDlg, () => setDlg.close());
+for (const b of $$('[data-open-settings]')) b.addEventListener('click', () => { renderDialog(setDlg); setDlg.showModal(); });
+onSettings((st) => { view.tutorial = st.game.tutorial; lastPanel = 0; dirty = true; });
 $('#b-help').addEventListener('click', () => { speed = 0; $('#howto').showModal(); });
 $('#howto-close').addEventListener('click', () => { $('#howto').close(); store.set('ascend:seen', true); });
 $('#won-close').addEventListener('click', () => $('#won').close());
@@ -67,6 +83,7 @@ $('#theme').addEventListener('click', () => {
 
 // ── the game
 function start(state, slotId) {
+  heardLog = state.log.at(-1) ?? null;
   s = state; slot = slotId; speed = 1; acc = 0; wonSeen = !!s.won[1]; shownEvent = null; speedBefore = 1;
   Object.assign(view, { tab: 'build', placing: null, sel: null, trace: null, editing: null, ruleErr: '', savedAt: null, snaps: [] });
   $('#title').hidden = true; $('#game').hidden = false;
@@ -89,21 +106,29 @@ function frame(now) {
     while (acc >= 1 && n < 48) { S.tick(s, 1); acc -= 1; n++; dirty = true; }
     if (n === 48) acc = 0;
   }
-  map.draw(s, view, document.hidden ? 0 : speed);
+  map.draw(s, view, document.hidden ? 0 : speed, settings().graphics);
+  if (now - lastScene > 250) {
+    lastScene = now;
+    const P0 = s.pop, crisis = P0.hungry > 0.1 || P0.health < 50 || P0.cold > 0.2 || s.b.some((b) => b.fire);
+    audio.setMood(crisis ? 'crisis' : S.season(s));
+    audio.setScene({ season: S.season(s), fires: s.b.filter((b) => b.fire).length, paused: speed === 0 });
+    sounds();
+  }
   if (dirty) { $('#g-clock').textContent = P.clock(s); $('#resbar').innerHTML = P.resbar(s); dirty = false; }
   if (now - lastPanel > 400) { lastPanel = now; renderPanels(); }
-  if (Date.now() - lastSave > AUTOSAVE_MS) saveNow();
+  if (Date.now() - lastSave > settings().game.autosave * 1000) saveNow();
   // events: pause and ask
   const ev = s.events?.active, evKey = ev ? `${ev.id}@${ev.at}` : null;
   if (evKey !== shownEvent) {
     shownEvent = evKey; evSig = '';
-    if (ev && speed > 0) { speedBefore = speed; speed = 0; lastPanel = 0; }
+    if (ev) audio.play('event');
+    if (ev && speed > 0 && settings().game.pauseOnEvents) { speedBefore = speed; speed = 0; lastPanel = 0; }
   }
   if (ev || !$('#eventcard').hidden) renderEvent();
   if (s.won[1] && !wonSeen) {
     wonSeen = true; speed = 0;
     $('#won-body').textContent = `${s.name} has ${s.pop.n} people, knows ironworking, and has forged ${Math.floor(s.made.irontools)} iron tools, in ${Math.floor(s.won[1] / 24 / S.DAYS_PER_YEAR * 10) / 10} years. That’s the end of Age I as it exists today. Age II (Industrialization: power, machines, rail) is being built, and this save will carry over.`;
-    $('#won').showModal();
+    $('#won').showModal(); audio.play('win');
   }
 }
 requestAnimationFrame(frame);
@@ -122,7 +147,19 @@ function renderEvent() {
     <p class="foot">The game is paused. ${fb ? `If nobody decides within ${left} day${left > 1 ? 's' : ''} of game time: “${esc(fb.label)}”.` : ''}</p>`;
   card.hidden = false;
 }
-let renderedLog = null;
+let renderedLog = null, lastScene = 0, heardLog = null;
+// a sound for each new log line, by its kind
+function sounds() {
+  const L = s.log;
+  let i = heardLog ? L.lastIndexOf(heardLog) + 1 : L.length;
+  if (i === 0 && heardLog) i = L.length;   // the line we last heard scrolled out: skip ahead
+  for (; i < L.length; i++) {
+    const { msg, cls } = L[i];
+    const name = msg.startsWith('🔬') ? 'research' : /child was born|newcomer/.test(msg) ? 'birth' : /Fire at|Fire spread/.test(msg) ? 'fire' : { good: 'good', bad: 'bad', auto: 'auto' }[cls];
+    if (name) audio.play(name);
+  }
+  heardLog = L.at(-1) ?? null;
+}
 function renderPanels() {
   if (!s) return;
   const pane = $(`#p-${view.tab}`);
@@ -142,7 +179,7 @@ function renderPanels() {
   const urgent = s.pop.hungry > 0.05 || s.pop.thirsty > 0.05 || s.pop.cold > 0.05 || s.b.some((b) => b.fire);
   $('#t-insights').innerHTML = `Insights${urgent ? '<span class="dot" aria-label="urgent"></span>' : ''}`;
   $$('.speed .btn').forEach((b) => b.classList.toggle('on', +b.dataset.speed === speed));
-  const nudge = s.playMs - (s.lastExportPlay ?? 0) > EXPORT_NUDGE_MS;
+  const nudge = settings().game.exportNudge && s.playMs - (s.lastExportPlay ?? 0) > EXPORT_NUDGE_MS;
   $('#banner').hidden = !nudge;
   if (nudge) $('#banner').innerHTML = '💾 You’ve played a while since your last export. Browser storage can be cleared; a file can’t. <button class="btn btn-sm" data-act="export" type="button">Export now</button> <button class="btn btn-sm" data-act="nudge-later" type="button">Later</button>';
 }
@@ -162,8 +199,8 @@ function clickTile(x, y, e) {
   if (x < 0) { setPlacing(null); return; }
   if (view.placing) {
     const err = S.command(s, { do: 'build', type: view.placing, x, y });
-    if (err) flash(err, e);
-    else { flash(`${BUILDINGS[view.placing].name} built.`, e, true); if (!e.shiftKey) setPlacing(null); soonSave(); }
+    if (err) { flash(err, e); audio.play('error'); }
+    else { audio.play('build'); flash(`${BUILDINGS[view.placing].name} built.`, e, true); if (!e.shiftKey) setPlacing(null); soonSave(); }
     renderAll(); return;
   }
   map.poke(s, x, y);
@@ -208,14 +245,14 @@ document.addEventListener('click', async (e) => {
   const cmd = (c) => { const err = S.command(s, c); if (err) flash(err); else soonSave(); renderAll(); return err; };
   if (act === 'place') { if (view.tab !== 'build') selectTab('build'); setPlacing(view.placing === d.type ? null : d.type); }
   else if (act === 'tab') selectTab(d.tab);
-  else if (act === 'choose') { const err = S.command(s, { do: 'choose', i: +d.i }); if (err) flash(err); else { speed = speedBefore || 1; soonSave(); } renderAll(); }
+  else if (act === 'choose') { const err = S.command(s, { do: 'choose', i: +d.i }); if (err) { flash(err); audio.play('error'); } else { if (settings().game.pauseOnEvents) speed = speedBefore || 1; soonSave(); audio.play('choose'); } renderAll(); }
   else if (act === 'unselect') { view.sel = null; renderAll(); }
   else if (act === 'select') { view.sel = +d.id; selectTab('build'); renderAll(); }
   else if (act === 'prio') cmd({ do: 'prio', type: d.type, p: +d.p });
   else if (act === 'toggle') cmd({ do: 'toggle', id: +d.id });
   else if (act === 'demolish') {
     if (view.confirmDemolish !== +d.id) { view.confirmDemolish = +d.id; renderAll(); return; }
-    cmd({ do: 'demolish', id: +d.id }); view.sel = null; view.confirmDemolish = null;
+    if (!cmd({ do: 'demolish', id: +d.id })) audio.play('demolish'); view.sel = null; view.confirmDemolish = null;
   }
   else if (act === 'research') cmd({ do: 'research', id: d.id });
   else if (act === 'trace') { view.trace = view.trace === d.res ? null : d.res; renderAll(); }
@@ -288,7 +325,7 @@ async function saveNow() {
 }
 async function exportNow() {
   s.lastExportPlay = s.playMs;
-  download(`${slug(s.name)}-y${S.yearOf(s)}.ascend.json.gz`, await Save.exportBlob(s));
+  download(`${slug(s.name)}-y${S.yearOf(s)}.ascend.json.gz`, await Save.exportBlob(s, settings()));
   saveNow(); renderAll();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
@@ -308,6 +345,6 @@ function pickFile(accept, fn) {
 }
 
 // for the curious (and for testing): the live state is one console line away
-window.ascend = { get state() { return s; }, sim: S };
+window.ascend = { get state() { return s; }, sim: S, audio, settings };
 
 showTitle();

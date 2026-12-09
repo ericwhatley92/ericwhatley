@@ -58,7 +58,7 @@ export function nextStep(s) {
 
 // ── Build
 export function buildPane(s, view) {
-  const nx = nextStep(s);
+  const nx = view.tutorial === false ? null : nextStep(s);
   const sel = view.sel && s.b.find((b) => b.id === view.sel);
   const cats = {};
   for (const [id, d] of Object.entries(BUILDINGS)) if (id !== 'hall') (cats[d.cat] ??= []).push(id);

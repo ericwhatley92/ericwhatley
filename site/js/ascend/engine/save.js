@@ -62,13 +62,17 @@ async function sha256hex(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-export async function exportBlob(state) {
+// settings (optional) ride alongside the state, outside the checksum: they're preferences, not the
+// game, and a reader that doesn't know about them simply ignores the field.
+export async function exportBlob(state, settings = null) {
   const body = JSON.stringify(state);
-  const envelope = JSON.stringify({ format: FORMAT, version: VERSION, content: CONTENT_VERSION, savedAt: new Date().toISOString(), checksum: await sha256hex(body), state: body });
+  const envelope = JSON.stringify({ format: FORMAT, version: VERSION, content: CONTENT_VERSION, savedAt: new Date().toISOString(), checksum: await sha256hex(body), state: body, ...(settings ? { settings } : {}) });
   const gz = new Blob([envelope]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Response(gz).blob();
 }
-export async function importFile(file) {
+export const importFile = async (file) => (await importFull(file)).state;
+// the state plus any settings in the file (raw: the caller sanitizes them)
+export async function importFull(file) {
   if (file.size > 20_000_000) throw new Error('That file is too large to be an ASCEND save.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   let text;
@@ -85,7 +89,7 @@ export async function importFile(file) {
   const state = migrate(JSON.parse(env.state));
   const err = validateState(state);
   if (err) throw new Error(`The save didn’t pass validation: ${err}`);
-  return state;
+  return { state, settings: env.settings && typeof env.settings === 'object' && !Array.isArray(env.settings) ? env.settings : null };
 }
 
 // ── migrations: each upgrades one version. Add one whenever the state shape changes.

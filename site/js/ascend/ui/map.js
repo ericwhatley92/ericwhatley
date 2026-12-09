@@ -14,9 +14,10 @@ const GROUND = { [T.water]: '#2a5a86', [T.grass]: '#5a763e', [T.forest]: '#4f6d3
 const WINTER_GRASS = '#8d9a86';
 const LEAF = [['#2f5a24', '#4a8a34'], ['#2a4f20', '#3f7a2c'], ['#7a4a1e', '#c0782a'], ['#3a4a3a', '#e8eef0']];   // by season: shade, light
 
-export function createMap(canvas, { onClick, onHover, onLeave }) {
+export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
   const ctx = canvas.getContext('2d');
-  const life = createLife();
+  const life = createLife({ sound });
+  let gfx = {}, sharp = true;
   const cam = { x: 0, y: 0, z: 24, fitted: false };   // x, y: the world tile at the top-left; z: screen px per tile
   let cw = 0, ch = 0, dpr = 1, last = null, ground = null, groundSig = '', lastT = performance.now(), shade = 0;
 
@@ -24,7 +25,7 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect();
     cw = Math.max(200, Math.floor(r.width)); ch = Math.max(160, Math.floor(r.height));
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = sharp ? Math.min(2, window.devicePixelRatio || 1) : 1;
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`;
     if (last) { clamp(last[0]); }
@@ -116,7 +117,7 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
   function groundLayer(s) {
     const m = s.map, si = seasonIdx(s);
     let fsum = 0; for (let k = 0; k < m.forest.length; k += 3) fsum += Math.round(m.forest[k] * 8);
-    const sig = `${m.w}x${m.h}:${si}:${fsum}:${s.age}`;
+    const sig = `${m.w}x${m.h}:${si}:${fsum}:${s.age}:${gfx.grid !== false}`;
     if (sig === groundSig && ground) return ground;
     groundSig = sig;
     ground ??= document.createElement('canvas');
@@ -140,10 +141,12 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
         if (nx >= 0 && ny >= 0 && nx < m.w && ny < m.h && m.t[idx(nx, ny)] !== T.water) { g.fillStyle = 'rgba(200,190,140,0.35)'; g.fillRect(x * TS + (dx > 0 ? TS - 2 : 0), y * TS + (dy > 0 ? TS - 2 : 0), dx ? 2 : TS, dy ? 2 : TS); }
       }
     }
+    if (gfx.grid !== false) {
     g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 1; g.beginPath();
     for (let x = 1; x < m.w; x++) { g.moveTo(x * TS + 0.5, 0); g.lineTo(x * TS + 0.5, m.h * TS); }
     for (let y = 1; y < m.h; y++) { g.moveTo(0, y * TS + 0.5); g.lineTo(m.w * TS, y * TS + 0.5); }
     g.stroke();
+    }
     return ground;
   }
   function trees(g, x, y, d, si) {
@@ -157,11 +160,13 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
   }
 
   // ── a frame
-  function draw(s, view, gameRate = 1) {
+  function draw(s, view, gameRate = 1, g = {}) {
+    gfx = g;
+    if ((g.sharp !== false) !== sharp) { sharp = g.sharp !== false; resize(); }
     last = [s, view];
     if (!cam.fitted) { cam.fitted = true; resize(); fitLand(s); }
     const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-    life.update(s, dt, gameRate);
+    life.update(s, dt, gameRate, gfx);
     const c = ctx, k = cam.z / TS;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = '#14181f'; c.fillRect(0, 0, cw, ch);
@@ -172,7 +177,7 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
     const vx1 = Math.min(s.map.w, Math.ceil(cam.x + cw / cam.z)), vy1 = Math.min(s.map.h, Math.ceil(cam.y + ch / cam.z));
     // moving water
     c.fillStyle = 'rgba(255,255,255,0.13)';
-    for (let y = vy0; y < vy1; y++) for (let x = vx0; x < vx1; x++) if (s.map.t[idx(x, y)] === T.water) {
+    if (gfx.water !== false) for (let y = vy0; y < vy1; y++) for (let x = vx0; x < vx1; x++) if (s.map.t[idx(x, y)] === T.water) {
       const ph = (now / 900 + x * 0.7 + y * 1.3) % 1;
       c.fillRect(x * TS + ph * 16, y * TS + 7 + (x % 3) * 4, 6, 1.4);
     }
@@ -213,7 +218,7 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
     // night falls (and lights come on after it)
     // a gentle dusk: faint, eased, and switched off at high speed where days flash past
     const nightness = hour >= 21 || hour < 4 ? 1 : hour >= 18 ? (hour - 18) / 3 : hour < 7 ? (7 - hour) / 3 : 0;
-    const maxDark = gameRate <= 1 ? 0.2 : gameRate <= 2 ? 0.1 : 0;
+    const maxDark = gfx.daynight === false ? 0 : gameRate <= 1 ? 0.2 : gameRate <= 2 ? 0.1 : 0;
     shade += (nightness * maxDark - shade) * Math.min(1, dt * 0.8);
     const dark = shade;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);

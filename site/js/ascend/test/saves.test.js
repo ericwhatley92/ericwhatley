@@ -8,6 +8,7 @@ import { summary } from './make-fixtures.js';
 import { run as bot, REASONABLE } from './bot.js';
 import { LAND } from '../engine/world.js';
 import { RESOURCE_IDS } from '../content/resources.js';
+import * as SET from '../ui/settings.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -219,6 +220,34 @@ test('a save made mid-decision keeps the open event', async () => {
   const back = await Save.importFile(fileOf(await (await Save.exportBlob(s)).arrayBuffer()));
   eq(back.events.active, s.events.active);
   eq(S.command(back, { do: 'choose', i: 99 }), 'That choice isn’t available.');
+});
+
+// ── settings travel inside exports, outside the checksummed state
+test('settings round-trip through an export', async () => {
+  const st = SET.defaults(); st.graphics.people = false; st.audio.music = 0.2; st.game.autosave = 300;
+  const s = S.newGame({ seed: 12 });
+  const back = await Save.importFull(fileOf(await (await Save.exportBlob(s, st)).arrayBuffer()));
+  eq(SET.sanitize(back.settings), st);
+  eq(S.fingerprint(back.state), S.fingerprint(s), 'settings changed the game state');
+});
+test('saves without settings (every older export) import with none', async () => {
+  for (const f of (await getManifest()).fixtures) eq((await Save.importFull(await fixture(f))).settings, null, f.file);
+});
+test('settings never need to match the checksum, and junk in them is cleaned', async () => {
+  const s = S.newGame({ seed: 13 });
+  const env = JSON.parse(dec(await gunzip(await Save.exportBlob(s, SET.defaults()))));
+  env.settings = { graphics: { people: 'yes', smoke: false, evil: '<script>' }, audio: { master: 7, music: -1, sfx: NaN }, game: { autosave: 1 }, extra: { x: 1 } };
+  const back = await Save.importFull(fileOf(enc(JSON.stringify(env))));
+  const clean = SET.sanitize(back.settings), want = SET.defaults();
+  want.graphics.smoke = false; want.audio.master = 1; want.audio.music = 0;
+  eq(clean, want);
+  env.settings = ['not', 'an', 'object'];
+  eq((await Save.importFull(fileOf(enc(JSON.stringify(env))))).settings, null);
+});
+test('every setting in the schema has a valid default', () => {
+  const d = SET.defaults();
+  eq(SET.sanitize(d), d);
+  eq(SET.sanitize(null), d); eq(SET.sanitize('x'), d);
 });
 
 // ── 6. browser storage

@@ -42,6 +42,7 @@
       <div class="row">
         <button class="btn" id="b-import" type="button">📂 Import a save file</button>
         <button class="btn" id="b-howto" type="button">🎮 How to play</button>
+        <button class="btn" type="button" data-open-settings>⚙ Settings</button>
         <input id="f-import" type="file" accept=".gz,.json,application/gzip,application/json" hidden>
       </div>
       <p class="err" id="title-err" role="alert"></p>
@@ -69,6 +70,7 @@
     </div>
     <span class="grow"></span>
     <span class="small muted" id="g-saved"></span>
+    <button class="btn btn-sm" type="button" data-open-settings aria-label="Settings">⚙</button>
     <button class="btn btn-sm" id="b-help" type="button">? Help</button>
     <button type="button" class="btn btn-sm" id="theme" aria-label="Toggle light and dark theme">◐</button>
   </header>
@@ -119,11 +121,14 @@
     <li><b>When something breaks</b>, open Insights. Click a problem to follow it to its root cause: the thing that’s actually wrong, which is rarely the thing you see first.</li>
     <li><b>Automate</b>: after Record keeping, write rules like “when food falls below 200, raise farm priority to 5”. Rules run every hour while you plan the next step.</li>
     <li><b>Time</b>: <kbd>Space</kbd> pauses, <kbd>1</kbd>–<kbd>4</kbd> set the speed. The game pauses itself when you switch tabs away.</li>
+    <li><b>⚙ Settings</b>: turn off effects you don’t want, set music and sound levels, and choose whether events pause the game. Your settings are saved in every export.</li>
     <li><b>Saves</b> happen automatically in this browser. Export a file from the Civ tab to keep a copy anywhere.</li>
   </ul>
   <p class="small muted">Age I goal: a population of 60, Ironworking, and 20 iron tools forged.</p>
   <div class="row"><button class="btn primary" id="howto-close" type="button">Got it</button></div>
 </dialog>
+
+<dialog id="settings" aria-labelledby="set-h"></dialog>
 
 <dialog id="won" aria-labelledby="won-h">
   <h2 id="won-h">🏆 Age I complete</h2>

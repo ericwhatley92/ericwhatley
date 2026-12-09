@@ -189,6 +189,13 @@ dialog { color: var(--fg); background: var(--card); border: 1px solid var(--line
 dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 dialog h2 { margin-bottom: 8px; }
 dialog ul { padding-left: 18px; }
+#settings { width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; }
+#settings fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; padding: 8px 12px 10px; }
+#settings legend { padding: 0 6px; font-weight: 600; color: var(--accent); }
+.set-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 13.5px; cursor: pointer; }
+.set-row > span:first-child { flex: 1; }
+.set-row input[type="range"] { width: 140px; accent-color: var(--accent); }
+.set-row input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
 
 @media (max-width: 900px) {
   #game { height: auto; min-height: 100%; }
