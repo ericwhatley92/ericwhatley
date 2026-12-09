@@ -10,6 +10,8 @@ import { drawBuilding } from './art.js';
 import { createLife } from './life.js';
 import { UNITS } from '../content/units.js';
 import { fx as combatFx } from '../systems/combat.js';
+import { drawFounderSprite } from './portrait.js';
+import { CALLINGS } from '../content/callings.js';
 
 export const TS = 24;   // world units per tile
 const GROUND = { [T.water]: '#2a5a86', [T.grass]: '#5a763e', [T.forest]: '#4f6d37', [T.rock]: '#77746c', [T.clay]: '#94623d', [T.ore]: '#6a5c66' };
@@ -19,7 +21,7 @@ const LEAF = [['#2f5a24', '#4a8a34'], ['#2a4f20', '#3f7a2c'], ['#7a4a1e', '#c078
 export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
   const ctx = canvas.getContext('2d');
   const life = createLife({ sound });
-  let gfx = {}, sharp = true, simT = -1, tickAt = 0, shots = [];
+  let gfx = {}, sharp = true, simT = -1, tickAt = 0, shots = [], hero = null;
   const cam = { x: 0, y: 0, z: 24, fitted: false };   // x, y: the world tile at the top-left; z: screen px per tile
   let cw = 0, ch = 0, dpr = 1, last = null, ground = null, groundSig = '', lastT = performance.now(), shade = 0;
 
@@ -196,6 +198,8 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
     const sorted = s.b.filter((b) => b.x >= vx0 - 1 && b.x <= vx1 && b.y >= vy0 - 1 && b.y <= vy1).sort((a, b) => a.y - b.y || a.x - b.x);
     for (const b of sorted) building(c, b, s, si, night, now, b.id === view.sel);
     life.draw(c, s, TS, now);
+    drawSites(c, s, now);
+    drawHero(c, s, now, dt, gameRate);
     drawCombat(c, s, now, gameRate);
 
     // locked land: fog with a label
@@ -250,6 +254,54 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
       if (ay > 10) c.fillText(txt, ax, ay); if (by < ch - 10) c.fillText(txt, bx, by);
     }
     life.drawScreen(c, cw, ch, toScreen);
+  }
+
+  // ── the three ancient sites: faint until the Wayfarer points them out, then marked until visited
+  function drawSites(c, s, now) {
+    for (const o of s.story?.sites ?? []) {
+      const x = o.x * TS, y = o.y * TS;
+      c.globalAlpha = o.seen ? 1 : 0.55;
+      if (o.kind === 'stones') {
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, sx = x + 12 + Math.cos(a) * 7, sy = y + 13 + Math.sin(a) * 5; c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(sx - 1.6, sy + 1, 3.4, 1.4); c.fillStyle = '#9a978e'; c.beginPath(); c.roundRect(sx - 1.6, sy - 4.5, 3.2, 5.5, 1); c.fill(); }
+        if (o.seen) { c.strokeStyle = `rgba(150,170,255,${0.25 + 0.2 * Math.sin(now / 600)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(x + 12, y + 13, 9, 6.5, 0, 0, Math.PI * 2); c.stroke(); }
+      } else if (o.kind === 'barrow') {
+        c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 12, y + 17, 11, 4, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#4f6b37'; c.beginPath(); c.ellipse(x + 12, y + 14, 10.5, 6.5, 0, Math.PI, 0); c.fill(); c.fillRect(x + 1.5, y + 14, 21, 2);
+        c.fillStyle = '#7a776e'; c.fillRect(x + 9.5, y + 10, 5, 6); c.fillStyle = '#2a2a2a'; c.fillRect(x + 10.5, y + 11, 3, 5);
+      } else {
+        c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 12, y + 18, 9, 3, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#3a3e44'; c.beginPath(); c.arc(x + 12, y + 15, 7.5, Math.PI, 0); c.fill();
+        c.strokeStyle = '#5a5e66'; c.lineWidth = 1.5; c.beginPath(); c.arc(x + 12, y + 15, 5, Math.PI, 0); c.stroke();
+        for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4; c.fillStyle = '#5a5e66'; c.fillRect(x + 12 + Math.cos(a) * 8 - 1, y + 15 + Math.sin(a) * 8 - 1, 2, 2); }
+        if (Math.floor(now / 900) % 2) { c.fillStyle = '#7af2c8'; c.beginPath(); c.arc(x + 15, y + 11, 1.1, 0, Math.PI * 2); c.fill(); }
+      }
+      c.globalAlpha = 1;
+      if (o.seen && !o.visited) {
+        const by = y - 4 + Math.sin(now / 300) * 1.5;
+        c.fillStyle = '#f2b544'; c.beginPath(); c.arc(x + 12, by, 4.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1d1404'; c.font = '700 7px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x + 12, by + 0.4);
+      }
+    }
+  }
+  // the Founder wanders: hall, the work, the sites, the trouble
+  function drawHero(c, s, now, dt, rate) {
+    if (!s.founder || !s.b.length) return;
+    const hall = s.b.find((b) => b.type === 'hall') ?? s.b[0];
+    hero ??= { x: hall.x + 0.5, y: hall.y + 1, tx: hall.x + 0.5, ty: hall.y + 1, wait: 2 };
+    const d = Math.hypot(hero.tx - hero.x, hero.ty - hero.y), g = Math.min(rate, 4);
+    if (d < 0.05) {
+      hero.wait -= dt * Math.max(0.5, g);
+      if (hero.wait <= 0) {
+        const fire = s.b.find((b) => b.fire), fight = s.units?.find((u) => UNITS[u.kind].side === 'them');
+        const spots = [hall, ...s.b.slice(-6), ...(s.story?.sites.filter((o) => o.seen) ?? [])];
+        const t = fire ?? (fight && Math.random() < 0.5 ? { x: fight.x - 1, y: fight.y } : spots[Math.floor(Math.random() * spots.length)]);
+        hero.tx = Math.floor(t.x) + 0.3 + Math.random() * 0.4; hero.ty = Math.floor(t.y) + 1.05; hero.wait = 3 + Math.random() * 5;
+      }
+    } else if (g > 0) {
+      const step = Math.min(d, 1.4 * dt * g);
+      hero.x += (hero.tx - hero.x) / d * step; hero.y += (hero.ty - hero.y) / d * step;
+    }
+    drawFounderSprite(c, s.founder, CALLINGS[s.story?.calling]?.path ?? 'founder', hero.x * TS, hero.y * TS, now, d >= 0.05 && g > 0);
   }
 
   // ── soldiers, raiders, wolves, arrows. Positions ease between simulation steps.
@@ -342,7 +394,9 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
     home: () => last && fitLand(last[0]),
     whole: () => { if (last) { cam.z = minZ(last[0]); clamp(last[0]); } },
     pan: (dx, dy) => { if (last) { cam.x += dx / cam.z * 60; cam.y += dy / cam.z * 60; clamp(last[0]); } },
-    refit: () => { cam.fitted = false; },
+    refit: () => { cam.fitted = false; hero = null; },
+    heroAt: (x, y) => !!hero && Math.abs(hero.x - (x + 0.5)) < 0.9 && Math.abs(hero.y - 0.3 - (y + 0.5)) < 0.9,
+    centerOn: (x, y) => { if (!last) return; cam.z = Math.max(cam.z, 30); cam.x = x + 0.5 - cw / cam.z / 2; cam.y = y + 0.5 - ch / cam.z / 2; clamp(last[0]); },
     inLand: (s, x, y) => inLand(land(s), x, y),
   };
 }

@@ -11,6 +11,7 @@ import { findPath, builtIndex, STEP } from '../engine/path.js';
 import { note, season } from '../engine/sim.js';
 import { rand, randInt, chance } from '../engine/rng.js';
 import { startEvent } from './events.js';
+import { perk } from './story.js';
 
 const H = 24, SUB = 4, DT = 1 / SUB, GRACE = 30 * H, WOLF_GAP = 25 * H;
 const LOOTABLE = ['food', 'tools', 'irontools', 'iron', 'pottery', 'stone', 'wood'];
@@ -190,7 +191,7 @@ function step(s) {
   // the dead and the departed
   for (const u of s.units.filter((x) => x.hp <= 0)) {
     emit({ k: 'death', x: u.x, y: u.y, side: UNITS[u.kind].side, kind: u.kind });
-    if (UNITS[u.kind].side === 'us') { s.pop.n = Math.max(0, s.pop.n - 1); C.raid && C.raid.lost++; C.losses = (C.losses ?? 0) + 1; }
+    if (UNITS[u.kind].side === 'us') { s.pop.n = Math.max(0, s.pop.n - 1); if (s.story) s.story.deaths++; C.raid && C.raid.lost++; C.losses = (C.losses ?? 0) + 1; }
     else { C.raid && C.raid.fell++; C.kills = (C.kills ?? 0) + 1; }
   }
   s.units = s.units.filter((u) => u.hp > 0);
@@ -225,7 +226,7 @@ function strike(s, u, t, built) {
   if (def.ranged) emit({ k: 'arrow', x0: u.x, y0: u.y, x1: t.x, y1: t.y });
   if (!chance(s.rng, def.ranged ? 0.7 : 0.8)) return;
   let dmg = def.dmg;
-  if (u.kind === 'spearman') dmg *= s.res.irontools >= 1 ? 1.5 : s.res.tools >= 1 ? 1.2 : 1;
+  if (u.kind === 'spearman') dmg *= (s.res.irontools >= 1 ? 1.5 : s.res.tools >= 1 ? 1.2 : 1) * perk(s, 'spear');
   const tt = s.map.t[idx(Math.max(0, Math.min(s.map.w - 1, Math.floor(t.x))), Math.max(0, Math.min(s.map.h - 1, Math.floor(t.y))))];
   if (def.ranged && tt === T.forest) dmg *= 0.6;
   t.hp -= dmg;
@@ -258,7 +259,7 @@ function beast(s, u, us) {
   if (move(s, u, center(prey), def.speed, 1)) {
     if (u.cd <= 0) {
       u.cd = 3;
-      if (s.combat.raid && s.combat.raid.lost < 2 && chance(s.rng, 0.08)) { s.pop.n = Math.max(0, s.pop.n - 1); s.combat.raid.lost++; note(s, `🐺 The wolves killed someone near the ${BUILDINGS[prey.type].name.toLowerCase()}.`, 'bad'); }
+      if (s.combat.raid && s.combat.raid.lost < 2 && chance(s.rng, 0.08)) { s.pop.n = Math.max(0, s.pop.n - 1); if (s.story) s.story.deaths++; s.combat.raid.lost++; note(s, `🐺 The wolves killed someone near the ${BUILDINGS[prey.type].name.toLowerCase()}.`, 'bad'); }
     }
   }
 }

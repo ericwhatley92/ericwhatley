@@ -37,6 +37,8 @@
         <b>Found a new civilization</b>
         <label>Name <input id="ng-name" type="text" maxlength="40" value="New Horizon" autocomplete="off"></label>
         <label>Valley seed (the same seed makes the same valley) <input id="ng-seed" type="text" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+        <div class="ng-founder"><img id="ng-portrait" alt="Your Founder" width="64" height="64"><div><label>Your Founder <input id="ng-fname" type="text" maxlength="24" value="Aren" autocomplete="off"></label>
+          <div class="row" style="margin-top:4px"><select id="ng-gender" aria-label="Founder’s gender"><option value="man">Man (he)</option><option value="woman">Woman (she)</option><option value="person">Neither (they)</option></select><button class="btn btn-sm" id="ng-look" type="button">✎ Customize look</button></div></div></div>
         <label>Raids and wolves <select id="ng-raids"><option value="off">Peaceful (no raids or wolves)</option><option value="gentle">Gentle</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
         <div class="row"><button class="btn primary" id="ng-go" type="button">Found it →</button><button class="btn btn-sm" id="ng-reroll" type="button">🎲 New seed</button></div>
       </div>
@@ -97,12 +99,14 @@
     <aside class="side">
       <div class="tabs" role="tablist" aria-label="Panels">
         <button class="tab" role="tab" id="t-build" aria-controls="p-build" aria-selected="true" type="button">Build</button>
+        <button class="tab" role="tab" id="t-founder" aria-controls="p-founder" aria-selected="false" type="button">Founder</button>
         <button class="tab" role="tab" id="t-research" aria-controls="p-research" aria-selected="false" type="button">Research</button>
         <button class="tab" role="tab" id="t-auto" aria-controls="p-auto" aria-selected="false" type="button">Automate</button>
         <button class="tab" role="tab" id="t-insights" aria-controls="p-insights" aria-selected="false" type="button">Insights</button>
         <button class="tab" role="tab" id="t-civ" aria-controls="p-civ" aria-selected="false" type="button">Civ</button>
       </div>
       <div class="pane" id="p-build" role="tabpanel" aria-labelledby="t-build"></div>
+      <div class="pane" id="p-founder" role="tabpanel" aria-labelledby="t-founder" hidden></div>
       <div class="pane" id="p-research" role="tabpanel" aria-labelledby="t-research" hidden></div>
       <div class="pane" id="p-auto" role="tabpanel" aria-labelledby="t-auto" hidden></div>
       <div class="pane" id="p-insights" role="tabpanel" aria-labelledby="t-insights" hidden></div>
@@ -118,6 +122,7 @@
     <li><b>Build</b>: pick a building, then click the map. The ghost turns red and tells you why if a spot won’t work. <kbd>Esc</kbd> cancels, <kbd>Shift</kbd>-click keeps placing.</li>
     <li><b>Look around</b>: drag the map to pan, scroll or pinch to zoom, or use the arrow keys and <kbd>+</kbd>/<kbd>−</kbd>. <kbd>H</kbd> brings you home. Click anything on the map to see what’s happening there. The fogged land opens in later ages.</li>
     <li><b>Workers</b> go to buildings by priority (food first by default). Click a building to change its priority, switch it off, or ask why it isn’t working.</li>
+    <li><b>Your Founder</b> leads the settlement and walks the map. Story chapters arrive as cards with their portrait; your choices, and what you build, shape their Calling along three paths: the Hand (craft), the Veil (old magic) and the Ash (the dead). Three ancient sites hide in the valley. Click the Founder, or open the Founder tab, to see the Calling tree.</li>
     <li><b>Raids</b> (unless you chose a peaceful valley): raiders announce themselves, then walk in from outside your land. Research Warfare for watchtowers (archers) and a barracks (spearmen who gather at a rally point you set). Palisades make raiders go around or hack through. Rock gives archers range; forest gives raiders cover.</li>
     <li><b>Seasons</b> matter: farms make nothing in winter and houses burn firewood. Insights forecasts the winter gap before it hits.</li>
     <li><b>When something breaks</b>, open Insights. Click a problem to follow it to its root cause: the thing that’s actually wrong, which is rarely the thing you see first.</li>
@@ -131,6 +136,8 @@
 </dialog>
 
 <dialog id="settings" aria-labelledby="set-h"></dialog>
+<dialog id="founder-dlg" aria-labelledby="fe-h"></dialog>
+<dialog id="tree-dlg" aria-labelledby="tree-h"></dialog>
 
 <dialog id="won" aria-labelledby="won-h">
   <h2 id="won-h">🏆 Age I complete</h2>

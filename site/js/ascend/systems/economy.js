@@ -6,6 +6,7 @@ import { RESOURCES } from '../content/resources.js';
 import { seasonIdx, inReach, storageCap, effect, countNear } from '../engine/sim.js';
 import { idx, inMap } from '../engine/world.js';
 import { modMul } from './events.js';
+import { perk } from './story.js';
 
 const GROW = [0.8, 1.2, 1.6, 0];      // farms by season
 const WILD = [1, 1.1, 1.15, 0.35];    // foragers by season
@@ -41,11 +42,11 @@ export function economy(s) {
     const reach = inReach(s, b);
     if (!reach) rate *= 0.5;
     let why = reach ? '' : 'out of reach (half speed)';
-    if (def.seasonal) { rate *= GROW[si] * (1 + effect(s, 'farmYield')) * modMul(s, 'farm'); if (!GROW[si]) why = 'winter: nothing grows'; }
+    if (def.seasonal) { rate *= GROW[si] * (1 + effect(s, 'farmYield')) * modMul(s, 'farm') * perk(s, 'farm'); if (!GROW[si]) why = 'winter: nothing grows'; }
     if (def.wild) rate *= WILD[si];
     if (b.type === 'woodcutter') {
       const trees = forestAround(s, b, 2);
-      rate *= Math.min(1, trees / 6);
+      rate *= Math.min(1, trees / 6) * perk(s, 'woodcut');
       if (trees < 0.5) why = 'no forest left nearby';
       else if (trees < 6) why = why || 'thin forest (slow)';
     }
@@ -59,7 +60,7 @@ export function economy(s) {
     b.short = short;
     for (const [r, u] of Object.entries(def.uses ?? {})) { const q = u * rate * scale; s.res[r] -= q; add(s.flow.use, r, q); }
     for (const [r, m] of Object.entries(def.makes ?? {})) {
-      let q = m * rate * scale;
+      let q = m * rate * scale * (r === 'research' ? perk(s, 'research') : (b.type === 'smelter' || b.type === 'smithy') ? perk(s, 'iron') : b.type === 'quarry' ? perk(s, 'woodcut') : 1);
       if (r === 'research') { s.research.points = (s.research.points ?? 0) + q; add(s.flow.prod, r, q); continue; }
       const limit = (r === 'food' ? foodCap : cap) - s.res[r];
       if (q > limit) { q = Math.max(0, limit); why = 'storage full'; }
@@ -71,7 +72,7 @@ export function economy(s) {
   }
   // tools wear out; iron lasts longer with ironworking
   if (toolKind) {
-    const wear = toolUse * (toolKind === 'irontools' ? 0.0006 / Math.max(1, effect(s, 'toolLife')) : 0.0012);
+    const wear = toolUse * perk(s, 'toolWear') * (toolKind === 'irontools' ? 0.0006 / Math.max(1, effect(s, 'toolLife')) : 0.0012);
     s.res[toolKind] = Math.max(0, s.res[toolKind] - wear); add(s.flow.use, toolKind, wear);
   }
   s.toolKind = toolKind;

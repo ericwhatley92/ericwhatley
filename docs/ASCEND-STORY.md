@@ -1,12 +1,12 @@
 # ASCEND: story, callings, hero and secrets (plan)
 
-Status: **proposal, nothing built yet.** This adds a story layer to the existing game without changing what already works: the economy, events, saves and tests stay as they are.
+Status: **Phase 1 built** (the Founder, Act I chapters, the three sites, Callings for Age I, the Calling tree, faiths, save v5). Decisions taken: magic ambiguous early, necromancy dark but never gory, the Founder returns each Age by path, gender is the player's choice (it changes the portrait and the story's pronouns, nothing else), default name Aren, mages come with the Veil path. This adds a story layer to the existing game without changing what already works: the economy, events, saves and tests stay as they are.
 
 ## The idea in one paragraph
 Every night the settlers see one star that the old songs call **the Last Star**, and every year it's a little dimmer. The **Founder** (the player's hero) dreams about it. The seven Ages are one long climb toward it: from the first fire to actually reaching it. *How* you climb depends on what you choose along the way. You might master **the Hand** (craft and technology), **the Veil** (the old magic of ley lines and stars), or **the Ash** (the dead and what they know). Faith, rivals and mistakes push and pull on that path. The story is told through chapters that arrive like the current events (a card that pauses the game), but with the Founder's portrait and choices that matter for the rest of the game.
 
 ## The Founder
-- **The player names him** (default: *Aren*) and **designs his look**: build, skin tone, face, hair style and color, beard, eye color, and clothing colors. The editor sits on the new-game screen and can be reopened anytime from a new **Founder** tab.
+- **The player names them** (default: *Aren*), **chooses a gender** (man, woman or neither; it shapes the portrait and sets the pronouns the story uses) and **designs their look**: build, skin tone, face, hair style and color, beard, eye color, and clothing colors. The editor sits on the new-game screen and can be reopened anytime from a new **Founder** tab.
 - **He's on the map.** A distinct walker with a banner walks between the hall and wherever things are happening (a fire, a new building, a dig site). Clicking him opens his panel. His look on the map and in his portrait comes from the same drawing code, like the building icons.
 - **He persists through every Age, and your path decides how.** This is what keeps one hero across thousands of years:
   - **Hand**: his mind is kept and rebuilt: journals, then archives, then a machine mind, then a body for the stars.

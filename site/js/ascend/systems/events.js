@@ -46,7 +46,7 @@ export function resolve(s, i) {
   const def = EVENTS[a.id], opts = def.options(s, a.ctx);
   let pick = i, auto = i == null;
   if (pick != null && opts[pick]?.ok !== true) return typeof opts[pick]?.ok === 'string' ? opts[pick].ok : 'That choice isn’t available.';
-  if (pick == null) { pick = def.fallback; if (opts[pick]?.ok !== true) pick = opts.findIndex((o) => o.ok === true); }
+  if (pick == null) { pick = def.fallbackFn ? def.fallbackFn(s) : def.fallback; if (opts[pick]?.ok !== true) pick = opts.findIndex((o) => o.ok === true); }
   const text = pick >= 0 ? opts[pick].apply(s, a.ctx) : '';
   s.pop.stability = Math.max(0, Math.min(100, s.pop.stability));
   note(s, `${def.icon} ${auto ? 'No decision was made. ' : ''}${text}`, auto ? 'warn' : 'event');

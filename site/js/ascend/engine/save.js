@@ -8,6 +8,10 @@ import { TECH } from '../content/tech.js';
 import { validateRule } from './rules.js';
 import { EVENTS } from '../content/events.js';
 import { UNITS, RAID_LEVELS } from '../content/units.js';
+import { defaultFounder, validFounder } from '../content/founder.js';
+import { CALLINGS, FAITHS } from '../content/callings.js';
+import { CHAPTERS } from '../content/story.js';
+import { newStory } from '../systems/story.js';
 import { generate, LAND, idx } from './world.js';
 
 const DB = 'ascend', SNAPSHOTS = 5;
@@ -129,6 +133,15 @@ export const migrations = {
     state.v = 4;
     return state;
   },
+  // v4 → v5: the Founder and the story. Older towns meet their Founder (a look from the seed) and
+  // start Act I from the prologue, whatever year they're in.
+  4: (state) => {
+    state.founder = defaultFounder(state.seed);
+    state.story = newStory(state);
+    state.content = 'age1.3';
+    state.v = 5;
+    return state;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -165,6 +178,12 @@ export function validateState(s) {
   const E = s.events;
   if (!E || !Number.isFinite(E.next) || !Array.isArray(E.history) || (E.active && (!EVENTS[E.active.id] || !Number.isFinite(E.active.expires) || typeof E.active.ctx !== 'object'))) return 'events';
   if (!s.options || !RAID_LEVELS[s.options.raids]) return 'options';
+  if (!validFounder(s.founder)) return 'founder';
+  const st = s.story;
+  if (!st || !CALLINGS[st.calling] || (st.faith !== null && !FAITHS[st.faith]) || !Array.isArray(st.path) || st.path.some((c) => !CALLINGS[c])) return 'story';
+  if (!st.aff || ['hand', 'veil', 'ash'].some((k) => !Number.isFinite(st.aff[k]) || st.aff[k] < 0 || st.aff[k] > 100)) return 'affinity';
+  if (!Array.isArray(st.done) || st.done.some((c) => !CHAPTERS[c]) || typeof st.flags !== 'object' || !Number.isFinite(st.deaths)) return 'chapters';
+  if (!Array.isArray(st.sites) || st.sites.some((o) => !['stones', 'barrow', 'machine'].includes(o?.kind) || !Number.isInteger(o.x) || !Number.isInteger(o.y))) return 'sites';
   const C = s.combat;
   if (!C || !Number.isFinite(C.next) || !Array.isArray(C.history) || (C.rally && !(Number.isFinite(C.rally.x) && Number.isFinite(C.rally.y))) || (C.raid !== null && typeof C.raid !== 'object')) return 'combat';
   if (!Array.isArray(s.units) || s.units.some((u) => !UNITS[u?.kind] || !Number.isFinite(u.x) || !Number.isFinite(u.y) || !Number.isFinite(u.hp) || !Array.isArray(u.path ?? []))) return 'units';

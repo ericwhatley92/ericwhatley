@@ -9,6 +9,7 @@ import { BUILDINGS } from './buildings.js';
 import { season, housing, known } from '../engine/sim.js';
 import { beginRaid, payTribute, hide } from '../systems/combat.js';
 import { UNITS } from './units.js';
+import { CHAPTERS } from './story.js';
 
 const H = 24;
 const need = (s, cost) => { for (const [r, n] of Object.entries(cost)) if ((s.res[r] ?? 0) < n) return `Needs ${n} ${r}.`; return true; };
@@ -162,5 +163,7 @@ EVENTS.raid = {
   ],
   fallback: 0,
 };
+// story chapters are events too: same card, same pause, same save and replay (never random)
+for (const [id, c] of Object.entries(CHAPTERS)) EVENTS[`story:${id}`] = { title: c.title, icon: c.icon, story: true, text: c.text, options: c.options, fallback: c.fallback, fallbackFn: c.fallbackFn };
 export const EVENT_IDS = Object.keys(EVENTS);
 const fmt = (o) => Object.entries(o).map(([k, n]) => `${n} ${k}`).join(' and ');

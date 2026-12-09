@@ -22,6 +22,8 @@ export function summary(s) {
     ...(s.events ? { event: s.events.active?.id ?? null, events: s.events.history.length, mods: (s.mods ?? []).length } : {}),
     // added with save v4
     ...(s.combat ? { raids: s.options.raids, units: s.units.length, fights: s.combat.history.length, fighting: !!s.combat.raid, rally: !!s.combat.rally } : {}),
+    // added with save v5
+    ...(s.story ? { founder: s.founder.name, gender: s.founder.gender, calling: s.story.calling, faith: s.story.faith, chapters: s.story.done.length, visited: s.story.sites.filter((o) => o.visited).length } : {}),
   };
 }
 
@@ -52,6 +54,14 @@ function scenarios() {
   edge.prio.quarry = 1; edge.prio.scholar = 5;
   edge.research.done.push('records');
   edge.rules.push({ id: 'fx-edge', name: 'Edge “rule” ✓', on: false, when: { kind: 'season', is: 'winter' }, and: { kind: 'stat', stat: 'foodDays', op: '>', value: 2.5 }, then: [{ do: 'notify', text: 'Snow & ice <again>' }, { do: 'power', type: 'woodcutter', on: true }] });
+  if (edge.founder) {
+    edge.founder.name = 'Ñoël “Bright” & Sons 🌟';   // awkward but legal: the game strips < > itself
+    edge.founder.gender = 'person';
+    edge.story.aff = { hand: 61, veil: 58, ash: 12 };
+    edge.story.calling = 'runesmith'; edge.story.path = ['founder', 'tinker', 'smith', 'runesmith']; edge.story.faith = 'green';
+    edge.story.flags = { hybridOffered: true, crossroads1: true, robbedBarrow: true };
+    for (const o of edge.story.sites) { o.seen = true; o.visited = o.kind !== 'machine'; }
+  }
   out.push(['edge', edge]);
 
   // save v4 and later: a town saved in the middle of a raid, with units on the map, and a peaceful one
@@ -68,6 +78,15 @@ function scenarios() {
     calm.name = 'Quiet Valley';
     calm.combat.rally = { x: calm.b[0].x + 2.5, y: calm.b[0].y + 0.5 };
     out.push(['peaceful', calm]);
+  }
+
+  // save v5 and later: a story in progress, saved with a chapter waiting for an answer
+  if (S.VERSION >= 5) {
+    const tale = run(9, 160, REASONABLE, 999).s;
+    tale.name = 'Midway Through Act One';
+    tale.founder = { name: 'Mira', gender: 'woman', look: { build: 0, skin: 3, face: 1, hair: 5, hairColor: 5, beard: 0, eyes: 3, cloth: 6, accent: 2 } };
+    for (let i = 0; i < 24 * 120 && !(tale.events.active && tale.events.active.id.startsWith('story:')); i++) { S.tick(tale, 1); if (tale.events.active && !tale.events.active.id.startsWith('story:')) S.command(tale, { do: 'choose', i: 0 }); }
+    out.push(['story', tale]);
   }
   return out;
 }

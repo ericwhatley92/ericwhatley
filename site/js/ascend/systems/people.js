@@ -5,6 +5,7 @@ import { season, housing, wellsNear, note, effect, HOURS_PER_DAY } from '../engi
 import { chance, randInt } from '../engine/rng.js';
 import { winterForecast } from './insights.js';
 import { modAdd } from './events.js';
+import { perk } from './story.js';
 
 export function people(s) {
   const P = s.pop, n = P.n;
@@ -32,10 +33,11 @@ export function people(s) {
   // health drifts toward what conditions allow
   const sick = 1 - 0.5 * effect(s, 'sickness');
   const target = 100 - 70 * P.hungry - 45 * P.thirsty * sick - 30 * P.cold * sick - 15 * P.homeless * sick;
-  P.health += (Math.max(0, target + modAdd(s, 'health')) - P.health) * 0.02;
+  const hurt = modAdd(s, 'health');
+  P.health += (Math.max(0, Math.min(100, target + perk(s, 'health') + (hurt < 0 ? hurt * perk(s, 'feverShield') : hurt))) - P.health) * 0.02;
   // stability: needs met, crowding, idleness
   const idle = n ? (P.idle ?? 0) / Math.max(1, n * 0.75) : 0;
-  const st = 62 + 18 * (1 - P.hungry) - 40 * P.hungry - 22 * P.thirsty - 20 * P.cold - 25 * P.homeless - (idle > 0.35 ? 12 * idle : 0) + (s.res.pottery > 5 ? 4 : 0) + (s.toolKind ? 4 : 0);
+  const st = perk(s, 'stability') + 62 + 18 * (1 - P.hungry) - 40 * P.hungry - 22 * P.thirsty - 20 * P.cold - 25 * P.homeless - (idle > 0.35 ? 12 * idle : 0) + (s.res.pottery > 5 ? 4 : 0) + (s.toolKind ? 4 : 0);
   P.stability += (Math.max(0, Math.min(100, st)) - P.stability) * 0.01;
   if (s.t % HOURS_PER_DAY === 0) daily(s, cap);
 }
@@ -44,9 +46,10 @@ function daily(s, cap) {
   const P = s.pop;
   // deaths when health collapses
   if (P.health < 40) {
-    const deaths = Math.min(P.n, Math.max(1, Math.round(P.n * (40 - P.health) / 400)));
+    const deaths = Math.min(P.n, Math.max(1, Math.round(P.n * (40 - P.health) / 400 * perk(s, 'deathGuard'))));
     if (chance(s.rng, 0.5 + (40 - P.health) / 80)) {
       P.n -= deaths;
+      if (s.story) s.story.deaths += deaths;
       note(s, `${deaths} ${deaths === 1 ? 'person' : 'people'} died. ${P.hungry > 0.2 ? 'There isn’t enough food.' : P.thirsty > 0.2 ? 'Too many homes have no well nearby.' : P.cold > 0.2 ? 'The houses are freezing.' : 'Sickness is spreading.'}`, 'bad');
       if (P.n <= 0) note(s, `${s.name} has fallen. Every civilization has a first attempt. Start again from the Civilization tab.`, 'big');
     }

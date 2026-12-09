@@ -12,6 +12,36 @@ import { WORK_SHARE, prioOf } from '../systems/economy.js';
 import { iconURL } from './art.js';
 import { RAID_LEVELS, UNITS } from '../content/units.js';
 import { enemies } from '../systems/combat.js';
+import { CALLINGS, PATHS, FAITHS } from '../content/callings.js';
+import { CHAPTERS } from '../content/story.js';
+import { portraitURL } from './portrait.js';
+import { perk } from '../systems/story.js';
+
+const SITE_NAMES = { stones: 'The Standing Stones', barrow: 'The Barrow', machine: 'The Broken Machine' };
+const PERK_TEXT = { toolWear: (v) => `tools wear ${Math.round((1 - v) * 100)}% slower`, research: (v) => `research +${Math.round((v - 1) * 100)}%`, iron: (v) => `iron work +${Math.round((v - 1) * 100)}%`, woodcut: (v) => `wood and stone +${Math.round((v - 1) * 100)}%`, farm: (v) => `farms +${Math.round((v - 1) * 100)}%`, spear: (v) => `spearmen +${Math.round((v - 1) * 100)}% damage`, regrow: (v) => `forests regrow ${v}× as fast`, reach: (v) => `storage reaches +${v} tiles`, health: (v) => `health +${v}`, stability: (v) => `stability +${v}`, deathGuard: (v) => `${Math.round((1 - v) * 100)}% fewer deaths in hard times`, feverShield: (v) => `sickness hurts ${Math.round((1 - v) * 100)}% less` };
+const perkList = (p) => Object.entries(p ?? {}).map(([k, v]) => PERK_TEXT[k]?.(v)).filter(Boolean).join(', ');
+
+export function founderPane(s) {
+  const f = s.founder, st = s.story, c = CALLINGS[st.calling], faith = FAITHS[st.faith];
+  return toHTML(html`
+    <div class="fd-head"><img class="fd-portrait" src="${portraitURL(f, c.path, 160)}" alt="${`Portrait of ${f.name}`}" width="96" height="96">
+      <div><b class="fd-name">${f.name}</b><br>
+      <span class="fd-calling" style="${`color:${PATHS[c.path.split('+')[0]]?.color ?? 'var(--accent)'}`}">${c.name}</span>${c.path !== 'founder' ? html` <span class="small muted">· ${c.path.split('+').map((p) => PATHS[p].name).join(' + ')}</span>` : ''}
+      <div class="row" style="margin-top:6px"><button class="btn btn-sm" data-act="founder-edit" type="button">✎ Look and name</button><button class="btn btn-sm" data-act="tree" type="button">✧ Calling tree</button></div></div></div>
+    <p class="small">${c.desc}${perkList(c.perks) ? html` <span class="muted">(${perkList(c.perks)})</span>` : ''}</p>
+    <h3>Affinity</h3>
+    ${['hand', 'veil', 'ash'].map((p) => html`<div class="aff"><span>${PATHS[p].name}</span><span class="pbar"><i style="${`width:${st.aff[p]}%;background:${PATHS[p].color}`}"></i></span><span class="mono small">${Math.round(st.aff[p])}</span></div>`)}
+    <p class="small muted">Story choices move these most; what you build nudges them too (workshops and forges for the Hand, scholars and farms for the Veil, every death for the Ash).</p>
+    <h3>Faith</h3>
+    <p class="small">${faith ? html`${faith.icon} <b>${faith.name}</b>. ${faith.desc}` : 'Not chosen yet. The settlers will ask in the second spring.'}</p>
+    <h3>The three signs</h3>
+    <ul class="mods">${st.sites.map((o) => html`<li>${o.visited ? '✓' : o.seen ? '?' : '·'} ${o.seen ? SITE_NAMES[o.kind] : 'Something old, not yet found'}${o.seen && !o.visited ? html` <button class="btn btn-sm" data-act="goto" data-x="${o.x}" data-y="${o.y}" type="button">Show me</button>` : ''}</li>`)}</ul>
+    ${st.sites.some((o) => !o.seen) ? html`<p class="small muted">${st.done.includes('wayfarer') ? '' : 'A stranger may know where they are. Or look for odd shapes on the map.'}</p>` : ''}
+    <h3>The story so far</h3>
+    <ol class="small story-list">${st.done.map((id) => html`<li>${CHAPTERS[id].icon} ${CHAPTERS[id].title}</li>`)}</ol>
+    <h3>Gear</h3>
+    <p class="small muted">Head, body, hands, trinket and banner slots arrive in a later story phase. Gear will change its look with your calling.</p>`);
+}
 
 export const raidSelectHTML = (s) => toHTML(raidSelect(s));
 export const raidSelect = (s) => html`<select data-opt="raids" aria-label="Raids and wolves">${Object.entries(RAID_LEVELS).map(([k, v]) => html`<option value="${k}" ${s.options.raids === k ? raw('selected') : ''}>${v.label}</option>`)}</select>`;

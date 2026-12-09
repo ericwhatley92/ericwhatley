@@ -11,6 +11,12 @@ import { EVENTS } from './content/events.js';
 import { optionsOf } from './systems/events.js';
 import { settings, setSettings, sanitize, onSettings, renderDialog, bindDialog } from './ui/settings.js';
 import { createAudio } from './ui/audio.js';
+import { openEditor as openFounderEditor } from './ui/founder-editor.js';
+import { renderTree } from './ui/tree.js';
+import { portraitURL } from './ui/portrait.js';
+import { defaultFounder, sanitizeFounder } from './content/founder.js';
+import { CALLINGS } from './content/callings.js';
+import { siteAt } from './systems/story.js';
 
 const audio = createAudio();
 onSettings((st) => audio.setLevels(st.audio));
@@ -31,6 +37,7 @@ async function showTitle() {
   $('#game').hidden = true; $('#title').hidden = false;
   document.title = 'ASCEND · a civilization engineering simulator';
   $('#ng-seed').value = String(1 + Math.floor(Math.random() * 999999));
+  resetNewFounder();
   let list = [];
   try { list = (await Save.listSlots()).sort((a, b) => b.savedAt - a.savedAt); }
   catch { $('#title-err').textContent = 'This browser is blocking storage (private mode?). You can play, but export a file to keep your progress.'; }
@@ -51,10 +58,24 @@ $('#slots').addEventListener('click', async (e) => {
 $('#ng-go').addEventListener('click', () => {
   const name = $('#ng-name').value.trim().slice(0, 40) || 'New Horizon';
   const seed = Math.abs(parseInt($('#ng-seed').value, 10)) % 1e9 || 1 + Math.floor(Math.random() * 999999);
-  const st = S.newGame({ seed, name, raids: $('#ng-raids').value });
+  const st = S.newGame({ seed, name, raids: $('#ng-raids').value, founder: newFounder() });
   start(st, `civ-${st.created}`);
 });
 $('#ng-reroll').addEventListener('click', () => { $('#ng-seed').value = String(1 + Math.floor(Math.random() * 999999)); });
+// the Founder for a new game: a look from the seed until the player customizes it
+let pendingFounder = null, customLook = false;
+function resetNewFounder() { customLook = false; pendingFounder = null; paintNewFounder(); }
+function newFounder() {
+  const seed = Math.abs(parseInt($('#ng-seed').value, 10)) || 1;
+  const base = customLook && pendingFounder ? pendingFounder : defaultFounder(seed, $('#ng-gender').value);
+  return sanitizeFounder({ ...base, name: $('#ng-fname').value || 'Aren', gender: $('#ng-gender').value });
+}
+function paintNewFounder() { $('#ng-portrait').src = portraitURL(newFounder(), 'founder', 128); }
+for (const id of ['#ng-fname', '#ng-gender', '#ng-seed']) $(id).addEventListener('input', () => { if (id === '#ng-gender' && !customLook) pendingFounder = null; paintNewFounder(); });
+$('#ng-look').addEventListener('click', () => openFounderEditor($('#founder-dlg'), newFounder(), 'founder', {
+  title: 'Your Founder',
+  onSave: (f) => { pendingFounder = f; customLook = true; $('#ng-fname').value = f.name; $('#ng-gender').value = f.gender; paintNewFounder(); },
+}));
 $('#b-import').addEventListener('click', () => $('#f-import').click());
 $('#f-import').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = '';
@@ -68,6 +89,7 @@ $('#f-import').addEventListener('change', async (e) => {
   catch (err) { $('#title-err').textContent = err.message; }
 });
 $('#b-howto').addEventListener('click', () => $('#howto').showModal());
+$('#tree-dlg').addEventListener('click', (e) => { if (e.target.closest('[data-tree="close"]')) $('#tree-dlg').close(); });
 const setDlg = $('#settings');
 bindDialog(setDlg, () => setDlg.close());
 for (const b of $$('[data-open-settings]')) b.addEventListener('click', () => {
@@ -154,9 +176,11 @@ function renderEvent() {
   if (sig === evSig && !card.hidden) return;
   evSig = sig;
   const left = Math.max(1, Math.ceil((ev.expires - s.t) / 24)), fb = opts[def.fallback];
-  card.innerHTML = `<h2 id="ev-h"><span class="ic" aria-hidden="true">${def.icon}</span>${esc(def.title)}</h2><p>${esc(def.text(s, ev.ctx))}</p>
+  card.classList.toggle('story', !!def.story);
+  const face = def.story ? `<img class="ev-portrait" src="${portraitURL(s.founder, CALLINGS[s.story.calling].path, 144)}" alt="">` : '';
+  card.innerHTML = `${face}<h2 id="ev-h"><span class="ic" aria-hidden="true">${def.icon}</span>${esc(def.title)}</h2><p>${esc(def.text(s, ev.ctx))}</p>
     <div class="opts">${opts.map((o, i) => `<button class="btn${i === 0 && o.ok === true ? ' primary' : ''}" data-act="choose" data-i="${i}" type="button" ${o.ok === true ? '' : 'disabled'}>${esc(o.label)}${o.ok === true ? '' : `<small>${esc(o.ok)}</small>`}</button>`).join('')}</div>
-    <p class="foot">The game is paused. ${fb ? `If nobody decides within ${left} day${left > 1 ? 's' : ''} of game time: “${esc(fb.label)}”.` : ''}</p>`;
+    <p class="foot">The game is paused. ${fb ? `If nobody decides within ${left} day${left > 1 ? 's' : ''} of game time: ${fb.label.startsWith("“") ? esc(fb.label) : `“${esc(fb.label)}”`}.` : ''}</p>`;
   card.hidden = false;
 }
 let renderedLog = null, lastScene = 0, heardLog = null;
@@ -183,6 +207,7 @@ function renderPanels() {
     else if (view.tab === 'research') pane.innerHTML = P.researchPane(s);
     else if (view.tab === 'insights') pane.innerHTML = P.insightsPane(s, view);
     else if (view.tab === 'civ') pane.innerHTML = P.civPane(s, view);
+    else if (view.tab === 'founder') pane.innerHTML = P.founderPane(s);
     else if (view.tab === 'auto' && !view.editing) pane.innerHTML = autoPane(s, view);
     pane.scrollTop = y;
   }
@@ -218,6 +243,13 @@ function clickTile(x, y, e) {
     const err = S.command(s, { do: 'build', type: view.placing, x, y });
     if (err) { flash(err, e); audio.play('error'); }
     else { audio.play('build'); flash(`${BUILDINGS[view.placing].name} built.`, e, true); if (!e.shiftKey) setPlacing(null); soonSave(); }
+    renderAll(); return;
+  }
+  if (map.heroAt(x, y)) { audio.play('choose'); selectTab('founder'); renderAll(); return; }
+  const old = siteAt(s, x, y);
+  if (old) {
+    const err = S.command(s, { do: 'visit', x, y });
+    if (err) flash(err === 'Not yet.' ? 'Something old is here. The time isn’t right yet.' : err, e); else { audio.play('event'); soonSave(); }
     renderAll(); return;
   }
   map.poke(s, x, y);
@@ -262,6 +294,9 @@ document.addEventListener('click', async (e) => {
   const cmd = (c) => { const err = S.command(s, c); if (err) flash(err); else soonSave(); renderAll(); return err; };
   if (act === 'place') { if (view.tab !== 'build') selectTab('build'); setPlacing(view.placing === d.type ? null : d.type); }
   else if (act === 'tab') selectTab(d.tab);
+  else if (act === 'founder-edit') openFounderEditor($('#founder-dlg'), s.founder, CALLINGS[s.story.calling].path, { title: 'Your Founder', onSave: (f) => { S.command(s, { do: 'founder', founder: f }); soonSave(); renderAll(); } });
+  else if (act === 'tree') { renderTree($('#tree-dlg'), s); $('#tree-dlg').showModal(); }
+  else if (act === 'goto') { map.centerOn(+d.x, +d.y); }
   else if (act === 'rally-set') { setPlacing(null); view.rallyMode = true; $('#placing').hidden = false; $('#placing').textContent = 'Click where your spearmen should form up · Esc to cancel'; }
   else if (act === 'rally-clear') cmd({ do: 'rally' });
   else if (act === 'choose') { const err = S.command(s, { do: 'choose', i: +d.i }); if (err) { flash(err); audio.play('error'); } else { if (settings().game.pauseOnEvents) speed = speedBefore || 1; soonSave(); audio.play('choose'); } renderAll(); }

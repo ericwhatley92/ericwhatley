@@ -161,6 +161,14 @@ const broken = {
   'unknown raid level': (s) => { s.options.raids = 'apocalypse'; },
   'unknown unit': (s) => { s.combat.raid = { id: 1, loot: {} }; s.units.push({ id: 1, kind: 'dragon', x: 3, y: 3, hp: 5, path: [] }); },
   'units with no fight going on': (s) => { s.units.push({ id: 1, kind: 'raider', x: 3, y: 3, hp: 5, path: [] }); },
+  'unknown calling': (s) => { s.story.calling = 'astronaut'; },
+  'unknown faith': (s) => { s.story.faith = 'cult'; },
+  'affinity over 100': (s) => { s.story.aff.ash = 140; },
+  'unknown chapter in the story': (s) => { s.story.done.push('epilogue-from-the-future'); },
+  'founder with markup in the name': (s) => { s.founder.name = '<script>x</script>'; },
+  'founder look out of range': (s) => { s.founder.look.hair = 99; },
+  'founder gender unknown': (s) => { s.founder.gender = 'dragon'; },
+  'site of an unknown kind': (s) => { s.story.sites.push({ kind: 'portal', x: 3, y: 3 }); },
   'NaN unit position': (s) => { s.combat.raid = { id: 1, loot: {} }; s.units.push({ id: 1, kind: 'raider', x: NaN, y: 3, hp: 5, path: [] }); },
 };
 for (const [name, breakIt] of Object.entries(broken)) {
@@ -261,6 +269,54 @@ test('the rally point must be on your own dry land', () => {
   ok(s.combat.rally, 'rally not set');
   ok(S.command(s, { do: 'rally', x: 0, y: 0 }), 'rally outside the land should fail');
   eq(S.command(s, { do: 'rally' }), null); eq(s.combat.rally, null);
+});
+
+test('v4 → v5 gives older towns a Founder and starts Act I', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.version === 4 && x.scenario === 'midgame');
+  const s = await Save.importFile(await fixture(f));
+  ok(s.founder && s.founder.name === 'Aren', 'no default Founder');
+  eq([s.story.calling, s.story.faith, s.story.done], ['founder', null, []]);
+  eq(s.story.sites.length, 3, 'expected three ancient sites');
+  for (let i = 0; i < 24 * 3 && !s.events.active; i++) S.tick(s, 1);
+  eq(s.events.active?.id, 'story:prologue', 'the prologue should open within a few days');
+});
+test('the story replays exactly, choices and all', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.scenario === 'story');
+  ok(f, 'no story fixture');
+  const a = await Save.importFile(await fixture(f)), b = await Save.importFile(await fixture(f));
+  ok(a.events.active?.id.startsWith('story:'), 'the story fixture should be saved mid-chapter');
+  const play = (s) => { for (let d = 0; d < 150; d++) { S.tick(s, 24); if (s.events.active) S.command(s, { do: 'choose', i: d % 3 }); } };
+  play(a); play(b);
+  eq(S.fingerprint(a), S.fingerprint(b));
+  eq(JSON.stringify(a.story), JSON.stringify(b.story));
+});
+test('visiting a site opens its chapter, and choices move affinity', () => {
+  const s = S.newGame({ seed: 4242 });
+  S.tick(s, 24); if (s.events.active) S.command(s, { do: 'choose', i: 2 });   // prologue: the Ash
+  eq(s.story.aff.ash, 8);
+  const o = s.story.sites.find((x) => x.kind === 'barrow');
+  eq(S.command(s, { do: 'visit', x: o.x, y: o.y }), null);
+  eq(s.events.active?.id, 'story:barrow');
+  S.command(s, { do: 'choose', i: 0 });
+  eq(s.story.aff.ash, 23);
+  ok(S.command(s, { do: 'build', type: 'hut', x: o.x, y: o.y }), 'should not build on an ancient site');
+});
+test('a Calling changes how the town works (Tinker: tools wear slower)', () => {
+  const run1 = (calling) => { const s = S.newGame({ seed: 3 }); s.res.tools = 50; s.story.calling = calling; s.b.push({ id: 99, type: 'forager', x: s.b[0].x + 2, y: s.b[0].y, on: true }); S.tick(s, 24 * 5); return s.res.tools; };
+  ok(run1('tinker') > run1('founder'), 'tinker tools should last longer');
+});
+test('the Founder command cleans what it is given', () => {
+  const s = S.newGame({ seed: 5 });
+  S.command(s, { do: 'founder', founder: { name: '  <b>Bo</b>\u0007  ', gender: 'woman', look: { hair: 6, skin: 99 } } });
+  eq([s.founder.name, s.founder.gender, s.founder.look.hair], ['bBo/b', 'woman', 6]);
+  ok(s.founder.look.skin >= 0 && s.founder.look.skin < 8, 'skin should fall back to a valid value');
+});
+test('the Calling tree is whole: parents exist, every node is reachable', async () => {
+  const { CALLINGS } = await import('../content/callings.js');
+  for (const [id, c] of Object.entries(CALLINGS)) for (const p of c.parents) ok(CALLINGS[p], `${id} has a missing parent ${p}`);
+  const seen = new Set(['founder']);
+  for (let k = 0; k < 6; k++) for (const [id, c] of Object.entries(CALLINGS)) if (c.parents.some((p) => seen.has(p))) seen.add(id);
+  eq(seen.size, Object.keys(CALLINGS).length, 'some Callings can never be reached');
 });
 
 // ── settings travel inside exports, outside the checksummed state

@@ -13,11 +13,13 @@ import { hazards } from '../systems/hazards.js';
 import { research } from '../systems/research.js';
 import { events, resolve } from '../systems/events.js';
 import { combat, setRally } from '../systems/combat.js';
+import { story, newStory, visit, siteAt, perk } from '../systems/story.js';
+import { defaultFounder, sanitizeFounder } from '../content/founder.js';
 import { RAID_LEVELS } from '../content/units.js';
 import { runRules, ruleSlots, validateRule } from './rules.js';
 
-export const VERSION = 4;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
-export const CONTENT_VERSION = 'age1.2';
+export const VERSION = 5;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
+export const CONTENT_VERSION = 'age1.3';
 export const HOURS_PER_DAY = 24, DAYS_PER_SEASON = 30, SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const DAYS_PER_YEAR = DAYS_PER_SEASON * 4;
 
@@ -27,7 +29,7 @@ export const season = (s) => SEASONS[seasonIdx(s)];
 export const yearOf = (s) => Math.floor(dayOf(s) / DAYS_PER_YEAR) + 1;
 export const hourOf = (s) => s.t % HOURS_PER_DAY;
 
-export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 'New Horizon', raids = 'normal' } = {}) {
+export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 'New Horizon', raids = 'normal', founder = null } = {}) {
   const map = generate(seed);
   const s = {
     v: VERSION, content: CONTENT_VERSION, name, seed, rng: { r: seed >>> 0 }, t: 6 * 24, // start on day 6 of spring
@@ -41,6 +43,8 @@ export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 
   };
   Object.assign(s.res, { food: 80, wood: 60, stone: 16 });
   place(s, 'hall', map.start.x, map.start.y);
+  s.founder = sanitizeFounder(founder ?? defaultFounder(seed), seed);
+  s.story = newStory(s);
   note(s, `${name} is founded: eight settlers, a town hall, and a valley to tame.`, 'big');
   note(s, 'Start with food and water: a forager’s camp and a well. Then wood, and a hut or two before winter.');
   return s;
@@ -71,6 +75,7 @@ export function siteProblem(s, type, x, y) {
   if (buildingAt(s, x, y)) return 'Something is already built here.';
   const tile = s.map.t[idx(x, y)];
   if (tile === T.water) return 'Can’t build on water.';
+  if (siteAt(s, x, y)) return 'Something old stands here. Click it to look closer.';
   if (def.site?.on && !def.site.on.includes(TNAME[tile])) return `Needs ${def.site.on.join(' or ')}.`;
   if (tile === T.forest && s.map.forest[idx(x, y)] > 0.15 && !def.site?.on) return 'Clear the forest first (a woodcutter will), or pick open ground.';
   if (def.site?.near) for (const [ter, min] of Object.entries(def.site.near)) {
@@ -80,7 +85,7 @@ export function siteProblem(s, type, x, y) {
   return null;
 }
 export const reachers = (s) => s.b.filter((b) => BUILDINGS[b.type].reach && !b.fire);
-export const inReach = (s, b) => reachers(s).some((r) => dist(r, b) <= BUILDINGS[r.type].reach + 0.01);
+export const inReach = (s, b) => { const extra = perk(s, 'reach'); return reachers(s).some((r) => dist(r, b) <= BUILDINGS[r.type].reach + extra + 0.01); };
 export const wellsNear = (s, b, r) => s.b.some((w) => w.type === 'well' && dist(w, b) <= r + 0.01);
 export function storageCap(s) {
   let cap = 0, food = 0;
@@ -134,6 +139,8 @@ export function command(s, c) {
     if (i < 0) s.rules.push(c.rule); else s.rules[i] = c.rule;
     return null;
   }
+  if (c.do === 'visit') return visit(s, c.x, c.y);
+  if (c.do === 'founder') { s.founder = sanitizeFounder({ ...s.founder, ...c.founder, look: { ...s.founder.look, ...(c.founder?.look ?? {}) } }, s.seed); return null; }
   if (c.do === 'rally') return setRally(s, c.x ?? null, c.y ?? null);
   if (c.do === 'option') {
     if (c.key !== 'raids' || !RAID_LEVELS[c.value]) return 'Unknown option.';
@@ -153,6 +160,7 @@ export function tick(s, hours = 1) {
     combat(s);
     research(s);
     events(s);
+    story(s);
     if (ruleSlots(s)) runRules(s, command);
     s.t++;
     if (s.t % HOURS_PER_DAY === 0) endOfDay(s);

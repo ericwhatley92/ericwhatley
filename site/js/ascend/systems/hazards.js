@@ -4,11 +4,13 @@ import { BUILDINGS } from '../content/buildings.js';
 import { season, wellsNear, note } from '../engine/sim.js';
 import { chance } from '../engine/rng.js';
 import { T } from '../engine/world.js';
+import { perk } from './story.js';
 import { dist } from '../engine/world.js';
 
 export function hazards(s) {
   // regrowth: original forest tiles slowly come back
-  if (s.t % 6 === 0) for (let k = 0; k < s.map.forest.length; k++) if (s.map.t[k] === T.forest && s.map.forest[k] < 1) s.map.forest[k] = Math.min(1, s.map.forest[k] + 0.0012);
+  const regrow = perk(s, 'regrow');
+  if (s.t % 6 === 0) for (let k = 0; k < s.map.forest.length; k++) if (s.map.t[k] === T.forest && s.map.forest[k] < 1) s.map.forest[k] = Math.min(1, s.map.forest[k] + 0.0012 * regrow);
   const summer = season(s) === 'summer';
   for (const b of s.b) {
     const def = BUILDINGS[b.type];
