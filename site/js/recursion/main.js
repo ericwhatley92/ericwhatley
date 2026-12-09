@@ -368,6 +368,9 @@ function wire() {
   $('#ticker').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTicker(); } });
   $('#credit').addEventListener('click', () => egg('credit'));
   $('#dhome').addEventListener('click', () => setHome(!atHome));
+  const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').textContent = on ? '✕ Close' : '⤢ Expand'; };
+  $('#dexpand').addEventListener('click', () => expand(!$('.diorama-wrap').classList.contains('big')));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.diorama-wrap').classList.contains('big')) expand(false); });
   $('#gvisit').addEventListener('click', takeCookie);
   let themeFlips = [];
   $('#theme').addEventListener('click', () => { const now = Date.now(); themeFlips = themeFlips.filter((t) => now - t < 8000); themeFlips.push(now); if (themeFlips.length >= 5) egg('lights'); });

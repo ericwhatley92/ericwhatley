@@ -691,13 +691,13 @@ export function bestMaterials(s) {
 export const materialsWanted = (s) => (s.age >= 4 && s.prestige.ring < RING.length) || (s.age >= 5 && s.settled.length < WORLD_IDS.length) || s.age >= 6;
 // Age IV: buy repair drones while more than 15% of orbital hardware is down
 export const dronesNeeded = (s) => s.age >= 4 && buildingOpen(s, 'drones') && (s.b.orbitaldc ?? 0) > 0 && failShare(s) > 0.15;
-export function bestPower(s, allowGas = false) {
-  let best = null, bestV = 0;
-  for (const id of POWER_IDS) {
-    if (!buildingOpen(s, id) || (id === 'gas' && !allowGas)) continue;
-    const v = BUILDINGS[id].cap / buildingCost(s, id);
-    if (v > bestV) { bestV = v; best = id; }
-  }
+// the power plant to buy next: among those you can afford, the best MW per dollar, but a plant within 2× of
+// that value that adds more MW wins (a 2 MW grid contract at the best rate can't keep up with late-game draw)
+export function bestPower(s, allowGas = false, budget = Infinity) {
+  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && (id !== 'gas' || allowGas) && buildingCost(s, id) <= budget);
+  const val = (id) => BUILDINGS[id].cap / buildingCost(s, id), top = Math.max(0, ...ok.map(val));
+  let best = null;
+  for (const id of ok) if (val(id) >= top / 2 && (!best || BUILDINGS[id].cap > BUILDINGS[best].cap)) best = id;
   return best;
 }
 function automate(s, r) {
@@ -709,8 +709,16 @@ function automate(s, r) {
   if (A_.train && autoOpen(s, 'train') && s.res.compute >= trainCost(s)) train(s);
   // power: always when close to running short; otherwise toward full overclock while it's cheap
   if (A_.power && autoOpen(s, 'power') && r.draw > 0) {
-    const p = bestPower(s);
-    if (p && (r.draw > 0.9 * r.cap || (r.cap < r.draw * (1 + OC_FULL) && buildingCost(s, p) <= 0.25 * s.res.capital))) buy(s, p);
+    // short (over 90% of capacity): buy what you can afford until you're back under; otherwise grow toward full
+    // overclock with at most a quarter of your capital per plant. Up to 25 plants a tick.
+    let cap = r.cap;
+    for (let i = 0; i < 25; i++) {
+      const short = r.draw > 0.9 * cap;
+      if (!short && cap >= r.draw * (1 + OC_FULL)) break;
+      const p = bestPower(s, false, short ? s.res.capital : 0.25 * s.res.capital);
+      if (!p || buy(s, p)) break;
+      cap += BUILDINGS[p].cap;
+    }
   }
   if (A_.upgrades && autoOpen(s, 'upgrades')) {
     const id = shelf(s)[0];

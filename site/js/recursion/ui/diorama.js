@@ -78,7 +78,7 @@ export function startDiorama(canvas, read, opts = {}) {
   const hit = (id, x, y, w, h) => hits.push({ id, x, y, w, h });
   const tip = opts.tip;
   const find = (e) => {
-    const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const r = canvas.getBoundingClientRect(), px = (e.clientX - r.left - canvas.clientLeft) / Z, py = (e.clientY - r.top - canvas.clientTop) / Z;
     let best = null;
     for (const h of hits) if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h && (!best || h.w * h.h < best.w * best.h)) best = h;   // the smallest target under the pointer
     return best && { ...best, px, py };
@@ -114,9 +114,17 @@ export function startDiorama(canvas, read, opts = {}) {
     opts.poke?.(h.id, n, line === 'Pop!' || (h.id === 'clock' && n % 12 === 0) || (h.id === 'oven' && n % 5 === 0));
     if (pokes.length > 12) pokes.shift();
   });
-  let W = 0, dpr = 1, accent = '#58a6ff', lastStyle = 0, lastDraw = 0, stillKey = '';
-  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; canvas.width = Math.round(W * dpr); canvas.height = Math.round(HEIGHT * dpr); stillKey = ''; };
+  let W = 0, Z = 1, dpr = 1, accent = '#58a6ff', lastStyle = 0, lastDraw = 0, stillKey = '';
+  // the scene is drawn HEIGHT units tall and scaled to fill the canvas box exactly (Z), at the screen's pixel
+  // density, so text stays sharp; expanded, Z grows and the scene keeps its shape
+  const resize = () => {
+    const r = canvas.getBoundingClientRect(), cw = r.width - canvas.clientLeft * 2, ch = r.height - canvas.clientTop * 2;
+    if (!cw || !ch) return;
+    dpr = Math.min(3, devicePixelRatio || 1); Z = ch / HEIGHT; W = cw / Z;
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); stillKey = '';
+  };
   addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(canvas);
   resize();
   const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
   const dot = (x, y, r, col, a = 1) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha = 1; };
@@ -349,7 +357,7 @@ export function startDiorama(canvas, read, opts = {}) {
   }
 
   function draw(s, t, still) {
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
     c.clearRect(0, 0, W, HEIGHT);
     hits = [];
     cos = s.cos?.own ?? [];
