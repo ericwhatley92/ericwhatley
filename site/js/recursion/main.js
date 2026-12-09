@@ -9,6 +9,8 @@ import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
+import { startDiorama } from './ui/diorama.js';
+import { drawReport } from './ui/report.js';
 import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
@@ -17,7 +19,7 @@ import { store } from '../utils.js';
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const SET_KEY = 'recursion:settings';
-const DEFAULTS = { ticker: true, sci: false, calm: false, sound: false, bg: true, buyN: 1 };
+const DEFAULTS = { ticker: true, sci: false, calm: false, sound: false, bg: true, scene: true, buyN: 1 };
 const cleanSettings = (o) => Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k,
   k === 'buyN' ? (R.BUY_NS.includes(o?.[k]) ? o[k] : d) : typeof o?.[k] === 'boolean' ? o[k] : d]));
 let settings = cleanSettings(store.get(SET_KEY));
@@ -50,6 +52,7 @@ async function boot() {
   refreshSnaps();
   wire();
   requestAnimationFrame(frame);
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }));
   startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
 }
@@ -275,6 +278,9 @@ function wire() {
     else if (d.act === 'import') $('#f-import').click();
     else if (d.act === 'wipe') confirmBox('Start over from nothing?', 'This deletes your game, Knowledge, achievements and recovery points in this browser. Export first if you might want it back. This can’t be undone.', 'Delete everything', async () => { await Save.wipeGame(); s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]); lastAch = 0; await persist(); refreshSnaps(); });
     else if (d.open === 'archive') openArchive();
+    else if (d.open === 'report') openReport();
+    else if (d.act === 'report-save' && report) { const a = document.createElement('a'); a.href = report.url; a.download = `recursion-report-${new Date().toISOString().slice(0, 10)}.png`; a.click(); }
+    else if (d.act === 'report-copy' && report) navigator.clipboard.write([new ClipboardItem({ 'image/png': report.blob })]).then(() => toast('Copied. Paste it anywhere.', 'good'), () => toast('This browser won’t copy images; save it instead.', 'bad'));
     else if (d.tabGo) { tab = d.tabGo; dirty = true; }
     if ('close' in d) t.closest('dialog')?.close();
   });
@@ -308,6 +314,14 @@ function wire() {
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
   addEventListener('pagehide', persist);
+}
+let report = null;
+async function openReport() {
+  const blob = await new Promise((res) => drawReport(s).toBlob(res, 'image/png'));
+  if (report) URL.revokeObjectURL(report.url);
+  report = { blob, url: URL.createObjectURL(blob) };
+  $('#rp-img').src = report.url;
+  $('#report').showModal();
 }
 function openArchive() {
   const ids = s.news.seen.filter((id) => NEWS[id]);

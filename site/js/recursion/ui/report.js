@@ -1,0 +1,105 @@
+// report.js: the civilization report, a shareable picture of how far this game has come. Drawn on a
+// canvas in the browser and saved or copied from there: nothing is uploaded, nothing is tracked.
+// UI only. The picture follows the age: the chip (Ages I–III), the Earth and its Ring (IV), the solar
+// system and its settled worlds (V).
+import * as S from '../engine/sim.js';
+import { AGES, RING } from '../content/ages.js';
+import { ACH_IDS } from '../content/achievements.js';
+import { flop, dur } from '../engine/num.js';
+import { siFrac, siify } from './si.js';
+
+const W = 1200, H = 1200, PAD = 64;
+const hash = (k) => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function glow(c, x, y, r, col, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.globalAlpha = 1; }
+function chip(c, cx, cy, s, col, rings) {
+  glow(c, cx, cy, s * 1.4, col, 0.35);
+  c.strokeStyle = '#8b949e'; c.lineWidth = s * 0.025;
+  for (let i = 0; i < 8; i++) {   // pins on all four sides
+    const t = -0.38 * s + (i * 0.76 * s) / 7;
+    c.beginPath();
+    c.moveTo(cx - 0.85 * s, cy + t); c.lineTo(cx - 0.5 * s, cy + t); c.moveTo(cx + 0.5 * s, cy + t); c.lineTo(cx + 0.85 * s, cy + t);
+    c.moveTo(cx + t, cy - 0.85 * s); c.lineTo(cx + t, cy - 0.5 * s); c.moveTo(cx + t, cy + 0.5 * s); c.lineTo(cx + t, cy + 0.85 * s);
+    c.stroke();
+  }
+  rr(c, cx - s / 2, cy - s / 2, s, s, s * 0.1); c.fillStyle = '#161b22'; c.fill(); c.lineWidth = s * 0.035; c.strokeStyle = col; c.stroke();
+  let w = s * 0.7;
+  for (let k = 0; k < 6; k++) { c.save(); c.translate(cx, cy); c.rotate((k * Math.PI) / 18); rr(c, -w / 2, -w / 2, w, w, w * 0.08); c.globalAlpha = 1 - k * 0.13; c.lineWidth = s * 0.022; c.strokeStyle = col; c.stroke(); c.restore(); w *= 0.74; }
+  c.beginPath(); c.arc(cx, cy, s * 0.045, 0, 7); c.fillStyle = '#fff'; c.fill();
+  if (rings) { c.strokeStyle = col; c.globalAlpha = 0.5; c.lineWidth = 2; for (const a of [0, 1, 2]) { c.beginPath(); c.ellipse(cx, cy, s * 1.15, s * 0.36, (a * Math.PI) / 3, 0, 7); c.stroke(); } c.globalAlpha = 1; }
+}
+function stars(c, x, y, w, h, n) { for (let i = 0; i < n; i++) { c.globalAlpha = 0.2 + hash('a' + i) * 0.6; c.fillStyle = '#fff'; c.fillRect(x + hash('x' + i) * w, y + hash('y' + i) * h, 1.8, 1.8); } c.globalAlpha = 1; }
+// the Orbital Ring: segments of squares around an ellipse, lit as far as it is built
+function ring(c, cx, cy, rx, ry, tilt, built, col) {
+  const n = 40;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+    const px = cx + (x - cx) * Math.cos(tilt) - (y - cy) * Math.sin(tilt), py = cy + (x - cx) * Math.sin(tilt) + (y - cy) * Math.cos(tilt);
+    const q = Math.max(2.5, Math.min(12, rx * 0.05));
+    c.globalAlpha = i / n < built / RING.length ? 0.95 : 0.15; c.fillStyle = col; c.fillRect(px - q / 2, py - q / 2, q, q);
+  }
+  c.globalAlpha = 1;
+}
+function picture(c, s, x, y, w, h, col) {
+  c.save(); rr(c, x, y, w, h, 18); c.clip();
+  c.fillStyle = '#070a12'; c.fillRect(x, y, w, h); stars(c, x, y, w, h, 160);
+  const cx = x + w / 2, cy = y + h / 2;
+  if (s.age <= 3) chip(c, cx, cy, h * 0.5, col, s.age >= 3);
+  else if (s.age === 4) {
+    glow(c, cx, cy, h * 0.55, '#4f8cff', 0.5);
+    c.beginPath(); c.arc(cx, cy, h * 0.26, 0, 7); c.fillStyle = '#1d4e89'; c.fill();
+    c.globalAlpha = 0.5; c.fillStyle = '#3f7d4f'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(cx - h * 0.15 + hash('c' + i) * h * 0.3, cy - h * 0.15 + hash('d' + i) * h * 0.3, h * (0.03 + hash('e' + i) * 0.05), 0, 7); c.fill(); } c.globalAlpha = 1;
+    ring(c, cx, cy, h * 0.42, h * 0.13, -0.18, s.prestige.ring, col);
+    if (s.b.lunarfab || s.prestige.ring) { c.beginPath(); c.arc(cx + w * 0.33, cy - h * 0.28, h * 0.06, 0, 7); c.fillStyle = '#cfd3da'; c.fill(); }
+  } else {
+    glow(c, cx, cy, h * 0.45, '#ffcf5a', 0.9);
+    c.beginPath(); c.arc(cx, cy, h * 0.08, 0, 7); c.fillStyle = '#ffe9a8'; c.fill();
+    const worlds = [['mercury', '#b5a58f', 0.17, 6], ['earth', '#4f8cff', 0.28, 9], ['mars', '#c1502e', 0.38, 7], ['europa', '#dfe7ee', 0.48, 6], ['titan', '#d49a3c', 0.58, 8]];
+    worlds.forEach(([id, wc, r, size], i) => {
+      c.strokeStyle = 'rgba(201,209,217,.35)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(cx, cy, w * r * 0.75, h * r * 0.62, -0.25, 0, 7); c.stroke();
+      const a = 0.7 + i * 1.3, px = cx + Math.cos(a) * w * r * 0.75 * Math.cos(-0.25) - Math.sin(a) * h * r * 0.62 * Math.sin(-0.25), py = cy + Math.cos(a) * w * r * 0.75 * Math.sin(-0.25) + Math.sin(a) * h * r * 0.62 * Math.cos(-0.25);
+      const on = id === 'earth' || s.settled.includes(id);
+      c.globalAlpha = on ? 1 : 0.35; c.beginPath(); c.arc(px, py, size * 1.6, 0, 7); c.fillStyle = wc; c.fill(); c.globalAlpha = 1;
+      if (id === 'earth') ring(c, px, py, 30, 10, -0.25, s.prestige.ring, col);
+    });
+  }
+  c.restore();
+}
+export function reportStats(s) {
+  const P = s.prestige, rows = [
+    ['Compute generated', flop(s.stats.computeAll)],
+    ['Reached', `${S.year(s)} · ${AGES[s.age].name}`],
+    ['Fastest rate', `${flop(s.stats.bestRate, 1)}/s`],
+    ['Time played', dur(s.playT)],
+    ['Resets', [`${P.distills} distillation${P.distills === 1 ? '' : 's'}`, P.sings ? `${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}` : '', P.migrations ? `${P.migrations} Migration${P.migrations === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')],
+    s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
+    ['Achievements', `${s.ach.length} of ${ACH_IDS.length}`],
+    ['Headlines seen', String(s.news.seen.length)],
+  ];
+  return rows;
+}
+export function drawReport(s) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), f = siFrac(s), T = (x) => siify(x, f);
+  const col = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#58a6ff';
+  c.fillStyle = '#05070b'; c.fillRect(0, 0, W, H);
+  rr(c, 16, 16, W - 32, H - 32, 28); c.fillStyle = '#0b0f17'; c.fill(); c.strokeStyle = '#1f2630'; c.lineWidth = 2; c.stroke();
+  const P = s.prestige, n = String(P.distills + P.sings + P.migrations + 1).padStart(3, '0');
+  c.fillStyle = col; c.font = '600 26px "JetBrains Mono", monospace'; c.fillText(`CIVILIZATION REPORT // ${n}`, PAD, PAD + 26);
+  c.fillStyle = '#e6edf3'; c.font = '700 64px "Space Grotesk", sans-serif'; c.fillText(T(AGES[s.age].name), PAD, PAD + 104);
+  picture(c, s, PAD, PAD + 134, W - 2 * PAD, 420, col);
+  const rows = reportStats(s), top = PAD + 600, colW = (W - 2 * PAD) / 2;
+  rows.forEach(([k, v], i) => {
+    const x = PAD + (i % 2) * colW, y = top + Math.floor(i / 2) * 82;
+    c.fillStyle = '#8b949e'; c.font = '400 24px "Space Grotesk", sans-serif'; c.fillText(T(k), x, y);
+    c.fillStyle = '#e6edf3'; c.font = '700 34px "Space Grotesk", sans-serif';
+    let v2 = T(v); while (c.measureText(v2).width > colW - 24 && v2.length > 4) v2 = v2.slice(0, -2) + '…';
+    c.fillText(v2, x, y + 40);
+  });
+  const fy = H - PAD - 54;
+  c.fillStyle = '#1f2630'; c.fillRect(PAD, fy - 30, W - 2 * PAD, 2);
+  c.fillStyle = col; c.font = '600 28px "Space Grotesk", sans-serif'; c.fillText('How far can you take intelligence?', PAD, fy + 10);
+  c.fillStyle = '#8b949e'; c.font = '400 22px "JetBrains Mono", monospace'; c.fillText('ericwhatley.com/recursion · a free incremental game', PAD, fy + 48);
+  return cv;
+}

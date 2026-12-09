@@ -221,7 +221,7 @@ export function paneDistill(s) {
       const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
         : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt">× Knowledge earned</label>` : '';
       return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
-        <span class="small muted">${open ? esc(a.desc) : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at distillation ${a.at}.`}</span>${extra}</div>`;
+        <span class="small muted">${open ? esc(a.desc) : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at ${a.know} Knowledge earned (all time; you have ${S.knowEver(s)}).`}</span>${extra}</div>`;
     }).join('')}</div>`;
 }
 
@@ -283,6 +283,8 @@ export function paneRecords(s, ctx) {
       <dt>Headlines seen</dt><dd class="mono">${seen}/${newsTotal} <button type="button" class="btn btn-sm" data-open="archive">Archive</button></dd>
     </dl>
     ${s.stats.runs.length ? `<h3>Past runs</h3><table class="runs small"><tr><th>#</th><th>Length</th><th>Reached</th><th>Knowledge</th></tr>${s.stats.runs.map((x, i) => `<tr><td>${s.prestige.distills - s.stats.runs.length + i + 1}</td><td>${dur(x.t)}</td><td>Age ${x.age} · gen ${x.gen}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : ''}
+    <h3>Share</h3>
+    <p class="small">A picture of your civilization so far: the age, the numbers, made in your browser. <button type="button" class="btn btn-sm primary" data-open="report">📜 Civilization report</button></p>
     <h3>Saves</h3>
     <p class="small">Saved in this browser automatically every 30 seconds. <span class="muted" data-live="saved"></span></p>
     <div class="row"><button type="button" class="btn" data-act="export">⬇ Export a save file</button><button type="button" class="btn" data-act="import">📂 Import</button></div>
@@ -294,6 +296,7 @@ export function paneRecords(s, ctx) {
       <label><input type="checkbox" data-set="calm" ${ctx.settings.calm ? 'checked' : ''}> Calm chip (fewer animations)</label>
       <label><input type="checkbox" data-set="sound" ${ctx.settings.sound ? 'checked' : ''}> Sound effects</label>
       <label><input type="checkbox" data-set="bg" ${ctx.settings.bg ? 'checked' : ''}> Animated background</label>
+      <label><input type="checkbox" data-set="scene" ${ctx.settings.scene ? 'checked' : ''}> Living scene under the chip</label>
     </div>
     <p class="small muted">Settings are kept in this browser and written into every export.</p>
     <div class="row"><button type="button" class="btn danger btn-sm" data-act="wipe">Start over from nothing…</button></div>`;

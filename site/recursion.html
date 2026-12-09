@@ -64,6 +64,7 @@
     <button type="button" class="chip" id="chip" aria-label="Generate compute"></button>
     <button type="button" class="spark" id="spark" aria-label="A spark of insight. Catch it for a bonus." hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></button>
     <button type="button" class="genbtn" id="gen"></button>
+    <canvas class="diorama" id="diorama" aria-hidden="true"></canvas>
     <div class="event" id="event" role="region" aria-live="assertive" aria-labelledby="ev-h" hidden></div>
     <div class="goal small" id="goal"></div>
     <div class="res" id="res" aria-label="Resources"></div>
@@ -119,6 +120,12 @@
   <h2 id="ar-h">Every headline you’ve seen</h2>
   <ol class="archive" id="archive-list"></ol>
   <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+<dialog id="report" aria-labelledby="rp-h" class="reportdlg">
+  <h2 id="rp-h">Civilization report</h2>
+  <p class="small muted">A picture of how far you’ve come, made in your browser. Save it or copy it to share; nothing is uploaded.</p>
+  <img id="rp-img" alt="Your civilization report: the age you reached and your numbers so far.">
+  <div class="row"><button class="btn primary" type="button" data-act="report-save">⬇ Save image</button><button class="btn" type="button" data-act="report-copy">⧉ Copy image</button><button class="btn" type="button" data-close>Close</button></div>
 </dialog>
 <dialog id="away" aria-labelledby="away-h">
   <h2 id="away-h">While you were away</h2>

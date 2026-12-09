@@ -164,6 +164,17 @@ test('the validator rejects broken states', () => {
 });
 
 // ── 5. prestige, the wall, offline progress, automation
+test('automation unlocks with Knowledge earned, not with how often you distill', () => {
+  const s = S.newState(6);
+  s.prestige.distills = 10; s.stats.knowEver = 3;
+  ok(S.autoOpen(s, 'buy') && !S.autoOpen(s, 'research') && !S.autoOpen(s, 'distill'), 'ten tiny distillations are only 3 Knowledge');
+  s.stats.knowEver = 80; ok(S.autoOpen(s, 'distill'));
+  const old = S.newState(7); old.prestige.distills = 10; old.prestige.knowledgeAll = 2;   // a save from before knowEver
+  ok(S.autoOpen(old, 'distill'), 'older saves keep what they had unlocked');
+  old.stats.computeAll = old.stats.computeCycle = 1e30; S.distill(old);
+  ok(old.stats.knowEver >= 80 && S.autoOpen(old, 'distill'), 'and keep it after their next distillation');
+  ok(!Save.validateState(old), Save.validateState(old));
+});
 test('the decree: AI becomes SI word by word, after the first Superintelligence', async () => {
   const { siFrac, siify, SI_SPAN } = await import('../ui/si.js');
   const s = S.newState(4);
@@ -466,7 +477,7 @@ test('content references resolve', () => {
     if (c.fx.policy) ok(POLICIES[c.fx.policy], `${id}: unknown policy ${c.fx.policy}`);
     ok(c.news && c.label && c.sub, `${id}: a choice is missing text`);
   }
-  for (const a of AUTOMATION) ok('key' in a && (Number.isInteger(a.at) || Number.isInteger(a.sing) || Number.isInteger(a.mig)), 'automation entry');
+  for (const a of AUTOMATION) ok('key' in a && (Number.isInteger(a.know) || Number.isInteger(a.sing) || Number.isInteger(a.mig)), 'automation entry');
   for (const id of UPGRADE_IDS) { const U = UPGRADES[id]; ok(U.cost > 0 && U.name && U.desc && typeof U.show === 'function', `${id}: upgrade fields`); if (U.building) ok(BUILDINGS[U.building], `${id}: unknown building`); }
   for (const id of NODE_IDS) for (const g of NODES[id].grant ?? []) ok(NODES[g] && (!NODES[g].after || NODES[id].grant.indexOf(NODES[g].after) >= 0 && NODES[id].grant.indexOf(NODES[g].after) < NODES[id].grant.indexOf(g)), `${id}: grants ${g}, which must exist and need nothing it doesn't grant first`);
   for (const id of ACH_IDS) ok(ACHIEVEMENTS[id].egg || ACHIEVEMENTS[id].check, `${id}: no way to earn it`);

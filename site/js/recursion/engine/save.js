@@ -161,6 +161,7 @@ export function validateState(s) {
   const st = s.stats;
   if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
+  if (st.knowEver !== undefined && !(Number.isInteger(st.knowEver) && st.knowEver >= 0)) return 'stats';
   if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
   const P = s.prestige;
   if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !Number.isInteger(P.knowledge) || !Number.isInteger(P.knowledgeAll) || P.knowledge < 0 || P.knowledge > P.knowledgeAll) return 'prestige';

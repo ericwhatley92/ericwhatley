@@ -440,6 +440,7 @@ export function distill(s) {
   const k = knowledgePending(s);
   if (k < DISTILL_MIN) return 'Nothing to distill yet.';
   const P = s.prestige;
+  s.stats.knowEver = knowEver(s) + k;
   P.knowledge += k; P.knowledgeAll += k; P.distills++;
   s.stats.runs.push({ t: Math.round(s.t), gain: k, gen: s.gen, age: s.age });
   if (s.stats.runs.length > 20) s.stats.runs.shift();
@@ -520,7 +521,10 @@ export function offlineRule(s) {
 }
 
 // ── automation
-export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : s.prestige.distills >= a.at); };
+// Knowledge earned across every cycle (a Singularity resets Knowledge, not this). Saves from before it
+// existed start from what keeps their unlocked automation unlocked.
+export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledgeAll, ...AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).map((a) => a.know), 0);
+export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know); };
 export function setAuto(s, key, val) {
   if (key === 'reserve') { if (!(Number.isFinite(val) && val >= 0 && val <= 90)) return 'Reserve is 0–90%.'; s.auto.reserve = Math.round(val); return null; }
   if (key === 'distillAt') { if (!(Number.isFinite(val) && val >= 0.1 && val <= 100)) return 'Between 0.1 and 100.'; s.auto.distillAt = val; return null; }
