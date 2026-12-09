@@ -244,6 +244,7 @@ docs/RECURSION-PLAN.md (this file)
 1. **v1, first playable (built):** Ages I–II, ticker, events, the data wall, Distillation with five trees, depth levels and automation, achievements and easter eggs, saves, tests, lab wiring.
 2. **v2, polish + Age III (built):** the old-laptop start, the upgrade shelf, bulk buying, sparks, visual stages, sound, Age III with alignment, The Singularity, the Expansionist tree, two more automations.
 3. **Next polish:** more events per age from playtesting, a heat mechanic for fusion-era compute, a phone layout pass for the shelf.
+   - **TODO (Eric, 2026-12-09, not now): animated background** suggesting recursive self-improvement, e.g. a slowly self-redrawing fractal or circuit tree that grows a level deeper as the lab progresses, or nested copies of the chip folding inward. Keep it subtle behind the cards, CSS/SVG/canvas with no libraries, paused under `prefers-reduced-motion` and in background tabs, cheap on phones.
 3b. **v3, Age IV + imagery (built):** game-icons.net icons, NASA photos, the Orbital Age, materials, the Orbital Ring.
 4. **Age V + The Great Migration:** four worlds with light-lag, Civilization Legacy, auto-colonize.
 5. **Ages VI–VII + Universal Recursion:** Dyson swarms, Matrioshka brains, black holes; old universes keep running as **multiverse** knowledge generators you assign focuses to.
