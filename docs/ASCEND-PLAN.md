@@ -116,7 +116,9 @@ Each system has headless checks (run in the browser console or a test page): det
 | 2c Settings and sound | built: a settings dialog (graphics toggles, volumes, pause on events, hints, autosave interval, export reminder) stored in the browser and carried in exports outside the checksum. Music is generative Web Audio (a mode per season, darker in a crisis); effects and ambience are synthesized. No recordings, so nothing to license. |
 | 2d Combat | built: raider bands (raiders, slingers, marauders) that announce themselves (fight, pay tribute, or hide), walk in from outside your land along A* paths, loot the nearest store and leave; winter wolves. Defense: palisades (walls raiders must hack through), watchtowers (archers, +1 range on rock), barracks (spearmen who form up at a rally point you set). Forest gives cover, water slows. Raid level per civilization: peaceful, gentle, normal, hard, changeable anytime. Save v4 with a battle fixture saved mid-fight. Mages arrive with the Veil path (story phase 2). |
 | 3 Story, phase 1 | built: the Founder (name, gender, look editor, portrait, walker on the map), Act I in 12 chapters as story cards, three ancient sites hidden per valley, affinity for the Hand, Veil and Ash moved by choices and deeds, Age I Callings with perks (Tinker, Smith, Surveyor, Hedge-Seer, Ley-Walker, Druid, Gravewarden, Bone-Speaker, Plague Doctor, three hybrids and a secret Triune), four faiths, the Calling tree with progressive reveal. Save v5. See ASCEND-STORY.md. |
-| 2b Age I depth, continued (tutorial polish, more events, statistics) | next |
+| 4 Story phase 2 (paths in Age I) | next: see ASCEND-HANDOFF.md |
+| 5 Raid and wolf base camps you can destroy | planned: see ASCEND-HANDOFF.md |
+| 2b Age I depth, continued (tutorial polish, more events, statistics) | later |
 | 3 Age II Industrialization | planned |
 
 ### Milestone 1 notes
