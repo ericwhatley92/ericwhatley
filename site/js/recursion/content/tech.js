@@ -74,6 +74,9 @@ export const TECH = {
     need: (s) => (has(s, 'asi') ? null : 'Needs Superintelligence first.'),
     desc: 'Rockets that land, refuel and fly again the same afternoon. Opens the Orbital Age.' },
   // ── Age IV
+  torch: { age: 4, name: 'Fusion torch drives', cost: 1e26, capital: 1e24, fx: {},
+    need: (s) => (s.prestige.ring >= 5 ? null : 'Needs the Orbital Ring complete.'),
+    desc: 'Ships that burn fusion fuel the whole way and reach Mars in weeks. Opens the Interplanetary Age.' },
   radhard: { age: 4, name: 'Radiation-hardened chips', cost: 8e12, fx: { mul: { fail: 0.5 } },
     desc: 'Chips that shrug off cosmic rays. Orbital failures halved.' },
   vacuum: { age: 4, name: 'Vacuum cooling', cost: 1.5e13, fx: { mul: { 'b:orbitaldc': 2 } },
@@ -90,6 +93,24 @@ export const TECH = {
     desc: 'Orbital solar, beamed down to cities as microwaves. Capital ×2, +5 trust.' },
   tethers: { age: 4, name: 'Space tethers', cost: 2.5e14, fx: { mul: { ringcost: 0.6 } },
     desc: 'Spinning cables that fling cargo to orbit for almost nothing. Ring segments 40% cheaper.' },
+  // ── Age V
+  sails: { age: 5, name: 'Laser light sails', cost: 1e31, fx: { mul: { lag: 0.5 } },
+    desc: 'Data rides laser beams between worlds, with ships behind it. Light-lag effects halved.' },
+  terraform: { age: 5, name: 'Terraforming', cost: 3e31, fx: { mul: { 'b:marsfab': 2 } },
+    desc: 'Mars gets a thin sky and a little rain. Mars Foundries ×2.' },
+  mirrors: { age: 5, name: 'Solar mirrors', cost: 1e32, fx: { mul: { 'b:sunforge': 2 } },
+    desc: 'Mirrors the size of countries aim more of the Sun at Mercury. Sun-forges ×2.' },
+  shipyards: { age: 5, name: 'Orbital shipyards', cost: 3e32, fx: { mul: { settlecost: 0.5 } },
+    desc: 'Colony ships built in orbit, not lifted from the ground. Settling costs half.' },
+  cryo: { age: 5, name: 'Cryogenic computing', cost: 1e33, fx: { mul: { 'b:abyss': 2.5 } },
+    desc: 'At ninety kelvin, circuits stop wasting energy. Abyss Engines ×2.5.' },
+  xenochem: { age: 5, name: 'Xenochemistry', cost: 3e33, fx: { mul: { 'b:titanlab': 2, research: 1.3 } },
+    desc: 'Chemistry in liquid methane opens a second periodic table of tricks. Titan Refineries ×2, research ×1.3.' },
+  relay: { age: 5, name: 'Deep-space relay network', cost: 1e34, fx: { mul: { lag: 0.5 } },
+    desc: 'Relay stations at the Lagrange points of every world. Light-lag effects halved again.' },
+  solarmind: { age: 5, name: 'The Solar Mind', cost: 1e35, fx: { mul: { compute: 2 } },
+    need: (s) => (s.settled.length >= 4 ? null : 'Needs all four worlds settled.'),
+    desc: 'Four worlds, one mind, thinking at the speed of light across the solar system. Compute ×2. Opens The Great Migration.' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

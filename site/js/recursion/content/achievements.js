@@ -59,6 +59,10 @@ export const ACHIEVEMENTS = {
   lunar: { name: 'Moon dust, mostly useful', desc: 'Build a Lunar Factory.', check: (s) => b(s, 'lunarfab') >= 1 },
   ring1: { name: 'Anchored', desc: 'Build the first segment of the Orbital Ring.', check: (s) => s.prestige.ring >= 1 },
   ring5: { name: 'A second equator', desc: 'Complete the Orbital Ring.', check: (s) => s.prestige.ring >= 5 },
+  torch: { name: 'Nineteen days to Mars', desc: 'Reach the Interplanetary Age.', check: (s) => s.age >= 5 },
+  worlds4: { name: 'Four worlds', desc: 'Settle Mercury, Mars, Europa and Titan in one run.', check: (s) => s.settled.length >= 4 },
+  solar: { name: 'The Solar Mind', desc: 'Research The Solar Mind.', check: (s) => s.tech.includes('solarmind') },
+  mig1: { name: 'A new era', desc: 'Go through The Great Migration.', check: (s) => s.prestige.migrations >= 1 },
   habitat: { name: 'Neighbors', desc: 'Build an L5 Habitat.', check: (s) => b(s, 'habitat') >= 1 },
   auto1: { name: 'Let it run', desc: 'Switch on an automation.', check: (s) => Object.entries(s.auto).some(([k, v]) => v === true && k !== 'reserve') },
   // ── hidden: found by playing oddly

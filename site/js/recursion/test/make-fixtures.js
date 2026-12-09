@@ -23,6 +23,8 @@ export function summary(s) {
     ...(s.v >= 2 ? { up: [...s.up].sort(), align: Math.round(s.align * 1000) / 1000, sparks: s.stats.sparks, sings: s.prestige.sings, shards: s.prestige.shards, shardsAll: s.prestige.shardsAll } : {}),
     // v3 on
     ...(s.v >= 3 ? { materials: Number(s.res.materials.toPrecision(9)), ring: s.prestige.ring } : {}),
+    // v4 on
+    ...(s.v >= 4 ? { settled: [...s.settled].sort(), lagN: Object.fromEntries(Object.entries(s.lagN).map(([k, n]) => [k, Number(n.toPrecision(9))])), migrations: s.prestige.migrations, legacy: s.prestige.legacy, legacyAll: s.prestige.legacyAll } : {}),
   };
 }
 
@@ -63,6 +65,24 @@ function scenarios() {
   S.buildRing(age4);
   S.advance(age4, 900, 1);
   out.push(['age4-orbit', age4]);
+  // v4: the Interplanetary Age, two worlds settled, colonies whose output is still arriving (light-lag)
+  const age5 = structuredClone(age4);
+  age5.prestige.ring = 5;
+  Object.assign(age5.res, { compute: 1e30, research: 1e27, capital: 1e25, materials: 1.2e7 });
+  S.research(age5, 'torch');
+  for (const w of ['mars', 'mercury']) S.settle(age5, w);
+  for (const id of ['marsfab', 'marsfab', 'sunforge']) S.buy(age5, id);
+  S.advance(age5, 60, 1);
+  out.push(['age5-worlds', age5]);
+  // after a Great Migration: Legacy earned and the Fundamental tree started
+  const mig = structuredClone(age5);
+  for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }
+  mig.res.research = 1e36; S.research(mig, 'solarmind');
+  mig.prestige.shardsAll = mig.prestige.shards = 50000;
+  S.greatMigration(mig);
+  S.treeBuy(mig, 'f1'); S.setAuto(mig, 'colonize', true);
+  S.advance(mig, 120, 1);
+  out.push(['after-migration', mig]);
   // after a Singularity: Shards spent, Instinct's free nodes, auto-specialize on
   if (!age3.tech.includes('asi')) age3.tech.push('asi');
   S.singularity(age3);

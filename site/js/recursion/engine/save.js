@@ -8,7 +8,7 @@ import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES } from '../content/tree.js';
-import { POLICIES, RING } from '../content/ages.js';
+import { POLICIES, RING, WORLDS } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 
@@ -112,6 +112,14 @@ export const migrations = {
     if (s.won) { s.won = false; s.flags.wonSeen = false; }
     return s;
   },
+  // v3 → v4 (content r4.0): Age V. Settled worlds (kept through distillations), light-lag, The Great Migration and Legacy.
+  3: (s) => {
+    s.v = 4; s.content = 'r4.0';
+    s.settled = []; s.lagN = {};
+    Object.assign(s.prestige, { migrations: 0, legacy: 0, legacyAll: 0 });
+    s.auto.colonize = false;
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -139,6 +147,8 @@ export function validateState(s) {
   if (!s.res || ['compute', 'capital', 'research', 'robots', 'materials'].some((k) => !nn(s.res[k]))) return 'resources';
   if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
+  if (!idsOf(s.settled, WORLDS)) return 'worlds';
+  if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';
   if (!idsOf(s.up, UPGRADES)) return 'upgrades';
@@ -156,10 +166,11 @@ export function validateState(s) {
   if (!idsOf(P.tree, NODES) || P.tree.some((id) => NODES[id].after && !P.tree.includes(NODES[id].after))) return 'specialization tree';
   const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= 1000);
   if (!levels(P.lv, P.tree)) return 'tree levels';
+  if (![P.migrations, P.legacy, P.legacyAll].every((x) => Number.isInteger(x) && x >= 0) || P.legacy > P.legacyAll) return 'migration';
   if (!Number.isInteger(P.sings) || P.sings < 0 || !Number.isInteger(P.shards) || !Number.isInteger(P.shardsAll) || P.shards < 0 || P.shards > P.shardsAll) return 'singularity';
   if (!idsOf(P.memory, NODES) || !levels(P.memLv, P.memory)) return 'tree memory';
   const a = s.auto;
-  if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill', 'upgrades', 'tree'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0) return 'automation';
+  if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill', 'upgrades', 'tree', 'colonize'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0) return 'automation';
   if (!idsOf(s.ach, ACHIEVEMENTS)) return 'achievements';
   const N = s.news;
   const newsId = (id) => typeof id === 'string' && (Object.hasOwn(NEWS, id) || /^ev:\w+:\d$/.test(id) || /^ach:\w+$/.test(id));

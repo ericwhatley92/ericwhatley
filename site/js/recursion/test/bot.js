@@ -15,8 +15,11 @@ export const PRESTIGE = { ...REASONABLE, distillWhen: (s, k) => k >= Math.max(3,
   sing: true, xtree: ['x1', 'x2', 'x3', 'x4', 'x5'] };
 // goes through The Singularity when it would at least half again the Shards earned; once in orbit, it
 // holds out for the Ring (or for doubling its Shards)
-export const singWhen = (s, g) => s.prestige.ring >= 5
-  || (s.age >= 4 || s.prestige.ring > 0 ? g >= Math.max(1, s.prestige.shardsAll) : g >= Math.max(1, s.prestige.shardsAll * 0.5));
+// With the Ring complete it holds out for The Solar Mind and a Great Migration (a Singularity would cost
+// the Ring and the worlds; in the bot's runs Shards grow ×5 a cycle, so "wait for 4×" never waited)
+export const singWhen = (s, g) => (s.prestige.ring >= 5 ? false
+  : s.age >= 4 || s.prestige.ring > 0 ? g >= Math.max(1, s.prestige.shardsAll) : g >= Math.max(1, s.prestige.shardsAll * 0.5));
+export const FTREE = ['f1', 'f2', 'f3', 'f4', 'f5'];
 
 const MARKS = {
   rack: (s) => (s.b.rack ?? 0) >= 1, dc: (s) => (s.b.datacenter ?? 0) >= 1, campus: (s) => (s.b.campus ?? 0) >= 1,
@@ -24,7 +27,8 @@ const MARKS = {
   know1: (s) => S.knowledgeTotal(s) >= 1, know10: (s) => S.knowledgeTotal(s) >= 10, lab10: (s) => (s.b.lab ?? 0) >= 10,
   crisis: (s) => s.events.done.includes('automation'), age3: (s) => s.age >= 3, asi: (s) => s.tech.includes('asi'), won: (s) => s.won,
   sing1: (s) => s.prestige.sings >= 1, sing2: (s) => s.prestige.sings >= 2, age4: (s) => s.age >= 4,
-  ring1: (s) => s.prestige.ring >= 1, ring5: (s) => s.prestige.ring >= 5,
+  ring1: (s) => s.prestige.ring >= 1, ring5: (s) => s.prestige.ring >= 5, age5: (s) => s.age >= 5, mars: (s) => s.settled.includes('mars'),
+  worlds4: (s) => s.settled.length >= 4, solar: (s) => s.tech.includes('solarmind'), mig1: (s) => s.prestige.migrations >= 1, mig2: (s) => s.prestige.migrations >= 2,
 };
 // a choice the bot likes: the first open one that doesn't cost more than 10 trust when trust is low
 function pickChoice(s, plan) {
@@ -57,6 +61,12 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (S.oversightNeeded(s) && S.buildingCost(s, 'oversight') <= s.res.compute) S.buy(s, 'oversight');
     if (S.dronesNeeded(s) && S.buildingCost(s, 'drones') <= s.res.compute) S.buy(s, 'drones');
     if (s.age >= 4 && s.res.materials >= S.ringCost(s)) { S.buildRing(s); log.push(`${Math.round(s.playT - t0)}s ring ${s.prestige.ring}`); }
+    if (s.age >= 5) for (const w of ['mars', 'mercury', 'europa', 'titan']) if (!s.settled.includes(w) && s.res.materials >= S.settleCost(s, w)) { S.settle(s, w); log.push(`${Math.round(s.playT - t0)}s settle ${w}`); }
+    if (plan.sing && plan.mig !== false && S.legacyGain(s) >= 1) {
+      log.push(`${Math.round(s.playT - t0)}s MIGRATION +${S.legacyGain(s)} legacy (shards ${s.prestige.shardsAll})`); S.greatMigration(s);
+      for (let pass = 0; pass < 10; pass++) for (const id of FTREE) S.treeBuy(s, id);
+      if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id);
+    }
     const mat = S.materialsWanted(s) && S.bestMaterials(s);
     if (mat && S.buildingCost(s, mat) <= s.res.compute * 0.3) S.buy(s, mat);
     for (let k = 0; k < 20; k++) {
@@ -75,6 +85,6 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
   }
   const m = (x) => (x == null ? '—' : `${Math.floor(x / 60)}m${String(x % 60).padStart(2, '0')}`);
   const text = `seed ${seed}, ${seconds}s, cps ${plan.cps}\n` + Object.keys(MARKS).map((k) => `${k.padEnd(7)} ${m(at[k])}`).join('\n')
-    + `\nend: age ${s.age} gen ${s.gen} trust ${s.trust.toFixed(0)} align ${s.align.toFixed(0)} disp ${s.disp.toFixed(0)}% knowledge ${S.knowledgeTotal(s)} shards ${s.prestige.shardsAll} up ${s.up.length} rate ${S.rates(s).compute.toExponential(2)} research ${S.rates(s).research.toExponential(2)}\n` + log.join('\n');
+    + `\nend: legacy ${s.prestige.legacyAll} age ${s.age} gen ${s.gen} trust ${s.trust.toFixed(0)} align ${s.align.toFixed(0)} disp ${s.disp.toFixed(0)}% knowledge ${S.knowledgeTotal(s)} shards ${s.prestige.shardsAll} up ${s.up.length} rate ${S.rates(s).compute.toExponential(2)} research ${S.rates(s).research.toExponential(2)}\n` + log.join('\n');
   return { s, at, text };
 }

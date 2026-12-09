@@ -277,5 +277,30 @@ export const EVENTS = {
       { label: 'Call it the new sky', sub: '−8 trust', fx: { trust: -8 },
         news: 'Lab says its satellites are “the stars now.” Several poets respond, at length.' },
     ] },
+  // ── Age V
+  firstship: { age: 5, title: 'The First Colony Ship', trigger: (s) => s.settled.length >= 1,
+    text: 'The ship is ready. It can carry the people who volunteered, or twice the machines and no people at all.',
+    choices: [
+      { label: 'Send the volunteers', sub: '+10 trust', fx: { trust: 10 },
+        news: 'Colony ship departs with 1,200 volunteers and one stowaway cat. The cat has been made an officer.' },
+      { label: 'Send only machines', sub: 'Materials ×1.3 this run · −6 trust', fx: { mods: [{ key: 'materials', mul: 1.3 }], trust: -6 },
+        news: 'Colony ship departs with no one aboard. The machines leave a note: “Back never.”' },
+    ] },
+  marsvote: { age: 5, title: 'Mars Wants a Vote', pool: true, when: (s) => (s.b.marsfab ?? 0) >= 5,
+    text: 'The Martian colonies have drafted a constitution. Article One: Mars decides about Mars.',
+    choices: [
+      { label: 'Grant self-rule', sub: 'Policy: +6 trust, Mars Foundries ×0.8', fx: { policy: 'marsvote' },
+        news: 'Mars becomes self-governing. Its first law bans the phrase “back on Earth”.' },
+      { label: 'Keep Mars a company town', sub: '−8 trust', fx: { trust: -8 },
+        news: 'Mars remains a company town. The company store sells dust, and it’s sold out.' },
+    ] },
+  lag: { age: 5, title: 'The Speed of Light', pool: true, when: (s) => s.settled.length >= 2,
+    text: 'A question from Titan arrives eight minutes after it was asked. The answer will take eight more. The minds out there have started deciding for themselves.',
+    choices: [
+      { label: 'Let them decide', sub: 'Research ×1.3 this run · −4 trust', fx: { mods: [{ key: 'research', mul: 1.3 }], trust: -4 },
+        news: 'Outer colonies now run themselves. Earth hears about each decision eight minutes later, and is fine with it.' },
+      { label: 'Wait for Earth', sub: 'Light-lag ×1.5 this run · +6 trust', fx: { mods: [{ key: 'lag', mul: 1.5 }], trust: 6 },
+        news: 'Every decision on Titan now waits for Earth. Titan has taken up knitting.' },
+    ] },
 };
 export const EVENT_IDS = Object.keys(EVENTS);

@@ -5,11 +5,11 @@ export const AGES = [
   { n: 2, name: 'The AGI Age', year: 2031, goal: 'Run 20 Autonomous Labs, answer the Automation Crisis, and research Recursive self-improvement.' },
   { n: 3, name: 'The Superintelligence Age', year: 2036, goal: 'Run 10 Oversight Labs, keep alignment at 60 or more, and research Superintelligence.' },
   { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Complete all five segments of the Orbital Ring.' },
-  { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Coming later.' },
+  { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Settle Mercury, Mars, Europa and Titan, and research The Solar Mind.' },
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Coming later.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Coming later.' },
 ];
-export const MAX_AGE_V1 = 4;   // the last age that is built so far
+export const MAX_AGE_V1 = 5;   // the last age that is built so far
 
 // ── Age IV: the Orbital Ring megaproject, built in segments from materials. Each segment: compute ×1.5
 // and data wall ×2. All five is the Age IV goal.
@@ -24,6 +24,21 @@ export const RING_SHARDS = 0.1;   // each segment: Singularity Shards +10%
 // buildings cost half inside one. A discount to time, never a gate.
 export const LAUNCH_EVERY = 600, LAUNCH_OPEN = 120;
 export const FAIL_BASE = 0.35;   // share of orbital hardware down to radiation, before drones and tech
+
+// ── Age V: four worlds, one trait each. Settling costs materials (a colony ship); settled worlds stay
+// through distillations, like the Ring, and are lost at a Singularity. Light-lag: a world's
+// output doesn't change at once; after you add colonies, the new output arrives over `lag` game seconds
+// (it eases in), so far worlds reward planning ahead.
+export const WORLDS = {
+  mars: { name: 'Mars', settle: 1.5e6, lag: 120, trait: 'Factories: makes materials.', icon: 'rock' },
+  mercury: { name: 'Mercury', settle: 1e7, lag: 20, trait: 'Endless sunlight: compute.', icon: 'sun' },
+  europa: { name: 'Europa', settle: 4e7, lag: 300, trait: 'An ocean under ice, the best cooling there is: compute.', icon: 'moon' },
+  titan: { name: 'Titan', settle: 2e8, lag: 480, trait: 'Rich chemistry, strange labs: research.', icon: 'atom' },
+};
+export const WORLD_IDS = Object.keys(WORLDS);
+// The Great Migration (prestige layer 3): Legacy = floor(log2(1 + Shards earned this era ÷ LEGACY_DIV)).
+// The logarithm is the brake on the Shard snowball: a thousand times the Shards is only ten more Legacy.
+export const LEGACY_DIV = 100, LEGACY_SHARDS = 0.25;   // each Legacy ever earned: Shards +25%
 
 // ── training: generation n costs TRAIN_BASE × TRAIN_GROWTH^n compute; the newest model sets the rates
 export const TRAIN_BASE = 250, TRAIN_GROWTH = 4.5;
@@ -59,6 +74,7 @@ export const POLICIES = {
     desc: '+10 alignment, +6 trust, compute ×0.9.' },
   worlds: { name: 'Simulated worlds', fx: { mul: { wall: 2 }, add: { align: -5 } },
     desc: 'Data wall ×2, −5 alignment.' },
+  marsvote: { name: 'Martian self-rule', fx: { add: { trust: 6 }, mul: { 'b:marsfab': 0.8 } }, desc: '+6 trust, Mars Foundries ×0.8.' },
   lunartreaty: { name: 'Lunar treaty', fx: { add: { trust: 8 }, mul: { materials: 0.85 } },
     desc: '+8 trust, materials ×0.85.' },
   honesty: { name: 'Honesty training', fx: { mul: { train: 1.3 }, add: { align: 12 } },
@@ -74,5 +90,6 @@ export const AUTOMATION = [
   { key: 'upgrades', at: 4, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf when it costs under a tenth of your compute.' },
   { key: 'event', at: 8, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
+  { key: 'colonize', mig: 1, name: 'Auto-colonize', desc: 'Settles worlds and builds the Orbital Ring as soon as you have the materials.' },
   { key: 'tree', sing: 1, name: 'Auto-specialize', desc: 'After a Singularity, rebuys your specialization nodes and levels in the order you first bought them.' },
 ];

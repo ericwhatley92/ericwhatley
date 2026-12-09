@@ -8,7 +8,7 @@ import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS } from '../content/achievements.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
 import { icon } from './art.js';
@@ -38,14 +38,16 @@ export function resources(s, r) {
 }
 export function goal(s) {
   const a = AGES[s.age];
-  if (s.prestige.ring >= RING.length) return `<b>The Orbital Ring is complete.</b> · <span>Go through The Singularity for extra Shards. Age V, The Great Migration, is next; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Singularity →</button>`;
+  if (s.tech.includes('solarmind')) return `<b>The Solar Mind is awake.</b> · <span>Begin The Great Migration for Legacy. Ages VI and VII are coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
   const checks = s.age === 1
     ? [[`Model generation 8 (${s.gen}/8)`, s.gen >= 8], ['Generalization', s.tech.includes('general')]]
     : s.age === 2
       ? [[`20 Autonomous Labs (${s.b.lab ?? 0}/20)`, (s.b.lab ?? 0) >= 20], ['Answer the Automation Crisis', s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p))], ['Recursive self-improvement', s.tech.includes('rsi')]]
       : s.age === 3
         ? [[`10 Oversight Labs (${s.b.oversight ?? 0}/10)`, (s.b.oversight ?? 0) >= 10], [`Alignment 60+ (${Math.floor(s.align)})`, s.align >= 60], ['Superintelligence', s.tech.includes('asi')], ['Fully reusable rockets', s.tech.includes('launch')]]
-        : [[`A Lunar Factory (${s.b.lunarfab ?? 0})`, (s.b.lunarfab ?? 0) >= 1], [`Orbital Ring (${s.prestige.ring}/${RING.length} segments)`, s.prestige.ring >= RING.length]];
+        : s.age === 4
+          ? [[`A Lunar Factory (${s.b.lunarfab ?? 0})`, (s.b.lunarfab ?? 0) >= 1], [`Orbital Ring (${s.prestige.ring}/${RING.length} segments)`, s.prestige.ring >= RING.length], ['Fusion torch drives', s.tech.includes('torch')]]
+          : [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4], ['The Solar Mind', s.tech.includes('solarmind')]];
   const wall = s.flags.walled && S.knowledgePending(s) >= 1
     ? `<span class="wallhint">You’ve hit the data wall: more hardware barely helps now. <button type="button" class="btn btn-sm primary" data-tab-go="distill">Distill to go higher →</button></span>` : '';
   return `<b>Goal · ${esc(a.name)}</b> ${checks.map(([t, ok]) => `<span class="ck ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</span>`).join('')}${wall}`;
@@ -74,6 +76,7 @@ export function paneBuild(s, r, ctx) {
   return `${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
     ${shelf.length ? `<h3 class="shelf-h">Upgrades</h3><div class="shelf">${shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('')}</div>${shelf.length > SHELF_SHOWN ? `<p class="small muted">+${shelf.length - SHELF_SHOWN} more on the shelf; the cheapest show first.</p>` : ''}` : ''}
     ${s.age >= 4 ? ringCard(s) : ''}
+    ${s.age >= 5 ? worldsCard(s) : ''}
     <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
     <div class="list">${ids.map((id) => buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
@@ -87,12 +90,24 @@ function ringCard(s) {
     <span class="small muted">${done ? 'Complete. It circles the Earth like a second equator.' : `Next: ${esc(RING[s.prestige.ring].name)}. Each segment: compute ×1.5 and data wall ×2 in the Orbital Age, and +10% Shards from the next Singularity. Segments stay through distillations.`}</span></div>
     ${done ? '' : `<button type="button" class="btn primary btn-sm" data-ring ${need('materials', S.ringCost(s))}>Build · <span class="mono">${num(S.ringCost(s))}</span> materials</button>`}</div>`;
 }
+// Age V: four worlds, settled with colony ships; their output reaches Earth over the light-lag
+function worldsCard(s) {
+  return `<div class="worlds">${WORLD_IDS.map((w) => {
+    const W = WORLDS[w], on = s.settled.includes(w), ids = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === w);
+    const n = ids.reduce((a, id) => a + (s.b[id] ?? 0), 0), got = ids.reduce((a, id) => a + (s.lagN[id] ?? 0), 0);
+    const arrived = n ? Math.min(1, got / n) : 1;
+    return `<div class="world ${on ? 'on' : ''}">${icon(W.icon)}<div><b>${esc(W.name)}</b><span class="small muted">${esc(W.trait)} Light-lag ${dur(S.lagOf(s, w))}.</span>
+      ${on ? `<span class="small">${n ? `${pct(arrived)} of its output has reached Earth` : 'Settled. Build its colonies below.'}</span><span class="lagbar" aria-hidden="true"><i style="--w:${(arrived * 100).toFixed(1)}%"></i></span>`
+        : `<button type="button" class="btn primary btn-sm" data-settle="${w}" ${need('materials', S.settleCost(s, w))}>Settle · <span class="mono">${num(S.settleCost(s, w))}</span> materials</button>`}</div></div>`;
+  }).join('')}</div>`;
+}
 function upTile(s, id) {
   const U = UPGRADES[id], B = U.building ? BUILDINGS[U.building] : null;
   return `<button type="button" class="up" data-up="${id}" ${need('compute', U.cost)} title="${esc(`${U.name}: ${U.desc}`)}">${icon(B ? B.icon : 'cursor')}<b>${esc(U.name)}</b><span class="small muted">${esc(U.desc)}</span><span class="mono small">${flop(U.cost)}</span></button>`;
 }
 function lockReason(id) {
   const B = BUILDINGS[id];
+  if (B.world) return `Opens in ${AGES[B.age].name}, once ${WORLDS[B.world].name} is settled.`;
   if (B.age > 1 && B.req) return `Opens in ${AGES[B.age].name}, with ${TECH[B.req].name}.`;
   if (B.age > 1) return `Opens in ${AGES[B.age].name}.`;
   return `Research ${TECH[B.req].name} to unlock.`;
@@ -104,6 +119,7 @@ function costLine(s, id, n) {
   return `<span class="small">${n > 1 ? `×${n} for` : 'Cost:'} <span class="mono">${fmtCost(cur, S.bulkCost(s, id, n))}</span></span>`;
 }
 const needFor = (s, id, n) => need(S.currencyOf(id), n === 'max' ? S.buildingCost(s, id) : S.bulkCost(s, id, n));
+const shareOf = (x, total) => { const p = total > 0 ? (100 * x) / total : 0; return p >= 99.95 ? '100%' : p >= 10 ? `${p.toFixed(0)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : '<0.1%'; };
 function buildingRow(s, r, id, buyN) {
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
   const nextTier = TIERS.find((t) => t > n);
@@ -113,8 +129,9 @@ function buildingRow(s, r, id, buyN) {
   if (B.draw) bits.push(`${num(B.draw * S.M(s, 'draw') * S.M(s, 'draw:' + id), 2)} MW`);
   if (B.robots) bits.push(`${num(B.robots * S.M(s, 'robots'), 2)} robots/s`);
   if (B.strain) bits.push('strains alignment');
+  if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
-  if (n && r.per[id]) bits.push(`making ${flop(r.per[id])}/s`);
+  if (n && r.per[id]) bits.push(`making ${flop(r.per[id])}/s (${shareOf(r.per[id], r.compute)} of your compute)`);
   return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
     ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier ? ` · ×2 at ${nextTier}` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
@@ -184,16 +201,18 @@ export function paneDistill(s) {
       <p class="small">Every run hits the <b>data wall</b>: past <b class="mono">${flop(S.dataWall(s))}/s</b>, more hardware barely helps. Knowledge moves the wall out (×(1 + Knowledge)^1.5), so each run goes further than the last.</p>
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
       <p>Knowledge: <b class="mono">${P.knowledge}</b> to spend · <b class="mono">${P.knowledgeAll}</b> earned (each gives +${KNOW_BONUS * 100}% compute: ×${S.knowledgeMul(s).toFixed(2)} now)</p>
+      <div class="knownext"><span class="bar"><i data-bar="know"></i></span><span class="small mono" data-live="knowNext"></span></div>
       <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}>Distill for +${k} Knowledge</button>
       <p class="small muted">Knowledge = ∛(compute ${P.sings ? 'since your last Singularity' : 'all time'} ÷ ${num(KNOW_DIV)})${S.knowGain(s) !== 1 ? ` × ${num(S.knowGain(s), 2)}` : ''}. Next point at ${flop(nextAt)} (now <span data-live="computeCycle"></span>). No timing trap: one long run earns the same as many short ones.</p>
       ${P.distills ? `<p class="small">Distilled ${P.distills} time${P.distills > 1 ? 's' : ''}.</p>` : ''}
     </div>
     ${s.age >= 3 || P.sings ? singularityBox(s) : ''}
+    ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
     <h3>Specialization</h3>
     <div class="trees">${Object.entries(TREES).map(([tid, T]) => `<div class="tree ${T.later ? 'later' : ''}"><b>${T.icon} ${esc(T.name)}</b><span class="small muted">${esc(T.desc)}</span>
-      ${T.later || (T.cur === 'shards' && !P.sings) ? '' : NODE_IDS.filter((id) => NODES[id].tree === tid).map((id) => {
+      ${T.later || (T.cur === 'shards' && !P.sings) || (T.cur === 'legacy' && !P.migrations) ? '' : NODE_IDS.filter((id) => NODES[id].tree === tid).map((id) => {
         const N = NODES[id], lv = S.nodeLevel(s, id), own = !N.repeat && lv > 0, why = S.nodeNeed(s, id), cost = S.nodeCost(s, id);
-        return `<button type="button" class="node ${own ? 'own' : ''} ${N.repeat ? 'deep' : ''} ${N.cur === 'shards' ? 'shard' : ''}" data-node="${id}" ${own || why ? 'disabled' : ''} title="${esc(why && !own ? why : N.desc)}"><b>${esc(N.name)}${N.repeat ? ` <span class="mono">Lv ${lv}</span>` : ''}</b><span>${esc(N.desc)}</span><span class="mono small">${own ? '✓ owned' : `${num(cost)} ${N.cur === 'shards' ? 'Shard' + (cost === 1 ? '' : 's') : 'Knowledge'}`}</span></button>`;
+        return `<button type="button" class="node ${own ? 'own' : ''} ${N.repeat ? 'deep' : ''} ${N.cur === 'shards' ? 'shard' : N.cur === 'legacy' ? 'legacy' : ''}" data-node="${id}" ${own || why ? 'disabled' : ''} title="${esc(why && !own ? why : N.desc)}"><b>${esc(N.name)}${N.repeat ? ` <span class="mono">Lv ${lv}</span>` : ''}</b><span>${esc(N.desc)}</span><span class="mono small">${own ? '✓ owned' : `${num(cost)} ${N.cur === 'shards' ? 'Shard' + (cost === 1 ? '' : 's') : N.cur === 'legacy' ? 'Legacy' : 'Knowledge'}`}</span></button>`;
       }).join('')}</div>`).join('')}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
     <h3>Automation</h3>
@@ -202,7 +221,7 @@ export function paneDistill(s) {
       const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
         : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt">× Knowledge earned</label>` : '';
       return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
-        <span class="small muted">${open ? esc(a.desc) : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at distillation ${a.at}.`}</span>${extra}</div>`;
+        <span class="small muted">${open ? esc(a.desc) : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at distillation ${a.at}.`}</span>${extra}</div>`;
     }).join('')}</div>`;
 }
 
@@ -215,6 +234,18 @@ function singularityBox(s) {
       <p>Shards: <b class="mono">${P.shards}</b> to spend · <b class="mono">${P.shardsAll}</b> earned · ${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}</p>
       <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? `Go through The Singularity for +${g} Shard${g === 1 ? '' : 's'}` : 'Needs Superintelligence this run'}</button>
       <p class="small muted">Shards = √(Knowledge earned this cycle ÷ ${SHARD_DIV}), rounded down. You have ${P.knowledgeAll} Knowledge earned this cycle.</p>
+    </div>`;
+}
+
+function migrationBox(s) {
+  const P = s.prestige, g = S.legacyGain(s), ready = s.tech.includes('solarmind');
+  return `<div class="prestige mig">
+      <p class="kicker">Prestige · layer 3 of 5</p><h2>The Great Migration</h2>
+      <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring and the settled worlds. The Temporal and Fundamental trees, automation and achievements stay.</p>
+      <p class="small">Each Legacy ever earned: +${LEGACY_SHARDS * 100}% Shards from every Singularity. Spend Legacy in the Fundamental tree.</p>
+      <p>Legacy: <b class="mono">${P.legacy}</b> to spend · <b class="mono">${P.legacyAll}</b> earned · ${P.migrations} Migration${P.migrations === 1 ? '' : 's'}</p>
+      <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? `Begin The Great Migration for +${g} Legacy` : 'Needs The Solar Mind this run'}</button>
+      <p class="small muted">Legacy = log₂(1 + Shards earned this era ÷ ${num(LEGACY_DIV)}), rounded down: each doubling of your Shards is one more. You have ${num(P.shardsAll)} Shards earned this era.</p>
     </div>`;
 }
 
@@ -269,8 +300,11 @@ export function paneRecords(s, ctx) {
 }
 
 // ── numbers that change every frame
+function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.perSec >= KNOW_FAST ? 1 : k.frac; }
 export function live(s, r, extra) {
+  const kp = S.knowProgress(s, r.compute);
   return {
+    knowNext: kp.perSec >= KNOW_FAST ? `+${num(kp.perSec * 60)} Knowledge a minute` : `${pct(kp.frac)} of the way to the next point${kp.perSec > 0 ? `, about ${dur((1 - kp.frac) / kp.perSec)} away` : ''}`,
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,
     research: num(s.res.research), researchRate: `+${num(r.research)}/s`,
@@ -285,4 +319,5 @@ export function live(s, r, extra) {
     uptime: `${num(r.uptime * 100, 0)}% up`, launch: S.launchOpen(s) ? `launch window: ${dur(S.launchIn(s))}` : `next window ${dur(S.launchIn(s))}`, ...extra,
   };
 }
-export const bars = (s, r) => ({ align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
+const KNOW_FAST = 0.5;   // points per second past which a bar would just flicker: show the rate instead
+export const bars = (s, r) => ({ know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });

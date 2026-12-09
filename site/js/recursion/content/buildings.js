@@ -54,6 +54,15 @@ export const BUILDINGS = {
     desc: 'Catches a small asteroid and eats it. One rock holds more metal than humanity ever mined.' },
   habitat: { kind: 'compute', age: 4, name: 'L5 Habitat', cost: 5e17, out: 1.5e11, draw: 0, orbital: true, icon: 'habitat', req: 'habitats',
     desc: 'A spinning city at a stable point between the Earth and the Moon. Its residents run the compute in their spare time.' },
+  // ── Age V: one kind of colony per world (world: needs that world settled; output arrives over its light-lag)
+  marsfab: { kind: 'compute', age: 5, world: 'mars', name: 'Mars Foundry', cost: 1e27, out: 0, materials: 400, draw: 0, icon: 'factory',
+    desc: 'A whole red plain turned into a factory floor. Makes materials, with a two-minute light-lag.' },
+  sunforge: { kind: 'compute', age: 5, world: 'mercury', name: 'Mercury Sun-forge', cost: 2e27, out: 1e21, draw: 0, icon: 'sun',
+    desc: 'Compute on the sunlit side of the closest planet, where the light is seven times brighter.' },
+  abyss: { kind: 'compute', age: 5, world: 'europa', name: 'Europa Abyss Engine', cost: 1e28, out: 6e21, draw: 0, icon: 'dc',
+    desc: 'Servers sunk into a frozen ocean. Nothing in the solar system cools better. Five minutes of light-lag.' },
+  titanlab: { kind: 'compute', age: 5, world: 'titan', name: 'Titan Refinery', cost: 4e28, out: 0, research: 2e15, draw: 0, icon: 'atom',
+    desc: 'Labs in lakes of methane, doing chemistry no Earth lab can. Research, eight minutes away by light.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 150, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },

@@ -164,6 +164,36 @@ test('the validator rejects broken states', () => {
 });
 
 // ── 5. prestige, the wall, offline progress, automation
+test('Age V: worlds, light-lag and The Great Migration', () => {
+  const s = S.newState(9);
+  s.tech.push('general', 'rsi', 'asi', 'launch'); s.age = 4; s.prestige.ring = 5;
+  Object.assign(s.res, { compute: 1e30, research: 1e27, capital: 1e25, materials: 0 });
+  eq(S.settle(s, 'mars'), 'Opens in the Interplanetary Age.');
+  eq(S.research(s, 'torch'), null); eq(s.age, 5);
+  eq(S.buy(s, 'marsfab'), 'Not available yet.', 'colonies need their world');
+  eq(S.settle(s, 'mars'), 'Not enough materials.');
+  s.res.materials = 2e6; eq(S.settle(s, 'mars'), null); eq(S.settle(s, 'mars'), 'Already settled.');
+  eq(S.buy(s, 'marsfab'), null);
+  const lag = S.lagOf(s, 'mars');
+  S.advance(s, lag, 1);
+  ok(Math.abs(s.lagN.marsfab - (1 - Math.exp(-1))) < 0.02, `after one lag, ~63% has arrived (got ${s.lagN.marsfab})`);
+  S.advance(s, 10 * lag, 1); eq(s.lagN.marsfab, 1, 'and then all of it');
+  s.prestige.knowledgeAll = 1e6; s.stats.computeAll = s.stats.computeCycle = 1e40;
+  eq(S.distill(s), null); eq(s.settled, ['mars'], 'worlds stay through a distillation'); eq(s.lagN, {});
+  eq(S.research(Object.assign(s, { age: 5 }), 'solarmind'), 'Needs all four worlds settled.');
+  s.settled = ['mars', 'mercury', 'europa', 'titan']; s.res.research = 1e40;
+  eq(S.greatMigration(s), 'Needs The Solar Mind first.');
+  eq(S.research(s, 'solarmind'), null);
+  s.prestige.shardsAll = s.prestige.shards = 25500;   // log2(1 + 255) = 8
+  eq(S.legacyGain(s), 8);
+  s.prestige.tree.push('x1', 't1');
+  eq(S.greatMigration(s), null);
+  eq([s.prestige.legacy, s.prestige.legacyAll, s.prestige.migrations, s.prestige.shards, s.prestige.shardsAll, s.prestige.ring, s.settled.length, s.age], [8, 8, 1, 0, 0, 0, 0, 1]);
+  eq(s.prestige.tree, ['t1'], 'Temporal stays, Expansionist goes');
+  eq(S.treeBuy(s, 'f1'), null); ok(['x1', 'x2', 'x3', 'x4'].every((id) => s.prestige.tree.includes(id)), 'Old roads grants the Expansionist chain');
+  ok(S.autoOpen(s, 'colonize'), 'auto-colonize opens with the first Migration');
+  ok(!Save.validateState(s), Save.validateState(s));
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;
@@ -176,6 +206,7 @@ test('distilling resets the run, keeps the meta, and applies start bonuses', () 
   s.prestige.knowledge = 100; s.prestige.knowledgeAll = 100;
   eq(S.treeBuy(s, 'c2'), 'Needs Muscle memory first.');
   eq(S.treeBuy(s, 'c1'), null); eq(S.treeBuy(s, 'c2'), null); eq(S.treeBuy(s, 'c1'), 'Owned.');
+  eq(s.b.workstation, 10, 'a head start bought mid-run arrives at once, not only next run');
   s.stats.computeAll = s.stats.computeCycle = 1e30; S.distill(s);
   eq(s.b.workstation, 10, 'Warm start gives 10 workstations');
   ok(!Save.validateState(s), Save.validateState(s));
@@ -255,10 +286,10 @@ test('v1 → v2: new fields arrive, and a finished v1 game steps into Age III', 
   delete s.auto.upgrades; delete s.auto.tree;
   s.tech = ['general', 'rsi']; s.age = 2; s.won = true; s.flags.wonSeen = true;
   s.stats.computeAll = 1e12;
-  const m = Save.migrate(s);
+  const m = Save.migrate(s, Save.migrations, 3);
   eq([m.v, m.age, m.won, m.flags.wonSeen, m.stats.computeCycle], [3, 3, false, false, 1e12]);
-  ok(!Save.validateState(m), Save.validateState(m));
-  healthy(m, 'migrated v1');
+  { const full = Save.migrate(structuredClone(m)); ok(!Save.validateState(full), Save.validateState(full)); }   // and on to today's version
+  healthy(Save.migrate(m), 'migrated v1');
 });
 test('a new game starts lower: Grandma’s old laptop is the first and cheapest thing to buy', () => {
   const s = S.newState(10);
@@ -357,9 +388,9 @@ test('v2 → v3: materials and the Ring arrive, and a v2 Superintelligence win p
   s.v = 2; s.content = 'r2.0';
   delete s.res.materials; delete s.prestige.ring;
   s.age = 3; s.tech = ['general', 'rsi', 'asi']; s.won = true; s.flags.wonSeen = true;
-  const m = Save.migrate(s);
+  const m = Save.migrate(s, Save.migrations, 3);
   eq([m.v, m.content, m.res.materials, m.prestige.ring, m.won, m.flags.wonSeen], [3, 'r3.0', 0, 0, false, false]);
-  ok(!Save.validateState(m), Save.validateState(m));
+  { const full = Save.migrate(structuredClone(m)); ok(!Save.validateState(full), Save.validateState(full)); }   // and on to today's version
   eq(TECH.launch.need(m), null, 'reusable rockets are open: the way on');
 });
 test('Age IV: reusable rockets open orbit, where launch windows halve prices and drones fight radiation', () => {
@@ -419,9 +450,9 @@ test('content references resolve', () => {
     if (c.fx.policy) ok(POLICIES[c.fx.policy], `${id}: unknown policy ${c.fx.policy}`);
     ok(c.news && c.label && c.sub, `${id}: a choice is missing text`);
   }
-  for (const a of AUTOMATION) ok('key' in a && (Number.isInteger(a.at) || Number.isInteger(a.sing)), 'automation entry');
+  for (const a of AUTOMATION) ok('key' in a && (Number.isInteger(a.at) || Number.isInteger(a.sing) || Number.isInteger(a.mig)), 'automation entry');
   for (const id of UPGRADE_IDS) { const U = UPGRADES[id]; ok(U.cost > 0 && U.name && U.desc && typeof U.show === 'function', `${id}: upgrade fields`); if (U.building) ok(BUILDINGS[U.building], `${id}: unknown building`); }
-  for (const id of NODE_IDS) for (const g of NODES[id].grant ?? []) ok(NODES[g] && !NODES[g].after, `${id}: grants ${g}, which must exist and need nothing`);
+  for (const id of NODE_IDS) for (const g of NODES[id].grant ?? []) ok(NODES[g] && (!NODES[g].after || NODES[id].grant.indexOf(NODES[g].after) >= 0 && NODES[id].grant.indexOf(NODES[g].after) < NODES[id].grant.indexOf(g)), `${id}: grants ${g}, which must exist and need nothing it doesn't grant first`);
   for (const id of ACH_IDS) ok(ACHIEVEMENTS[id].egg || ACHIEVEMENTS[id].check, `${id}: no way to earn it`);
   ok(Object.values(NEWS).every((n) => n.text.length > 10), 'empty headline');
   ok(Object.keys(NEWS).length >= 100, `expected at least 100 headlines (have ${Object.keys(NEWS).length})`);

@@ -15,10 +15,12 @@ body[data-age="2"] { --accent: #2fd0b5; --accent-ink: #03201b; --cell: #14453d; 
 body[data-age="3"] { --accent: #b48cff; --accent-ink: #1a0b33; --cell: #3a2660; }
 body[data-age="4"] { --accent: #ffb547; --accent-ink: #2a1800; --cell: #4a3412; }
 :root[data-theme="light"] body[data-age="4"] { --accent: #b86e00; --accent-ink: #fff; --cell: #f1d9b0; }
+body[data-age="5"] { --accent: #ff7a59; --accent-ink: #2a0c03; --cell: #4d2418; }
+:root[data-theme="light"] body[data-age="5"] { --accent: #c2410c; --accent-ink: #fff; --cell: #f6cdbd; }
 /* Age IV: a NASA photo of city lights from orbit, faint, behind everything */
-body[data-age="4"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 55%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg');
+body[data-age="4"] .core, body[data-age="5"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 55%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg');
   background-size: 100% 100%, 100% auto; background-position: 0 0, center top; background-repeat: no-repeat; }
-:root[data-theme="light"] body[data-age="4"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 80%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg'); }
+:root[data-theme="light"] body[data-age="4"] .core, :root[data-theme="light"] body[data-age="5"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 80%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg'); }
 .ringcard { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; margin: 0 0 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 .ringcard > div { display: flex; flex-direction: column; gap: 2px; }
@@ -26,6 +28,17 @@ body[data-age="4"] .core { background-image: linear-gradient(to bottom, color-mi
 .segs { display: inline-flex; gap: 3px; vertical-align: middle; }
 .segs i { width: 18px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 22%, var(--line)); }
 .segs i.on { background: var(--accent); }
+.worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.world { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); background: var(--card2); }
+.world.on { border-style: solid; border-color: var(--accent); }
+.world > div { display: flex; flex-direction: column; gap: 4px; }
+.world .ic { width: 30px; height: 30px; color: var(--accent); }
+.lagbar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.lagbar i { display: block; height: 100%; width: var(--w); background: var(--accent); transition: width .5s; }
+.knownext { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; }
+.knownext .bar { width: 100%; background: var(--line); }
+.prestige.mig { margin-top: 12px; border-color: #e0a54a; }
+.node.legacy:not(.own) { border-color: #e0a54a; }
 @media (max-width: 520px) { .ringcard { grid-template-columns: auto 1fr; } .ringcard .btn { grid-column: 1 / -1; } }
 /* the self-rewriting tree behind everything (ui/bg.js) */
 #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }

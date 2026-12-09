@@ -3,7 +3,7 @@
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
 import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
-import { AGES, RING } from './content/ages.js';
+import { AGES, RING, WORLDS } from './content/ages.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
@@ -260,13 +260,15 @@ function wire() {
     if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
     else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
+    else if (d.settle) { if (!act(S.settle, d.settle)) { sfx.upgrade(); toast(`Colony ship away. ${WORLDS[d.settle].name} is settled.`, 'good', 4000); } }
     else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
     else if (d.research) act(S.research, d.research);
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
     else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${S.knowledgePending(s)} Knowledge and start over in 2027. Breakthroughs, buildings, upgrades, models, policies and resources reset.`, 'Distill', () => { if (!act(S.distill)) sfx.reset(); persist(); lastAch = Math.min(lastAch, s.ach.length); });
-    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s)} Intelligence Shards and start over in 2027 with no Knowledge. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
+    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s)} Intelligence Shards and start over in 2027 with no Knowledge, no Ring and no settled worlds. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
+    else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${S.legacyGain(s)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
     else if (d.act === 'import') $('#f-import').click();

@@ -20,7 +20,7 @@ export const TREES = {
   humanist: { name: 'Humanist', icon: '🤝', desc: 'Trust and the people affected.' },
   temporal: { name: 'Temporal', icon: '⏳', desc: 'Progress while the page is closed.' },
   expansionist: { name: 'Expansionist', icon: '🚀', desc: 'Bought with Intelligence Shards. Kept through a Singularity.', cur: 'shards' },
-  fundamental: { name: 'Fundamental', icon: '∞', desc: 'Opens with The Great Migration (Age V).', later: true },
+  fundamental: { name: 'Fundamental', icon: '∞', desc: 'Bought with Legacy. Kept through a Great Migration.', cur: 'legacy' },
 };
 
 export const NODES = {
@@ -56,4 +56,12 @@ export const NODES = {
   x5: { tree: 'expansionist', cur: 'shards', name: 'Dyson dreams', cost: 8, repeat: 1.6, after: 'x4', fx: { mul: { compute: 1.5 } }, desc: 'Compute ×1.5 per level.' },
   t4: { tree: 'temporal', name: 'Never sleeps', cost: 250, after: 't3', offline: { rate: 1, hours: 24 }, desc: 'Offline: full speed, up to 24 hours.' },
 };
+// the Fundamental tree (Legacy, from The Great Migration)
+Object.assign(NODES, {
+  f1: { tree: 'fundamental', cur: 'legacy', name: 'Old roads', cost: 1, grant: ['x1', 'x2', 'x3', 'x4'], desc: 'Owns Echoes, Instinct, Far horizon and Born smart, through every Great Migration.' },
+  f2: { tree: 'fundamental', cur: 'legacy', name: 'Deep time', cost: 2, after: 'f1', fx: { mul: { know: 2 } }, desc: 'Knowledge gain ×2.' },
+  f3: { tree: 'fundamental', cur: 'legacy', name: 'Settled sky', cost: 3, after: 'f2', fx: { mul: { orbcost: 0.5, fail: 0.5, settlecost: 0.5 } }, desc: 'Orbital buildings and settling cost half; orbital failures halved.' },
+  f4: { tree: 'fundamental', cur: 'legacy', name: 'Old light', cost: 5, after: 'f3', fx: { mul: { lag: 0.25 } }, desc: 'Light-lag effects ×0.25.' },
+  f5: { tree: 'fundamental', cur: 'legacy', name: 'Recursion', cost: 8, repeat: 2, after: 'f4', fx: { mul: { compute: 3 } }, desc: 'Compute ×3 per level.' },
+});
 export const NODE_IDS = Object.keys(NODES);
