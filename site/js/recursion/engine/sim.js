@@ -514,6 +514,24 @@ export function treeBuy(s, id) {
   grant(s);
   return null;
 }
+// Redistribute: every Knowledge point spent in the four Knowledge trees comes back, and the run starts
+// over (so it's free right after a distillation, and costs a run's progress later). Nodes owned through
+// a Shard or Legacy node's grant were never paid for and stay; the Temporal tree stays (kept through a
+// Singularity, so its Knowledge may come from an earlier cycle).
+const refundable = (s, id) => !kept(id) && !s.prestige.tree.some((o) => NODES[o]?.grant?.includes(id));
+const paid = (id, lv) => { const N = NODES[id]; if (!N.repeat) return N.cost; let t = 0; for (let l = 0; l < lv; l++) t += Math.ceil(N.cost * N.repeat ** l); return t; };
+export const respecRefund = (s) => s.prestige.tree.filter((id) => refundable(s, id)).reduce((a, id) => a + paid(id, s.prestige.lv[id] ?? 0), 0);
+export function respec(s) {
+  const k = respecRefund(s);
+  if (k < 1) return 'No Knowledge spent to take back.';
+  const P = s.prestige, back = new Set(P.tree.filter((id) => refundable(s, id)));
+  P.knowledge += k;
+  P.tree = P.tree.filter((id) => !back.has(id));
+  P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !back.has(id)));
+  resetRun(s);
+  grant(s);
+  return null;
+}
 export function offlineRule(s) {
   let best = null;
   for (const id of s.prestige.tree) { const o = NODES[id]?.offline; if (o && (!best || o.rate * o.hours > best.rate * best.hours)) best = o; }

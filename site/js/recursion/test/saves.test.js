@@ -164,6 +164,21 @@ test('the validator rejects broken states', () => {
 });
 
 // ── 5. prestige, the wall, offline progress, automation
+test('Knowledge can be redistributed: all of it back, grants and the Temporal tree stay', () => {
+  const s = S.newState(8);
+  s.prestige.knowledge = 1000; s.prestige.knowledgeAll = 1000;
+  for (const id of ['c1', 'c2', 'c3', 'c4', 'c5', 'c5', 't1']) ok(!S.treeBuy(s, id), id);
+  const spent = 1000 - s.prestige.knowledge, tCost = S.nodeCost({ prestige: { tree: [], lv: {} } }, 't1');
+  ok(S.respecRefund(s) === spent - tCost, `refund ${S.respecRefund(s)} of ${spent}`);
+  s.stats.computeCycle = 1e20; const pending = S.knowledgePending(s);
+  ok(!S.respec(s));
+  ok(s.prestige.knowledge === 1000 - tCost && s.prestige.tree.join() === 't1' && !s.prestige.lv.c5, 'all back, Temporal kept');
+  ok(S.knowledgePending(s) === pending && !s.b.workstation, 'progress toward Knowledge kept; Warm start gone');
+  ok(S.respec(s), 'nothing left to take back');
+  const g = S.newState(9); g.prestige.tree = ['x1', 'x2', 'c1', 'i1', 'n1', 'h1']; g.prestige.knowledge = 0;
+  ok(S.respecRefund(g) === 0, 'granted nodes were never paid for');
+  ok(!Save.validateState(s), Save.validateState(s));
+});
 test('automation unlocks with Knowledge earned, not with how often you distill', () => {
   const s = S.newState(6);
   s.prestige.distills = 10; s.stats.knowEver = 3;

@@ -230,6 +230,7 @@ export function paneDistill(s) {
     ${s.age >= 3 || P.sings ? singularityBox(s) : ''}
     ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
     <h3>Specialization</h3>
+    ${S.respecRefund(s) ? `<p class="small">Want a different build? <button type="button" class="btn btn-sm" data-act="respec">↺ Redistribute Knowledge (${num(S.respecRefund(s))})</button> <span class="muted">${s.t < 60 ? 'Free now: this run has only just started.' : 'Restarts this run.'}</span></p>` : ''}
     <div class="trees">${Object.entries(TREES).map(([tid, T]) => `<div class="tree ${T.later ? 'later' : ''}"><b>${T.icon} ${esc(T.name)}</b><span class="small muted">${esc(T.desc)}</span>
       ${T.later || (T.cur === 'shards' && !P.sings) || (T.cur === 'legacy' && !P.migrations) ? '' : NODE_IDS.filter((id) => NODES[id].tree === tid).map((id) => {
         const N = NODES[id], lv = S.nodeLevel(s, id), own = !N.repeat && lv > 0, why = S.nodeNeed(s, id), cost = S.nodeCost(s, id);
