@@ -8,6 +8,7 @@ import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
+import { startBackground, treeDepth } from './ui/bg.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
@@ -15,7 +16,7 @@ import { store } from '../utils.js';
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const SET_KEY = 'recursion:settings';
-const DEFAULTS = { ticker: true, sci: false, calm: false, sound: false, buyN: 1 };
+const DEFAULTS = { ticker: true, sci: false, calm: false, sound: false, bg: true, buyN: 1 };
 const cleanSettings = (o) => Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => [k,
   k === 'buyN' ? (R.BUY_NS.includes(o?.[k]) ? o[k] : d) : typeof o?.[k] === 'boolean' ? o[k] : d]));
 let settings = cleanSettings(store.get(SET_KEY));
@@ -23,7 +24,7 @@ const reducedMotion = () => settings.calm || matchMedia('(prefers-reduced-motion
 const applySettings = () => { setScientific(settings.sci); setSound(settings.sound); document.body.classList.toggle('calm', reducedMotion()); $('#ticker').hidden = !settings.ticker; };
 const saveSettings = () => store.set(SET_KEY, settings);
 
-let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, chipStage = -1;
+let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, chipStage = -1, lastRate = 0;
 const shown = {};   // pane HTML currently in the DOM, to skip identical rebuilds
 
 // ── boot
@@ -48,6 +49,7 @@ async function boot() {
   refreshSnaps();
   wire();
   requestAnimationFrame(frame);
+  startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
 }
 
@@ -121,6 +123,7 @@ function drawPanels() {
   if (stage !== chipStage) { chipStage = stage; $('#chip').innerHTML = chipSVG(stage); }
   document.body.dataset.age = String(s.age);
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
+  lastRate = r.compute;
   document.body.classList.toggle('walled', r.walled);
   document.body.classList.toggle('misaligned', r.misaligned);
   put('scene', R.scene(s));

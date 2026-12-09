@@ -262,6 +262,7 @@ export function paneRecords(s, ctx) {
       <label><input type="checkbox" data-set="sci" ${ctx.settings.sci ? 'checked' : ''}> Scientific notation</label>
       <label><input type="checkbox" data-set="calm" ${ctx.settings.calm ? 'checked' : ''}> Calm chip (fewer animations)</label>
       <label><input type="checkbox" data-set="sound" ${ctx.settings.sound ? 'checked' : ''}> Sound effects</label>
+      <label><input type="checkbox" data-set="bg" ${ctx.settings.bg ? 'checked' : ''}> Animated background</label>
     </div>
     <p class="small muted">Settings are kept in this browser and written into every export.</p>
     <div class="row"><button type="button" class="btn danger btn-sm" data-act="wipe">Start over from nothing…</button></div>`;

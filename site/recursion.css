@@ -27,6 +27,8 @@ body[data-age="4"] .core { background-image: linear-gradient(to bottom, color-mi
 .segs i { width: 18px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 22%, var(--line)); }
 .segs i.on { background: var(--accent); }
 @media (max-width: 520px) { .ringcard { grid-template-columns: auto 1fr; } .ringcard .btn { grid-column: 1 / -1; } }
+/* the self-rewriting tree behind everything (ui/bg.js) */
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .won-photo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: center 62%; border-radius: 10px; margin: 0 0 12px; }
 .credits a { color: inherit; }
 :root[data-theme="light"] body[data-age="2"] { --accent: #0f8f7a; --accent-ink: #fff; --cell: #a9e3d8; }
@@ -72,6 +74,8 @@ input[type="number"] { width: 64px; font: inherit; font-size: 12.5px; color: var
 .game { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(340px, 1.1fr); gap: 18px; padding: 18px; max-width: 1280px; margin: 0 auto; }
 @media (max-width: 860px) { .game { grid-template-columns: 1fr; padding: 12px; } }
 .core, .side { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+/* see-through enough for the background tree to show (body.bg is set while it runs) */
+body.bg .core, body.bg .side { background-color: color-mix(in srgb, var(--card) 80%, transparent); }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .era { color: var(--muted); font-size: 13px; }
 .count { font-size: clamp(24px, 4vw, 32px); font-weight: 700; line-height: 1.2; margin-top: 4px; }
