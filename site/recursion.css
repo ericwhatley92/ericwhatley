@@ -267,7 +267,7 @@ dialog ul { padding-left: 18px; } dialog li { margin-bottom: 6px; }
 .cos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cos.own { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent); }
 .swatch { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; color: var(--muted); border: 1px solid var(--line); }
-.shelf { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.trophies { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }   /* not .shelf: that's the upgrades grid */
 .trophy { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); }
 .trophy b { color: var(--muted); margin-right: 3px; }
 .trophy.own { color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); } .trophy.own b { color: var(--accent); }

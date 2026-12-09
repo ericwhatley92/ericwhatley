@@ -287,7 +287,7 @@ export function chipStage(s) { return s.age >= 3 ? 4 : s.age >= 2 ? 3 : s.gen >=
 function trophyShelf(s) {
   const n = s.ach.length;
   return `<p class="small">Every few achievements also put something on the shelf, kept forever:</p>
-    <div class="shelf">${TROPHIES.map((T) => `<span class="trophy ${n >= T.at ? 'own' : ''}" title="${n >= T.at ? 'Earned' : `${T.at - n} more to go`}"><b class="mono">${T.at}</b> ${esc(T.desc)}</span>`).join('')}</div>`;
+    <div class="trophies">${TROPHIES.map((T) => `<span class="trophy ${n >= T.at ? 'own' : ''}" title="${n >= T.at ? 'Earned' : `${T.at - n} more to go`}"><b class="mono">${T.at}</b> ${esc(T.desc)}</span>`).join('')}</div>`;
 }
 // ── Shop: what capital buys. Ventures last this run; looks last forever.
 export function paneShop(s) {
