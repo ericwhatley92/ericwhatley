@@ -7,6 +7,7 @@ import { AGES, RING } from '../content/ages.js';
 import { ACH_IDS } from '../content/achievements.js';
 import { flop, dur } from '../engine/num.js';
 import { siFrac, siify } from './si.js';
+import { STAGES } from './art.js';
 
 const W = 1200, H = 1200, PAD = 64;
 const hash = (k) => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
@@ -41,11 +42,43 @@ function ring(c, cx, cy, rx, ry, tilt, built, col) {
   }
   c.globalAlpha = 1;
 }
-function picture(c, s, x, y, w, h, col) {
+// the chip as it is in the game (ui/art.js), with whatever bling it's wearing. Same 360×300 chip space.
+const BLING_PATHS = {
+  heart: new Path2D('M268 84c-14-10-22-17-22-26a11 11 0 0 1 22-3 11 11 0 0 1 22 3c0 9-8 16-22 26z'),
+  crown: new Path2D('M146 34 150 6l16 15 14-19 14 19 16-15 4 28z'),
+  flameA: new Path2D('M70 262c10-30 30-10 36-38 8 24 26 8 30 38z'), flameB: new Path2D('M224 262c10-30 30-10 36-38 8 24 26 8 30 38z'),
+  flameC: new Path2D('M84 262c6-16 16-6 20-20 4 12 12 6 14 20z'), flameD: new Path2D('M238 262c6-16 16-6 20-20 4 12 12 6 14 20z'),
+};
+function gameChip(c, cx, cy, size, col, stage, bling) {
+  const k = size / 300, on = (b) => bling.includes(b);
+  glow(c, cx, cy, size * 0.75, col, 0.4);
+  c.save(); c.translate(cx - 180 * k, cy - 150 * k); c.scale(k, k);
+  const circle = (x, y, r, fill, stroke, lw) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } };
+  if (stage >= 4) { c.strokeStyle = col; c.globalAlpha = 0.45; c.lineWidth = 2; for (const a of [0, 1, 2]) { c.beginPath(); c.ellipse(180, 150, 172, 56, (a * Math.PI) / 3, 0, 7); c.stroke(); } c.globalAlpha = 1; }
+  const np = 5 + stage; c.strokeStyle = on('pins') ? '#ffd24a' : '#6b7686'; c.lineWidth = 3; c.lineCap = 'round';
+  for (let i = 0; i < np; i++) { const y = 58 + (i * 184) / (np - 1); c.beginPath(); c.moveTo(8, y); c.lineTo(62, y); c.moveTo(298, y); c.lineTo(352, y); c.stroke(); }
+  rr(c, 62, 32, 236, 236, 22); c.fillStyle = on('chocdie') ? '#c68642' : '#161b22'; c.fill(); c.strokeStyle = col; c.lineWidth = 5; c.stroke();
+  rr(c, 100, 70, 160, 160, 10); c.fillStyle = '#0b0f17'; c.fill(); c.lineWidth = 2.5; c.stroke();
+  const G = (STAGES[stage] ?? STAGES[1]).g, span = 140, step = span / G, sz = step * 0.78, x0 = 110 + (span - (G - 1) * step - sz) / 2;
+  c.fillStyle = col; for (let yy = 0; yy < G; yy++) for (let xx = 0; xx < G; xx++) { c.globalAlpha = 0.35 + 0.6 * hash('cell' + yy * G + xx); rr(c, x0 + xx * step, x0 + yy * step - 30, sz, sz, sz / 7); c.fill(); }
+  c.globalAlpha = 1; c.fillStyle = '#8b949e'; c.font = '600 13px "JetBrains Mono", monospace'; c.textAlign = 'center'; c.fillText((STAGES[stage] ?? STAGES[1]).label, 180, 254); c.textAlign = 'left';
+  if (on('chocdie')) for (const [x, y] of [[84, 60], [270, 120], [92, 200], [250, 250], [80, 140], [276, 214], [120, 250], [230, 52]]) circle(x, y, 7, '#4a2a14');
+  if (on('rgb')) { const g = c.createLinearGradient(58, 28, 302, 272); ['#ff3b6b', '#ffb547', '#3fb950', '#58a6ff', '#b48cff'].forEach((h, i) => g.addColorStop(i / 4, h)); rr(c, 58, 28, 244, 244, 25); c.strokeStyle = g; c.lineWidth = 5; c.stroke(); }
+  if (on('flames')) { c.globalAlpha = 0.9; c.fillStyle = '#ff7a2f'; c.fill(BLING_PATHS.flameA); c.fill(BLING_PATHS.flameB); c.fillStyle = '#ffd24a'; c.fill(BLING_PATHS.flameC); c.fill(BLING_PATHS.flameD); c.globalAlpha = 1; }
+  if (on('sticker')) { c.save(); c.translate(268, 66); c.rotate((14 * Math.PI) / 180); c.translate(-268, -66); c.fillStyle = '#ff6b8a'; c.fill(BLING_PATHS.heart); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(BLING_PATHS.heart); c.restore(); }
+  if (on('googly')) { circle(146, 112, 20, '#fff', '#111', 3); circle(214, 112, 20, '#fff', '#111', 3); circle(150, 118, 9, '#111'); circle(218, 118, 9, '#111'); }
+  if (on('shades')) { c.fillStyle = '#0b0b0b'; c.fillRect(112, 126, 56, 24); c.fillRect(192, 126, 56, 24); c.fillRect(104, 126, 152, 8); c.fillStyle = '#fff'; c.fillRect(120, 132, 10, 6); c.fillRect(200, 132, 10, 6); }
+  if (on('halo')) { c.beginPath(); c.ellipse(180, 14, 56, 9, 0, 0, 7); c.strokeStyle = '#ffe27a'; c.lineWidth = 5; c.stroke(); }
+  if (on('crown')) { c.fillStyle = '#ffd24a'; c.fill(BLING_PATHS.crown); c.strokeStyle = '#b8860b'; c.lineWidth = 2; c.stroke(BLING_PATHS.crown); }
+  if (on('diamonds')) for (const [x, y] of [[76, 46], [284, 46], [76, 254], [284, 254]]) { c.beginPath(); c.moveTo(x, y - 10); c.lineTo(x + 9, y); c.lineTo(x, y + 10); c.lineTo(x - 9, y); c.closePath(); c.fillStyle = '#e8f7ff'; c.fill(); c.strokeStyle = '#9fd8ff'; c.lineWidth = 2; c.stroke(); }
+  c.restore();
+}
+function picture(c, s, x, y, w, h, col, pic) {
   c.save(); rr(c, x, y, w, h, 18); c.clip();
   c.fillStyle = '#070a12'; c.fillRect(x, y, w, h); stars(c, x, y, w, h, 160);
   const cx = x + w / 2, cy = y + h / 2;
-  if (s.age <= 3) chip(c, cx, cy, h * 0.5, col, s.age >= 3);
+  if (pic && pic.chip) gameChip(c, cx, cy, h * 0.92, col, pic.stage, pic.bling);
+  else if (s.age <= 3) chip(c, cx, cy, h * 0.5, col, s.age >= 3);
   else if (s.age === 4) {
     glow(c, cx, cy, h * 0.55, '#4f8cff', 0.5);
     c.beginPath(); c.arc(cx, cy, h * 0.26, 0, 7); c.fillStyle = '#1d4e89'; c.fill();
@@ -96,7 +129,8 @@ export function reportStats(s) {
   ];
   return rows;
 }
-export function drawReport(s) {
+// pic: { chip: true, stage, bling } for the chip (the default), or null for the age's own picture
+export function drawReport(s, pic = null) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), f = siFrac(s), T = (x) => siify(x, f);
   const col = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#58a6ff';
@@ -105,7 +139,7 @@ export function drawReport(s) {
   const P = s.prestige, n = String(P.distills + P.sings + P.migrations + 1).padStart(3, '0');
   c.fillStyle = col; c.font = '600 26px "JetBrains Mono", monospace'; c.fillText(`CIVILIZATION REPORT // ${n}`, PAD, PAD + 26);
   c.fillStyle = '#e6edf3'; c.font = '700 64px "Space Grotesk", sans-serif'; c.fillText(T(AGES[s.age].name), PAD, PAD + 104);
-  picture(c, s, PAD, PAD + 134, W - 2 * PAD, 420, col);
+  picture(c, s, PAD, PAD + 134, W - 2 * PAD, 420, col, pic);
   const rows = reportStats(s), top = PAD + 600, colW = (W - 2 * PAD) / 2;
   rows.forEach(([k, v], i) => {
     const x = PAD + (i % 2) * colW, y = top + Math.floor(i / 2) * 82;

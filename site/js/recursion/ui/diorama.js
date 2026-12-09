@@ -55,6 +55,21 @@ const QUIPS = {
   jar: ['Never empty. Nobody asks why.', 'Grandma insisted', 'Crumbs on the keyboard again'],
   cat: ['mrrp', '*purrs at 3 GHz*', 'Asleep on the warm one', '*knocks a GPU off the desk*'],
   neon: ['OPEN 24/7', 'bzzt', 'Never closed. Never will.'],
+  // Grandma's house
+  granny: ['Have you eaten?', 'I used to run a bakery. Well. Several.', 'In my day, a universe took longer to make.', 'Take one for the road.', 'Your machines are very polite. I raised them that way.', 'Don’t tell the Solar Mind, but I let it win at cards.', 'Same recipe as last time, dear. Last time.'],
+  oven: ['Preheated since 1968', 'Don’t open it yet', 'Almost…', 'Patience, dear', 'Now!'],
+  kplate: ['Still warm', 'Take one', 'There are always more', 'Nobody has ever seen the plate empty'],
+  tea: ['Earl Grey, hot', 'Steeping', 'Milk first? Never.'],
+  chair: ['*creak*', 'Her favorite chair', 'Rocking since forever'],
+  fridge: ['A drawing of a robot. Signed “AGI, age 3”', 'Leftovers. Labeled. Dated.', 'Magnets from every place you’ve been'],
+  photos: ['A photo from every age', 'She was proud of all of them', 'Look how small the lab was'],
+  telescope: ['She watched the Ring go up from here', 'You can see Mars from the kitchen', 'She has named every satellite'],
+  sunjar: ['A jar of sunlight. Grandma insisted.', 'Handle with oven mitts'],
+  kshelf: ['Your trophies. She dusts them.', 'One for every ten achievements'],
+  kwindow: ['The stars look busier than they used to', 'Is that one moving?'],
+  note: ['“Gone to the lab with cookies. Back soon. —G”'],
+  grandma: ['Cookies, dear?', 'I brought extra', 'You look thin', 'Fresh batch!'],
+  radio: ['*static*'],
 };
 
 export function startDiorama(canvas, read, opts = {}) {
@@ -80,7 +95,8 @@ export function startDiorama(canvas, read, opts = {}) {
   canvas.addEventListener('pointerleave', () => show(null));
   // ── pokes: what a clicked piece does for a second or two
   let cos = [];   // cosmetics owned (content/shop.js): drawn into the scene
-  let pokes = [], pokeN = {}, bulbKick = -99, bulbOut = -99, clock = 0;
+  let pokes = [], pokeN = {}, bulbKick = -99, bulbOut = -99, clock = 0, trayAt = -99, cuckooAt = -99;
+  let home = false, visit = null, top = 1;   // from read(): Grandma's house on screen, her visit (seconds in), the highest age reached
   canvas.addEventListener('click', (e) => {
     const h = find(e); show(h);
     if (!h) return;
@@ -91,8 +107,11 @@ export function startDiorama(canvas, read, opts = {}) {
       bulbKick = clock;
       if (n % 7 === 0) { bulbOut = clock; line = 'Pop!'; }
     }
+    if (h.id === 'oven' && n % 5 === 0) trayAt = clock;   // open it on the fifth: a tray of cookies
+    if (h.id === 'clock') line = n % 12 === 0 ? (cuckooAt = clock, 'Cuckoo! Cookie o’clock') : n % 2 ? 'tick' : 'tock';
+    if (h.id === 'radio' && opts.radio) line = opts.radio() || line;
     pokes.push({ ...h, t0: clock, line: opts.say ? opts.say(line) : line, seed: Math.random() });
-    opts.poke?.(h.id, n, line === 'Pop!');
+    opts.poke?.(h.id, n, line === 'Pop!' || (h.id === 'clock' && n % 12 === 0) || (h.id === 'oven' && n % 5 === 0));
     if (pokes.length > 12) pokes.shift();
   });
   let W = 0, dpr = 1, accent = '#58a6ff', lastStyle = 0, lastDraw = 0, stillKey = '';
@@ -161,6 +180,85 @@ export function startDiorama(canvas, read, opts = {}) {
     if (b.grid) { box(dx - 26, dy - 10, 10, 14, '#2a241f'); hit('grid', dx - 29, dy - 13, 16, 20); dot(dx - 21, dy - 3, 1.6, '#ffb547', blink('meter', t, 1) ? 1 : 0.3); }
   }
 
+  // ── Grandma, drawn small: a dress, an apron, a grey bun, glasses; a plate of cookies when she's bringing some
+  function granny(x, y, t, plate) {
+    const bob = Math.sin(t * 3) * 0.6;
+    c.fillStyle = '#8a5a7a'; c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x - 4, y - 18 + bob); c.lineTo(x + 4, y - 18 + bob); c.lineTo(x + 7, y); c.fill();
+    box(x - 5, y - 10 + bob, 10, 7, '#e8dcc8');
+    dot(x, y - 22 + bob, 4.5, '#e9c7a8'); dot(x, y - 26 + bob, 3.4, '#d4d4da'); dot(x + 3, y - 27.5 + bob, 2.2, '#d4d4da');
+    c.strokeStyle = '#2a2a2a'; c.lineWidth = 0.8; c.beginPath(); c.arc(x - 1.7, y - 21.5 + bob, 1.3, 0, 7); c.moveTo(x + 3.1, y - 21.5 + bob); c.arc(x + 1.8, y - 21.5 + bob, 1.3, 0, 7); c.stroke();
+    if (plate) { c.fillStyle = '#e6e1d6'; c.beginPath(); c.ellipse(x + 10, y - 13 + bob, 6.5, 1.8, 0, 0, 7); c.fill(); for (const ox of [-3, 0, 3]) dot(x + 10 + ox, y - 15 + bob, 1.9, '#b07a3c'); }
+  }
+  // ── Grandma's house: her kitchen, open from any age. It fills in as you go: a photo for every age
+  // you've reached, the fridge from the AGI Age, the radio from the Superintelligence Age, a telescope in
+  // orbit, a postcard from Mars, a jar of sunlight. She's home, unless she's out visiting the lab.
+  function kitchen(s, t) {
+    const fy = HEIGHT - 18;
+    box(0, 0, W, HEIGHT, '#2b211b');
+    c.globalAlpha = 0.05; for (let x = 6; x < W; x += 14) box(x, 0, 2, fy, '#f2d7b0'); c.globalAlpha = 1;
+    for (let x = 0, k = 0; x < W; x += 12, k++) for (let r = 0; r < 2; r++) box(x, fy + r * 9, 12, 9, (k + r) % 2 ? '#3d3129' : '#2a221d');
+    // the window: the night outside, busier as the ages go by
+    const wx = W * 0.03, ww = 50;
+    box(wx, 12, ww, 36, '#0a1428'); hit('kwindow', wx, 12, ww, 36); dot(wx + 38, 22, 4.5, '#e8e3c8', 0.85);
+    for (let k = 0; k < 6; k++) dot(wx + 5 + hash('ks' + k) * 40, 16 + hash('ky' + k) * 28, 0.8, '#fff', blink('kw' + k, t, 0.6) ? 0.8 : 0.2);
+    if (top >= 4) dot(wx + ((t * 6) % ww), 20, 0.9, '#ffb547', 0.9);
+    if (top >= 5) dot(wx + 12, 40, 1.6, '#c1502e', 0.9);
+    c.strokeStyle = '#5a4636'; c.lineWidth = 2; c.strokeRect(wx, 12, ww, 36); c.beginPath(); c.moveTo(wx + ww / 2, 12); c.lineTo(wx + ww / 2, 48); c.stroke();
+    if (top >= 4) { const tx = wx + ww + 8; c.strokeStyle = '#8a8f98'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tx, fy); c.lineTo(tx + 4, fy - 20); c.lineTo(tx + 8, fy); c.moveTo(tx + 4, fy - 20); c.lineTo(tx + 4, fy); c.stroke(); c.save(); c.translate(tx + 4, fy - 22); c.rotate(-0.5); box(-2, -2, 14, 4, '#b8bec8'); c.restore(); hit('telescope', tx - 2, fy - 30, 18, 30); }
+    // the counter, the oven, the shelf above
+    const cx0 = W * 0.2, cw = W * 0.26, ct = fy - 26;
+    box(cx0, ct, cw, 26, '#4b3a2c'); box(cx0 - 2, ct - 3, cw + 4, 3, '#6b5544');
+    const ox = cx0 + 8, open = t - trayAt < 3;
+    box(ox, ct + 3, 30, 21, '#26262a'); hit('oven', ox, ct + 1, 30, 24);
+    c.globalAlpha = open ? 0.25 : 0.55 + 0.25 * Math.sin(t * 2); box(ox + 4, ct + 8, 22, 11, '#ff8a3d'); c.globalAlpha = 1;
+    for (let k = 0; k < 3; k++) dot(ox + 7 + k * 8, ct + 5.5, 1.2, '#b8bec8');
+    if (open) {   // the door down, a tray of cookies, steam
+      box(ox, ct + 24, 30, 4, '#33333a'); box(ox + 2, ct + 20, 26, 2, '#9aa0a8');
+      for (let k = 0; k < 5; k++) dot(ox + 5 + k * 5, ct + 19, 2, '#b07a3c');
+      for (let k = 0; k < 3; k++) { c.globalAlpha = 0.4 * (1 - (t - trayAt) / 3); c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(ox + 8 + k * 7, ct + 16); c.quadraticCurveTo(ox + 4 + k * 7 + Math.sin(t * 4 + k) * 4, ct + 6 - (t - trayAt) * 6, ox + 8 + k * 7, ct - 4 - (t - trayAt) * 8); c.stroke(); } c.globalAlpha = 1;
+    }
+    if (top >= 3) { const rx = cx0 + cw - 34; box(rx, ct - 12, 18, 9, '#7a5a3a'); for (let k = 0; k < 4; k++) box(rx + 2 + k * 3, ct - 10, 1.5, 5, '#3a2a1c'); dot(rx + 14, ct - 7.5, 1.6, '#e8d8b0'); c.strokeStyle = '#9aa0a8'; c.beginPath(); c.moveTo(rx + 15, ct - 12); c.lineTo(rx + 20, ct - 22); c.stroke(); hit('radio', rx - 1, ct - 22, 22, 20); }
+    if (cos.includes('jar')) { const jx = cx0 + cw - 12; box(jx, ct - 12, 9, 12, 'rgba(190,220,235,.4)'); box(jx - 1, ct - 14, 11, 3, '#8a6a4a'); dot(jx + 4.5, ct - 5, 2, '#b07a3c'); hit('jar', jx - 2, ct - 15, 13, 15); }
+    const sy = 32; box(cx0, sy, cw, 2, '#6b5544');
+    const cups = Math.min(10, Math.floor(s.ach.length / 10));
+    for (let k = 0; k < cups; k++) { const x = cx0 + 4 + k * 8; box(x, sy - 5, 5, 4, '#ffd24a'); box(x + 1.5, sy - 1, 2, 1, '#ffd24a'); }
+    hit('kshelf', cx0, sy - 8, cw * 0.7, 10);
+    if (top >= 6) { const jx = cx0 + cw - 12; const g = c.createRadialGradient(jx + 4, sy - 6, 0, jx + 4, sy - 6, 14); g.addColorStop(0, 'rgba(255,214,90,.6)'); g.addColorStop(1, 'rgba(255,214,90,0)'); c.fillStyle = g; c.fillRect(jx - 12, sy - 22, 32, 32); box(jx, sy - 11, 8, 11, 'rgba(255,230,140,.8)'); box(jx - 1, sy - 13, 10, 2, '#8a6a4a'); hit('sunjar', jx - 3, sy - 15, 14, 16); }
+    // the clock, the photos: one for every age you've reached
+    const kx = W * 0.52, ky = 20; dot(kx, ky, 8, '#e8dcc8'); c.strokeStyle = '#4b3a2c'; c.lineWidth = 1.5; c.beginPath(); c.arc(kx, ky, 8, 0, 7); c.stroke();
+    const now = new Date(), hh = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * 6.283, mm = now.getMinutes() / 60 * 6.283;
+    c.lineWidth = 1.2; c.beginPath(); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(hh) * 4, ky - Math.cos(hh) * 4); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(mm) * 6, ky - Math.cos(mm) * 6); c.stroke();
+    hit('clock', kx - 9, ky - 9, 18, 18);
+    if (t - cuckooAt < 2) { const p = Math.min(1, (t - cuckooAt) * 4); box(kx - 2, ky - 12 - 8 * p, 6, 4, '#c9a66b'); dot(kx + 4, ky - 11 - 8 * p, 0.8, '#222'); }
+    const AGE_COL = ['#58a6ff', '#2fd0b5', '#b48cff', '#ffb547', '#ff7a59', '#ffd23f', '#e6edf3'];
+    for (let k = 0; k < top; k++) { const px = W * 0.58 + k * 13, py = 12 + (k % 2) * 4; box(px, py, 11, 9, '#6b5544'); box(px + 1.5, py + 1.5, 8, 6, AGE_COL[k]); }
+    hit('photos', W * 0.58 - 2, 10, top * 13 + 2, 16);
+    // the table, a plate of cookies, tea
+    const tx = W * 0.6, tw = W * 0.16, tt = fy - 16;
+    box(tx, tt, tw, 3, '#6b4a33'); box(tx + 3, tt + 3, 2, 13, '#4b3a2c'); box(tx + tw - 5, tt + 3, 2, 13, '#4b3a2c');
+    const px = tx + tw * 0.35; c.fillStyle = '#e6e1d6'; c.beginPath(); c.ellipse(px, tt - 1, 8, 2.2, 0, 0, 7); c.fill(); for (const [dx, dy] of [[-4, -3], [1, -4], [4, -2]]) dot(px + dx, tt + dy, 2.5, '#b07a3c');
+    hit('kplate', px - 9, tt - 8, 18, 10);
+    const qx = tx + tw * 0.75; box(qx, tt - 6, 6, 6, '#e8e3d8'); c.strokeStyle = '#e8e3d8'; c.beginPath(); c.arc(qx + 7, tt - 3, 2, -1.6, 1.6); c.stroke();
+    c.globalAlpha = 0.35; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(qx + 3, tt - 7); c.quadraticCurveTo(qx + 1 + Math.sin(t * 2) * 2, tt - 12, qx + 3, tt - 17); c.stroke(); c.globalAlpha = 1;
+    hit('tea', qx - 2, tt - 18, 14, 18);
+    if (visit != null) { box(tx + 4, tt - 3, 8, 3, '#f4f1e8'); hit('note', tx + 2, tt - 6, 12, 7); }
+    // the rocking chair (and the cat, if she has one now)
+    const rx = W * 0.8, rock = Math.sin(t * 1.4) * 0.06;
+    c.save(); c.translate(rx, fy); c.rotate(rock); c.strokeStyle = '#6b4a33'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(-10, -12); c.lineTo(10, -12); c.moveTo(8, -12); c.lineTo(10, -32); c.moveTo(-8, -12); c.lineTo(-8, -2); c.moveTo(8, -12); c.lineTo(8, -2); c.stroke();
+    c.beginPath(); c.ellipse(0, -1, 14, 3, 0, 0, 3.14); c.stroke(); c.restore();
+    hit('chair', rx - 14, fy - 34, 28, 34);
+    if (cos.includes('cat')) cat(rx - 1, fy - 12, t);
+    // the fridge (from the AGI Age): a drawing, magnets, a postcard from Mars
+    if (top >= 2) {
+      const fx = W - 30; box(fx, fy - 54, 24, 54, '#d8d8d0'); box(fx, fy - 36, 24, 1, '#a8a8a0'); box(fx + 20, fy - 50, 2, 10, '#9a9a92'); box(fx + 20, fy - 30, 2, 12, '#9a9a92');
+      box(fx + 4, fy - 31, 10, 12, '#fff'); c.strokeStyle = '#3b6fd1'; c.lineWidth = 1; c.strokeRect(fx + 6.5, fy - 29, 5, 5); c.beginPath(); c.moveTo(fx + 9, fy - 24); c.lineTo(fx + 9, fy - 21); c.moveTo(fx + 7, fy - 23); c.lineTo(fx + 11, fy - 23); c.stroke();
+      for (let k = 0; k < Math.min(top, 6); k++) dot(fx + 4 + k * 3.4, fy - 47, 1.3, AGE_COL[k]);
+      if (top >= 5) { box(fx + 3, fy - 15, 11, 7, '#c1502e'); box(fx + 4, fy - 14, 4, 2, '#fff'); }
+      hit('fridge', fx - 1, fy - 55, 26, 56);
+    }
+    if (visit == null) { granny(W * 0.5, fy, t, false); hit('granny', W * 0.5 - 9, fy - 32, 18, 32); }
+  }
   // ── outside: the skyline
   function sky(s, t) {
     const g = c.createLinearGradient(0, 0, 0, HEIGHT);
@@ -255,8 +353,13 @@ export function startDiorama(canvas, read, opts = {}) {
     c.clearRect(0, 0, W, HEIGHT);
     hits = [];
     cos = s.cos?.own ?? [];
-    const inside = !(s.age >= 2 || OUTDOOR.some((id) => s.b[id]));
-    if (inside) indoor(s.b, t); else outdoor(s, t);
+    const inside = !home && !(s.age >= 2 || OUTDOOR.some((id) => s.b[id]));
+    if (home) kitchen(s, t); else if (inside) indoor(s.b, t); else outdoor(s, t);
+    if (!home && visit != null) {   // Grandma's visit: she walks in from the left with a plate
+      const x = -14 + Math.min(1, visit / 2.5) * 44, y = HEIGHT - 13;
+      granny(x, y, t, true); hit('grandma', x - 10, y - 34, 28, 36);
+      if (visit > 2.5 && Math.floor(t / 3) % 2 === 0) say(x + 12, y - 34, 'Cookies, dear?', 0.9);
+    }
     if (inside && t - bulbOut < BULB_DARK) {   // the bulb popped: dark but for the screens, then a new one
       const d = t - bulbOut;
       c.globalAlpha = d > BULB_DARK - 0.8 && Math.floor(d * 12) % 2 ? 0.15 : 0.62; box(0, 0, W, HEIGHT, '#000'); c.globalAlpha = 1;
@@ -274,7 +377,7 @@ export function startDiorama(canvas, read, opts = {}) {
   }
   const KIND = (id) => /laptop/.test(id) ? 'screen' : /^(workstation|rack|datacenter|campus|sicluster|agicloud)$/.test(id) ? 'leds'
     : /^(gas|solar|nuclear|robosolar|fusion|grid)$/.test(id) ? 'zap' : /^(moon|lunarfab)$/.test(id) ? 'rocket' : id === 'house' || id === 'cat' ? 'hearts'
-      : id === 'window' ? 'star' : id === 'miner' ? 'crack' : id === 'orbitaldc' ? 'spin' : /^(habitat|marsfab|sunforge|abyss|titanlab)$/.test(id) || id.startsWith('world:') ? 'pulse' : id === 'bulb' ? 'none' : 'confetti';
+      : id === 'window' ? 'star' : id === 'radio' ? 'notes' : id === 'granny' || id === 'grandma' || id === 'kplate' ? 'hearts' : id === 'miner' ? 'crack' : id === 'orbitaldc' ? 'spin' : /^(habitat|marsfab|sunforge|abyss|titanlab)$/.test(id) || id.startsWith('world:') ? 'pulse' : id === 'bulb' ? 'none' : 'confetti';
   function drawPokes(t, still) {
     pokes = pokes.filter((p) => t - p.t0 < 2.2);
     for (const p of pokes) {
@@ -287,6 +390,7 @@ export function startDiorama(canvas, read, opts = {}) {
         case 'hearts': for (let i = 0; i < 6; i++) { const y = p.y + 10 - d * 30 - i * 7, x = cx + Math.sin(d * 4 + i) * 10 + (r(i) - 0.5) * 20; c.globalAlpha = a; c.fillStyle = '#ff6b8a'; c.font = '12px sans-serif'; c.fillText('♥', x, y); } c.globalAlpha = 1; break;
         case 'star': if (d < 1) { const x = p.x + p.w * (1 - d), y = p.y + 4 + d * 22; c.strokeStyle = '#fff'; c.globalAlpha = 1 - d; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 14, y - 7); c.stroke(); c.globalAlpha = 1; } break;
         case 'crack': for (let i = 0; i < 7; i++) { const ag = r(i) * 6.28, rr = d * 26; box(cx + Math.cos(ag) * rr - 1.5, cy + Math.sin(ag) * rr - 1.5 + d * d * 6, 3, 3, i % 2 ? '#6b5a4a' : '#c9a66b'); } break;
+        case 'notes': for (let i = 0; i < 4; i++) { c.globalAlpha = a; c.fillStyle = accent; c.font = '11px sans-serif'; c.fillText(i % 2 ? '♪' : '♫', cx - 8 + i * 6 + Math.sin(d * 5 + i) * 3, p.y - d * 18 - i * 5); } c.globalAlpha = 1; break;
         case 'spin': for (let i = 0; i < 3; i++) { const ag = d * 9 + i * 2.1; dot(cx + Math.cos(ag) * 12, cy + Math.sin(ag) * 5, 1.4, accent, a); } break;
         case 'pulse': for (let i = 0; i < 3; i++) { const rr = ((d * 30 + i * 10) % 30); c.strokeStyle = accent; c.globalAlpha = a * (1 - rr / 30); c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.stroke(); } c.globalAlpha = 1; break;
         case 'confetti': for (let i = 0; i < 16; i++) { const vx = (r(i) - 0.5) * 70, vy = -40 - r('v' + i) * 40; box(cx + vx * d, p.y + 8 + vy * d + 60 * d * d, 3, 2, `hsl(${(i * 53) % 360} 85% 62%)`); } break;
@@ -297,12 +401,13 @@ export function startDiorama(canvas, read, opts = {}) {
   function frame(now) {
     const st = read();
     canvas.hidden = !st.on;
+    home = !!st.home; visit = st.visit ?? null; top = st.top ?? st.s.age;
     if (st.on && W > 0) {
       if (now - lastStyle > 1000) { accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || accent; lastStyle = now; if (!canvas.clientWidth !== !W || canvas.clientWidth !== W) resize(); }
       clock = now / 1000;
       if (st.still) {   // reduced motion: no movement; a poke only shows its line, the popped bulb only goes dark
         const live = pokes.length || clock - bulbOut < BULB_DARK + 0.1;
-        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
+        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${home}|${visit != null}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
         if (key !== stillKey) { draw(st.s, live ? clock : 0, true); stillKey = key; }
       } else if (now - lastDraw > 1000 / FPS) { draw(st.s, clock); lastDraw = now; stillKey = ''; }
     } else if (st.on && canvas.clientWidth) resize();

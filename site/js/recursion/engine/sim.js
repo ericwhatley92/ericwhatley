@@ -272,6 +272,18 @@ export function catchSpark(s) {
   }
   return { kind, gain };
 }
+// ── Grandma's visits (the page schedules them; optional stat `cookies`). Taking a cookie gives one of
+// four small treats, smaller than a spark's: she visits more often than sparks appear.
+export function grandmaCookie(s) {
+  s.stats.cookies = (s.stats.cookies ?? 0) + 1;
+  const r = rates(s), x = rand(s.rng);
+  let kind, gain = 0;
+  if (x < 0.35) { s.mods.push({ key: 'clickAll', mul: 10, until: s.t + 30 }); kind = 'sugar'; }
+  else if (x < 0.65) { gain = Math.min(s.res.compute * 0.1, r.compute * 600) + 13; addCompute(s, gain); kind = 'batch'; }
+  else if (x < 0.85) { s.mods.push({ key: 'compute', mul: 3, until: s.t + 120 }); kind = 'milk'; }
+  else { gain = r.research * 300 + 10; s.res.research += gain; kind = 'advice'; }
+  return { kind, gain };
+}
 
 // ── news
 function queueNews(s, id) {
@@ -611,6 +623,14 @@ export function buyCosmetic(s, id) {
   s.cos ??= { own: [], skin: null };
   s.cos.own.push(id);
   if (C.kind === 'skin') s.cos.skin = id;
+  if (C.kind === 'chip') (s.cos.chip ??= []).push(id);   // bling goes straight on
+  return null;
+}
+// chip bling: wear any mix of what you own; this toggles one piece
+export function wearChip(s, id) {
+  if (COSMETICS[id]?.kind !== 'chip' || !cosOwned(s, id)) return 'Not yours yet.';
+  const on = s.cos.chip ??= [];
+  if (on.includes(id)) on.splice(on.indexOf(id), 1); else on.push(id);
   return null;
 }
 export function wearSkin(s, id) {

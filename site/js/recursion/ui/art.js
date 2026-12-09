@@ -5,7 +5,21 @@ export const STAGES = [
   { g: 3, label: 'i3 · 2013' }, { g: 4, label: 'GPU' }, { g: 5, label: 'ACCELERATOR' },
   { g: 6, label: 'AGI CORE' }, { g: 8, label: 'SELF-DESIGNED' },
 ];
-export function chipSVG(stage = 1) {
+// bling (content/shop.js, kind 'chip'): some restyle the chip (a class on the svg), the rest draw on top.
+// Chip space: 360×300; the die spans x 62–298, y 32–268. ui/report.js draws the same pieces on canvas.
+const BLING = {
+  sticker: '<g transform="rotate(14 268 66)"><path d="M268 84c-14-10-22-17-22-26a11 11 0 0 1 22-3 11 11 0 0 1 22 3c0 9-8 16-22 26z" fill="#ff6b8a" stroke="#fff" stroke-width="3"/></g>',
+  googly: '<g class="googly"><circle cx="146" cy="112" r="20" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="214" cy="112" r="20" fill="#fff" stroke="#111" stroke-width="3"/><circle class="pupil" cx="150" cy="118" r="9" fill="#111"/><circle class="pupil" cx="218" cy="118" r="9" fill="#111"/></g>',
+  rgb: '<rect class="rgbedge" x="58" y="28" width="244" height="244" rx="25" fill="none" stroke-width="5"/>',
+  shades: '<g><rect x="112" y="126" width="56" height="24" fill="#0b0b0b"/><rect x="192" y="126" width="56" height="24" fill="#0b0b0b"/><rect x="104" y="126" width="152" height="8" fill="#0b0b0b"/><rect x="120" y="132" width="10" height="6" fill="#fff"/><rect x="200" y="132" width="10" height="6" fill="#fff"/></g>',
+  crown: '<path d="M146 34 150 6l16 15 14-19 14 19 16-15 4 28z" fill="#ffd24a" stroke="#b8860b" stroke-width="2"/>',
+  chocdie: '<g fill="#4a2a14">' + [[84, 60], [270, 120], [92, 200], [250, 250], [80, 140], [276, 214], [120, 250], [230, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7"/>`).join('') + '</g>',
+  halo: '<ellipse cx="180" cy="14" rx="56" ry="9" fill="none" stroke="#ffe27a" stroke-width="5" opacity=".9"/>',
+  flames: '<g opacity=".9"><path d="M70 262c10-30 30-10 36-38 8 24 26 8 30 38z" fill="#ff7a2f"/><path d="M224 262c10-30 30-10 36-38 8 24 26 8 30 38z" fill="#ff7a2f"/><path d="M84 262c6-16 16-6 20-20 4 12 12 6 14 20z" fill="#ffd24a"/><path d="M238 262c6-16 16-6 20-20 4 12 12 6 14 20z" fill="#ffd24a"/></g>',
+  diamonds: '<g class="studs" fill="#e8f7ff" stroke="#9fd8ff" stroke-width="2">' + [[76, 46], [284, 46], [76, 254], [284, 254]].map(([x, y]) => `<path d="M${x} ${y - 10}l9 10-9 10-9-10z"/>`).join('') + '</g>',
+};
+export const BLING_IDS = Object.keys(BLING).concat('pins');
+export function chipSVG(stage = 1, bling = []) {
   const { g: G, label } = STAGES[stage] ?? STAGES[1];
   let pins = '', cells = '';
   const np = 5 + stage;
@@ -16,7 +30,7 @@ export function chipSVG(stage = 1) {
   const span = 140, step = span / G, size = step * 0.78, x0 = 110 + (span - (G - 1) * step - size) / 2;
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells += `<rect class="cell" data-c="${y * G + x}" x="${(x0 + x * step).toFixed(1)}" y="${(x0 + y * step).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${(size / 7).toFixed(1)}"/>`;
   const rings = stage >= 4 ? '<g class="rings"><ellipse cx="180" cy="150" rx="172" ry="56"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(60 180 150)"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(120 180 150)"/></g>' : '';
-  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage}">
+  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage}${bling.map((b) => ` bl-${b}`).join('')}">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
     <circle cx="180" cy="150" r="150" fill="url(#glow)" class="glow"/>
     ${rings}
@@ -25,6 +39,7 @@ export function chipSVG(stage = 1) {
     <rect class="core" x="100" y="70" width="160" height="160" rx="10"/>
     <g transform="translate(0,-30)">${cells}</g>
     <text class="lbl" x="180" y="254" text-anchor="middle">${label}</text>
+    ${bling.map((b) => BLING[b] ?? '').join('')}
   </svg>`;
 }
 const P = {

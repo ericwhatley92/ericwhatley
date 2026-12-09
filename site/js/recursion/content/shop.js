@@ -24,4 +24,17 @@ export const COSMETICS = {
   cookie: { kind: 'skin', name: 'Chocolate chip', ach: 'cookie', color: '#c68642', desc: 'Found, not bought.' },
   heirloom: { kind: 'skin', name: 'Heirloom', ach: 'recipe', color: '#e8a0a0', desc: 'Grandma’s favorite color. Found, not bought.' },
 };
+// chip: bling for the chip, kept forever; wear any mix (s.cos.chip). Drawn in ui/art.js and on the report.
+Object.assign(COSMETICS, {
+  sticker: { kind: 'chip', name: 'Grandma’s heart sticker', cost: 5e4, desc: 'She stuck it on when you weren’t looking.' },
+  googly: { kind: 'chip', name: 'Googly eyes', cost: 3e5, desc: 'The chip can see you now.' },
+  pins: { kind: 'chip', name: 'Gold-plated pins', cost: 2e6, desc: 'Same signal, better conductivity, much better vibes.' },
+  rgb: { kind: 'chip', name: 'RGB edge lighting', cost: 2e7, desc: 'Every color, slowly. +0% compute, +100% style.' },
+  shades: { kind: 'chip', name: 'Pixel shades', cost: 1e8, desc: 'For when the chip has dealt with it.' },
+  crown: { kind: 'chip', name: 'A tiny crown', cost: 2e9, desc: 'Ruler of all it computes.' },
+  chocdie: { kind: 'chip', name: 'Chocolate-chip die', cost: 3e10, desc: 'Grandma’s recipe, at the nanometer scale.' },
+  halo: { kind: 'chip', name: 'Halo', cost: 5e11, desc: 'Aligned, and wants everyone to know.' },
+  flames: { kind: 'chip', name: 'Racing flames', cost: 1e13, desc: 'Flames make it faster. Everyone knows this.' },
+  diamonds: { kind: 'chip', name: 'Diamond studs', cost: 1e15, desc: 'Four diamonds, one on each corner. They twinkle.' },
+});
 export const COSMETIC_IDS = Object.keys(COSMETICS);

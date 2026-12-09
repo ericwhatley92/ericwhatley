@@ -312,16 +312,25 @@ export function paneShop(s) {
     return `<button type="button" class="item" data-venture="${id}" ${maxed ? 'disabled' : need('capital', c)} title="${esc(v.desc)}">${icon(v.icon)}<div><b>${esc(v.name)}</b>
       <span class="small">${maxed ? 'Maxed out.' : `Cost: <span class="mono">${money(c)}</span>`}</span><span class="small muted">${esc(v.desc)}</span></div><span class="count mono" title="Level">${lv}${v.max ? `<span class="small muted">/${v.max}</span>` : ''}</span></button>`;
   }).join('');
-  const C = COSMETIC_IDS.map((id) => {
+  const row = (id) => {
     const k = COSMETICS[id], own = S.cosOwned(s, id), worn = s.cos?.skin === id;
+    if (k.kind === 'chip') {
+      const on = !!s.cos?.chip?.includes(id);
+      const btn = own ? `<button type="button" class="btn btn-sm ${on ? 'primary' : ''}" data-chipwear="${id}" aria-pressed="${on}">${on ? 'On · take off' : 'Put on'}</button>`
+        : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
+      return `<div class="cos ${own ? 'own' : ''}"><i class="swatch scene">✧</i><div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
+    }
     const swatch = k.color ? `<i class="swatch" style="background:${k.color}"></i>` : '<i class="swatch scene">✦</i>';
     const btn = own ? (k.kind === 'skin' ? `<button type="button" class="btn btn-sm ${worn ? 'primary' : ''}" data-wear="${worn ? '' : id}">${worn ? 'Wearing · take off' : 'Wear'}</button>` : '<span class="small good">✓ in the scene</span>')
       : k.ach ? `<span class="small muted">Found, not bought${ACHIEVEMENTS[k.ach].hidden ? '' : `: ${esc(ACHIEVEMENTS[k.ach].name)}`}</span>`
         : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
     return `<div class="cos ${own ? 'own' : ''}">${swatch}<div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
-  }).join('');
+  };
+  const C = COSMETIC_IDS.filter((id) => COSMETICS[id].kind !== 'chip').map(row).join('');
+  const B = COSMETIC_IDS.filter((id) => COSMETICS[id].kind === 'chip').map(row).join('');
   return `<p class="small">Capital comes from your models. Spend it here: <b>ventures</b> help this run (a distillation resets them, and each level costs more), and <b>looks</b> are yours forever.</p>
     <h3>Ventures</h3><div class="list">${V}</div>
+    <h3>For your chip</h3><p class="small muted">Bling for the chip. Wear any mix; it shows on your civilization report too.</p><div class="coslist">${B}</div>
     <h3>Looks</h3><div class="coslist">${C}</div>`;
 }
 export function paneRecords(s, ctx) {

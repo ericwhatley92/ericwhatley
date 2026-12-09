@@ -56,7 +56,7 @@ async function boot() {
   wire();
   requestAnimationFrame(frame);
   { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
-  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, poke: (id, n, popped) => { if (popped) egg('bulb'); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? s.playT - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, s.playT + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
   startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
 }
@@ -99,6 +99,7 @@ function frame(now) {
 // ── drawing
 let liveVals = {};
 function drawFast() {
+  grandmaTick();
   const r = S.rates(s);
   liveVals = R.live(s, r, { saved: savedAt ? `Last saved ${new Date(savedAt).toLocaleTimeString()}.` : '' });
   for (const el of $$('[data-live]')) { const v = liveVals[el.dataset.live]; if (v !== undefined && el.textContent !== v) el.textContent = v; }
@@ -151,7 +152,8 @@ function drawPanels() {
   $('#era').textContent = siify(`Year ${S.year(s)} · ${AGES[s.age].name}`, siFrac(s));
   // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
   const stage = R.chipStage(s);
-  if (stage !== chipStage) { chipStage = stage; $('#chip').innerHTML = chipSVG(stage); }
+  const bling = `${stage}|${s.cos?.chip ?? []}`;
+  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? []); }
   document.body.dataset.age = String(s.age);
   const skin = COSMETICS[s.cos?.skin]?.color;   // a look from the shop overrides the age's color
   if (skin) { document.body.style.setProperty('--accent', skin); document.body.style.setProperty('--accent-ink', '#14110d'); } else { document.body.style.removeProperty('--accent'); document.body.style.removeProperty('--accent-ink'); }
@@ -228,6 +230,33 @@ function clickChip() {
   clickTimes.push(now);
   if (clickTimes.length >= 15) egg('frenzy');
 }
+// ── Grandma's house and her visits. The house is a view of the scene, open from any age. Every 10–20
+// minutes of play she stops by the lab with cookies for 45 seconds (never while the tab is hidden).
+let atHome = false, visitAt = null, visitNext = null;
+const GRANDMA_SAYS = ['“Eat something, dear.”', '“I made extra.”', '“You look thin.”', '“Same recipe as always.”', '“Don’t work too late.”'];
+function grandmaTick() {
+  visitNext ??= s.playT + 360 + Math.random() * 240;
+  if (visitAt == null && s.playT >= visitNext && !document.hidden) { visitAt = s.playT; $('#gvisit').hidden = false; }
+  else if (visitAt != null && s.playT - visitAt > 45) endVisit();
+}
+function endVisit() { visitAt = null; visitNext = s.playT + 600 + Math.random() * 600; $('#gvisit').hidden = true; }
+function takeCookie() {
+  if (visitAt == null) return;
+  const { kind, gain } = S.grandmaCookie(s), say = GRANDMA_SAYS[Math.floor(Math.random() * GRANDMA_SAYS.length)];
+  const what = { sugar: 'Sugar rush: clicks ×10 for 30 seconds.', batch: `A fresh batch: +${flop(gain)}.`, milk: 'Warm milk: compute ×3 for two minutes.', advice: `Some advice: +${num(gain)} research.` }[kind];
+  toast(`🍪 ${say} ${what}`, 'good', 5000); sfx.upgrade(); endVisit(); dirty = true;
+}
+function radioLine() {
+  const ids = s.news.seen.filter((id) => NEWS[id]);
+  return ids.length ? siify(NEWS[ids[Math.floor(Math.random() * ids.length)]].text, siFrac(s)) : null;
+}
+function setHome(on) {
+  atHome = on;
+  $('#dhome').textContent = on ? '← Back to the lab' : '🏠 Grandma’s house';
+  $('#dtip').dataset.idle = on ? 'Grandma’s kitchen. Point at anything; click it.' : 'Point at anything in the scene to see what it is. Click it to see what it does.';
+  $('#dtip').textContent = $('#dtip').dataset.idle;
+  if (on) egg('homevisit');
+}
 function egg(id) { if (s && !S.egg(s, id)) dirty = true; }
 
 async function persist() {
@@ -296,6 +325,7 @@ function wire() {
     else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
     else if ('swarm' in d) { if (!act(S.launchSwarm)) { sfx.upgrade(); toast(`Collector away. The swarm now catches ${(S.sunlight(s) * 100).toFixed(1)}% of the light.`, 'good', 3000); } }
     else if ('layer' in d) { if (!act(S.buildLayer)) { sfx.upgrade(); toast(`${LAYERS[s.prestige.layers - 1].name} is closed. Star ceiling ×4, data wall ×2.`, 'good', 4000); } }
+    else if (d.chipwear) { if (!act(S.wearChip, d.chipwear)) sfx.upgrade(); }
     else if (d.settle) { if (!act(S.settle, d.settle)) { sfx.upgrade(); toast(`Colony ship away. ${WORLDS[d.settle].name} is settled.`, 'good', 4000); } }
     else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
@@ -319,6 +349,7 @@ function wire() {
     // the image and its caption go on the clipboard together: apps that paste text get the link
     else if (d.act === 'report-copy' && report) navigator.clipboard.write([new ClipboardItem({ 'image/png': report.blob, 'text/plain': new Blob([report.text], { type: 'text/plain' }) })]).catch(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': report.blob })])).then(() => toast('Copied. Paste it anywhere; add the link with “Copy caption and link” if it doesn’t come along.', 'good', 5000), () => toast('This browser won’t copy images; save it instead.', 'bad'));
     else if (d.act === 'report-text' && report) navigator.clipboard.writeText(report.text).then(() => toast('Caption and link copied.', 'good'), () => toast('Couldn’t copy; select the caption and copy it.', 'bad'));
+    else if (d.rpic) { reportPic = d.rpic; openReport(); }
     else if (d.act === 'report-share' && report) navigator.share({ files: [report.file], text: report.text, url: GAME_URL }).catch(() => {});
     else if (d.tabGo) { tab = d.tabGo; dirty = true; }
     if ('close' in d) t.closest('dialog')?.close();
@@ -336,6 +367,8 @@ function wire() {
   $('#ticker').addEventListener('click', openTicker);
   $('#ticker').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTicker(); } });
   $('#credit').addEventListener('click', () => egg('credit'));
+  $('#dhome').addEventListener('click', () => setHome(!atHome));
+  $('#gvisit').addEventListener('click', takeCookie);
   let themeFlips = [];
   $('#theme').addEventListener('click', () => { const now = Date.now(); themeFlips = themeFlips.filter((t) => now - t < 8000); themeFlips.push(now); if (themeFlips.length >= 5) egg('lights'); });
   // typed words and the old code, anywhere outside a text field
@@ -355,7 +388,7 @@ function wire() {
   addEventListener('pagehide', persist);
 }
 // the living scene: what a piece is (clicking it only makes it react; see ui/diorama.js)
-const SCENE_SAYS = { sun: 'The Sun. Each collector you launch catches more of its light.', swarm: 'The Dyson swarm: collectors catching the Sun’s light.', layers: 'The Matrioshka layers: shells around the Sun, each running on the waste heat of the one inside.', plate: 'Grandma’s cookies. The plate is never empty.', jar: 'The cookie jar. Grandma insisted.', cat: 'Grandma’s cat. Sleeps on whatever is warmest.', neon: 'OPEN 24/7. The lab never closes.', house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
+const SCENE_SAYS = { granny: 'Grandma. She’s home. She’s always home.', oven: 'Grandma’s oven. It has been preheated since 1968.', kplate: 'A plate of cookies. Nobody has ever seen it empty.', tea: 'A cup of tea, still steaming.', chair: 'Grandma’s rocking chair.', clock: 'The kitchen clock. It keeps real time.', fridge: 'The fridge: drawings, magnets, leftovers.', photos: 'A photo from every age you’ve reached.', radio: 'The radio. It plays the news.', telescope: 'Grandma’s telescope. She watches what you build.', sunjar: 'A jar of sunlight.', kshelf: 'A trophy for every ten achievements.', kwindow: 'The kitchen window.', note: 'A note on the table.', grandma: 'Grandma, with cookies. Click her to take one.', sun: 'The Sun. Each collector you launch catches more of its light.', swarm: 'The Dyson swarm: collectors catching the Sun’s light.', layers: 'The Matrioshka layers: shells around the Sun, each running on the waste heat of the one inside.', plate: 'Grandma’s cookies. The plate is never empty.', jar: 'The cookie jar. Grandma insisted.', cat: 'Grandma’s cat. Sleeps on whatever is warmest.', neon: 'OPEN 24/7. The lab never closes.', house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
 function sceneLabel(id) {
   if (SCENE_SAYS[id]) return siify(SCENE_SAYS[id], siFrac(s));
   if (id.startsWith('world:')) return `${WORLDS[id.slice(6)].name}: settled. Build its colonies on the Build tab.`;
@@ -366,8 +399,10 @@ function sceneLabel(id) {
   return siify(`${B.name} · ${n} owned${what}.`, siFrac(s));
 }
 let report = null;
+let reportPic = 'chip';   // the share picture: your chip (default) or the age's own picture
 async function openReport() {
-  const cv = drawReport(s);
+  for (const b of $$('[data-rpic]')) { const on = b.dataset.rpic === reportPic; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('primary', on); }
+  const cv = drawReport(s, reportPic === 'chip' ? { chip: true, stage: R.chipStage(s), bling: s.cos?.chip ?? [] } : null);
   const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   if (report) URL.revokeObjectURL(report.url);
   const text = reportCaption(s), file = new File([blob], 'recursion-report.png', { type: 'image/png' });
@@ -379,7 +414,7 @@ async function openReport() {
   $('#rp-share').hidden = !(navigator.canShare?.({ files: [file] }));
   // the preview is a data: URL: the site's server policy allows data: images but not blob: ones
   $('#rp-img').src = cv.toDataURL('image/png');
-  $('#report').showModal();
+  if (!$('#report').open) $('#report').showModal();
 }
 function openArchive() {
   const ids = s.news.seen.filter((id) => NEWS[id]);
