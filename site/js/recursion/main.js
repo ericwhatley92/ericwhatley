@@ -9,6 +9,7 @@ import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
+import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
@@ -114,10 +115,10 @@ function drawFast() {
   const st = $('#status'), label = r.regulated ? 'Regulated' : r.misaligned ? 'Misaligned' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.walled ? 'Data wall' : 'Operational';
   if (st.textContent !== label) { st.textContent = label; st.className = `pill ${label === 'Operational' ? '' : 'warnpill'}`; }
 }
-function put(id, html) { if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); el.innerHTML = html; shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
+function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); el.innerHTML = html; shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
 function drawPanels() {
   const r = S.rates(s);
-  $('#era').textContent = `Year ${S.year(s)} · ${AGES[s.age].name}`;
+  $('#era').textContent = siify(`Year ${S.year(s)} · ${AGES[s.age].name}`, siFrac(s));
   // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
   const stage = R.chipStage(s);
   if (stage !== chipStage) { chipStage = stage; $('#chip').innerHTML = chipSVG(stage); }
@@ -155,7 +156,7 @@ function drawTicker() {
   if (key === tickerId) return;
   tickerId = key;
   const el = $('#tk-text');
-  el.textContent = S.newsText(cur?.id);
+  el.textContent = siify(S.newsText(cur?.id), siFrac(s));
   el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
 }
 
@@ -310,13 +311,13 @@ function wire() {
 }
 function openArchive() {
   const ids = s.news.seen.filter((id) => NEWS[id]);
-  $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(NEWS[id].text)}</li>`).join('') || '<li>Nothing yet.</li>';
+  $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}</li>`).join('') || '<li>Nothing yet.</li>';
   $('#archive').showModal();
 }
 function toast(msg, kind = '', ms = 3500) {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.textContent = msg;
+  el.textContent = siify(msg, siFrac(s));
   $('#toasts').append(el);
   while ($('#toasts').children.length > 4) $('#toasts').firstElementChild.remove();   // a burst of achievements stays readable
   setTimeout(() => el.remove(), ms);

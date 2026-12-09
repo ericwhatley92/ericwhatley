@@ -1,0 +1,15 @@
+// si.js: after the decree (the first Superintelligence), the world slowly stops saying "AI" and starts
+// saying "SI". Each "AI" in a text flips on its own, at a point fixed by the words just before it, so a
+// line changes word by word over SI_SPAN of play and never flickers back. UI only; the engine records
+// when the decree happened (s.stats.siAt). Company names like ClosedAI keep their spelling.
+export const SI_SPAN = 2 * 3600;
+export const siFrac = (s) => (s.stats.siAt == null ? 0 : Math.min(1, Math.max(0, (s.playT - s.stats.siAt) / SI_SPAN)));
+function hash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0) / 4294967296;
+}
+export function siify(text, f) {
+  if (!(f > 0) || !text) return text;
+  return text.replace(/\bAI\b/g, (m, off, str) => (f >= 1 || hash(str.slice(Math.max(0, off - 24), off)) < f ? 'SI' : m));
+}

@@ -164,6 +164,22 @@ test('the validator rejects broken states', () => {
 });
 
 // ── 5. prestige, the wall, offline progress, automation
+test('the decree: AI becomes SI word by word, after the first Superintelligence', async () => {
+  const { siFrac, siify, SI_SPAN } = await import('../ui/si.js');
+  const s = S.newState(4);
+  S.advance(s, 30, 1); eq(s.stats.siAt, undefined, 'no decree before Superintelligence');
+  s.tech.push('asi'); S.advance(s, 2, 1);
+  ok(s.stats.siAt > 0, 'the decree is dated'); const at = s.stats.siAt;
+  s.tech = []; S.advance(s, 2, 1); eq(s.stats.siAt, at, 'and happens once');
+  const text = 'The AI Age. AI labs, AI chips and AI law; ClosedAI and AGI stay as they are. AI.';
+  eq(siify(text, 0), text); eq(siify(text, 1), text.replaceAll(/\bAI\b/g, 'SI'));
+  const n = (f) => (siify(text, f).match(/\bSI\b/g) ?? []).length;
+  ok(n(0.5) <= n(0.8) && n(0.8) <= 5, 'it only moves one way');
+  ok(siify(text, 1).includes('ClosedAI') && siify(text, 1).includes('AGI'), 'names and AGI are left alone');
+  const p = siify(text, 0.6); for (const f of [0.7, 0.9]) for (const [i, w] of p.split(' ').entries()) if (w.startsWith('SI')) ok(siify(text, f).split(' ')[i].startsWith('SI'), 'a word that flipped stays flipped');
+  s.playT = at + SI_SPAN / 2; ok(Math.abs(siFrac(s) - 0.5) < 1e-9);
+  ok(!Save.validateState(s), Save.validateState(s));
+});
 test('Age V: worlds, light-lag and The Great Migration', () => {
   const s = S.newState(9);
   s.tech.push('general', 'rsi', 'asi', 'launch'); s.age = 4; s.prestige.ring = 5;

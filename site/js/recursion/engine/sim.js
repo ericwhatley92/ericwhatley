@@ -15,6 +15,8 @@ export const VERSION = 4;              // save format
 export const CONTENT_VERSION = 'r4.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
+// the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
+const FIRST_SPARK = 75, FIRST_EVENT = 180;
 export const SPARK_GAP = [150, 330], SPARK_LIFE = 13;   // a spark of insight appears every 2.5–5.5 min, for 13 s
 export const ALIGNED = 70, MISALIGNED = 30;
 
@@ -30,7 +32,7 @@ export function newState(seed) {
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [] },
     prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0 },
     auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false },
-    spark: { next: SPARK_GAP[1], until: 0 },
+    spark: { next: FIRST_SPARK, until: 0 },
     ach: [],
     news: { cur: null, next: 2, queue: [], recent: [], seen: [] },
     events: { next: 0, active: null, done: [], last: {} },
@@ -48,7 +50,7 @@ function resetRun(s) {
   s.trust = 50; s.trustBase = 50; s.disp = 0; s.won = false; s.align = 50; s.alignBase = 50;
   s.flags = { overdraw: 0, walled: false, wonSeen: false };
   Object.assign(s.stats, { computeRun: 0, clicksRun: 0, streak: 0 });
-  s.events.active = null; s.events.done = []; s.events.next = EVENT_GAP[0];
+  s.events.active = null; s.events.done = []; s.events.next = FIRST_EVENT;
   // what the specialization trees start every run with
   for (const id of s.prestige.tree) applyStart(s, id);
 }
@@ -202,6 +204,7 @@ export function advance(s, seconds, dt = 1) {
 function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats.computeAll += x; s.stats.computeCycle += x; }
 
 function second(s, r) {
+  if (s.stats.siAt == null && s.tech.includes('asi')) s.stats.siAt = s.playT;   // the decree: AI is now SI (see ui/si.js)
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
   if (r.walled) s.flags.walled = true;
   if (s.mods.some((m) => m.until >= 0 && m.until <= s.t)) s.mods = s.mods.filter((m) => m.until < 0 || m.until > s.t);
