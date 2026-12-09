@@ -285,7 +285,7 @@ export function paneRecords(s, ctx) {
     ${s.stats.runs.length ? `<h3>Past runs</h3><table class="runs small"><tr><th>#</th><th>Length</th><th>Reached</th><th>Knowledge</th></tr>${s.stats.runs.map((x, i) => `<tr><td>${s.prestige.distills - s.stats.runs.length + i + 1}</td><td>${dur(x.t)}</td><td>Age ${x.age} · gen ${x.gen}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : ''}
     <h3>Saves</h3>
     <p class="small">Saved in this browser automatically every 30 seconds. <span class="muted" data-live="saved"></span></p>
-    <div class="row"><button type="button" class="btn" data-act="export">⬇ Export a save file</button><button type="button" class="btn" data-act="import">📂 Import</button><input type="file" id="f-import" accept=".gz,.json,application/gzip,application/json" hidden></div>
+    <div class="row"><button type="button" class="btn" data-act="export">⬇ Export a save file</button><button type="button" class="btn" data-act="import">📂 Import</button></div>
     ${ctx.snaps.length ? `<p class="small">Recovery points: ${ctx.snaps.map((x, i) => `<button type="button" class="btn btn-sm" data-snap="${i}" title="Age ${x.age}, generation ${x.gen}, ${x.distills} distillations">${new Date(x.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</button>`).join(' ')}</p>` : ''}
     <h3>Settings</h3>
     <div class="settings">
