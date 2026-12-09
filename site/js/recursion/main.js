@@ -339,10 +339,12 @@ function sceneLabel(id) {
 }
 let report = null;
 async function openReport() {
-  const blob = await new Promise((res) => drawReport(s).toBlob(res, 'image/png'));
+  const cv = drawReport(s);
+  const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   if (report) URL.revokeObjectURL(report.url);
   report = { blob, url: URL.createObjectURL(blob) };
-  $('#rp-img').src = report.url;
+  // the preview is a data: URL: the site's server policy allows data: images but not blob: ones
+  $('#rp-img').src = cv.toDataURL('image/png');
   $('#report').showModal();
 }
 function openArchive() {
