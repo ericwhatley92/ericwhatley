@@ -51,6 +51,8 @@
   <span class="tk-label mono">NEWS</span><span class="tk-text" id="tk-text" aria-live="polite"></span>
 </div>
 
+<nav class="agetrack" id="agetrack" aria-label="Ages: where you are"></nav>
+
 <main class="game" id="game" aria-busy="true">
   <section class="core" aria-label="Your lab">
     <div class="head">
@@ -64,7 +66,7 @@
     <button type="button" class="chip" id="chip" aria-label="Generate compute"></button>
     <button type="button" class="spark" id="spark" aria-label="A spark of insight. Catch it for a bonus." hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></button>
     <button type="button" class="genbtn" id="gen"></button>
-    <canvas class="diorama" id="diorama" aria-hidden="true"></canvas>
+    <div class="diorama-wrap"><canvas class="diorama" id="diorama" aria-hidden="true"></canvas><span class="dtip" id="dtip" hidden></span></div>
     <div class="event" id="event" role="region" aria-live="assertive" aria-labelledby="ev-h" hidden></div>
     <div class="goal small" id="goal"></div>
     <div class="res" id="res" aria-label="Resources"></div>

@@ -36,18 +36,39 @@ export function resources(s, r) {
   }
   return rows.join('');
 }
+// the current age's goal: [label, done, how far (0–1)]
+export function goalChecks(s) {
+  const part = (n, of) => Math.min(1, n / of);
+  return s.age === 1
+    ? [[`Model generation 8 (${s.gen}/8)`, s.gen >= 8, part(s.gen, 8)], ['Generalization', s.tech.includes('general')]]
+    : s.age === 2
+      ? [[`20 Autonomous Labs (${s.b.lab ?? 0}/20)`, (s.b.lab ?? 0) >= 20, part(s.b.lab ?? 0, 20)], ['Answer the Automation Crisis', s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p))], ['Recursive self-improvement', s.tech.includes('rsi')]]
+      : s.age === 3
+        ? [[`10 Oversight Labs (${s.b.oversight ?? 0}/10)`, (s.b.oversight ?? 0) >= 10, part(s.b.oversight ?? 0, 10)], [`Alignment 60+ (${Math.floor(s.align)})`, s.align >= 60, part(s.align, 60)], ['Superintelligence', s.tech.includes('asi')], ['Fully reusable rockets', s.tech.includes('launch')]]
+        : s.age === 4
+          ? [[`A Lunar Factory (${s.b.lunarfab ?? 0})`, (s.b.lunarfab ?? 0) >= 1], [`Orbital Ring (${s.prestige.ring}/${RING.length} segments)`, s.prestige.ring >= RING.length, part(s.prestige.ring, RING.length)], ['Fusion torch drives', s.tech.includes('torch')]]
+          : [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')]];
+}
+export const ageProgress = (s) => { const c = goalChecks(s); return c.reduce((a, [, ok, f]) => a + (ok ? 1 : f ?? 0), 0) / c.length; };
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+// the age track: every age you've reached (in any run), a line that fills with this age's goal, and one
+// unnamed dot for what comes next. Ages further on stay hidden.
+export function ageTrack(s) {
+  const top = S.maxAge(s), pct2 = (ageProgress(s) * 100).toFixed(0);
+  let html = '';
+  for (let n = 1; n <= top; n++) {
+    const here = n === s.age, fill = n < s.age ? 100 : here ? pct2 : 0;
+    html += `<span class="at-age ${here ? 'here' : n < s.age ? 'past' : 'later'}" title="${esc(`Age ${ROMAN[n]}: ${AGES[n].name}${here ? ` (you are here: goal ${pct2}% done)` : ''}`)}"><i class="at-dot"></i><span class="at-name"><b>${ROMAN[n]}</b> ${esc(AGES[n].name.replace(/^The /, ''))}</span></span>`;
+    html += `<span class="at-line"><i style="width:${fill}%"></i></span>`;
+  }
+  const more = top < Object.keys(AGES).length;
+  html += `<span class="at-age next" title="${top >= MAX_AGE_V1 ? 'More ages are coming; your save will carry over.' : 'The next age. Reach it to find out.'}"><i class="at-dot"></i><span class="at-name"><b>${more ? ROMAN[top + 1] : ''}</b> ?</span></span>`;
+  return html;
+}
 export function goal(s) {
   const a = AGES[s.age];
   if (s.tech.includes('solarmind')) return `<b>The Solar Mind is awake.</b> · <span>Begin The Great Migration for Legacy. Ages VI and VII are coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
-  const checks = s.age === 1
-    ? [[`Model generation 8 (${s.gen}/8)`, s.gen >= 8], ['Generalization', s.tech.includes('general')]]
-    : s.age === 2
-      ? [[`20 Autonomous Labs (${s.b.lab ?? 0}/20)`, (s.b.lab ?? 0) >= 20], ['Answer the Automation Crisis', s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p))], ['Recursive self-improvement', s.tech.includes('rsi')]]
-      : s.age === 3
-        ? [[`10 Oversight Labs (${s.b.oversight ?? 0}/10)`, (s.b.oversight ?? 0) >= 10], [`Alignment 60+ (${Math.floor(s.align)})`, s.align >= 60], ['Superintelligence', s.tech.includes('asi')], ['Fully reusable rockets', s.tech.includes('launch')]]
-        : s.age === 4
-          ? [[`A Lunar Factory (${s.b.lunarfab ?? 0})`, (s.b.lunarfab ?? 0) >= 1], [`Orbital Ring (${s.prestige.ring}/${RING.length} segments)`, s.prestige.ring >= RING.length], ['Fusion torch drives', s.tech.includes('torch')]]
-          : [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4], ['The Solar Mind', s.tech.includes('solarmind')]];
+  const checks = goalChecks(s);
   const wall = s.flags.walled && S.knowledgePending(s) >= 1
     ? `<span class="wallhint">You’ve hit the data wall: more hardware barely helps now. <button type="button" class="btn btn-sm primary" data-tab-go="distill">Distill to go higher →</button></span>` : '';
   return `<b>Goal · ${esc(a.name)}</b> ${checks.map(([t, ok]) => `<span class="ck ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</span>`).join('')}${wall}`;

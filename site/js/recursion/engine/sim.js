@@ -204,6 +204,7 @@ export function advance(s, seconds, dt = 1) {
 function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats.computeAll += x; s.stats.computeCycle += x; }
 
 function second(s, r) {
+  if (!(s.stats.maxAge >= s.age)) s.stats.maxAge = Math.max(s.age, maxAge(s));
   if (s.stats.siAt == null && s.tech.includes('asi')) s.stats.siAt = s.playT;   // the decree: AI is now SI (see ui/si.js)
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
   if (r.walled) s.flags.walled = true;
@@ -523,6 +524,8 @@ export function offlineRule(s) {
 // ── automation
 // Knowledge earned across every cycle (a Singularity resets Knowledge, not this). Saves from before it
 // existed start from what keeps their unlocked automation unlocked.
+// the highest age reached in any run (saves from before it existed: what their records show)
+export const maxAge = (s) => Math.max(s.age, s.stats.maxAge ?? 0, ...s.stats.runs.map((r) => r.age), s.prestige.sings ? 3 : 1, s.prestige.ring ? 4 : 1, s.prestige.migrations || s.settled.length ? 5 : 1);
 export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledgeAll, ...AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).map((a) => a.know), 0);
 export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know); };
 export function setAuto(s, key, val) {

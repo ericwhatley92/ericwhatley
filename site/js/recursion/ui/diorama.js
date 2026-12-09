@@ -4,6 +4,8 @@
 // own little animated piece (fans turn, smoke rises, a robot arm swings, searchlights sweep), and more
 // of them appear as you buy more. Orbit and the planets fill the sky in Ages IV and V.
 // Drawn at ~24 frames a second, paused with the tab, drawn still under reduced motion.
+// Every piece is a target: hovering (or tapping) shows what it is (opts.label), clicking hands its id to
+// opts.pick (the page jumps to that building). Nothing is bought from here.
 const HEIGHT = 120, FPS = 24;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
@@ -14,8 +16,28 @@ const GROUND = [['house', 0.7, 1], ['datacenter', 1.5, 4], ['campus', 1.5, 3], [
   ['robosolar', 1, 5], ['fusion', 0.8, 2], ['lab', 0.9, 3], ['factory', 1.3, 2], ['fab', 1, 3], ['theorem', 0.6, 4], ['oversight', 0.6, 3],
   ['sicluster', 0.8, 4], ['foundry', 1, 2], ['arcology', 1.1, 2]];
 
-export function startDiorama(canvas, read) {
+export function startDiorama(canvas, read, opts = {}) {
   const c = canvas.getContext('2d');
+  let hits = [], hover = null;
+  const hit = (id, x, y, w, h) => hits.push({ id, x, y, w, h });
+  const tip = opts.tip;
+  const find = (e) => {
+    const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null;
+    for (const h of hits) if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h && (!best || h.w * h.h < best.w * best.h)) best = h;   // the smallest target under the pointer
+    return best && { ...best, px, py };
+  };
+  const show = (h) => {
+    hover = h?.id ?? null;
+    canvas.style.cursor = h && opts.pick?.(h.id, true) ? 'pointer' : 'default';
+    if (!tip) return;
+    const text = h && opts.label?.(h.id);
+    tip.hidden = !text;
+    if (text) { tip.textContent = text; tip.style.left = `${Math.min(Math.max(0, h.px - tip.offsetWidth / 2), W - tip.offsetWidth)}px`; tip.style.top = `${Math.max(0, h.py - 34)}px`; }
+  };
+  canvas.addEventListener('pointermove', (e) => show(find(e)));
+  canvas.addEventListener('pointerleave', () => show(null));
+  canvas.addEventListener('click', (e) => { const h = find(e); show(h); if (h) opts.pick?.(h.id); });
   let W = 0, dpr = 1, accent = '#58a6ff', lastStyle = 0, lastDraw = 0, stillKey = '';
   const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; canvas.width = Math.round(W * dpr); canvas.height = Math.round(HEIGHT * dpr); stillKey = ''; };
   addEventListener('resize', resize);
@@ -39,7 +61,7 @@ export function startDiorama(canvas, read) {
     for (let k = 0; k < 7; k++) { const x = hash('crack' + k) * W, y = 10 + hash('cy' + k) * 50; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y + 9); c.lineTo(x + 2, y + 18); c.lineTo(x + 9, y + 26); c.stroke(); }
     c.globalAlpha = 0.5; box(W * 0.7, 18, 34, 22, '#241e19'); c.globalAlpha = 1;   // where the wallpaper peeled
     const wx = W * 0.06;   // a small window and the night outside
-    box(wx, 14, 52, 38, '#0a1428'); dot(wx + 40, 24, 5, '#e8e3c8', 0.8);
+    box(wx, 14, 52, 38, '#0a1428'); hit('window', wx, 14, 52, 38); dot(wx + 40, 24, 5, '#e8e3c8', 0.8);
     for (let k = 0; k < 5; k++) dot(wx + 6 + hash('st' + k) * 40, 18 + hash('sy' + k) * 28, 0.8, '#fff', blink('w' + k, t, 0.7) ? 0.8 : 0.2);
     c.strokeStyle = '#3a3029'; c.lineWidth = 2; c.strokeRect(wx, 14, 52, 38); c.beginPath(); c.moveTo(wx + 26, 14); c.lineTo(wx + 26, 52); c.stroke();
     box(0, HEIGHT - 20, W, 20, '#120e0b');
@@ -47,24 +69,24 @@ export function startDiorama(canvas, read) {
     const ang = Math.sin(t * 0.9) * 0.12, bx = W * 0.5 + Math.sin(ang) * 26, by = Math.cos(ang) * 26;   // the bare bulb, swinging a little
     c.strokeStyle = '#4a4038'; c.lineWidth = 1; c.beginPath(); c.moveTo(W * 0.5, 0); c.lineTo(bx, by); c.stroke();
     const g = c.createRadialGradient(bx, by + 4, 0, bx, by + 4, 70); g.addColorStop(0, 'rgba(255,210,122,.22)'); g.addColorStop(1, 'rgba(255,210,122,0)');
-    c.fillStyle = g; c.fillRect(bx - 70, by - 66, 140, 140); dot(bx, by + 4, 4, '#ffd27a', 0.9);
+    c.fillStyle = g; c.fillRect(bx - 70, by - 66, 140, 140); dot(bx, by + 4, 4, '#ffd27a', 0.9); hit('bulb', bx - 8, by - 4, 16, 16);
     const dx = W * 0.22, dy = HEIGHT - 46, dw = W * 0.5;   // the desk
     box(dx, dy, dw, 4, '#4b3a2c'); box(dx + 4, dy + 4, 3, 26, '#3a2c21'); box(dx + dw - 7, dy + 4, 3, 26, '#3a2c21');
     let x = dx + 6;
     const old = Math.min(b.oldlaptop ?? 0, 8), gam = Math.min(b.laptop ?? 0, 6);
-    for (let i = 0; i < old + gam && x < dx + dw - 24; i++, x += 25) laptop(x, dy, t, i, i >= old);
+    for (let i = 0; i < old + gam && x < dx + dw - 24; i++, x += 25) { laptop(x, dy, t, i, i >= old); hit(i >= old ? 'laptop' : 'oldlaptop', x, dy - 17, 23, 19); }
     if ((b.oldlaptop ?? 0) + (b.laptop ?? 0) > old + gam) { c.fillStyle = '#6b6258'; c.font = '9px monospace'; c.fillText(`+${(b.oldlaptop ?? 0) + (b.laptop ?? 0) - old - gam}`, x, dy - 4); }
     for (let i = 0; i < Math.min(b.workstation ?? 0, 5); i++) {   // towers under and beside the desk
       const tx = dx + dw + 8 + i * 15, ty = HEIGHT - 20 - 28;
-      box(tx, ty, 12, 28, '#22262d'); dot(tx + 6, ty + 5, 1.4, accent, blink('ws' + i, t, 2) ? 1 : 0.25);
+      box(tx, ty, 12, 28, '#22262d'); hit('workstation', tx - 1, ty, 14, 28); dot(tx + 6, ty + 5, 1.4, accent, blink('ws' + i, t, 2) ? 1 : 0.25);
       c.globalAlpha = 0.35; box(tx + 2, ty + 10, 8, 1, accent); box(tx + 2, ty + 13, 8, 1, accent); c.globalAlpha = 1;
     }
     for (let i = 0; i < Math.min(b.rack ?? 0, 4); i++) {   // racks against the back wall
       const rx = W - 30 - i * 22, ry = HEIGHT - 20 - 62;
-      box(rx, ry, 18, 62, '#15181d'); c.strokeStyle = '#2c3138'; c.strokeRect(rx + 0.5, ry + 0.5, 17, 61);
+      box(rx, ry, 18, 62, '#15181d'); hit('rack', rx, ry, 18, 62); c.strokeStyle = '#2c3138'; c.strokeRect(rx + 0.5, ry + 0.5, 17, 61);
       for (let r = 0; r < 10; r++) for (let k = 0; k < 3; k++) if (blink(`r${i}${r}${k}`, t, 3)) { c.globalAlpha = 0.8; box(rx + 3 + k * 5, ry + 4 + r * 5.6, 2, 2, k === 2 ? '#3fb950' : accent); c.globalAlpha = 1; }
     }
-    if (b.grid) { box(dx - 26, dy - 10, 10, 14, '#2a241f'); dot(dx - 21, dy - 3, 1.6, '#ffb547', blink('meter', t, 1) ? 1 : 0.3); }
+    if (b.grid) { box(dx - 26, dy - 10, 10, 14, '#2a241f'); hit('grid', dx - 29, dy - 13, 16, 20); dot(dx - 21, dy - 3, 1.6, '#ffb547', blink('meter', t, 1) ? 1 : 0.3); }
   }
 
   // ── outside: the skyline
@@ -75,23 +97,23 @@ export function startDiorama(canvas, read) {
     for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);
     const b = s.b;
     if (s.age >= 4 || b.lunarfab) {   // the Moon, with factory lights as you build them
-      const mx = W - 46, my = 24; dot(mx, my, 13, '#cfd3da', 0.9); dot(mx + 4, my - 3, 3, '#aab0ba', 0.8); dot(mx - 5, my + 4, 2, '#aab0ba', 0.8);
+      const mx = W - 46, my = 24; dot(mx, my, 13, '#cfd3da', 0.9); hit(b.lunarfab ? 'lunarfab' : 'moon', mx - 15, my - 15, 30, 30); dot(mx + 4, my - 3, 3, '#aab0ba', 0.8); dot(mx - 5, my + 4, 2, '#aab0ba', 0.8);
       for (let i = 0; i < Math.min(b.lunarfab ?? 0, 8); i++) dot(mx - 8 + hash('lf' + i) * 16, my - 6 + hash('lg' + i) * 12, 0.9, '#ffb547', blink('lf' + i, t, 2) ? 1 : 0.4);
     }
     for (let i = 0; i < Math.min(b.orbitaldc ?? 0, 6); i++) {   // orbital data centers crossing the sky
       const p = (t * (0.02 + 0.01 * hash('o' + i)) + hash('op' + i)) % 1, x = p * (W + 40) - 20, y = 14 + hash('oy' + i) * 30 + Math.sin(p * 3.1) * -6;
-      box(x - 4, y - 1, 8, 2, '#9aa4b2'); box(x - 1.5, y - 2.5, 3, 5, '#dfe6ee'); dot(x, y, 0.9, accent, blink('ob' + i, t, 2) ? 1 : 0.2);
+      box(x - 4, y - 1, 8, 2, '#9aa4b2'); hit('orbitaldc', x - 8, y - 7, 16, 14); box(x - 1.5, y - 2.5, 3, 5, '#dfe6ee'); dot(x, y, 0.9, accent, blink('ob' + i, t, 2) ? 1 : 0.2);
       if (b.drones) dot(x + 6 + Math.sin(t * 2 + i) * 3, y + 3, 0.8, '#fff', 0.7);
     }
-    if (b.miner) { const p = (t * 0.012) % 1, x = W * 0.15 + p * W * 0.5, y = 30 + Math.sin(p * 6) * 5; dot(x, y, 5, '#6b5a4a', 0.9); c.globalAlpha = 0.4; c.strokeStyle = accent; c.beginPath(); c.moveTo(x - 14, y + 6); c.lineTo(x - 4, y + 2); c.stroke(); c.globalAlpha = 1; }
-    if (b.habitat) { c.save(); c.translate(W * 0.62, 22); c.rotate(t * 0.3); c.strokeStyle = '#c9d1d9'; c.globalAlpha = 0.7; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, 9, 3, 0, 0, 7); c.stroke(); c.restore(); c.globalAlpha = 1; }
-    if (b.agicloud) { const x = (W * 0.3 + t * 4) % (W + 60) - 30; c.globalAlpha = 0.18 + 0.06 * Math.sin(t); c.fillStyle = accent; for (const [dx, dy, r] of [[0, 0, 9], [10, -4, 11], [22, 0, 8]]) { c.beginPath(); c.arc(x + dx, 30 + dy, r, 0, 7); c.fill(); } c.globalAlpha = 1; }
+    if (b.miner) { const p = (t * 0.012) % 1, x = W * 0.15 + p * W * 0.5, y = 30 + Math.sin(p * 6) * 5; dot(x, y, 5, '#6b5a4a', 0.9); hit('miner', x - 9, y - 9, 18, 18); c.globalAlpha = 0.4; c.strokeStyle = accent; c.beginPath(); c.moveTo(x - 14, y + 6); c.lineTo(x - 4, y + 2); c.stroke(); c.globalAlpha = 1; }
+    if (b.habitat) { hit('habitat', W * 0.62 - 12, 14, 24, 16); c.save(); c.translate(W * 0.62, 22); c.rotate(t * 0.3); c.strokeStyle = '#c9d1d9'; c.globalAlpha = 0.7; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, 9, 3, 0, 0, 7); c.stroke(); c.restore(); c.globalAlpha = 1; }
+    if (b.agicloud) { const x = (W * 0.3 + t * 4) % (W + 60) - 30; hit('agicloud', x - 10, 16, 42, 26); c.globalAlpha = 0.18 + 0.06 * Math.sin(t); c.fillStyle = accent; for (const [dx, dy, r] of [[0, 0, 9], [10, -4, 11], [22, 0, 8]]) { c.beginPath(); c.arc(x + dx, 30 + dy, r, 0, 7); c.fill(); } c.globalAlpha = 1; }
     if (s.age >= 5) {   // the settled worlds, small in the sky; lights for their colonies
       const worlds = [['mercury', '#b5a58f', 3, 'sunforge'], ['mars', '#c1502e', 4, 'marsfab'], ['europa', '#dfe7ee', 3, 'abyss'], ['titan', '#d49a3c', 4, 'titanlab']];
       worlds.forEach(([w, col, r, bid], i) => {
         if (!s.settled.includes(w)) return;
         const x = W * (0.12 + i * 0.13), y = 16 + (i % 2) * 10;
-        dot(x, y, r, col, 0.9);
+        dot(x, y, r, col, 0.9); hit(b[bid] ? bid : 'world:' + w, x - 8, y - 8, 16, 16);
         if (b[bid]) dot(x + r * 0.4, y - r * 0.3, 0.9, '#fff', blink(w, t, 1.5) ? 1 : 0.3);
       });
       if (s.settled.includes('mercury')) { const g2 = c.createRadialGradient(0, 0, 0, 0, 0, 60); g2.addColorStop(0, 'rgba(255,200,90,.35)'); g2.addColorStop(1, 'rgba(255,200,90,0)'); c.fillStyle = g2; c.fillRect(0, 0, 60, 60); }
@@ -134,6 +156,7 @@ export function startDiorama(canvas, read) {
     for (const [id, wt, cap] of items) {
       const n = id === 'house' ? 1 : b[id], copies = copiesOf(id, cap), slot = ((W - 16) * wt * copies ** 0.6) / total;
       for (let i = 0; i < copies; i++) PIECES[id](x + (i * slot) / copies, slot / copies, gy, n, t, i);
+      hit(id, x, gy - 58, slot, 60);
       x += slot;
     }
     box(0, gy, W, HEIGHT - gy, '#0b0f15');
@@ -143,6 +166,7 @@ export function startDiorama(canvas, read) {
   function draw(s, t) {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, HEIGHT);
+    hits = [];
     if (s.age >= 2 || OUTDOOR.some((id) => s.b[id])) outdoor(s, t); else indoor(s.b, t);
   }
   function frame(now) {

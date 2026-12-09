@@ -4,6 +4,7 @@ import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
 import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
 import { AGES, RING, WORLDS } from './content/ages.js';
+import { BUILDINGS } from './content/buildings.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
@@ -52,7 +53,7 @@ async function boot() {
   refreshSnaps();
   wire();
   requestAnimationFrame(frame);
-  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }));
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, pick: scenePick });
   startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
 }
@@ -133,6 +134,7 @@ function drawPanels() {
   put('scene', R.scene(s));
   put('res', R.resources(s, r));
   put('goal', R.goal(s));
+  put('agetrack', R.ageTrack(s));
   const ev = R.eventCard(s);
   $('#event').hidden = !ev;
   put('event', ev);
@@ -314,6 +316,26 @@ function wire() {
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
   addEventListener('pagehide', persist);
+}
+// the living scene: what a piece is, and where clicking it goes (the building's row; nothing is bought)
+const SCENE_SAYS = { house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
+function sceneLabel(id) {
+  if (SCENE_SAYS[id]) return siify(SCENE_SAYS[id], siFrac(s));
+  if (id.startsWith('world:')) return `${WORLDS[id.slice(6)].name}: settled. Build its colonies on the Build tab.`;
+  const B = BUILDINGS[id], n = s.b[id] ?? 0;
+  if (!B) return null;
+  const r = S.rates(s), share = r.compute > 0 && r.per[id] ? ` · ${Math.max(0.1, (100 * r.per[id]) / r.compute).toFixed(r.per[id] / r.compute >= 0.1 ? 0 : 1)}% of your compute` : '';
+  const what = B.kind === 'power' ? ` · ${num(n * B.cap, 1)} MW` : B.materials && !B.out ? ' · makes materials' : B.research && !B.out ? ' · does research' : share;
+  return siify(`${B.name} · ${n} owned${what}. Click to find it.`, siFrac(s));
+}
+function scenePick(id, test) {
+  const B = BUILDINGS[id];
+  if (!B) return false;
+  if (test) return true;
+  tab = B.kind === 'power' ? 'power' : 'build'; drawPanels();
+  const el = document.querySelector(`[data-buy="${id}"]`);
+  if (el) { el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  return true;
 }
 let report = null;
 async function openReport() {
