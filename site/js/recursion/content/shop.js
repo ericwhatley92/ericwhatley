@@ -4,12 +4,12 @@
 // COSMETICS: kept forever, through every reset. skin: an accent color for the chip and the page.
 // scene: an extra in the living scene. ach: unlocked by that achievement instead of bought.
 export const VENTURES = {
-  bakesale: { name: 'Grandma’s bake sale', cost: 2000, grow: 3, fx: { mul: { click: 1.5 } }, desc: 'Cookies for the whole team. Clicks ×1.5 per level.' },
-  lobby: { name: 'Lobbyists', cost: 5e4, grow: 4, fx: { mul: { build: 0.95 } }, desc: 'Permits go faster. Infrastructure 5% cheaper per level.' },
-  cooling: { name: 'Cooling contracts', cost: 1e5, grow: 4, fx: { mul: { draw: 0.92 } }, desc: 'Power draw −8% per level.' },
-  pr: { name: 'Charm offensive', cost: 1e5, grow: 4, max: 5, fx: { add: { trust: 3 } }, desc: '+3 trust per level (up to 5).' },
-  acquire: { name: 'Acquire a rival lab', cost: 3e5, grow: 4, fx: { mul: { research: 1.25 } }, desc: 'Their researchers, your problems. Research ×1.25 per level.' },
-  moonshot: { name: 'Moonshot fund', cost: 1e6, grow: 4, fx: { mul: { compute: 1.1 } }, desc: 'Compute ×1.1 per level.' },
+  bakesale: { icon: 'oldlaptop', name: 'Grandma’s bake sale', cost: 2000, grow: 3, fx: { mul: { click: 1.5 } }, desc: 'Cookies for the whole team. Clicks ×1.5 per level.' },
+  lobby: { icon: 'eye', name: 'Lobbyists', cost: 5e4, grow: 4, fx: { mul: { build: 0.95 } }, desc: 'Permits go faster. Infrastructure 5% cheaper per level.' },
+  cooling: { icon: 'plug', name: 'Cooling contracts', cost: 1e5, grow: 4, fx: { mul: { draw: 0.92 } }, desc: 'Power draw −8% per level.' },
+  pr: { icon: 'spark', name: 'Charm offensive', cost: 1e5, grow: 4, max: 5, fx: { add: { trust: 3 } }, desc: '+3 trust per level (up to 5).' },
+  acquire: { icon: 'lab', name: 'Acquire a rival lab', cost: 3e5, grow: 4, fx: { mul: { research: 1.25 } }, desc: 'Their researchers, your problems. Research ×1.25 per level.' },
+  moonshot: { icon: 'atom', name: 'Moonshot fund', cost: 1e6, grow: 4, fx: { mul: { compute: 1.1 } }, desc: 'Compute ×1.1 per level.' },
 };
 export const VENTURE_IDS = Object.keys(VENTURES);
 

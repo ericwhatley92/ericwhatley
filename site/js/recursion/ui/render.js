@@ -293,8 +293,8 @@ function trophyShelf(s) {
 export function paneShop(s) {
   const V = VENTURE_IDS.map((id) => {
     const v = VENTURES[id], lv = S.ventureLevel(s, id), maxed = v.max && lv >= v.max, c = S.ventureCost(s, id);
-    return `<button type="button" class="item" data-venture="${id}" ${maxed ? 'disabled' : need('capital', c)}><div><b>${esc(v.name)} <span class="mono small">Lv ${lv}</span></b>
-      <span class="small">${maxed ? 'Maxed out.' : `Cost: <span class="mono">${money(c)}</span>`}</span><span class="small muted">${esc(v.desc)}</span></div></button>`;
+    return `<button type="button" class="item" data-venture="${id}" ${maxed ? 'disabled' : need('capital', c)} title="${esc(v.desc)}">${icon(v.icon)}<div><b>${esc(v.name)}</b>
+      <span class="small">${maxed ? 'Maxed out.' : `Cost: <span class="mono">${money(c)}</span>`}</span><span class="small muted">${esc(v.desc)}</span></div><span class="count mono" title="Level">${lv}${v.max ? `<span class="small muted">/${v.max}</span>` : ''}</span></button>`;
   }).join('');
   const C = COSMETIC_IDS.map((id) => {
     const k = COSMETICS[id], own = S.cosOwned(s, id), worn = s.cos?.skin === id;
