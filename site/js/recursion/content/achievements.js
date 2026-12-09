@@ -159,6 +159,7 @@ export const ACHIEVEMENTS = {
   regular: { hidden: true, name: 'Her favorite', desc: 'Take 25 of Grandma’s cookies.', check: (s) => (s.stats.cookies ?? 0) >= 25,
     news: 'Grandma reports that the lab “finally eats properly.” The lab declines to comment with its mouth full.' },
   cuckoo: { hidden: true, egg: true, name: 'Cookie o’clock', desc: 'Wind Grandma’s kitchen clock all the way round.' },
+  nahai: { hidden: true, egg: true, name: 'Nah, it’s AI', desc: 'Turn down an executive order.' },
   tray: { hidden: true, egg: true, name: 'Fresh out of the oven', desc: 'Open Grandma’s oven at just the right moment.' },
   bsod: { hidden: true, egg: true, name: 'Fatal exception', desc: 'Crash three of Grandma’s laptops in a row.' },
   liftoff: { hidden: true, egg: true, name: 'Ground control', desc: 'Launch five rockets at the Moon.' },

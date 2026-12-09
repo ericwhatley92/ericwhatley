@@ -627,6 +627,13 @@ export function buyCosmetic(s, id) {
   return null;
 }
 // chip bling: wear any mix of what you own; this toggles one piece
+// the decree: accept it ('now': SI everywhere at once) or put it off ('later': it creeps in anyway). Once.
+export function siPick(s, pick) {
+  if (s.stats.siAt == null || s.stats.siPick) return 'Not now.';
+  if (pick !== 'now' && pick !== 'later') return 'Unknown.';
+  s.stats.siPick = pick;
+  return null;
+}
 export function wearChip(s, id) {
   if (COSMETICS[id]?.kind !== 'chip' || !cosOwned(s, id)) return 'Not yours yet.';
   const on = s.cos.chip ??= [];

@@ -3,7 +3,8 @@
 // line changes word by word over SI_SPAN of play and never flickers back. UI only; the engine records
 // when the decree happened (s.stats.siAt). Company names like ClosedAI keep their spelling.
 export const SI_SPAN = 2 * 3600;
-export const siFrac = (s) => (s.stats.siAt == null ? 0 : Math.min(1, Math.max(0, (s.playT - s.stats.siAt) / SI_SPAN)));
+// accept the order (siPick 'now') and it's SI everywhere at once; put it off ('later') and it creeps in anyway
+export const siFrac = (s) => (s.stats.siAt == null ? 0 : s.stats.siPick === 'now' ? 1 : Math.min(1, Math.max(0, (s.playT - s.stats.siAt) / SI_SPAN)));
 function hash(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }

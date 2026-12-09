@@ -100,6 +100,7 @@ function frame(now) {
 let liveVals = {};
 function drawFast() {
   grandmaTick();
+  $('#decree').hidden = !(s.stats.siAt != null && !s.stats.siPick);
   const r = S.rates(s);
   liveVals = R.live(s, r, { saved: savedAt ? `Last saved ${new Date(savedAt).toLocaleTimeString()}.` : '' });
   for (const el of $$('[data-live]')) { const v = liveVals[el.dataset.live]; if (v !== undefined && el.textContent !== v) el.textContent = v; }
@@ -368,6 +369,13 @@ function wire() {
   $('#ticker').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTicker(); } });
   $('#credit').addEventListener('click', () => egg('credit'));
   $('#dhome').addEventListener('click', () => setHome(!atHome));
+  $('#decree').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-sipick]')?.dataset.sipick;
+    if (!pick || S.siPick(s, pick)) return;
+    if (pick === 'now') { toast('Done. Every sign, menu and headline now says SI.', 'good'); sfx.upgrade(); }
+    else { toast('Bold. Noted. The style guides are coming for you anyway, one word at a time.', '', 5000); egg('nahai'); }
+    $('#decree').hidden = true; for (const k in shown) delete shown[k]; dirty = true;
+  });
   const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').textContent = on ? '✕ Close' : '⤢ Expand'; };
   $('#dexpand').addEventListener('click', () => expand(!$('.diorama-wrap').classList.contains('big')));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.diorama-wrap').classList.contains('big')) expand(false); });

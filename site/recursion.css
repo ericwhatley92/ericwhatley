@@ -301,3 +301,6 @@ dialog ul { padding-left: 18px; } dialog li { margin-bottom: 6px; }
 .diorama-wrap.big { position: fixed; left: 2vw; right: 2vw; top: 12vh; z-index: 60; padding: 8px 14px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6); }
 .diorama-wrap.big .diorama { height: max(calc((96vw - 30px) / 6.3), min(230px, 45vh)); max-height: 70vh; }
 .diorama-wrap.big .dtip { font-size: 14px; }
+.decree { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 8px 12px; font-size: 13.5px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.decree span { flex: 1 1 260px; }
+.decree[hidden] { display: none; }
