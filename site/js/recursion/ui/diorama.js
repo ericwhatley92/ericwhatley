@@ -4,8 +4,10 @@
 // own little animated piece (fans turn, smoke rises, a robot arm swings, searchlights sweep), and more
 // of them appear as you buy more. Orbit and the planets fill the sky in Ages IV and V.
 // Drawn at ~24 frames a second, paused with the tab, drawn still under reduced motion.
-// Every piece is a target: hovering (or tapping) shows what it is (opts.label), clicking hands its id to
-// opts.pick (the page jumps to that building). Nothing is bought from here.
+// Every piece is a target: hovering (or tapping) shows what it is (opts.label), and clicking it makes it
+// react: a laptop blue-screens, racks strobe, power plants zap, rockets launch for the Moon, Grandma's
+// house sends hearts, with a little line (opts.say runs it past AI→SI). Click the bulb enough and it pops.
+// Nothing is bought from here and nothing in the game changes.
 const HEIGHT = 120, FPS = 24;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
@@ -15,6 +17,41 @@ const OUTDOOR = ['datacenter', 'campus', 'agents', 'lab', 'factory', 'agicloud',
 const GROUND = [['house', 0.7, 1], ['datacenter', 1.5, 4], ['campus', 1.5, 3], ['agents', 0.6, 4], ['gas', 0.7, 3], ['solar', 1, 5], ['nuclear', 0.8, 2],
   ['robosolar', 1, 5], ['fusion', 0.8, 2], ['lab', 0.9, 3], ['factory', 1.3, 2], ['fab', 1, 3], ['theorem', 0.6, 4], ['oversight', 0.6, 3],
   ['sicluster', 0.8, 4], ['foundry', 1, 2], ['arcology', 1.1, 2]];
+
+const BULB_DARK = 5;
+const pick = (list, n) => list[(n - 1) % list.length];
+const QUIPS = {
+  oldlaptop: ['*fan noises*', 'Battery: 3%', 'Installing update 1 of 214', 'It was Grandma’s'],
+  laptop: ['gg', 'RGB adds +10% speed', 'Now with more lights'],
+  workstation: ['beep', 'Compiling…', 'It’s warm in here'],
+  rack: ['blink blink', 'Have you tried turning it off and on?', 'Cable management: no'],
+  grid: ['zzzt!', 'The breaker is holding. Barely.'],
+  bulb: ['*sway*', 'Hot!', 'Don’t touch that'],
+  window: ['Make a wish', 'Shooting star!'],
+  house: ['Grandma says hi', 'Call your grandma', 'Cookies are cooling'],
+  datacenter: ['Fans to 100%', '*hum*', 'Cooling: yes'],
+  campus: ['Free snacks!', 'All-hands in 5', 'Ping-pong finals'],
+  agents: ['On it', 'Task delegated', 'Delegating the delegating'],
+  gas: ['Fwoomp', 'Smells like progress'],
+  solar: ['Photons acquired', 'Sunny side up'],
+  nuclear: ['Glowing reviews', 'Splitting atoms, not hairs'],
+  robosolar: ['Beep boop, sunlight', 'Panels placed'],
+  fusion: ['A star in a jar', 'Hotter than the Sun'],
+  lab: ['Eureka!', 'Results replicated'],
+  factory: ['Clank clank', 'Robots making robots'],
+  fab: ['3 nm and shrinking', 'Bunny suits on'],
+  theorem: ['QED', 'Proof found. 400 pages.'],
+  oversight: ['Everything’s fine', 'Checking… checking…'],
+  sicluster: ['Thinking very hard', 'Thoughts per second: yes'],
+  foundry: ['Molten silicon', 'Hot off the press'],
+  arcology: ['Home sweet tower', 'Population: lots'],
+  moon: ['To the Moon!', 'Liftoff!'], lunarfab: ['To the Moon!', 'Liftoff!', 'Delivery for the factory'],
+  orbitaldc: ['Barrel roll!', 'Pinging Earth…'],
+  miner: ['Cracked it', 'Iron, nickel and snacks'],
+  habitat: ['Spin gravity', 'Welcome aboard'],
+  agicloud: ['The cloud thinks', 'Cumulo-computus'],
+  world: ['Hello from out there', 'Light-lag: please hold'],
+};
 
 export function startDiorama(canvas, read, opts = {}) {
   const c = canvas.getContext('2d');
@@ -29,7 +66,7 @@ export function startDiorama(canvas, read, opts = {}) {
   };
   const show = (h) => {
     hover = h?.id ?? null;
-    canvas.style.cursor = h && opts.pick?.(h.id, true) ? 'pointer' : 'default';
+    canvas.style.cursor = h ? 'pointer' : 'default';
     if (!tip) return;
     const text = h && opts.label?.(h.id);
     tip.hidden = !text;
@@ -37,7 +74,21 @@ export function startDiorama(canvas, read, opts = {}) {
   };
   canvas.addEventListener('pointermove', (e) => show(find(e)));
   canvas.addEventListener('pointerleave', () => show(null));
-  canvas.addEventListener('click', (e) => { const h = find(e); show(h); if (h) opts.pick?.(h.id); });
+  // ── pokes: what a clicked piece does for a second or two
+  let pokes = [], pokeN = {}, bulbKick = -99, bulbOut = -99, clock = 0;
+  canvas.addEventListener('click', (e) => {
+    const h = find(e); show(h);
+    if (!h) return;
+    const n = (pokeN[h.id] = (pokeN[h.id] ?? 0) + 1);
+    let line = pick(QUIPS[h.id.startsWith('world:') ? 'world' : h.id] ?? QUIPS.world, n);
+    if (h.id === 'bulb') {
+      if (clock - bulbOut < BULB_DARK) return;
+      bulbKick = clock;
+      if (n % 7 === 0) { bulbOut = clock; line = 'Pop!'; }
+    }
+    pokes.push({ ...h, t0: clock, line: opts.say ? opts.say(line) : line, seed: Math.random() });
+    if (pokes.length > 12) pokes.shift();
+  });
   let W = 0, dpr = 1, accent = '#58a6ff', lastStyle = 0, lastDraw = 0, stillKey = '';
   const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; canvas.width = Math.round(W * dpr); canvas.height = Math.round(HEIGHT * dpr); stillKey = ''; };
   addEventListener('resize', resize);
@@ -66,10 +117,12 @@ export function startDiorama(canvas, read, opts = {}) {
     c.strokeStyle = '#3a3029'; c.lineWidth = 2; c.strokeRect(wx, 14, 52, 38); c.beginPath(); c.moveTo(wx + 26, 14); c.lineTo(wx + 26, 52); c.stroke();
     box(0, HEIGHT - 20, W, 20, '#120e0b');
     c.strokeStyle = 'rgba(255,255,255,.04)'; for (let x = 0; x < W; x += 38) { c.beginPath(); c.moveTo(x, HEIGHT - 20); c.lineTo(x - 10, HEIGHT); c.stroke(); }
-    const ang = Math.sin(t * 0.9) * 0.12, bx = W * 0.5 + Math.sin(ang) * 26, by = Math.cos(ang) * 26;   // the bare bulb, swinging a little
+    const k = t - bulbKick, out = t - bulbOut < BULB_DARK;
+    const ang = Math.sin(t * 0.9) * 0.12 + (k < 4 ? Math.sin(k * 7) * 0.5 * Math.exp(-k * 1.2) : 0), bx = W * 0.5 + Math.sin(ang) * 26, by = Math.cos(ang) * 26;   // the bare bulb, swinging a little
     c.strokeStyle = '#4a4038'; c.lineWidth = 1; c.beginPath(); c.moveTo(W * 0.5, 0); c.lineTo(bx, by); c.stroke();
     const g = c.createRadialGradient(bx, by + 4, 0, bx, by + 4, 70); g.addColorStop(0, 'rgba(255,210,122,.22)'); g.addColorStop(1, 'rgba(255,210,122,0)');
-    c.fillStyle = g; c.fillRect(bx - 70, by - 66, 140, 140); dot(bx, by + 4, 4, '#ffd27a', 0.9); hit('bulb', bx - 8, by - 4, 16, 16);
+    if (!out) { c.fillStyle = g; c.fillRect(bx - 70, by - 66, 140, 140); }
+    dot(bx, by + 4, 4, out ? '#3b352d' : '#ffd27a', 0.9); hit('bulb', W * 0.5 - 18, 0, 36, 44);
     const dx = W * 0.22, dy = HEIGHT - 46, dw = W * 0.5;   // the desk
     box(dx, dy, dw, 4, '#4b3a2c'); box(dx + 4, dy + 4, 3, 26, '#3a2c21'); box(dx + dw - 7, dy + 4, 3, 26, '#3a2c21');
     let x = dx + 6;
@@ -163,21 +216,60 @@ export function startDiorama(canvas, read, opts = {}) {
     c.globalAlpha = 0.25; box(0, gy, W, 1, accent); c.globalAlpha = 1;
   }
 
-  function draw(s, t) {
+  function draw(s, t, still) {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, HEIGHT);
     hits = [];
-    if (s.age >= 2 || OUTDOOR.some((id) => s.b[id])) outdoor(s, t); else indoor(s.b, t);
+    const inside = !(s.age >= 2 || OUTDOOR.some((id) => s.b[id]));
+    if (inside) indoor(s.b, t); else outdoor(s, t);
+    if (inside && t - bulbOut < BULB_DARK) {   // the bulb popped: dark but for the screens, then a new one
+      const d = t - bulbOut;
+      c.globalAlpha = d > BULB_DARK - 0.8 && Math.floor(d * 12) % 2 ? 0.15 : 0.62; box(0, 0, W, HEIGHT, '#000'); c.globalAlpha = 1;
+      if (d > 1 && d < 3) say(W * 0.5, 40, 'Someone get a new bulb', 1);
+      if (d > BULB_DARK - 1) say(W * 0.5, 40, 'New bulb. Expensed.', 1);
+    }
+    drawPokes(t, still);
+  }
+  function say(x, y, text, a) {
+    c.font = '600 11px "Space Grotesk", sans-serif'; const w = c.measureText(text).width + 12;
+    const bx = Math.min(Math.max(2, x - w / 2), W - w - 2), by = Math.max(2, y - 18);
+    c.globalAlpha = 0.92 * a; c.fillStyle = '#0d1117'; c.beginPath(); c.roundRect(bx, by, w, 16, 5); c.fill();
+    c.strokeStyle = accent; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#e6edf3'; c.fillText(text, bx + 6, by + 12); c.globalAlpha = 1;
+  }
+  const KIND = (id) => /laptop/.test(id) ? 'screen' : /^(workstation|rack|datacenter|campus|sicluster|agicloud)$/.test(id) ? 'leds'
+    : /^(gas|solar|nuclear|robosolar|fusion|grid)$/.test(id) ? 'zap' : /^(moon|lunarfab)$/.test(id) ? 'rocket' : id === 'house' ? 'hearts'
+      : id === 'window' ? 'star' : id === 'miner' ? 'crack' : id === 'orbitaldc' ? 'spin' : /^(habitat|marsfab|sunforge|abyss|titanlab)$/.test(id) || id.startsWith('world:') ? 'pulse' : id === 'bulb' ? 'none' : 'confetti';
+  function drawPokes(t, still) {
+    pokes = pokes.filter((p) => t - p.t0 < 2.2);
+    for (const p of pokes) {
+      const d = t - p.t0, a = Math.min(1, (2.2 - d) / 0.5), cx = p.w > 70 ? p.px : p.x + p.w / 2, cy = p.y + p.h / 2, r = (k) => hash(p.seed + ':' + k);
+      if (!still) switch (KIND(p.id)) {
+        case 'screen': if (d < 1.3) { c.globalAlpha = 0.9; box(p.x + 3, p.y + 1, p.w - 6, 11, /old/.test(p.id) ? '#1f4fbf' : `hsl(${d * 600} 90% 55%)`); c.fillStyle = '#fff'; c.font = '700 8px monospace'; c.fillText(/old/.test(p.id) ? ':(' : 'GG', cx - 5, p.y + 10); c.globalAlpha = 1; } break;
+        case 'leds': for (let i = 0; i < 18; i++) { const y = p.y + p.h - (d * 40 + r(i) * 30) % p.h; c.globalAlpha = a * 0.9; c.fillStyle = `hsl(${(i * 47 + d * 400) % 360} 90% 60%)`; c.font = '700 9px monospace'; c.fillText(r('b' + i) > 0.5 ? '1' : '0', p.x + r('x' + i) * p.w, y); } c.globalAlpha = 1; break;
+        case 'zap': if (d < 0.9 && Math.floor(d * 20) % 2 === 0) { c.strokeStyle = '#ffe066'; c.lineWidth = 2; c.beginPath(); let x = cx + (r('z') - 0.5) * p.w * 0.5, y = 0; c.moveTo(x, y); while (y < p.y + p.h * 0.4) { y += 8; x += (r('z' + y) - 0.5) * 14; c.lineTo(x, y); } c.stroke(); c.globalAlpha = 0.15; box(0, 0, W, HEIGHT, '#fff6c2'); c.globalAlpha = 1; } break;
+        case 'rocket': { const sx = cx - 90 * (1 - d / 2.2) - 40, k = Math.min(1, d / 1.6), x = sx + (cx - sx) * k, y = HEIGHT - 8 - (HEIGHT - 8 - cy) * k * k; if (k < 1) { box(x - 1.5, y - 5, 3, 7, '#e6edf3'); for (let i = 0; i < 6; i++) dot(x - i * 2 * k, y + 4 + i * 3, 2.2 - i * 0.3, i ? '#ffb547' : '#fff2c2', 0.8 - i * 0.12); } else for (let i = 0; i < 10; i++) { const ag = (i / 10) * 6.28, rr = (d - 1.6) * 40; dot(cx + Math.cos(ag) * rr, cy + Math.sin(ag) * rr, 1.5, `hsl(${i * 36} 90% 65%)`, a); } break; }
+        case 'hearts': for (let i = 0; i < 6; i++) { const y = p.y + 10 - d * 30 - i * 7, x = cx + Math.sin(d * 4 + i) * 10 + (r(i) - 0.5) * 20; c.globalAlpha = a; c.fillStyle = '#ff6b8a'; c.font = '12px sans-serif'; c.fillText('♥', x, y); } c.globalAlpha = 1; break;
+        case 'star': if (d < 1) { const x = p.x + p.w * (1 - d), y = p.y + 4 + d * 22; c.strokeStyle = '#fff'; c.globalAlpha = 1 - d; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 14, y - 7); c.stroke(); c.globalAlpha = 1; } break;
+        case 'crack': for (let i = 0; i < 7; i++) { const ag = r(i) * 6.28, rr = d * 26; box(cx + Math.cos(ag) * rr - 1.5, cy + Math.sin(ag) * rr - 1.5 + d * d * 6, 3, 3, i % 2 ? '#6b5a4a' : '#c9a66b'); } break;
+        case 'spin': for (let i = 0; i < 3; i++) { const ag = d * 9 + i * 2.1; dot(cx + Math.cos(ag) * 12, cy + Math.sin(ag) * 5, 1.4, accent, a); } break;
+        case 'pulse': for (let i = 0; i < 3; i++) { const rr = ((d * 30 + i * 10) % 30); c.strokeStyle = accent; c.globalAlpha = a * (1 - rr / 30); c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.stroke(); } c.globalAlpha = 1; break;
+        case 'confetti': for (let i = 0; i < 16; i++) { const vx = (r(i) - 0.5) * 70, vy = -40 - r('v' + i) * 40; box(cx + vx * d, p.y + 8 + vy * d + 60 * d * d, 3, 2, `hsl(${(i * 53) % 360} 85% 62%)`); } break;
+      }
+      say(cx, p.y - (still ? 2 : 2 + d * 6), p.line, still ? 1 : a);
+    }
   }
   function frame(now) {
     const st = read();
     canvas.hidden = !st.on;
     if (st.on && W > 0) {
       if (now - lastStyle > 1000) { accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || accent; lastStyle = now; if (!canvas.clientWidth !== !W || canvas.clientWidth !== W) resize(); }
-      if (st.still) {
-        const key = `${JSON.stringify(st.s.b)}|${st.s.age}|${st.s.settled}|${accent}|${W}`;
-        if (key !== stillKey) { draw(st.s, 0); stillKey = key; }
-      } else if (now - lastDraw > 1000 / FPS) { draw(st.s, now / 1000); lastDraw = now; stillKey = ''; }
+      clock = now / 1000;
+      if (st.still) {   // reduced motion: no movement; a poke only shows its line, the popped bulb only goes dark
+        const live = pokes.length || clock - bulbOut < BULB_DARK + 0.1;
+        const key = `${JSON.stringify(st.s.b)}|${st.s.age}|${st.s.settled}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
+        if (key !== stillKey) { draw(st.s, live ? clock : 0, true); stillKey = key; }
+      } else if (now - lastDraw > 1000 / FPS) { draw(st.s, clock); lastDraw = now; stillKey = ''; }
     } else if (st.on && canvas.clientWidth) resize();
     requestAnimationFrame(frame);
   }

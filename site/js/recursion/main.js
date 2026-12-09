@@ -53,7 +53,7 @@ async function boot() {
   refreshSnaps();
   wire();
   requestAnimationFrame(frame);
-  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, pick: scenePick });
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, say: (t) => siify(t, siFrac(s)) });
   startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
 }
@@ -317,7 +317,7 @@ function wire() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
   addEventListener('pagehide', persist);
 }
-// the living scene: what a piece is, and where clicking it goes (the building's row; nothing is bought)
+// the living scene: what a piece is (clicking it only makes it react; see ui/diorama.js)
 const SCENE_SAYS = { house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
 function sceneLabel(id) {
   if (SCENE_SAYS[id]) return siify(SCENE_SAYS[id], siFrac(s));
@@ -326,16 +326,7 @@ function sceneLabel(id) {
   if (!B) return null;
   const r = S.rates(s), share = r.compute > 0 && r.per[id] ? ` · ${Math.max(0.1, (100 * r.per[id]) / r.compute).toFixed(r.per[id] / r.compute >= 0.1 ? 0 : 1)}% of your compute` : '';
   const what = B.kind === 'power' ? ` · ${num(n * B.cap, 1)} MW` : B.materials && !B.out ? ' · makes materials' : B.research && !B.out ? ' · does research' : share;
-  return siify(`${B.name} · ${n} owned${what}. Click to find it.`, siFrac(s));
-}
-function scenePick(id, test) {
-  const B = BUILDINGS[id];
-  if (!B) return false;
-  if (test) return true;
-  tab = B.kind === 'power' ? 'power' : 'build'; drawPanels();
-  const el = document.querySelector(`[data-buy="${id}"]`);
-  if (el) { el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-  return true;
+  return siify(`${B.name} · ${n} owned${what}. Click it.`, siFrac(s));
 }
 let report = null;
 async function openReport() {
