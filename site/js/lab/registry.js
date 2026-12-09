@@ -52,6 +52,8 @@ export const LAB = [
     desc: 'Format, validate, diff and query JSON. Errors that say what’s actually wrong, a schema guessed from a sample, and a diff that ignores key order.' },
   { id: 'ascend', href: '/ascend', icon: '🔺', live: true, cat: 'games', fresh: true, title: 'ASCEND', hook: 'Build a civilization, break it, find out why.',
     desc: 'A civilization engineering simulator. Feed, house and warm a settlement through its first winters, trace failures to their root cause, and automate it with rules you design. Age I of seven is playable; saves stay in your browser.' },
+  { id: 'recursion', href: '/recursion', icon: '🧮', live: true, cat: 'games', fresh: true, title: 'RECURSION', hook: 'One GPU in 2027. Reset, remember, go higher.',
+    desc: 'An incremental game: click for compute, train models, discover breakthroughs, and face the choices an AI lab would. Hit the data wall, distill what you learned into Knowledge, and go further every run. Ages I and II of seven; saves stay in your browser.' },
   { id: 'release-gate', href: '/release-gate', icon: '🚦', live: true, cat: 'games', title: 'Release Gate', hook: 'Build the pipeline for spacecraft flight software.',
     desc: 'Catch broken builds, leaked secrets and vulnerable dependencies before they reach main, without making the pipeline so slow that developers skip it.' },
   { id: 'common-picture', href: '/common-picture', icon: '📡', live: true, cat: 'games', title: 'Common Picture', hook: 'Two radars, one sky, and an aircraft that lies.',

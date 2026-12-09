@@ -33,6 +33,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/recursion",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/datacenter",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },

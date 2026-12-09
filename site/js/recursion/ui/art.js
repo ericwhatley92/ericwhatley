@@ -1,0 +1,38 @@
+// art.js: the chip and the line icons, as SVG strings. UI only.
+const G = 5;
+export function chipSVG() {
+  let pins = '', cells = '';
+  for (let i = 0; i < 9; i++) {
+    const y = 58 + i * 23;
+    pins += `<line x1="8" y1="${y}" x2="62" y2="${y}"/><line x1="298" y1="${y}" x2="352" y2="${y}"/>`;
+  }
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells += `<rect class="cell" data-c="${y * G + x}" x="${114 + x * 28}" y="${114 + y * 28}" width="22" height="22" rx="3"/>`;
+  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="180" cy="150" r="150" fill="url(#glow)" class="glow"/>
+    <g class="pins">${pins}</g>
+    <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>
+    <rect class="core" x="100" y="100" width="160" height="160" rx="10" transform="translate(0,-30)"/>
+    <g transform="translate(0,-30)">${cells}</g>
+  </svg>`;
+}
+const P = {
+  laptop: '<rect x="5" y="5" width="14" height="10" rx="1"/><path d="M3 18h18"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  rack: '<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  dc: '<path d="M4 20V8l8-4 8 4v12M4 20h16M9 20v-5h6v5"/>',
+  campus: '<path d="M3 20V10l5-3v13M8 20V5l6 3v12M14 20V11l7 2v7M3 20h18"/>',
+  agents: '<circle cx="12" cy="7" r="3"/><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="17" r="2.5"/><path d="M10 9.5 6.5 15M14 9.5l3.5 5.5M7.5 17h9"/>',
+  lab: '<path d="M9 3h6M10 3v6l-5 10a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3"/><path d="M7.5 15h9"/>',
+  factory: '<path d="M3 20V10l5 3v-3l5 3v-3l5 3V4h3v16z"/>',
+  cloud: '<path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>',
+  fab: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>',
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  flame: '<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-3-2 2-3 4-3 7a6 6 0 0 0 6 6z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  atom: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)"/>',
+  model: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 6.5 16 11.5M8 17.5l8-5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+};
+export const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k] ?? P.chip}</svg>`;

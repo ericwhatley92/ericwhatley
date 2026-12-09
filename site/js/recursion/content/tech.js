@@ -1,0 +1,60 @@
+// tech.js: breakthroughs, bought with research (some also with capital). One-time.
+// fx.mul multiplies a named quantity; fx.add adds to one. Keys are listed in engine/sim.js (M and A).
+// need(s) returns why it can't be researched yet, or null.
+const has = (s, id) => s.tech.includes(id);
+
+export const TECH = {
+  // ── Age I
+  optim: { age: 1, name: 'Better optimizers', cost: 8, fx: { mul: { click: 2, 'b:laptop': 2 } },
+    desc: 'Adam, then something better than Adam. Clicks and laptops ×2.' },
+  transformers: { age: 1, name: 'Attention, everywhere', cost: 30, fx: { mul: { train: 0.75 } },
+    desc: 'Training runs cost 25% less.' },
+  kernels: { age: 1, name: 'Kernel fusion', cost: 90, fx: { mul: { 'b:laptop': 2, 'b:workstation': 2 } },
+    desc: 'Hand-tuned GPU kernels. Laptops and workstations ×2.' },
+  quant: { age: 1, name: 'Quantization', cost: 250, fx: { mul: { draw: 0.75, 'b:rack': 1.5 } },
+    desc: 'Eight bits are plenty. Everything draws 25% less power; racks ×1.5.' },
+  prompting: { age: 1, name: 'Prompt engineering', cost: 600, fx: { add: { clickShare: 0.02 } },
+    desc: 'Each click also yields 2% of your compute per second.' },
+  rlhf: { age: 1, name: 'RLHF', cost: 1500, fx: { add: { trust: 8 }, mul: { capital: 1.25 } },
+    desc: 'Models people actually like talking to. +8 trust, capital ×1.25.' },
+  liquid: { age: 1, name: 'Liquid cooling', cost: 4000, fx: { mul: { 'b:datacenter': 2, 'b:campus': 2, draw: 0.9 } },
+    desc: 'Water to the chip. Data centers and campuses ×2; power draw −10%.' },
+  scaling: { age: 1, name: 'Scaling laws', cost: 9000, fx: { mul: { capital: 1.5, research: 1.25, wall: 1.25 } },
+    desc: 'You can predict the next model before you train it. Capital ×1.5, research ×1.25, data wall ×1.25.' },
+  agents: { age: 1, name: 'Tool use', cost: 20000, fx: {},
+    desc: 'Models that call tools, then other models. Unlocks the Agent Cluster.' },
+  smr: { age: 1, name: 'Small modular reactors', cost: 45000, capital: 200000, fx: {},
+    desc: 'You fund the paperwork. Unlocks Nuclear PPAs.' },
+  moe: { age: 1, name: 'Mixture of experts', cost: 90000, fx: { mul: { compute: 1.5 } },
+    desc: 'Only the parts of the model that matter wake up. All compute ×1.5.' },
+  general: { age: 1, name: 'Generalization', cost: 200000, fx: {},
+    need: (s) => (s.gen < 8 ? `Needs model generation 8 (you have ${s.gen}).` : null),
+    desc: 'A model that learns anything you can describe. Opens the AGI Age.' },
+  // ── Age II
+  selfplay: { age: 2, name: 'Self-play research', cost: 1e6, fx: { mul: { research: 2, wall: 2 } },
+    desc: 'The AI argues with itself and both sides learn, making its own data. Research ×2; data wall ×2.' },
+  robotics: { age: 2, name: 'Embodied AI', cost: 2e6, fx: {},
+    desc: 'Models that can fold laundry and weld steel. Unlocks Robotic Factories and robot-built solar.' },
+  interp: { age: 2, name: 'Interpretability', cost: 5e6, fx: { add: { trust: 12 } },
+    desc: 'You can show regulators what the model is thinking. +12 trust.' },
+  fab: { age: 2, name: 'AI-designed chips', cost: 1e7, fx: { mul: { 'b:agicloud': 1.5 } },
+    desc: 'The model designs its own hardware. Unlocks the AI-designed Fab; AGI Cloud ×1.5.' },
+  augment: { age: 2, name: 'Neural interfaces', cost: 1.5e7, fx: { mul: { research: 1.5, disp: 0.8 } },
+    need: (s) => (s.policies.includes('augment') ? null : 'Comes from choosing human augmentation in a crisis.'),
+    desc: 'People keep up with the machines. Research ×1.5, displacement −20%.' },
+  advmfg: { age: 2, name: 'Advanced manufacturing', cost: 3e7, fx: { mul: { build: 0.8 } },
+    need: (s) => (s.res.robots < 100 ? `Needs 100 robots (you have ${Math.floor(s.res.robots)}).` : null),
+    desc: 'Robots building robot factories. Infrastructure 20% cheaper; makes a post-scarcity economy possible.' },
+  rsi: { age: 2, name: 'Recursive self-improvement', cost: 1e9, fx: { mul: { research: 2, compute: 2 } },
+    need: (s) => ((s.b.lab ?? 0) < 20 ? `Needs 20 Autonomous Labs (you have ${s.b.lab ?? 0}).`
+      : !s.policies.some((p) => ['ubi', 'accelerate', 'augment', 'postscarcity'].includes(p)) ? 'Needs an answer to the Automation Crisis first.' : null),
+    desc: 'The model improves the model that improves the model. The door to Superintelligence.' },
+};
+export const TECH_IDS = Object.keys(TECH);
+export const techNeed = (s, id) => {
+  const t = TECH[id];
+  if (!t) return 'Unknown.';
+  if (s.age < t.age) return 'Later age.';
+  if (has(s, id)) return 'Done.';
+  return t.need?.(s) ?? null;
+};

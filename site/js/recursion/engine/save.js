@@ -1,0 +1,141 @@
+// save.js: local-first persistence for RECURSION (the pattern comes from ASCEND's engine/save.js).
+// IndexedDB holds the game and rotating recovery points; export writes a gzipped, checksummed file;
+// import verifies, migrates and validates before loading. Saves never expire: migrations[v] upgrades
+// a save from version v to v + 1, and shipped migrations are never edited.
+import { VERSION, CONTENT_VERSION } from './sim.js';
+import { BUILDINGS } from '../content/buildings.js';
+import { TECH } from '../content/tech.js';
+import { EVENTS } from '../content/events.js';
+import { NEWS } from '../content/news.js';
+import { NODES } from '../content/tree.js';
+import { POLICIES } from '../content/ages.js';
+import { ACHIEVEMENTS } from '../content/achievements.js';
+
+const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
+export const FORMAT = 'recursion-save';
+
+let dbp = null;
+function db() {
+  dbp ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => { const d = req.result; d.createObjectStore('slots'); d.createObjectStore('snapshots'); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbp;
+}
+async function op(store, mode, fn) {
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(store, mode), req = fn(tx.objectStore(store));
+    tx.oncomplete = () => resolve(req?.result);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function checked(state) { const err = validateState(state); if (err) throw new Error(`This save didn’t pass validation: ${err}`); return state; }
+// { state, savedAt } or null
+export async function loadGame() {
+  const v = await op('slots', 'readonly', (st) => st.get(SLOT));
+  return v ? { state: checked(migrate(structuredClone(v.state))), savedAt: v.savedAt } : null;
+}
+export async function saveGame(state) {
+  const savedAt = Date.now();
+  await op('slots', 'readwrite', (st) => st.put({ state, savedAt }, SLOT));
+  const snaps = (await op('snapshots', 'readonly', (st) => st.get(SLOT))) ?? [];
+  if (!snaps.length || savedAt - snaps.at(-1).savedAt > SNAP_GAP) {
+    snaps.push({ savedAt, state: structuredClone(state) });
+    while (snaps.length > SNAPSHOTS) snaps.shift();
+    await op('snapshots', 'readwrite', (st) => st.put(snaps, SLOT));
+  }
+  return savedAt;
+}
+export async function wipeGame() { await op('slots', 'readwrite', (st) => st.delete(SLOT)); await op('snapshots', 'readwrite', (st) => st.delete(SLOT)); }
+export const listSnapshots = async () => ((await op('snapshots', 'readonly', (st) => st.get(SLOT))) ?? [])
+  .map((x) => ({ savedAt: x.savedAt, distills: x.state.prestige?.distills ?? 0, age: x.state.age, gen: x.state.gen }));
+export async function loadSnapshot(i) {
+  const snaps = await op('snapshots', 'readonly', (st) => st.get(SLOT));
+  return snaps?.[i] ? checked(migrate(structuredClone(snaps[i].state))) : null;
+}
+
+// ── export and import
+async function sha256hex(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// settings ride alongside the state, outside the checksum: preferences, not the game
+export async function exportBlob(state, settings = null) {
+  const body = JSON.stringify(state);
+  const envelope = JSON.stringify({ format: FORMAT, version: VERSION, content: CONTENT_VERSION, savedAt: new Date().toISOString(), checksum: await sha256hex(body), state: body, ...(settings ? { settings } : {}) });
+  return new Response(new Blob([envelope]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+export async function importFile(file) {
+  if (file.size > 5_000_000) throw new Error('That file is too large to be a RECURSION save.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text;
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    try { text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    catch { throw new Error('The file is damaged: it can’t be decompressed. Try another export, or a recovery point.'); }
+  } else text = new TextDecoder().decode(bytes);
+  let env;
+  try { env = JSON.parse(text); } catch { throw new Error('Not a RECURSION save: the file isn’t valid JSON.'); }
+  if (env?.format !== FORMAT || typeof env.state !== 'string') throw new Error('Not a RECURSION save file.');
+  if (env.version > VERSION) throw new Error(`This save is from a newer version of RECURSION (v${env.version}). Reload the page to get the latest.`);
+  if ((await sha256hex(env.state)) !== env.checksum) throw new Error('The file is damaged: its checksum doesn’t match. Try another export, or a recovery point.');
+  let state;
+  try { state = JSON.parse(env.state); } catch { throw new Error('The save inside the file isn’t valid JSON.'); }
+  state = checked(migrate(state));
+  const settings = env.settings && typeof env.settings === 'object' && !Array.isArray(env.settings) ? env.settings : null;
+  return { state, settings };
+}
+
+// ── migrations: migrations[v] upgrades v → v + 1. None yet: version 1 is the first format.
+export const migrations = {};
+export function migrate(state, table = migrations, target = VERSION) {
+  if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
+  while (state.v < target) {
+    const m = table[state.v];
+    if (!m) throw new Error(`No migration from save version ${state.v}.`);
+    const from = state.v;
+    state = m(state);
+    if (!(state?.v > from)) throw new Error(`The migration from version ${from} didn’t advance the version.`);
+  }
+  return state;
+}
+
+// ── structural checks on anything loaded from outside
+const fin = (x) => Number.isFinite(x);
+const nn = (x) => fin(x) && x >= -1e-6;
+const idsOf = (arr, table) => Array.isArray(arr) && arr.every((id) => typeof id === 'string' && Object.hasOwn(table, id)) && new Set(arr).size === arr.length;
+export function validateState(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return 'empty';
+  if (s.v !== VERSION) return 'version';
+  if (typeof s.content !== 'string') return 'content';
+  if (!Number.isInteger(s.seed) || s.seed < 0 || !s.rng || !Number.isInteger(s.rng.r)) return 'random state';
+  if (!nn(s.t) || !nn(s.playT) || !nn(s.acc) || s.acc > 1.01 || !nn(s.ageT) || s.ageT > s.t + 1e-6) return 'time';
+  if (!Number.isInteger(s.age) || s.age < 1 || s.age > 7) return 'age';
+  if (!s.res || ['compute', 'capital', 'research', 'robots'].some((k) => !nn(s.res[k]))) return 'resources';
+  if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
+  if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
+  if (!idsOf(s.tech, TECH)) return 'breakthroughs';
+  if (!idsOf(s.policies, POLICIES)) return 'policies';
+  if (!Array.isArray(s.mods) || s.mods.some((m) => typeof m?.key !== 'string' || !fin(m.mul) || m.mul < 0 || !fin(m.until))) return 'modifiers';
+  if (![s.trust, s.trustBase].every((x) => fin(x) && x >= 0 && x <= 100) || !(fin(s.disp) && s.disp >= 0 && s.disp <= 100)) return 'trust';
+  if (typeof s.won !== 'boolean' || !s.flags || !Number.isInteger(s.flags.overdraw) || typeof s.flags.wonSeen !== 'boolean' || typeof s.flags.walled !== 'boolean') return 'flags';
+  const st = s.stats;
+  if (!st || ['computeAll', 'computeRun', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
+  if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
+  const P = s.prestige;
+  if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !Number.isInteger(P.knowledge) || !Number.isInteger(P.knowledgeAll) || P.knowledge < 0 || P.knowledge > P.knowledgeAll) return 'prestige';
+  if (!idsOf(P.tree, NODES) || P.tree.some((id) => NODES[id].after && !P.tree.includes(NODES[id].after))) return 'specialization tree';
+  if (!P.lv || typeof P.lv !== 'object' || Array.isArray(P.lv) || Object.entries(P.lv).some(([id, n]) => !NODES[id]?.repeat || !P.tree.includes(id) || !Number.isInteger(n) || n < 1 || n > 1000)) return 'tree levels';
+  const a = s.auto;
+  if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0) return 'automation';
+  if (!idsOf(s.ach, ACHIEVEMENTS)) return 'achievements';
+  const N = s.news;
+  const newsId = (id) => typeof id === 'string' && (Object.hasOwn(NEWS, id) || /^ev:\w+:\d$/.test(id) || /^ach:\w+$/.test(id));
+  if (!N || !fin(N.next) || !Array.isArray(N.queue) || !N.queue.every(newsId) || !idsOf(N.recent, NEWS) || !idsOf(N.seen, NEWS) || (N.cur !== null && (!newsId(N.cur?.id) || !fin(N.cur.t)))) return 'news';
+  const E = s.events;
+  if (!E || !fin(E.next) || (E.active !== null && !Object.hasOwn(EVENTS, E.active)) || !idsOf(E.done, EVENTS) || typeof E.last !== 'object' || E.last === null
+    || Object.entries(E.last).some(([id, i]) => !Object.hasOwn(EVENTS, id) || !Number.isInteger(i) || i < 0 || i >= EVENTS[id].choices.length)) return 'events';
+  return null;
+}

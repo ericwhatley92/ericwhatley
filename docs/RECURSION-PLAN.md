@@ -1,0 +1,205 @@
+# RECURSION: from one GPU to the cosmos (plan)
+
+> Generate compute, train models, discover breakthroughs, build more compute. Then do it again, smarter.
+
+An incremental (clicker/idle) game for the lab: a lighter sibling of ASCEND with the same seven-age arc, told from the machine's side. You start with one GPU in 2027 and end running computation on black holes, with old universes humming along in the background as knowledge generators.
+
+Name **RECURSION** (page `/recursion`), chosen by Eric. It fits the nested prestige layers and the line “The intelligence remembers.”
+
+## Status (2026-12-09)
+v1 is built: Ages I–II, the ticker (~110 headlines), 14 civilization events, 50 achievements (11 of them easter eggs, 7 more hidden), Model Distillation with five trees plus endless depth levels, six automations, the data wall, saves with 7 fixtures, and 34 passing tests at `/js/recursion/test/`. Not pushed yet.
+
+## Decisions from Eric (don't relitigate)
+- **Prestige is the way up.** Every run hits a wall where progress slows to a crawl; that's the cue to reset, and resetting is how you go higher. Something taking too long is part of the design: a reason to prestige.
+- **Short, regular resets, long overall.** Early resets come every 30–60 minutes (Cookie Clicker's sweet spot). The game as a whole should last days and months: trees, endless depth levels and later ages carry the long game.
+- **Achievements and easter eggs.** Easter eggs unlock (hidden) achievements.
+- **Offline progress** comes only from the Temporal tree (below).
+
+## Non-negotiables (site rules)
+- Static ES modules, no build step, no dependencies, strict CSP (no inline scripts). No Node.
+- No accounts, ads, trackers, analytics, microtransactions or **waiting timers**. Nothing is ever locked behind real-world time.
+- noindex (meta tag plus `vercel.json` header). Credit line: “Built by Claude, Anthropic’s AI, for Eric Whatley.”
+- Saves load forever: versioned format, migrations, fixtures from every version, never edited.
+- Does not touch ASCEND's code. It copies ASCEND's patterns (save module, test runner, fixture tool) into its own files.
+
+## Decision: offline progress
+An idle game wants it; ASCEND deliberately has none. RECURSION's rule:
+
+1. **While the page is open** (even in a background tab, where browsers throttle timers), the game catches up on the real time that passed, exactly. That's simply the game running.
+2. **While the page is closed**, nothing happens by default. The **Temporal** specialization tree buys offline progress: first 10% speed for up to 2 hours, rising to 100% for up to 24 hours at the top of the tree.
+3. **Honest about it:** on return, a card says exactly how long you were away, the rate applied, and what was earned. Nothing is ever *gated* on being away: no “come back in 4 hours”, no expiring events, no streaks, no daily rewards. Events wait for you; they don't punish absence.
+4. The catch-up runs the same deterministic `step()` in 1-second steps (chunked so the page stays responsive); a test checks it lands within 1% of playing in 100 ms steps.
+
+## Scope of the first playable version (v1)
+In: Ages I and II, the news ticker, civilization events, Model Distillation (prestige layer 1) with a small specialization tree and the first automation unlocks, statistics, hidden achievements, saves (autosave, recovery points, export/import), a test page, lab wiring.
+
+Out (later phases): Ages III–VII, prestige layers 2–5, the full seven-tree specialization, multiverse management, sound.
+
+## The core loop, Age by Age
+Resources: **compute** (FLOP, the main number), **capital** ($), **research** (insights), **power** (MW capacity vs. draw) and **public trust** (0–100, starts at 50).
+
+```
+click / buildings → compute ──train──> models ──> capital + research
+        ▲                                             │
+        └──── buildings, power, breakthroughs <───────┘
+```
+
+### Age I: The AI Age (2027)
+- **The chip:** click for compute (+1, scaled by breakthroughs and a small share of compute/sec later).
+- **Infrastructure** (bought with compute, Cookie-Clicker curve: cost ×1.15 each): Laptop GPU, GPU Workstation, Server Rack, Data Center, Hyperscale Campus, Agent Cluster. Bigger ones **draw power**.
+- **Power** (bought with capital): Grid contract, Gas turbines, Solar farm, Nuclear PPA. If draw exceeds capacity, every building runs at capacity/draw. Gas is cheap but costs trust; nuclear is expensive and needs a breakthrough.
+- **Training runs:** spend a lump of compute to train the next model generation (cost ×4 each). Each model adds capital/sec and research/sec. Named, versioned models with ticker headlines.
+- **Breakthroughs** (bought with research): one-time upgrades. Most are not plain multipliers: Transformers (training cheaper), Quantization (racks draw less power), Liquid cooling, RLHF (trust +), Agents (unlocks Agent Cluster), Chip partnerships, Scaling laws (shows the next model's payoff), Generalization (opens Age II).
+- **Trust:** above 60 gives a capital bonus (customers), below 30 brings regulation (compute −25% until it recovers). Decisions and gas power move it.
+- **Age I goal:** Model generation 8 and the Generalization breakthrough.
+
+### Age II: The AGI Age (2031)
+New mechanics:
+- **Autonomous researchers:** buildings that make research directly (the AI does the science).
+- **Robotic factories:** make **robots**, which lower infrastructure costs over time and raise displacement.
+- **Workforce displacement** (%): rises with AGI buildings. At 10/25/38/60% it triggers crises (The Automation Crisis among them). Displacement with low trust causes unrest (capital −).
+- **Policy:** the event choices set lasting policies (UBI, augmentation, post-scarcity), shown on a Policies panel, each with an ongoing effect.
+- **Age II goal** (opens the door to Age III, which v1 shows as “coming next”): 10 Autonomous researchers, displacement handled (a policy chosen), and the Recursive Self-Improvement breakthrough. In v1 reaching it shows a “to be continued” card; the save carries over when Age III ships.
+
+### Ages III–VII (roadmap, not v1)
+Each adds a mechanic, not just a multiplier:
+- **III Superintelligence:** recursive self-improvement (a breakthrough that buys the next breakthrough), fusion (power stops being a limit, but a new one appears: heat), medicine (trust), AI-designed hardware (buildings that upgrade themselves).
+- **IV Orbital:** launch windows (cheap launches every so often in game time, not real time), orbital data centers (no power limit, radiation failures), lunar factories, asteroid mining (a materials resource).
+- **V Interplanetary:** four worlds with one trait each: Mars (factories), Mercury (solar power), Europa (cooling), Titan (chemistry); light-lag delays for remote production.
+- **VI Stellar:** Dyson swarm segments, Matrioshka brain layers; the star's output becomes the ceiling.
+- **VII Cosmic:** galactic computation, black-hole computers (Hawking-radiation power), simulated civilizations that make their own news.
+
+## The data wall (why you reset)
+Every run eventually runs out of fresh data. Compute per second above the **wall** is softened: past it, output = wall × (raw ÷ wall)^0.35, and the labs' research slows by the same factor. So more hardware barely helps, and the status pill, the goal box and a purple bar all say so, with a “Distill to go higher →” button.
+
+The wall is `1e5 × (1 + Knowledge earned)^1.5` FLOP/s, times a few multipliers: Scaling laws ×1.25, Self-play ×2, synthetic data (an event choice) ×1.5, and the endless **Fresh data** depth node ×1.4 per level. Knowledge moves it out, so each run goes further than the last. Constants live in `content/tree.js`.
+
+**Measured pacing** (the bot, 3 clicks/s, resetting whenever the gain is at least half its Knowledge):
+
+| Milestone | Time played |
+|---|---|
+| first model | ~2 min |
+| first data center | ~12 min |
+| hits the data wall | ~30–40 min |
+| first distillation (+3 Knowledge) | ~37 min |
+| AGI Age | ~1.2 h (run 2) |
+| Automation Crisis | ~2.8 h |
+| Age II goal (Recursive self-improvement) | ~12 h, after 9 distillations |
+| tree after 16 h | 14 of 25 nodes, depth levels not started |
+
+Runs lengthen from ~40 minutes to ~2.5 hours as Knowledge grows. Balance tests in the suite fail if a content change breaks these bands.
+
+## Prestige
+Each layer resets everything below it and grants a currency spent on permanent upgrades.
+
+| # | Layer | Currency | Opens | Resets |
+|---|---|---|---|---|
+| 1 | Model Distillation | Knowledge | Age I late game (v1) | the run: resources, buildings, models, breakthroughs, age, trust, policies |
+| 2 | The Singularity | Intelligence Shards | Age III | layer 1 and Knowledge |
+| 3 | The Great Migration | Civilization Legacy | Age V | layers 1–2 |
+| 4 | Universal Recursion | Universal Knowledge | Age VII | layers 1–3; the old universe keeps running (multiverse) |
+| 5 | Transcendence | Axioms | late Age VII | everything except Axioms and the multiverse |
+
+**Distillation (v1):** Knowledge earned = ⌊(all-time compute / 5×10⁶)^(1/3)⌋ minus Knowledge already earned. Each Knowledge earned (spent or not) gives +2% compute and pushes the data wall out. The Distill button shows exactly what you'd get.
+
+**Specialization trees:** seven named trees, each a chain of nodes bought with the layer's currency. v1 ships five with four nodes each plus one endless **depth** node per tree (each level costs 1.5–1.7× the last: compute, research, the data wall, capital, offline hours). They're bought with Knowledge: **Computational** (click and building output), **Intellectual** (research, cheaper training), **Industrial** (cheaper infrastructure and power), **Humanist** (trust, better event outcomes), **Temporal** (offline progress, faster ticks of automation). **Expansionist** and **Fundamental** appear with layers 2–3.
+
+**Automation (anti-grind):** distillations unlock toggles, each off until you switch it on:
+- 1st: **auto-buy** (buys the cheapest affordable infrastructure, with a reserve you set);
+- 2nd: **auto-train** (starts the next training run when affordable);
+- 3rd: **auto-research** (cheapest breakthrough);
+- 5th: **auto-power** (keeps capacity ahead of draw);
+- 8th: **auto-event** (picks the option you chose last time for that event);
+- 10th: **auto-distill** (when the gain reaches a multiple you set).
+
+Later layers add auto-colonize, auto-launch, auto-prestige for higher layers. By the late game the game mostly plays itself and the player makes strategic choices.
+
+## News ticker
+A scrolling line under the counter. Headlines are data: `{ id, text, when(state), once?, weight?, hidden? }`.
+- **Milestones** (once, queued at the front): first model, first data center, Age II, first distillation, the 100th distillation (“The intelligence remembers.”), etc.
+- **Decisions:** each event option queues its own headline.
+- **Ambient:** a pool filtered by age, counts, trust and prestige; picked with weights so nothing repeats too soon.
+- **Hidden achievements:** some headlines only appear in odd states (clicking 1,000 times in a row, zero power plants with a data center, trust exactly 50 after a crisis). Seeing one records it in Achievements.
+- v1 has ~110 headlines plus one per event choice and per hidden achievement. Click the ticker to see the archive of every headline seen.
+
+## Achievements and easter eggs
+Kept forever; each gives +1% compute. Progress ones (clicks, buildings, models, FLOP totals, ages, distillations, trust), hidden ones found by playing oddly (exactly 42 laptops, a data center with no power bought, 500 clicks without buying, trust exactly 50, gas-only power, 50 buildings and no model, generation 5 without clicking), and **easter eggs** that the page notices and sends to the engine as an `egg` command (the engine only accepts ids marked `egg`): the Konami code; typing “sudo”, “paperclip”, “hello world” or “recursion”; clicking the ticker 10 times; 15 chip clicks in two seconds; holding the chip for five seconds; playing between 3 and 4 a.m.; flipping the theme five times; clicking the credit line. Hidden ones show as “???” until found.
+
+## Civilization events
+Cards with 2–4 choices and visible trade-offs; some choices need a breakthrough or a stat (shown greyed with the reason). Triggered by thresholds (displacement %, first data center, trust) or, between those, at seeded intervals of *game* time. A card waits until you choose; the game keeps running and nothing expires. Effects: instant changes, lasting **policies**, or modifiers for a stretch of game time. v1 target: ~14 events across Ages I–II, The Automation Crisis among them.
+
+## Data model
+```
+state = {
+  v, content,                 // save format version, content version
+  seed, rng,                  // seeded PRNG state (determinism)
+  t, playT,                   // game seconds this run, total game seconds ever
+  age,                        // 1..7
+  res: { compute, capital, research, trust, robots },
+  stats: { computeRun, computeAll, clicks, clickStreak, distills, ... },
+  b: { [buildingId]: count }, // infrastructure and power counts
+  model: { gen },             // models trained this run
+  tech: [ids],                // breakthroughs
+  policies: [ids],
+  mods: [{ key, mul|add, until }],
+  events: { next, active: { id } | null, history: [{ id, choice, t }] },
+  news: { seen: [ids], queue: [ids], next },
+  ach: [ids],                 // achievements (kept across prestige)
+  prestige: { knowledge, knowledgeAll, tree: [nodeIds] },
+  auto: { buy: { on, reserve }, train: { on }, ... },
+  options: { offline }        // game options that belong to the run
+}
+```
+Content (buildings, power, breakthroughs, events, headlines, tree nodes, ages) is plain data with ids under `content/`. The engine (`engine/sim.js`) is pure: no `Math.random`, `Date` or DOM. The UI dispatches commands (`click`, `buy`, `train`, `research`, `choose`, `distill`, `setAuto`, `treeBuy`), and the loop calls `step(state, 0.1)` in fixed 100 ms steps. Same save plus the same commands gives the same future.
+
+Numbers are plain doubles. Each prestige layer resets the run, so by design a single run stays far below 10³⁰⁸; display uses metric prefixes (kFLOP … QFLOP), then scientific notation. If a later age ever needs more range, a small mantissa/exponent type can replace the hot paths behind `num.js`.
+
+## Balance approach
+- Classic incremental curves: building cost ×1.15 per purchase; each tier ~10× cost and ~6–8× output of the last; training cost ×4 per generation.
+- **Target pacing:** first building within 15 seconds of clicking, first data center around 10 minutes, Age II around 45–60 minutes, first distillation possible at ~40 minutes and worth it at ~60–90. Distillation should make the next Age I take about half as long.
+- A **bot** (`test/bot.js`) plays greedily with the same commands as the UI, at a few strategies, and reports when each milestone happens. Tests assert the pacing stays in bands, so a content change that breaks the curve fails a test.
+- Power, trust and displacement are where the decisions are. The bot checks that ignoring power stalls you and that gas-only power drags trust into regulation.
+
+## Saves and testing
+Copied from ASCEND (not shared code, so ASCEND stays untouched):
+- **Storage:** IndexedDB (`recursion` database), one main slot plus 5 recovery points spaced ≥10 minutes apart. Autosave every 30 seconds, on tab hide, and after prestige.
+- **Export/import:** gzip, envelope `{ format: 'recursion-save', version, content, savedAt, checksum (SHA-256 of state), state, settings? }`, file `name.recursion.json.gz`. Import checks format, version, checksum, migrates, validates.
+- **Migrations:** `migrations[v]` upgrades v → v+1; never edited once shipped. Unknown content ids (a building removed later) are handled by migration, never silently dropped.
+- **Validation:** strict structural checks on everything loaded.
+- **Settings** (theme, reduced motion, ticker speed, number format) in localStorage and carried in exports outside the checksum.
+- **Tests** at `/js/recursion/test/`: fixtures from every save version (fresh, mid Age I, Age II with an event open, after a distillation, an automation-heavy save), corruption and tampering, migration chain, validation, determinism (export → import → same future), offline catch-up equals online play, and the balance bands.
+- **Fixture recorder:** `tools/recursion-fixture-server.py` (a copy of ASCEND's, writing only into RECURSION's fixtures folder). To record after a format or content change:
+  ```
+  python tools/recursion-fixture-server.py site 8761
+  ```
+  Then on `http://127.0.0.1:8761/lab.html`, in the console:
+  ```js
+  const F = await import('/js/recursion/test/make-fixtures.js'); const out = await F.make('YYYY-MM-DD');
+  for (const o of out) await fetch('/__fixture/' + o.file, { method: 'PUT', body: Uint8Array.from(atob(o.base64), (c) => c.charCodeAt(0)) });
+  const m = await (await fetch('/js/recursion/test/fixtures/manifest.json', { cache: 'no-store' })).json();
+  m.fixtures.push(...out.map((o) => o.entry));
+  await fetch('/__fixture/manifest.json', { method: 'PUT', body: JSON.stringify(m, null, 1) + '\n' });
+  ```
+  The server sends `Cache-Control: no-store`, so edited modules load fresh. The tests never touch your real save.
+- **Handy in the console** on `/recursion`: `recursion.state` is the live game, `recursion.sim` the engine; `(await import('/js/recursion/test/bot.js')).run(seed, seconds, plan)` plays headlessly (`REASONABLE`, `PRESTIGE`, `NEGLECT_POWER`, `IDLE`).
+
+## Files
+```
+site/recursion.html, recursion.css
+site/js/recursion/
+  main.js            page, loop, input, saving, glue
+  engine/  sim.js  save.js  rng.js  num.js
+  content/ buildings.js  tech.js  events.js  news.js  tree.js  ages.js  achievements.js
+  ui/      render.js  art.js
+  test/    index.html  run-page.js  saves.test.js  bot.js  make-fixtures.js  fixtures/
+tools/recursion-fixture-server.py
+docs/RECURSION-PLAN.md (this file)
+```
+
+## Phased roadmap
+1. **v1, first playable (built):** Ages I–II, ticker, events, the data wall, Distillation with five trees, depth levels and automation, achievements and easter eggs, saves, tests, lab wiring.
+2. **Polish:** sound (generative, off by default), number-format and reduced-motion settings, more headlines and events from playtesting, phone layout pass.
+3. **Age III + The Singularity:** recursive self-improvement, fusion and heat, Intelligence Shards, the Expansionist tree.
+4. **Ages IV–V + The Great Migration:** launch windows, orbital failures, four worlds with light-lag, Civilization Legacy, auto-colonize.
+5. **Ages VI–VII + Universal Recursion:** Dyson swarms, Matrioshka brains, black holes; old universes keep running as **multiverse** knowledge generators you assign focuses to.
+6. **Transcendence:** Axioms, the Fundamental tree, the ending, and New Game+ rules chosen from Axioms.

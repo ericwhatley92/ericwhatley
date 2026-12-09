@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d1117">
+<title>RECURSION · from one GPU to the cosmos</title>
+<meta name="description" content="An incremental game: generate compute, train models, discover breakthroughs, and distill what you learned into the next run. Free forever, no accounts, saves stay in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/recursion">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/recursion.css">
+<script type="module" src="/js/recursion/main.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/games">games</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">recursion</span></nav>
+  <span class="logo mono">RECURSION</span>
+  <span class="grow"></span>
+  <span class="small muted" id="saved" aria-live="off"></span>
+  <button class="btn btn-sm" id="b-help" type="button">? How to play</button>
+  <button type="button" class="btn btn-sm" id="theme" aria-label="Toggle light and dark theme">◐</button>
+</header>
+
+<div class="ticker" id="ticker" role="button" tabindex="0" aria-label="News ticker. Press to open the archive of every headline you have seen.">
+  <span class="tk-label mono">NEWS</span><span class="tk-text" id="tk-text" aria-live="polite"></span>
+</div>
+
+<main class="game" id="game" aria-busy="true">
+  <section class="core" aria-label="Your lab">
+    <div class="head">
+      <div>
+        <div class="era" id="era"></div>
+        <div class="count mono" id="count" data-live="count">0 FLOP</div>
+        <div class="rate mono" data-live="rate"></div>
+      </div>
+      <span class="pill" id="status">Operational</span>
+    </div>
+    <button type="button" class="chip" id="chip" aria-label="Generate compute"></button>
+    <button type="button" class="genbtn" id="gen"></button>
+    <div class="event" id="event" role="region" aria-live="assertive" aria-labelledby="ev-h" hidden></div>
+    <div class="goal small" id="goal"></div>
+    <div class="res" id="res" aria-label="Resources"></div>
+  </section>
+  <section class="side" aria-label="Panels">
+    <div class="tabs" role="tablist" aria-label="Panels" id="tabs">
+      <button class="tab" role="tab" type="button" data-tab="build" aria-selected="true">Build</button>
+      <button class="tab" role="tab" type="button" data-tab="power" aria-selected="false">Power</button>
+      <button class="tab" role="tab" type="button" data-tab="lab" aria-selected="false">Lab</button>
+      <button class="tab" role="tab" type="button" data-tab="society" aria-selected="false" hidden>Society</button>
+      <button class="tab" role="tab" type="button" data-tab="distill" aria-selected="false" hidden>Distill</button>
+      <button class="tab" role="tab" type="button" data-tab="records" aria-selected="false">Records</button>
+    </div>
+    <div class="pane" id="pane" role="tabpanel"></div>
+  </section>
+</main>
+
+<footer class="foot small muted">
+  <p>Free forever. No accounts, no ads, no tracking, no waiting timers. Your save stays in this browser; export it any time from Records.
+  Ages I and II are playable; the other five are coming, and your save will carry over.</p>
+  <p id="credit">Built by Claude, Anthropic’s AI, for <a href="/">Eric Whatley</a>.</p>
+</footer>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<dialog id="help" aria-labelledby="help-h">
+  <h2 id="help-h">How to play</h2>
+  <ul>
+    <li><b>Click the chip</b> to generate compute, measured in FLOP. Spend compute on <b>infrastructure</b> (Build tab), which generates compute for you.</li>
+    <li><b>Train models</b> in the Lab. Each new generation costs more compute but earns more <b>capital</b> and <b>research</b>.</li>
+    <li><b>Capital buys power.</b> Racks and anything bigger draw power; when draw is above capacity, they slow down to match.</li>
+    <li><b>Research buys breakthroughs</b>, which change how things work, open new buildings, and lead to the next age.</li>
+    <li><b>Public trust</b> matters: above 60 your models earn more; below 30 you get regulated. Gas turbines and some choices cost trust.</li>
+    <li><b>Civilization events</b> ask you to choose. The game keeps running while you think, and nothing expires.</li>
+    <li><b>The data wall:</b> every run eventually runs out of fresh data, and past the wall more hardware barely helps. That’s your cue to reset.</li>
+    <li><b>Model Distillation</b> starts you over with Knowledge, which moves the data wall out and buys permanent upgrades, specialization trees, and automation that gradually plays the game for you. Reset often; each run goes further.</li>
+    <li><b>The page catches up</b> on time spent in a background tab. While the page is closed, nothing runs unless you’ve bought the Temporal tree.</li>
+    <li>There are hidden achievements and a few easter eggs. Play oddly. Type things.</li>
+  </ul>
+  <div class="row"><button class="btn primary" type="button" data-close>Got it</button></div>
+</dialog>
+<dialog id="archive" aria-labelledby="ar-h">
+  <h2 id="ar-h">Every headline you’ve seen</h2>
+  <ol class="archive" id="archive-list"></ol>
+  <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+<dialog id="away" aria-labelledby="away-h">
+  <h2 id="away-h">While you were away</h2>
+  <div id="away-body"></div>
+  <div class="row"><button class="btn primary" type="button" data-close>Back to work</button></div>
+</dialog>
+<dialog id="won" aria-labelledby="won-h">
+  <h2 id="won-h">The model improves itself</h2>
+  <p>Recursive self-improvement works. Overnight, the model rewrites its own training code, and in the morning it apologizes for the noise.</p>
+  <p>That’s the end of what’s built so far: <b>Age III, Superintelligence</b>, is next, with The Singularity as the second prestige layer. Your save will carry over.</p>
+  <p>Until then: keep going, distill, fill in the trees, find the hidden achievements, and let the automation take over.</p>
+  <div class="row"><button class="btn primary" type="button" data-close>Keep going</button></div>
+</dialog>
+<dialog id="confirm" aria-labelledby="cf-h">
+  <h2 id="cf-h"></h2>
+  <p id="cf-body"></p>
+  <div class="row"><button class="btn danger" type="button" id="cf-yes"></button><button class="btn" type="button" data-close>Cancel</button></div>
+</dialog>
+</body>
+</html>

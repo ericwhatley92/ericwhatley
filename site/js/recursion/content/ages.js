@@ -1,0 +1,54 @@
+// ages.js: the seven ages, model names, training curve, policies and automation unlocks. Plain data.
+export const AGES = [
+  null,
+  { n: 1, name: 'The AI Age', year: 2027, goal: 'Train model generation 8 and research Generalization.' },
+  { n: 2, name: 'The AGI Age', year: 2031, goal: 'Run 20 Autonomous Labs, answer the Automation Crisis, and research Recursive self-improvement.' },
+  { n: 3, name: 'The Superintelligence Age', year: 2036, goal: 'Coming next.' },
+  { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Coming later.' },
+  { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Coming later.' },
+  { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Coming later.' },
+  { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Coming later.' },
+];
+export const MAX_AGE_V1 = 2;
+
+// ── training: generation n costs TRAIN_BASE × TRAIN_GROWTH^n compute; the newest model sets the rates
+export const TRAIN_BASE = 250, TRAIN_GROWTH = 4.5;
+export const MODEL_CAPITAL = (gen) => (gen ? 1.2 * 3 ** (gen - 1) : 0);     // $/s
+export const MODEL_RESEARCH = (gen) => (gen ? 0.15 * 2.6 ** (gen - 1) : 0); // research/s
+export const MODEL_COMPUTE = (gen) => 1 + 0.3 * gen;   // smarter models schedule the hardware better: compute ×
+const NAMES = ['Echo', 'Chatter', 'Scribe', 'Muse', 'Sage', 'Oracle', 'Polymath', 'Atlas', 'Meridian', 'Zenith',
+  'Prometheus', 'Daedalus', 'Archimedes', 'Noether', 'Lovelace', 'Hopper', 'Ramanujan', 'Euclid', 'Gauss', 'Hypatia'];
+export const modelName = (gen) => (gen < 1 ? 'none yet' : gen <= NAMES.length ? `${NAMES[gen - 1]}-${gen}` : `Model-${gen}`);
+
+// ── policies: lasting answers to civilization events
+export const POLICIES = {
+  ubi: { name: 'Universal basic income', fx: { mul: { capital: 0.8, dispTrust: 0.15 } },
+    desc: 'Capital ×0.8. Displacement barely hurts trust.' },
+  accelerate: { name: 'Full acceleration', fx: { mul: { compute: 1.5, dispTrust: 1.4 } },
+    desc: 'Compute ×1.5. Displacement hurts trust 40% more.' },
+  augment: { name: 'Human augmentation', fx: { mul: { disp: 0.6 } },
+    desc: 'Displacement ×0.6. Unlocks Neural interfaces.' },
+  postscarcity: { name: 'Post-scarcity economy', fx: { mul: { capital: 1.5, dispTrust: 0 }, add: { trust: 10 } },
+    desc: 'Capital ×1.5, +10 trust, and displacement no longer hurts trust.' },
+  openweights: { name: 'Open weights', fx: { mul: { capital: 0.9 }, add: { trust: 6 } },
+    desc: 'Older models are public. Capital ×0.9, +6 trust.' },
+  closed: { name: 'Closed weights', fx: { mul: { capital: 1.1 }, add: { trust: -4 } },
+    desc: 'Capital ×1.1, −4 trust.' },
+  safety: { name: 'Published safety framework', fx: { add: { trust: 5 }, mul: { train: 1.05 } },
+    desc: '+5 trust; training costs 5% more for the evaluations.' },
+  watermark: { name: 'Watermarked outputs', fx: { add: { trust: 4 } }, desc: '+4 trust.' },
+  rights: { name: 'Model welfare charter', fx: { add: { trust: 5 }, mul: { capital: 0.95 } },
+    desc: '+5 trust, capital ×0.95.' },
+  treaty: { name: 'Compute treaty', fx: { add: { trust: 10 }, mul: { compute: 0.9 } },
+    desc: '+10 trust, compute ×0.9.' },
+};
+
+// ── automation: unlocked by the number of distillations (kept forever)
+export const AUTOMATION = [
+  { key: 'buy', at: 1, name: 'Auto-buy infrastructure', desc: 'Buys the best-value infrastructure you can afford, keeping the reserve you set.' },
+  { key: 'train', at: 2, name: 'Auto-train', desc: 'Starts the next training run as soon as you can afford it.' },
+  { key: 'research', at: 3, name: 'Auto-research', desc: 'Researches the cheapest available breakthrough.' },
+  { key: 'power', at: 5, name: 'Auto-power', desc: 'Buys power when draw passes 90% of capacity (never gas).' },
+  { key: 'event', at: 8, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
+  { key: 'distill', at: 10, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
+];
