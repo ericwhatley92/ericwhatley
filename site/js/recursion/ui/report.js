@@ -64,6 +64,10 @@ function picture(c, s, x, y, w, h, col) {
       if (id === 'earth') ring(c, px, py, 30, 10, -0.25, s.prestige.ring, col);
     });
   }
+  // Grandma's house, in the corner of every age: where it started, still lit
+  const hx = x + 26, hy = y + h - 18;
+  c.fillStyle = '#20262e'; c.fillRect(hx, hy - 22, 30, 22); c.beginPath(); c.moveTo(hx - 4, hy - 22); c.lineTo(hx + 15, hy - 36); c.lineTo(hx + 34, hy - 22); c.fill();
+  c.fillStyle = '#ffd27a'; c.globalAlpha = 0.85; c.fillRect(hx + 11, hy - 15, 8, 7); c.globalAlpha = 1;
   c.restore();
 }
 export function reportStats(s) {

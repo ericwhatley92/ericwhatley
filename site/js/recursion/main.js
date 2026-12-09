@@ -5,6 +5,8 @@ import * as Save from './engine/save.js';
 import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
 import { AGES, RING, WORLDS } from './content/ages.js';
 import { BUILDINGS } from './content/buildings.js';
+import { VENTURES, COSMETICS } from './content/shop.js';
+import { TROPHIES } from './content/achievements.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
@@ -54,7 +56,7 @@ async function boot() {
   wire();
   requestAnimationFrame(frame);
   { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
-  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, say: (t) => siify(t, siFrac(s)) });
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, poke: (id, n, popped) => { if (popped) egg('bulb'); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
   startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
 }
@@ -128,6 +130,8 @@ function drawPanels() {
   const stage = R.chipStage(s);
   if (stage !== chipStage) { chipStage = stage; $('#chip').innerHTML = chipSVG(stage); }
   document.body.dataset.age = String(s.age);
+  const skin = COSMETICS[s.cos?.skin]?.color;   // a look from the shop overrides the age's color
+  if (skin) { document.body.style.setProperty('--accent', skin); document.body.style.setProperty('--accent-ink', '#14110d'); } else { document.body.style.removeProperty('--accent'); document.body.style.removeProperty('--accent-ink'); }
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
   lastRate = r.compute;
   document.body.classList.toggle('walled', r.walled);
@@ -140,18 +144,18 @@ function drawPanels() {
   $('#event').hidden = !ev;
   put('event', ev);
   // tabs that open as the game does
-  const showTab = { society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0 };
+  const showTab = { society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, shop: s.gen >= 1 || s.prestige.distills > 0 };
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
     t.classList.toggle('dot', t.dataset.tab === 'distill' && S.knowledgePending(s) >= 1 && tab !== 'distill');
   }
   const ctx = { settings, snaps, buyN: settings.buyN };
-  const view = { build: R.paneBuild, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, records: R.paneRecords }[tab];
+  const view = { build: R.paneBuild, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, shop: R.paneShop, records: R.paneRecords }[tab];
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
-  while (lastAch < s.ach.length) { const a = ACHIEVEMENTS[s.ach[lastAch++]]; toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach(); }
+  while (lastAch < s.ach.length) { const a = ACHIEVEMENTS[s.ach[lastAch++]]; toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach(); const T = TROPHIES.find((x) => x.at === lastAch); if (T) toast(`🏅 Trophy shelf (${T.at} achievements): ${T.desc}, for good.`, 'good', 5000); }
   if (s.won && !s.flags.wonSeen) { S.ackWon(s); $('#won').showModal(); persist(); }
   drawFast();
 }
@@ -273,7 +277,10 @@ function wire() {
     else if (d.research) act(S.research, d.research);
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
-    else if (d.act === 'respec') confirmBox('Redistribute your Knowledge?', `All ${S.respecRefund(s)} Knowledge spent in the Computational, Intellectual, Industrial and Humanist trees comes back to spend again${s.t < 60 ? '. This run has only just started, so nothing else changes.' : ', and this run starts over in 2027 (your Knowledge progress toward the next point is kept).'} Temporal, Shard and Legacy nodes stay.`, 'Redistribute', () => { if (!act(S.respec)) sfx.reset(); persist(); });
+    else if (d.venture) { if (!act(S.buyVenture, d.venture)) sfx.upgrade(); }
+    else if (d.cos) { if (!act(S.buyCosmetic, d.cos)) { sfx.upgrade(); toast(`${COSMETICS[d.cos].name}: yours for good.`, 'good'); } }
+    else if ('wear' in d) act(S.wearSkin, d.wear);
+    else if (d.act === 'respec') confirmBox('Redistribute your Knowledge?', `All ${S.respecRefund(s)} Knowledge spent in the Computational, Intellectual, Industrial and Humanist trees comes back to spend again${s.t < 60 ? '. This run has only just started, so nothing else changes.' : ', and this run starts over in 2027 (your Knowledge progress toward the next point is kept).'} Temporal, Shard and Legacy nodes stay.`, 'Redistribute', () => { if (!act(S.respec)) { sfx.reset(); egg('respec'); } persist(); });
     else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${S.knowledgePending(s)} Knowledge and start over in 2027. Breakthroughs, buildings, upgrades, models, policies and resources reset.`, 'Distill', () => { if (!act(S.distill)) sfx.reset(); persist(); lastAch = Math.min(lastAch, s.ach.length); });
     else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s)} Intelligence Shards and start over in 2027 with no Knowledge, no Ring and no settled worlds. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
     else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${S.legacyGain(s)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
@@ -305,7 +312,7 @@ function wire() {
   $('#theme').addEventListener('click', () => { const now = Date.now(); themeFlips = themeFlips.filter((t) => now - t < 8000); themeFlips.push(now); if (themeFlips.length >= 5) egg('lights'); });
   // typed words and the old code, anywhere outside a text field
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  const WORDS = { sudo: 'sudo', paperclip: 'paperclip', 'hello world': 'hello', recursion: 'recurse', grandma: 'grandma' };
+  const WORDS = { sudo: 'sudo', paperclip: 'paperclip', 'hello world': 'hello', recursion: 'recurse', grandma: 'grandma', cookie: 'cookie', cookies: 'cookie' };
   let keys = [], typed = '';
   document.addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -320,7 +327,7 @@ function wire() {
   addEventListener('pagehide', persist);
 }
 // the living scene: what a piece is (clicking it only makes it react; see ui/diorama.js)
-const SCENE_SAYS = { house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
+const SCENE_SAYS = { plate: 'Grandma’s cookies. The plate is never empty.', jar: 'The cookie jar. Grandma insisted.', cat: 'Grandma’s cat. Sleeps on whatever is warmest.', neon: 'OPEN 24/7. The lab never closes.', house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
 function sceneLabel(id) {
   if (SCENE_SAYS[id]) return siify(SCENE_SAYS[id], siFrac(s));
   if (id.startsWith('world:')) return `${WORLDS[id.slice(6)].name}: settled. Build its colonies on the Build tab.`;

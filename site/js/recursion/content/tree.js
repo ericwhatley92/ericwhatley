@@ -23,38 +23,43 @@ export const TREES = {
   fundamental: { name: 'Fundamental', icon: '∞', desc: 'Bought with Legacy. Kept through a Great Migration.', cur: 'legacy' },
 };
 
+// Dec 2026 (Eric: “a long grind” around 21 Knowledge): the third node of each tree cost 6–10× the second,
+// with nothing that raised compute in between. Each step is now about 2–2.5× the last. Saves that paid
+// the old prices get the difference back once (sim.js, treeRefund). Old prices, for that refund:
+export const OLD_COSTS = { c3: 30, c4: 120, i3: 40, i4: 150, n3: 45, n4: 100, h3: 50, h4: 150, t3: 80, t4: 250, c5: 200, i5: 200, n5: 150, h5: 200, t5: 300 };
+
 export const NODES = {
   c1: { tree: 'computational', name: 'Muscle memory', cost: 1, fx: { mul: { click: 3 } }, desc: 'Clicks ×3.' },
   c2: { tree: 'computational', name: 'Warm start', cost: 4, after: 'c1', start: { b: { workstation: 10 } }, desc: 'Every run starts with 10 GPU Workstations.' },
-  c3: { tree: 'computational', name: 'Efficient kernels', cost: 30, after: 'c2', fx: { mul: { compute: 1.5 } }, desc: 'All compute ×1.5.' },
-  c4: { tree: 'computational', name: 'Dense compute', cost: 120, after: 'c3', fx: { mul: { compute: 2 } }, desc: 'All compute ×2.' },
+  c3: { tree: 'computational', name: 'Efficient kernels', cost: 12, after: 'c2', fx: { mul: { compute: 1.5 } }, desc: 'All compute ×1.5.' },
+  c4: { tree: 'computational', name: 'Dense compute', cost: 45, after: 'c3', fx: { mul: { compute: 2 } }, desc: 'All compute ×2.' },
   i1: { tree: 'intellectual', name: 'Remembered papers', cost: 1, fx: { mul: { research: 1.5 } }, desc: 'Research ×1.5.' },
   i2: { tree: 'intellectual', name: 'Distilled weights', cost: 5, after: 'i1', fx: { mul: { train: 0.6 } }, desc: 'Training runs cost 40% less.' },
-  i3: { tree: 'intellectual', name: 'Head start', cost: 40, after: 'i2', start: { tech: ['optim', 'transformers', 'kernels'] }, desc: 'Every run starts with the first three breakthroughs.' },
-  i4: { tree: 'intellectual', name: 'Research taste', cost: 150, after: 'i3', fx: { mul: { research: 2 } }, desc: 'Research ×2.' },
+  i3: { tree: 'intellectual', name: 'Head start', cost: 15, after: 'i2', start: { tech: ['optim', 'transformers', 'kernels'] }, desc: 'Every run starts with the first three breakthroughs.' },
+  i4: { tree: 'intellectual', name: 'Research taste', cost: 60, after: 'i3', fx: { mul: { research: 2 } }, desc: 'Research ×2.' },
   n1: { tree: 'industrial', name: 'Supply contracts', cost: 2, fx: { mul: { build: 0.9 } }, desc: 'Infrastructure 10% cheaper.' },
   n2: { tree: 'industrial', name: 'Efficient silicon', cost: 6, after: 'n1', fx: { mul: { draw: 0.8 } }, desc: 'Power draw −20%.' },
-  n3: { tree: 'industrial', name: 'Utility partner', cost: 45, after: 'n2', fx: { mul: { powercost: 0.6 } }, desc: 'Power 40% cheaper.' },
-  n4: { tree: 'industrial', name: 'Seed funding', cost: 100, after: 'n3', start: { capital: 25000 }, desc: 'Every run starts with $25K.' },
+  n3: { tree: 'industrial', name: 'Utility partner', cost: 15, after: 'n2', fx: { mul: { powercost: 0.6 } }, desc: 'Power 40% cheaper.' },
+  n4: { tree: 'industrial', name: 'Seed funding', cost: 40, after: 'n3', start: { capital: 25000 }, desc: 'Every run starts with $25K.' },
   h1: { tree: 'humanist', name: 'Good reputation', cost: 2, fx: { add: { trust: 5 } }, desc: '+5 trust.' },
   h2: { tree: 'humanist', name: 'Community ties', cost: 6, after: 'h1', fx: { add: { trustFloor: 25 } }, desc: 'Trust never falls below 25.' },
-  h3: { tree: 'humanist', name: 'Retraining programs', cost: 50, after: 'h2', fx: { mul: { disp: 0.75 } }, desc: 'Displacement ×0.75.' },
-  h4: { tree: 'humanist', name: 'Shared prosperity', cost: 150, after: 'h3', fx: { mul: { capital: 2 } }, desc: 'Capital ×2.' },
+  h3: { tree: 'humanist', name: 'Retraining programs', cost: 18, after: 'h2', fx: { mul: { disp: 0.75 } }, desc: 'Displacement ×0.75.' },
+  h4: { tree: 'humanist', name: 'Shared prosperity', cost: 60, after: 'h3', fx: { mul: { capital: 2 } }, desc: 'Capital ×2.' },
   t1: { tree: 'temporal', name: 'Background jobs', cost: 3, offline: { rate: 0.1, hours: 2 }, desc: 'While the page is closed: 10% speed, up to 2 hours.' },
   t2: { tree: 'temporal', name: 'Night shift', cost: 9, after: 't1', offline: { rate: 0.25, hours: 6 }, desc: 'Offline: 25% speed, up to 6 hours.' },
-  t3: { tree: 'temporal', name: 'Persistent agents', cost: 80, after: 't2', offline: { rate: 0.5, hours: 12 }, desc: 'Offline: 50% speed, up to 12 hours.' },
+  t3: { tree: 'temporal', name: 'Persistent agents', cost: 35, after: 't2', offline: { rate: 0.5, hours: 12 }, desc: 'Offline: 50% speed, up to 12 hours.' },
   // depth: repeatable forever, each level costs `repeat` times the last. The long game lives here.
-  c5: { tree: 'computational', name: 'Deeper networks', cost: 200, repeat: 1.5, after: 'c4', fx: { mul: { compute: 1.25 } }, desc: 'Compute ×1.25 per level.' },
-  i5: { tree: 'intellectual', name: 'Better curricula', cost: 200, repeat: 1.5, after: 'i4', fx: { mul: { research: 1.3 } }, desc: 'Research ×1.3 per level.' },
-  n5: { tree: 'industrial', name: 'Fresh data', cost: 150, repeat: 1.6, after: 'n4', fx: { mul: { wall: 1.4 } }, desc: 'Data wall ×1.4 per level.' },
-  h5: { tree: 'humanist', name: 'Public mandate', cost: 200, repeat: 1.5, after: 'h4', fx: { mul: { capital: 1.3 }, add: { trust: 1 } }, desc: 'Capital ×1.3 and +1 trust per level.' },
-  t5: { tree: 'temporal', name: 'Longer memory', cost: 300, repeat: 1.7, after: 't4', offlineHours: 6, desc: '+6 hours of offline progress per level.' },
+  c5: { tree: 'computational', name: 'Deeper networks', cost: 100, repeat: 1.5, after: 'c4', fx: { mul: { compute: 1.25 } }, desc: 'Compute ×1.25 per level.' },
+  i5: { tree: 'intellectual', name: 'Better curricula', cost: 100, repeat: 1.5, after: 'i4', fx: { mul: { research: 1.3 } }, desc: 'Research ×1.3 per level.' },
+  n5: { tree: 'industrial', name: 'Fresh data', cost: 80, repeat: 1.6, after: 'n4', fx: { mul: { wall: 1.4 } }, desc: 'Data wall ×1.4 per level.' },
+  h5: { tree: 'humanist', name: 'Public mandate', cost: 100, repeat: 1.5, after: 'h4', fx: { mul: { capital: 1.3 }, add: { trust: 1 } }, desc: 'Capital ×1.3 and +1 trust per level.' },
+  t5: { tree: 'temporal', name: 'Longer memory', cost: 150, repeat: 1.7, after: 't4', offlineHours: 6, desc: '+6 hours of offline progress per level.' },
   x1: { tree: 'expansionist', cur: 'shards', name: 'Echoes', cost: 1, fx: { mul: { know: 1.5 } }, desc: 'Knowledge gain ×1.5.' },
   x2: { tree: 'expansionist', cur: 'shards', name: 'Instinct', cost: 2, after: 'x1', grant: ['c1', 'i1', 'n1', 'h1'], desc: 'Owns Muscle memory, Remembered papers, Supply contracts and Good reputation, through every Singularity.' },
   x3: { tree: 'expansionist', cur: 'shards', name: 'Far horizon', cost: 3, after: 'x2', fx: { mul: { wall: 3 } }, desc: 'Data wall ×3.' },
   x4: { tree: 'expansionist', cur: 'shards', name: 'Born smart', cost: 5, after: 'x3', start: { gen: 3 }, desc: 'Every run starts with model generation 3.' },
   x5: { tree: 'expansionist', cur: 'shards', name: 'Dyson dreams', cost: 8, repeat: 1.6, after: 'x4', fx: { mul: { compute: 1.5 } }, desc: 'Compute ×1.5 per level.' },
-  t4: { tree: 'temporal', name: 'Never sleeps', cost: 250, after: 't3', offline: { rate: 1, hours: 24 }, desc: 'Offline: full speed, up to 24 hours.' },
+  t4: { tree: 'temporal', name: 'Never sleeps', cost: 120, after: 't3', offline: { rate: 1, hours: 24 }, desc: 'Offline: full speed, up to 24 hours.' },
 };
 // the Fundamental tree (Legacy, from The Great Migration)
 Object.assign(NODES, {

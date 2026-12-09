@@ -40,8 +40,9 @@
   <span class="logo mono">RECURSION</span>
   <span class="grow"></span>
   <span class="small muted" id="saved" aria-live="off"></span>
-  <button class="btn btn-sm" type="button" data-act="export" title="Download your save as a file, to back it up or move it to another browser">⬇ Export</button>
-  <button class="btn btn-sm" type="button" data-act="import" title="Load a save file you exported">📂 Import</button>
+  <button class="btn btn-sm" type="button" data-open="report" title="A picture of how far you’ve come, to save or share">📜<span class="lbl"> Share</span></button>
+  <button class="btn btn-sm" type="button" data-act="export" title="Download your save as a file, to back it up or move it to another browser">⬇<span class="lbl"> Export</span></button>
+  <button class="btn btn-sm" type="button" data-act="import" title="Load a save file you exported">📂<span class="lbl"> Import</span></button>
   <input type="file" id="f-import" accept=".gz,.json,application/gzip,application/json" hidden>
   <button class="btn btn-sm" id="b-help" type="button">? How to play</button>
   <button type="button" class="btn btn-sm" id="theme" aria-label="Toggle light and dark theme">◐</button>
@@ -82,6 +83,7 @@
       <button class="tab" role="tab" type="button" data-tab="lab" aria-selected="false">Lab</button>
       <button class="tab" role="tab" type="button" data-tab="society" aria-selected="false" hidden>Society</button>
       <button class="tab" role="tab" type="button" data-tab="distill" aria-selected="false" hidden>Distill</button>
+      <button class="tab" role="tab" type="button" data-tab="shop" aria-selected="false" hidden>Shop</button>
       <button class="tab" role="tab" type="button" data-tab="records" aria-selected="false">Records</button>
     </div>
     <div class="pane" id="pane" role="tabpanel"></div>

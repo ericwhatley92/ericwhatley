@@ -4,6 +4,7 @@
 // a save from version v to v + 1, and shipped migrations are never edited.
 import { VERSION, CONTENT_VERSION } from './sim.js';
 import { BUILDINGS } from '../content/buildings.js';
+import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
@@ -162,6 +163,9 @@ export function validateState(s) {
   if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 7)) return 'stats';
+  if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';
+  if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)))) return 'cosmetics';
+  if (st.treeV !== undefined && st.treeV !== 2) return 'stats';
   if (st.knowEver !== undefined && !(Number.isInteger(st.knowEver) && st.knowEver >= 0)) return 'stats';
   if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
   const P = s.prestige;

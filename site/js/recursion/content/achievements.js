@@ -6,6 +6,19 @@ const b = (s, id) => s.b[id] ?? 0;
 const ALL = (s) => Object.values(s.b).reduce((a, n) => a + n, 0);
 
 export const ACH_BONUS = 0.01;
+// achievements also pay out on a shelf: every so many earned, a lasting reward (kept forever)
+export const TROPHIES = [
+  { at: 5, fx: { mul: { click: 2 } }, desc: 'Clicks ×2' },
+  { at: 10, fx: { mul: { build: 0.95 } }, desc: 'Infrastructure 5% cheaper' },
+  { at: 15, fx: { add: { trust: 5 } }, desc: '+5 trust' },
+  { at: 20, fx: { mul: { research: 1.25 } }, desc: 'Research ×1.25' },
+  { at: 30, fx: { mul: { capital: 1.5 } }, desc: 'Capital ×1.5' },
+  { at: 40, fx: { mul: { wall: 1.25 } }, desc: 'Data wall ×1.25' },
+  { at: 50, fx: { mul: { know: 1.1 } }, desc: 'Knowledge gain ×1.1' },
+  { at: 65, fx: { mul: { compute: 1.5 } }, desc: 'Compute ×1.5' },
+  { at: 80, fx: { mul: { compute: 2 } }, desc: 'Compute ×2' },
+  { at: 95, fx: { mul: { know: 1.25 } }, desc: 'Knowledge gain ×1.25' },
+];
 export const ACHIEVEMENTS = {
   // ── progress
   click1: { name: 'Hello, world', desc: 'Generate compute by hand.', check: (s) => s.stats.clicks >= 1 },
@@ -113,5 +126,30 @@ export const ACHIEVEMENTS = {
     news: 'Grandma calls to ask if her laptop is behaving. It is now computing the universe. She says that’s nice, dear.' },
   recurse: { hidden: true, egg: true, name: 'Recursion', desc: 'Type “recursion” anywhere on the page.',
     news: 'To understand this headline, see: this headline.' },
+  // ── Dec 2026: more to reach for
+  click50k: { name: 'Thousand-click stare', desc: 'Click the chip 50,000 times.', check: (s) => s.stats.clicks >= 50000 },
+  gen15: { name: 'It writes itself', desc: 'Reach model generation 15.', check: (s) => s.gen >= 15 },
+  b1000: { name: 'Megaproject', desc: 'Own 1,000 pieces of infrastructure at once.', check: (s) => ALL(s) >= 1000 },
+  distill50: { name: 'Distillery', desc: 'Distill 50 times.', check: (s) => s.prestige.distills >= 50 },
+  know100: { name: 'Well read', desc: 'Earn 100 Knowledge in one cycle.', check: (s) => s.prestige.knowledgeAll >= 100 },
+  know1000: { name: 'Library of Alexandria', desc: 'Earn 1,000 Knowledge in one cycle.', check: (s) => s.prestige.knowledgeAll >= 1000 },
+  sing10: { name: 'Groundhog decade', desc: 'Go through The Singularity 10 times.', check: (s) => s.prestige.sings >= 10 },
+  mig2: { name: 'Old soul', desc: 'Begin a second Great Migration.', check: (s) => s.prestige.migrations >= 2 },
+  venture1: { name: 'Seed round', desc: 'Buy a venture with capital.', check: (s) => Object.keys(s.ven ?? {}).length >= 1 },
+  venture25: { name: 'Portfolio', desc: 'Own 25 venture levels in one run.', check: (s) => Object.values(s.ven ?? {}).reduce((a, n) => a + n, 0) >= 25 },
+  style: { name: 'Interior design', desc: 'Buy something purely for the look of it.', check: (s) => (s.cos?.own.length ?? 0) >= 1 },
+  ach50: { name: 'Trophy cabinet', desc: 'Earn 50 achievements.', check: (s) => s.ach.length >= 50 },
+  // hidden ones: play strangely
+  minimal: { hidden: true, name: 'Minimalist', desc: 'Reach model generation 8 with 20 or fewer machines.', check: (s) => s.gen >= 8 && ALL(s) <= 20 },
+  speedrun: { hidden: true, name: 'Speedrunner', desc: 'Distill for 3+ Knowledge within 15 minutes of a run starting.', check: (s) => s.stats.runs.some((r) => r.t < 900 && r.gain >= 3) },
+  patience: { hidden: true, name: 'The long game', desc: 'Keep one run going for six hours.', check: (s) => s.t >= 21600 },
+  hoard: { hidden: true, name: 'Rainy day fund', desc: 'Sit on $1 quadrillion of capital.', check: (s) => s.res.capital >= 1e15 },
+  // easter eggs the page notices
+  cookie: { hidden: true, egg: true, name: 'Something smells good', desc: 'Type “cookie” anywhere on the page.', news: 'Lab reports unexplained smell of baking. Productivity up 3%.' },
+  recipe: { hidden: true, egg: true, name: 'The secret recipe', desc: 'Visit Grandma’s house ten times in the scene.', news: 'Grandma declines to share the recipe “with a computer.”' },
+  bulb: { hidden: true, egg: true, name: 'Lights out', desc: 'Pop the bulb in the first room.' },
+  bsod: { hidden: true, egg: true, name: 'Fatal exception', desc: 'Crash three of Grandma’s laptops in a row.' },
+  liftoff: { hidden: true, egg: true, name: 'Ground control', desc: 'Launch five rockets at the Moon.' },
+  respec: { hidden: true, egg: true, name: 'Second thoughts', desc: 'Redistribute your Knowledge.' },
 };
 export const ACH_IDS = Object.keys(ACHIEVEMENTS);

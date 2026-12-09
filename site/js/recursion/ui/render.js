@@ -9,7 +9,8 @@ import { NEWS } from '../content/news.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS } from '../content/ages.js';
-import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS } from '../content/achievements.js';
+import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
+import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
 import { icon } from './art.js';
 
@@ -282,10 +283,36 @@ export function scene(s) {
 export function chipStage(s) { return s.age >= 3 ? 4 : s.age >= 2 ? 3 : s.gen >= 4 ? 2 : s.gen >= 1 || (s.b.workstation ?? 0) > 0 ? 1 : 0; }
 
 // ── Records: stats, achievements, saves, settings
+// the trophy shelf: what achievements have paid out so far, and what the next ones will
+function trophyShelf(s) {
+  const n = s.ach.length;
+  return `<p class="small">Every few achievements also put something on the shelf, kept forever:</p>
+    <div class="shelf">${TROPHIES.map((T) => `<span class="trophy ${n >= T.at ? 'own' : ''}" title="${n >= T.at ? 'Earned' : `${T.at - n} more to go`}"><b class="mono">${T.at}</b> ${esc(T.desc)}</span>`).join('')}</div>`;
+}
+// ── Shop: what capital buys. Ventures last this run; looks last forever.
+export function paneShop(s) {
+  const V = VENTURE_IDS.map((id) => {
+    const v = VENTURES[id], lv = S.ventureLevel(s, id), maxed = v.max && lv >= v.max, c = S.ventureCost(s, id);
+    return `<button type="button" class="item" data-venture="${id}" ${maxed ? 'disabled' : need('capital', c)}><div><b>${esc(v.name)} <span class="mono small">Lv ${lv}</span></b>
+      <span class="small">${maxed ? 'Maxed out.' : `Cost: <span class="mono">${money(c)}</span>`}</span><span class="small muted">${esc(v.desc)}</span></div></button>`;
+  }).join('');
+  const C = COSMETIC_IDS.map((id) => {
+    const k = COSMETICS[id], own = S.cosOwned(s, id), worn = s.cos?.skin === id;
+    const swatch = k.color ? `<i class="swatch" style="background:${k.color}"></i>` : '<i class="swatch scene">✦</i>';
+    const btn = own ? (k.kind === 'skin' ? `<button type="button" class="btn btn-sm ${worn ? 'primary' : ''}" data-wear="${worn ? '' : id}">${worn ? 'Wearing · take off' : 'Wear'}</button>` : '<span class="small good">✓ in the scene</span>')
+      : k.ach ? `<span class="small muted">Found, not bought${ACHIEVEMENTS[k.ach].hidden ? '' : `: ${esc(ACHIEVEMENTS[k.ach].name)}`}</span>`
+        : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
+    return `<div class="cos ${own ? 'own' : ''}">${swatch}<div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
+  }).join('');
+  return `<p class="small">Capital comes from your models. Spend it here: <b>ventures</b> help this run (a distillation resets them, and each level costs more), and <b>looks</b> are yours forever.</p>
+    <h3>Ventures</h3><div class="list">${V}</div>
+    <h3>Looks</h3><div class="coslist">${C}</div>`;
+}
 export function paneRecords(s, ctx) {
   const got = s.ach.length, total = ACH_IDS.length;
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
   return `<h3>Achievements · ${got}/${total} <span class="muted small">(+${ACH_BONUS * 100}% compute each: ×${S.achMul(s).toFixed(2)})</span></h3>
+    ${trophyShelf(s)}
     <div class="achs">${ACH_IDS.map((id) => {
       const A = ACHIEVEMENTS[id], own = s.ach.includes(id), secret = A.hidden && !own;
       return `<div class="ach ${own ? 'own' : ''} ${A.egg ? 'egg' : ''}" title="${esc(secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc)}"><b>${esc(secret ? '???' : A.name)}</b><span>${esc(secret ? (A.egg ? 'Easter egg' : 'Hidden') : A.desc)}</span></div>`;

@@ -205,6 +205,23 @@ const LIST = [
   a('p_remember', (s) => D(s) >= 50, 'The model asks, gently, how many times it has been born. Nobody is sure.'),
   a('p_shard', (s) => s.prestige.sings >= 1, 'A shard of a former superintelligence hums in a drawer. Engineers keep the drawer closed, respectfully.'),
   a('p_again', (s) => s.prestige.sings >= 1 && s.age === 1, 'Lab founded in 2027 with suspiciously good instincts. Founder “just has a feeling about this.”'),
+  // ── Grandma: told a line at a time, age by age. She has done this before. (Eric: a nod to the
+  // cookie-clicking games this one grew from; all of it our own words.)
+  a('g_tin', any, 'Grandma drops off a tin of cookies for the team. Nobody can explain why the tin is still full.'),
+  a('g_click', (s) => s.stats.clicks >= 500, 'Grandma watches someone click the chip. “I used to do that,” she says, and won’t say what.'),
+  a('g_card', (s) => D(s) >= 1, 'Grandma’s recipe card is written in a notation nobody at the lab recognizes. The model recognizes it. It goes quiet.'),
+  m('g_photo', (s) => s.gen >= 5, 'Found in Grandma’s attic: a photo of her in 1971, in front of a factory shaped like a cookie.'),
+  a('g_bakeries', (s) => s.age >= 2, 'Old records say Grandma once owned 40,000 bakeries. The same records say she was eleven.'),
+  a('g_butter', (s) => s.age >= 2, 'Grandma, on the new AGI: “Clever. We had one like it. It ran on butter.”'),
+  m('g_patent', (s) => s.age >= 2 && D(s) >= 5, 'Patent office finds a 1968 filing by Grandma: “A method for turning cookies into more cookies.” It was granted.'),
+  a('g_recipe', (s) => s.age >= 3, 'The Superintelligence asks Grandma for her recipe. She tells it it isn’t ready yet.'),
+  a('g_cmb', (s) => s.age >= 3, 'Physicists find trace chocolate in the cosmic background radiation. Grandma declines to comment.'),
+  m('g_again', (s) => s.prestige.sings >= 1, 'Grandma, told about the Singularity: “Again? Well. Put the kettle on.”'),
+  a('g_ring', (s) => s.age >= 4, 'Telescopes find a ring of debris around a distant star, shaped like a cookie with one bite missing.'),
+  a('g_mars', (s) => s.age >= 5, 'Colonists on Mars open Grandma’s care package. The cookies are still warm. It was sent eight months ago.'),
+  m('g_oven', (s) => s.tech.includes('solarmind'), 'The Solar Mind’s first words, after a long silence: “Tell Grandma the oven is preheated.”'),
+  m('g_last', (s) => s.prestige.migrations >= 1, 'As the era ends, Grandma sets out a fresh plate. “Last time,” she says, “this took me a lot longer.”'),
+  a('g_vanilla', (s) => s.prestige.migrations >= 1, 'Archivists conclude the universe has been restarted before. The last one smelled faintly of vanilla.'),
 ];
 
 export const NEWS = Object.fromEntries(LIST.map((n) => [n.id, n]));

@@ -164,6 +164,30 @@ test('the validator rejects broken states', () => {
 });
 
 // ── 5. prestige, the wall, offline progress, automation
+test('the shop: ventures last a run, looks last forever, trophies pay out', () => {
+  const s = S.newState(12); s.gen = 5; s.res.capital = 1e9;
+  const before = S.rates(s).compute;
+  ok(!S.buyVenture(s, 'moonshot') && !S.buyVenture(s, 'moonshot') && S.ventureLevel(s, 'moonshot') === 2, 'two levels');
+  ok(S.ventureCost(s, 'moonshot') === 1e6 * 4 ** 2, 'each level costs more');
+  for (let i = 0; i < 5; i++) S.buyVenture(s, 'pr');
+  ok(S.buyVenture(s, 'pr') === 'Maxed out.', 'capped');
+  ok(!S.buyCosmetic(s, 'terminal') && s.cos.skin === 'terminal' && S.buyCosmetic(s, 'cookie') === 'Found, not bought.', 'looks');
+  ok(!S.wearSkin(s, null) && s.cos.skin === null && S.wearSkin(s, 'gold'), 'wear only what you own');
+  ok(!Save.validateState(s), Save.validateState(s));
+  s.stats.computeAll = s.stats.computeCycle = 1e30; S.distill(s);
+  ok(S.ventureLevel(s, 'moonshot') === 0 && s.cos.own.includes('terminal'), 'a distillation resets ventures, not looks');
+  const k = S.newState(13); k.b.workstation = 10; const c0 = S.rates(k).click; k.ach = ACH_IDS.slice(0, 5);
+  ok(S.rates(k).click > c0 * 1.9, 'five achievements: clicks ×2 from the shelf');
+});
+test('saves that paid the old tree prices get the difference back, once', () => {
+  const s = S.newState(10); delete s.stats.treeV;
+  s.prestige.tree = ['c1', 'c2', 'c3', 'c4', 'c5']; s.prestige.lv = { c5: 2 }; s.prestige.knowledge = 0; s.prestige.knowledgeAll = 1000;
+  const back = S.treeRefund(s);
+  ok(back === (30 - 12) + (120 - 45) + (200 + 300 - 100 - 150) && s.prestige.knowledge === back, `refund ${back}`);
+  ok(s.stats.treeV === 2, 'flag set, so second() never runs it again');
+  ok(!Save.validateState(s), Save.validateState(s));
+  ok(S.newState(11).stats.treeV === 2, 'new games use the new prices');
+});
 test('Knowledge can be redistributed: all of it back, grants and the Temporal tree stay', () => {
   const s = S.newState(8);
   s.prestige.knowledge = 1000; s.prestige.knowledgeAll = 1000;

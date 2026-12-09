@@ -260,3 +260,15 @@ dialog { background: var(--card); color: var(--fg); border: 1px solid var(--line
 dialog::backdrop { background: #0009; }
 dialog ul { padding-left: 18px; } dialog li { margin-bottom: 6px; }
 .archive { max-height: 55vh; overflow: auto; padding-left: 22px; font-size: 13px; }
+
+/* shop and trophy shelf */
+.coslist { display: grid; gap: 6px; }
+.cos { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; background: var(--card2); }
+.cos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cos.own { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent); }
+.swatch { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; color: var(--muted); border: 1px solid var(--line); }
+.shelf { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.trophy { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); }
+.trophy b { color: var(--muted); margin-right: 3px; }
+.trophy.own { color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); } .trophy.own b { color: var(--accent); }
+@media (max-width: 900px) { .lbl { display: none; } }

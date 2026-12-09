@@ -6,10 +6,11 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT } from '../content/news.js';
-import { NODES, KNOW_DIV, KNOW_BONUS, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
+import { NODES, OLD_COSTS, KNOW_DIV, KNOW_BONUS, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS } from '../content/ages.js';
-import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS } from '../content/achievements.js';
+import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
+import { VENTURES, COSMETICS } from '../content/shop.js';
 
 export const VERSION = 4;              // save format
 export const CONTENT_VERSION = 'r4.0'; // content set (buildings, tech, events, …)
@@ -29,7 +30,7 @@ export function newState(seed) {
   const s = {
     v: VERSION, content: CONTENT_VERSION, seed, rng: { r: seed },
     t: 0, playT: 0, acc: 0,
-    stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [] },
+    stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [], treeV: 2 },
     prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0 },
     auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false },
     spark: { next: FIRST_SPARK, until: 0 },
@@ -46,6 +47,7 @@ function resetRun(s) {
   s.age = 1; s.ageT = 0; s.t = 0; s.acc = 0;
   s.res = { compute: 0, capital: 0, research: 0, robots: 0, materials: 0 };
   s.b = {}; s.gen = 0; s.tech = []; s.policies = []; s.mods = []; s.up = [];
+  s.ven = {};    // ventures bought with capital this run (content/shop.js)
   s.lagN = {};   // Age V: world buildings' output as it has arrived so far (light-lag)
   s.trust = 50; s.trustBase = 50; s.disp = 0; s.won = false; s.align = 50; s.alignBase = 50;
   s.flags = { overdraw: 0, walled: false, wonSeen: false };
@@ -71,9 +73,11 @@ const cache = new WeakMap();
 function memo(s) {
   let lv = 0;
   for (const k in s.prestige.lv) lv += s.prestige.lv[k];
+  let ven = 0;
+  for (const k in s.ven ?? {}) ven += s.ven[k];
   let c = cache.get(s);
-  if (!c || c.t !== s.t || c.ring !== s.prestige.ring || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
-    c = { t: s.t, ring: s.prestige.ring, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map() };
+  if (!c || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
+    c = { ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map() };
     cache.set(s, c);
   }
   return c;
@@ -99,6 +103,8 @@ function mulOf(s, key) {
   for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.prestige.tree) { const v = NODES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= NODES[id].repeat ? v ** (s.prestige.lv[id] ?? 0) : v; }
   for (const x of s.mods) if (x.key === key) m *= x.mul;
+  for (const id in s.ven ?? {}) { const v = VENTURES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v ** s.ven[id]; }
+  for (const T of TROPHIES) if (s.ach.length >= T.at) { const v = T.fx.mul?.[key]; if (v !== undefined) m *= v; }
   return m;
 }
 function addOf(s, key) {
@@ -107,6 +113,8 @@ function addOf(s, key) {
   for (const id of s.policies) a += POLICIES[id]?.fx?.add?.[key] ?? 0;
   for (const id of s.up) a += UPGRADES[id]?.fx?.add?.[key] ?? 0;
   for (const id of s.prestige.tree) a += (NODES[id]?.fx?.add?.[key] ?? 0) * (NODES[id]?.repeat ? s.prestige.lv[id] ?? 0 : 1);
+  for (const id in s.ven ?? {}) a += (VENTURES[id]?.fx?.add?.[key] ?? 0) * s.ven[id];
+  for (const T of TROPHIES) if (s.ach.length >= T.at) a += T.fx.add?.[key] ?? 0;
   return a;
 }
 export const tierMul = (n) => 2 ** TIERS.filter((x) => n >= x).length;
@@ -205,6 +213,7 @@ export function advance(s, seconds, dt = 1) {
 function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats.computeAll += x; s.stats.computeCycle += x; }
 
 function second(s, r) {
+  if (s.stats.treeV !== 2) treeRefund(s);
   if (!(s.stats.maxAge >= s.age)) s.stats.maxAge = Math.max(s.age, maxAge(s));
   if (s.stats.siAt == null && s.tech.includes('asi')) s.stats.siAt = s.playT;   // the decree: AI is now SI (see ui/si.js)
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
@@ -531,6 +540,48 @@ export function respec(s) {
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !back.has(id)));
   resetRun(s);
   grant(s);
+  return null;
+}
+// once per save from before the Dec 2026 tree prices: give back what the cheaper nodes now save
+export function treeRefund(s) {
+  const was = (id, lv) => { const N = NODES[id], c = +OLD_COSTS[id]; if (!N.repeat) return c; let t = 0; for (let l = 0; l < lv; l++) t += Math.ceil(c * N.repeat ** l); return t; };
+  let back = 0;
+  for (const id of s.prestige.tree) if (OLD_COSTS[id] !== undefined && !s.prestige.tree.some((o) => NODES[o]?.grant?.includes(id))) back += was(id, s.prestige.lv[id] ?? 0) - paid(id, s.prestige.lv[id] ?? 0);
+  s.prestige.knowledge += Math.max(0, back);
+  s.stats.treeV = 2;
+  return back;
+}
+// ── the shop: ventures (this run) and cosmetics (forever), bought with capital
+export const ventureLevel = (s, id) => s.ven?.[id] ?? 0;
+export const ventureCost = (s, id) => VENTURES[id].cost * VENTURES[id].grow ** ventureLevel(s, id);
+export function buyVenture(s, id) {
+  const V = VENTURES[id];
+  if (!V) return 'Unknown.';
+  if (V.max && ventureLevel(s, id) >= V.max) return 'Maxed out.';
+  const c = ventureCost(s, id);
+  if (s.res.capital < c) return 'Not enough capital.';
+  s.res.capital -= c;
+  s.ven ??= {};
+  s.ven[id] = ventureLevel(s, id) + 1;
+  return null;
+}
+export const cosOwned = (s, id) => (COSMETICS[id]?.ach ? s.ach.includes(COSMETICS[id].ach) : !!s.cos?.own.includes(id));
+export function buyCosmetic(s, id) {
+  const C = COSMETICS[id];
+  if (!C) return 'Unknown.';
+  if (cosOwned(s, id)) return 'Owned.';
+  if (C.ach) return 'Found, not bought.';
+  if (s.res.capital < C.cost) return 'Not enough capital.';
+  s.res.capital -= C.cost;
+  s.cos ??= { own: [], skin: null };
+  s.cos.own.push(id);
+  if (C.kind === 'skin') s.cos.skin = id;
+  return null;
+}
+export function wearSkin(s, id) {
+  if (id && (COSMETICS[id]?.kind !== 'skin' || !cosOwned(s, id))) return 'Not yours yet.';
+  s.cos ??= { own: [], skin: null };
+  s.cos.skin = id || null;
   return null;
 }
 export function offlineRule(s) {
