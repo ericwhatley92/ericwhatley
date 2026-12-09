@@ -18,6 +18,8 @@ export function summary(s) {
     tech: [...s.research.done].sort(), current: s.research.current,
     res: Object.fromEntries(Object.entries(s.res).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
     rules: s.rules.map((r) => r.name), prio: { ...s.prio }, log: s.log.length,
+    // added with save v3; older fixtures don't record these, and tests compare only what's recorded
+    ...(s.events ? { event: s.events.active?.id ?? null, events: s.events.history.length, mods: (s.mods ?? []).length } : {}),
   };
 }
 
@@ -41,6 +43,7 @@ function scenarios() {
 
   // awkward data: unicode and markup in the name, switched-off and burning buildings, overrides
   const edge = run(31337, 70, REASONABLE, 999).s;
+  if (edge.events) for (let i = 0; i < 24 * 60 && !edge.events.active; i++) S.tick(edge, 1);   // saved mid-decision
   edge.name = 'Ñandú 🏔️ <b>&"quotes"</b>';
   edge.b.find((b) => b.type === 'forager' || b.type === 'farm').on = false;
   const wooden = edge.b.find((b) => b.type === 'hut'); if (wooden) wooden.fire = 6;

@@ -11,10 +11,11 @@ import { economy } from '../systems/economy.js';
 import { people } from '../systems/people.js';
 import { hazards } from '../systems/hazards.js';
 import { research } from '../systems/research.js';
+import { events, resolve } from '../systems/events.js';
 import { runRules, ruleSlots, validateRule } from './rules.js';
 
-export const VERSION = 2;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
-export const CONTENT_VERSION = 'age1.0';
+export const VERSION = 3;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
+export const CONTENT_VERSION = 'age1.1';
 export const HOURS_PER_DAY = 24, DAYS_PER_SEASON = 30, SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const DAYS_PER_YEAR = DAYS_PER_SEASON * 4;
 
@@ -32,6 +33,7 @@ export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 
     pop: { n: 8, health: 90, stability: 65, homeless: 0, hungry: 0, thirsty: 0, cold: 0 },
     prio: {}, research: { done: [], current: null, progress: 0 }, rules: [], ruleState: {},
     log: [], stats: [], flow: { prod: {}, use: {} }, flowDay: { prod: {}, use: {} }, age: 1, won: {},
+    events: { next: 0, active: null, history: [] }, mods: [],
     playMs: 0, lastExportPlay: 0, created: Date.now(),
   };
   Object.assign(s.res, { food: 80, wood: 60, stone: 16 });
@@ -129,6 +131,7 @@ export function command(s, c) {
     if (i < 0) s.rules.push(c.rule); else s.rules[i] = c.rule;
     return null;
   }
+  if (c.do === 'choose') return resolve(s, Number.isInteger(c.i) ? c.i : -1);
   if (c.do === 'deleteRule') { s.rules = s.rules.filter((r) => r.id !== c.id); delete s.ruleState[c.id]; return null; }
   return 'Unknown command.';
 }
@@ -140,6 +143,7 @@ export function tick(s, hours = 1) {
     people(s);
     hazards(s);
     research(s);
+    events(s);
     if (ruleSlots(s)) runRules(s, command);
     s.t++;
     if (s.t % HOURS_PER_DAY === 0) endOfDay(s);

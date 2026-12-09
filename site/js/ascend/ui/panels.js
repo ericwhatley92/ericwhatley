@@ -131,6 +131,7 @@ export function researchPane(s) {
 }
 
 // ── Insights
+const MODS = { farm: 'farm output', work: 'all work', health: 'health target' };
 export function insightsPane(s, view) {
   const f = flows(s), wf = winterForecast(s), probs = problems(s), P = s.pop;
   return toHTML(html`
@@ -139,6 +140,7 @@ export function insightsPane(s, view) {
       ${p.res ? html`<br><button class="btn btn-sm" data-act="trace" data-res="${p.res}" type="button">${view.trace === p.res ? 'Hide cause' : 'Trace the cause'}</button>` : ''}
       ${view.trace === p.res && p.res && probs.findIndex((q) => q.res === p.res) === i ? html`<ul class="why">${whyChain(s, p.res).map((w) => html`<li style="${`--d:${w.depth}`}">${w.text}${w.ids ? html` <button class="btn btn-sm" data-act="select" data-id="${w.ids[0]}" type="button">Show</button>` : ''}</li>`)}</ul>` : ''}
     </li>`)}</ul>` : html`<p class="small good">Nothing urgent. A good time to plan ahead.</p>`}
+    ${s.mods?.length ? html`<h3>In effect</h3><ul class="mods">${s.mods.map((m) => html`<li>${cap1(m.why ?? m.key)}: ${MODS[m.key] ?? m.key} ${m.mul != null ? `×${m.mul}` : `${m.add > 0 ? '+' : ''}${m.add}`} · ${Math.max(1, Math.ceil((m.until - s.t) / 24))} more day${Math.ceil((m.until - s.t) / 24) > 1 ? 's' : ''}</li>`)}</ul>` : ''}
     <h3>Winter forecast</h3>
     <div class="forecast">${S.season(s) === 'winter' ? html`<span class="big">Winter now.</span> ${num(s.res.food)} food for ${P.n} people: about ${Math.floor(s.res.food / Math.max(1, P.n))} days, with ${wf.winterDays} days of winter left.`
       : html`<span class="${`big ${wf.short ? 'bad' : 'good'}`}">${wf.short ? `${wf.short} short` : 'On track'}</span><br>

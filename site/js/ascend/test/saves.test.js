@@ -61,7 +61,8 @@ export async function fixtureTests() {
     test(`fixture ${f.file} imports, keeps its contents, and runs`, async () => {
       const s = await Save.importFile(await fixture(f));
       eq(s.v, S.VERSION, 'not migrated to the current version');
-      eq(summary(s), f.expect, 'contents changed on import');
+      const got = summary(s);
+      eq(Object.fromEntries(Object.keys(f.expect).map((k) => [k, got[k]])), f.expect, 'contents changed on import');
       if (f.version === S.VERSION) eq(S.fingerprint(s), f.fingerprint, 'a same-version import must be exact');
       healthy(s, f.file);
     });
@@ -153,6 +154,9 @@ const broken = {
   'forest out of range': (s) => { s.map.forest[3] = 7; },
   'bad age': (s) => { s.age = 99; },
   'missing random state': (s) => { delete s.rng; },
+  'unknown active event': (s) => { s.events.active = { id: 'dragons', at: 0, expires: 99, ctx: {} }; },
+  'missing events': (s) => { delete s.events; },
+  'bad modifier': (s) => { s.mods.push({ key: 'farm', mul: 'lots', until: 9 }); },
 };
 for (const [name, breakIt] of Object.entries(broken)) {
   test(`validation rejects: ${name}`, async () => {
@@ -194,6 +198,29 @@ test('v1 → v2 keeps the Age I valley tile for tile and moves buildings with it
   for (const b of s.b) ok(!S.siteProblem({ ...s, b: [] }, 'hut', b.x, b.y)?.includes('opens in Age'), `${b.type} ended up outside the Age I land`);
 });
 
+test('v2 → v3 adds events and modifiers, and waits before the first event', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.version === 2 && x.scenario === 'midgame');
+  const s = await Save.importFile(await fixture(f));
+  eq([s.events.active, s.events.history, s.mods], [null, [], []]);
+  eq(s.events.next, f.expect.t + 240, 'first event should be ten days out');
+});
+test('an event decision is a command, so a game with events replays exactly', async () => {
+  const play = (s) => { for (let d = 0; d < 200; d++) { S.tick(s, 24); if (s.events.active) S.command(s, { do: 'choose', i: d % 2 }); } return s; };
+  const a = bot(77, 40, REASONABLE, 999).s;
+  const b = await Save.importFile(fileOf(await (await Save.exportBlob(a)).arrayBuffer()));
+  play(a); play(b);
+  ok(a.events.history.length > 5, 'expected several events in 200 days');
+  eq(S.fingerprint(b), S.fingerprint(a), 'diverged');
+});
+test('a save made mid-decision keeps the open event', async () => {
+  const s = bot(31337, 40, REASONABLE, 999).s;
+  for (let i = 0; i < 2000 && !s.events.active; i++) S.tick(s, 1);
+  ok(s.events.active, 'no event came up');
+  const back = await Save.importFile(fileOf(await (await Save.exportBlob(s)).arrayBuffer()));
+  eq(back.events.active, s.events.active);
+  eq(S.command(back, { do: 'choose', i: 99 }), 'That choice isn’t available.');
+});
+
 // ── 6. browser storage
 test('a slot saves, lists, loads and deletes', async () => {
   const s = bot(4242, 20, REASONABLE, 999).s, slot = `test-${Date.now()}`;
@@ -210,7 +237,7 @@ test('an old-version save in browser storage migrates on load', async () => {
   await Save.saveSlot(slot, v1);
   const s = await Save.loadSlot(slot);
   await Save.deleteSlot(slot);
-  eq(s.v, S.VERSION); eq(summary(s), f.expect);
+  eq(s.v, S.VERSION); const got = summary(s); eq(Object.fromEntries(Object.keys(f.expect).map((k) => [k, got[k]])), f.expect);
 });
 
 // ── 7. rule blueprints

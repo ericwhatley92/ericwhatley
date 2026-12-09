@@ -18,7 +18,7 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
   const ctx = canvas.getContext('2d');
   const life = createLife();
   const cam = { x: 0, y: 0, z: 24, fitted: false };   // x, y: the world tile at the top-left; z: screen px per tile
-  let cw = 0, ch = 0, dpr = 1, last = null, ground = null, groundSig = '', lastT = performance.now();
+  let cw = 0, ch = 0, dpr = 1, last = null, ground = null, groundSig = '', lastT = performance.now(), shade = 0;
 
   // ── sizing
   function resize() {
@@ -184,7 +184,7 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
     if (sel) { const d = BUILDINGS[sel.type]; if (d.reach) ring(sel.x, sel.y, d.reach, 'rgba(242,181,68,0.9)'); if (d.water) ring(sel.x, sel.y, d.water, 'rgba(124,196,255,0.9)'); }
 
     // buildings, back to front
-    const si = seasonIdx(s), hour = hourOf(s), night = hour < 5 || hour >= 20;
+    const si = seasonIdx(s), hour = hourOf(s), night = shade > 0.08;
     const sorted = s.b.filter((b) => b.x >= vx0 - 1 && b.x <= vx1 && b.y >= vy0 - 1 && b.y <= vy1).sort((a, b) => a.y - b.y || a.x - b.x);
     for (const b of sorted) building(c, b, s, si, night, now, b.id === view.sel);
     life.draw(c, s, TS, now);
@@ -211,19 +211,23 @@ export function createMap(canvas, { onClick, onHover, onLeave }) {
     } else if (h) { c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.5; c.strokeRect(h.x * TS + 1, h.y * TS + 1, TS - 2, TS - 2); }
 
     // night falls (and lights come on after it)
-    const dark = hour >= 21 || hour < 4 ? 0.42 : hour >= 19 ? (hour - 19 + 1) * 0.14 : hour < 6 ? (6 - hour) * 0.14 : 0;
+    // a gentle dusk: faint, eased, and switched off at high speed where days flash past
+    const nightness = hour >= 21 || hour < 4 ? 1 : hour >= 18 ? (hour - 18) / 3 : hour < 7 ? (7 - hour) / 3 : 0;
+    const maxDark = gameRate <= 1 ? 0.2 : gameRate <= 2 ? 0.1 : 0;
+    shade += (nightness * maxDark - shade) * Math.min(1, dt * 0.8);
+    const dark = shade;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (dark > 0) { c.fillStyle = `rgba(14,20,48,${dark})`; c.fillRect(0, 0, cw, ch); }
-    if (dark > 0.2) {
+    if (dark > 0.08) {
       c.setTransform(dpr * k, 0, 0, dpr * k, -cam.x * cam.z * dpr, -cam.y * cam.z * dpr);
       for (const b of sorted) if (['hut', 'stonehouse', 'hall', 'scholar', 'store', 'workshop'].includes(b.type) && !b.fire) {
         const gx = b.x * TS + 12, gy = b.y * TS + 14, grd = c.createRadialGradient(gx, gy, 0, gx, gy, 14);
-        grd.addColorStop(0, 'rgba(255,200,110,0.35)'); grd.addColorStop(1, 'rgba(255,200,110,0)');
+        grd.addColorStop(0, `rgba(255,200,110,${Math.min(0.3, shade * 1.5)})`); grd.addColorStop(1, 'rgba(255,200,110,0)');
         c.fillStyle = grd; c.fillRect(gx - 14, gy - 14, 28, 28);
       }
       for (const b of sorted) if (b.fire || (['kiln', 'smelter', 'charcoal', 'smithy'].includes(b.type) && b.status === 'working')) {
         const gx = b.x * TS + 12, gy = b.y * TS + 14, grd = c.createRadialGradient(gx, gy, 0, gx, gy, 22);
-        grd.addColorStop(0, 'rgba(255,140,60,0.45)'); grd.addColorStop(1, 'rgba(255,140,60,0)');
+        grd.addColorStop(0, `rgba(255,140,60,${Math.min(0.4, shade * 2)})`); grd.addColorStop(1, 'rgba(255,140,60,0)');
         c.fillStyle = grd; c.fillRect(gx - 22, gy - 22, 44, 44);
       }
       c.setTransform(dpr, 0, 0, dpr, 0, 0);

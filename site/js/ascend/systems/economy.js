@@ -5,6 +5,7 @@ import { BUILDINGS } from '../content/buildings.js';
 import { RESOURCES } from '../content/resources.js';
 import { seasonIdx, inReach, storageCap, effect, countNear } from '../engine/sim.js';
 import { idx, inMap } from '../engine/world.js';
+import { modMul } from './events.js';
 
 const GROW = [0.8, 1.2, 1.6, 0];      // farms by season
 const WILD = [1, 1.1, 1.15, 0.35];    // foragers by season
@@ -17,7 +18,7 @@ export function economy(s) {
   const si = seasonIdx(s), { cap, food: foodCap } = storageCap(s);
   // jobs: fill buildings by priority, then by age
   const able = Math.max(0, Math.round(s.pop.n * WORK_SHARE * (s.pop.health / 100)));
-  const jobs = s.b.filter((b) => BUILDINGS[b.type].workers && b.on && !b.fire)
+  const jobs = s.b.filter((b) => BUILDINGS[b.type].workers && b.on && !b.fire && !(b.closed > s.t))
     .sort((a, b) => prioOf(s, b.type) - prioOf(s, a.type) || a.id - b.id);
   let free = able;
   for (const b of s.b) b.workers = 0;
@@ -27,19 +28,20 @@ export function economy(s) {
   // tools: iron first, then stone
   const toolKind = s.res.irontools >= 0.5 ? 'irontools' : s.res.tools >= 0.5 ? 'tools' : null;
   const toolBoost = toolKind === 'irontools' ? 1.5 : toolKind === 'tools' ? 1.25 : 1;
-  const morale = 0.6 + 0.4 * (s.pop.stability / 100);
+  const morale = 0.6 + 0.4 * (s.pop.stability / 100), work = modMul(s, 'work');
   let toolUse = 0;
   for (const b of s.b) {
     const def = BUILDINGS[b.type];
     if (b.fire) { b.status = 'on fire'; continue; }
     if (!def.workers) { b.status = ''; continue; }
     if (!b.on) { b.status = 'switched off'; continue; }
+    if (b.closed > s.t) { b.status = 'storm damage (closed)'; continue; }
     if (!b.workers) { b.status = 'no workers'; continue; }
-    let rate = b.workers * toolBoost * morale;
+    let rate = b.workers * toolBoost * morale * work;
     const reach = inReach(s, b);
     if (!reach) rate *= 0.5;
     let why = reach ? '' : 'out of reach (half speed)';
-    if (def.seasonal) { rate *= GROW[si] * (1 + effect(s, 'farmYield')); if (!GROW[si]) why = 'winter: nothing grows'; }
+    if (def.seasonal) { rate *= GROW[si] * (1 + effect(s, 'farmYield')) * modMul(s, 'farm'); if (!GROW[si]) why = 'winter: nothing grows'; }
     if (def.wild) rate *= WILD[si];
     if (b.type === 'woodcutter') {
       const trees = forestAround(s, b, 2);

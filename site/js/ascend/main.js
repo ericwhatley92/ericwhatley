@@ -7,6 +7,8 @@ import { BUILDINGS } from './content/buildings.js';
 import { createMap } from './ui/map.js';
 import * as P from './ui/panels.js';
 import { autoPane, editor, blankRule, fromTemplate, TEMPLATES } from './ui/rules-editor.js';
+import { EVENTS } from './content/events.js';
+import { optionsOf } from './systems/events.js';
 
 const HOURS_PER_SECOND = 2;            // at 1×: a day is 12 seconds, a season 6 minutes
 const AUTOSAVE_MS = 60_000, EXPORT_NUDGE_MS = 90 * 60_000;
@@ -65,7 +67,7 @@ $('#theme').addEventListener('click', () => {
 
 // ── the game
 function start(state, slotId) {
-  s = state; slot = slotId; speed = 1; acc = 0; wonSeen = !!s.won[1];
+  s = state; slot = slotId; speed = 1; acc = 0; wonSeen = !!s.won[1]; shownEvent = null; speedBefore = 1;
   Object.assign(view, { tab: 'build', placing: null, sel: null, trace: null, editing: null, ruleErr: '', savedAt: null, snaps: [] });
   $('#title').hidden = true; $('#game').hidden = false;
   $('#g-name').textContent = s.name;
@@ -91,6 +93,13 @@ function frame(now) {
   if (dirty) { $('#g-clock').textContent = P.clock(s); $('#resbar').innerHTML = P.resbar(s); dirty = false; }
   if (now - lastPanel > 400) { lastPanel = now; renderPanels(); }
   if (Date.now() - lastSave > AUTOSAVE_MS) saveNow();
+  // events: pause and ask
+  const ev = s.events?.active, evKey = ev ? `${ev.id}@${ev.at}` : null;
+  if (evKey !== shownEvent) {
+    shownEvent = evKey; evSig = '';
+    if (ev && speed > 0) { speedBefore = speed; speed = 0; lastPanel = 0; }
+  }
+  if (ev || !$('#eventcard').hidden) renderEvent();
   if (s.won[1] && !wonSeen) {
     wonSeen = true; speed = 0;
     $('#won-body').textContent = `${s.name} has ${s.pop.n} people, knows ironworking, and has forged ${Math.floor(s.made.irontools)} iron tools, in ${Math.floor(s.won[1] / 24 / S.DAYS_PER_YEAR * 10) / 10} years. That’s the end of Age I as it exists today. Age II (Industrialization: power, machines, rail) is being built, and this save will carry over.`;
@@ -99,6 +108,20 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+let shownEvent = null, evSig = '', speedBefore = 1;
+function renderEvent() {
+  const card = $('#eventcard'), ev = s.events?.active;
+  if (!ev) { card.hidden = true; return; }
+  const def = EVENTS[ev.id], opts = optionsOf(s);
+  const sig = `${shownEvent}|${opts.map((o) => `${o.label}:${o.ok}`).join('|')}|${Math.ceil((ev.expires - s.t) / 24)}`;
+  if (sig === evSig && !card.hidden) return;
+  evSig = sig;
+  const left = Math.max(1, Math.ceil((ev.expires - s.t) / 24)), fb = opts[def.fallback];
+  card.innerHTML = `<h2 id="ev-h"><span class="ic" aria-hidden="true">${def.icon}</span>${esc(def.title)}</h2><p>${esc(def.text(s, ev.ctx))}</p>
+    <div class="opts">${opts.map((o, i) => `<button class="btn${i === 0 && o.ok === true ? ' primary' : ''}" data-act="choose" data-i="${i}" type="button" ${o.ok === true ? '' : 'disabled'}>${esc(o.label)}${o.ok === true ? '' : `<small>${esc(o.ok)}</small>`}</button>`).join('')}</div>
+    <p class="foot">The game is paused. ${fb ? `If nobody decides within ${left} day${left > 1 ? 's' : ''} of game time: “${esc(fb.label)}”.` : ''}</p>`;
+  card.hidden = false;
+}
 let renderedLog = null;
 function renderPanels() {
   if (!s) return;
@@ -185,6 +208,7 @@ document.addEventListener('click', async (e) => {
   const cmd = (c) => { const err = S.command(s, c); if (err) flash(err); else soonSave(); renderAll(); return err; };
   if (act === 'place') { if (view.tab !== 'build') selectTab('build'); setPlacing(view.placing === d.type ? null : d.type); }
   else if (act === 'tab') selectTab(d.tab);
+  else if (act === 'choose') { const err = S.command(s, { do: 'choose', i: +d.i }); if (err) flash(err); else { speed = speedBefore || 1; soonSave(); } renderAll(); }
   else if (act === 'unselect') { view.sel = null; renderAll(); }
   else if (act === 'select') { view.sel = +d.id; selectTab('build'); renderAll(); }
   else if (act === 'prio') cmd({ do: 'prio', type: d.type, p: +d.p });

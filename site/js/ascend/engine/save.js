@@ -6,6 +6,7 @@ import { BUILDINGS } from '../content/buildings.js';
 import { RESOURCE_IDS } from '../content/resources.js';
 import { TECH } from '../content/tech.js';
 import { validateRule } from './rules.js';
+import { EVENTS } from '../content/events.js';
 import { generate, LAND, idx } from './world.js';
 
 const DB = 'ascend', SNAPSHOTS = 5;
@@ -106,6 +107,14 @@ export const migrations = {
     state.v = 2;
     return state;
   },
+  // v2 → v3: events and timed modifiers. The first event waits ten days after loading.
+  2: (state) => {
+    state.events = { next: state.t + 10 * 24, active: null, history: [] };
+    state.mods = [];
+    state.content = 'age1.1';
+    state.v = 3;
+    return state;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -139,6 +148,9 @@ export function validateState(s) {
   if (!s.research || !Array.isArray(s.research.done) || s.research.done.some((t) => !TECH[t]) || (s.research.current && !TECH[s.research.current])) return 'research';
   if (!Array.isArray(s.rules) || s.rules.some((r) => validateRule(r))) return 'automation rules';
   if (!s.rng || !Number.isFinite(s.rng.r)) return 'random state';
+  const E = s.events;
+  if (!E || !Number.isFinite(E.next) || !Array.isArray(E.history) || (E.active && (!EVENTS[E.active.id] || !Number.isFinite(E.active.expires) || typeof E.active.ctx !== 'object'))) return 'events';
+  if (!Array.isArray(s.mods) || s.mods.some((m) => typeof m?.key !== 'string' || !Number.isFinite(m.until) || (m.mul != null && !Number.isFinite(m.mul)) || (m.add != null && !Number.isFinite(m.add)))) return 'modifiers';
   return null;
 }
 

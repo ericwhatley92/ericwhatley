@@ -4,6 +4,7 @@ import { BUILDINGS } from '../content/buildings.js';
 import { season, housing, wellsNear, note, effect, HOURS_PER_DAY } from '../engine/sim.js';
 import { chance, randInt } from '../engine/rng.js';
 import { winterForecast } from './insights.js';
+import { modAdd } from './events.js';
 
 export function people(s) {
   const P = s.pop, n = P.n;
@@ -31,7 +32,7 @@ export function people(s) {
   // health drifts toward what conditions allow
   const sick = 1 - 0.5 * effect(s, 'sickness');
   const target = 100 - 70 * P.hungry - 45 * P.thirsty * sick - 30 * P.cold * sick - 15 * P.homeless * sick;
-  P.health += (target - P.health) * 0.02;
+  P.health += (Math.max(0, target + modAdd(s, 'health')) - P.health) * 0.02;
   // stability: needs met, crowding, idleness
   const idle = n ? (P.idle ?? 0) / Math.max(1, n * 0.75) : 0;
   const st = 62 + 18 * (1 - P.hungry) - 40 * P.hungry - 22 * P.thirsty - 20 * P.cold - 25 * P.homeless - (idle > 0.35 ? 12 * idle : 0) + (s.res.pottery > 5 ? 4 : 0) + (s.toolKind ? 4 : 0);
