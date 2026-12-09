@@ -13,7 +13,7 @@ import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
 import { startDiorama } from './ui/diorama.js';
-import { drawReport } from './ui/report.js';
+import { drawReport, reportCaption, GAME_URL } from './ui/report.js';
 import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
@@ -291,7 +291,10 @@ function wire() {
     else if (d.open === 'archive') openArchive();
     else if (d.open === 'report') openReport();
     else if (d.act === 'report-save' && report) { const a = document.createElement('a'); a.href = report.url; a.download = `recursion-report-${new Date().toISOString().slice(0, 10)}.png`; a.click(); }
-    else if (d.act === 'report-copy' && report) navigator.clipboard.write([new ClipboardItem({ 'image/png': report.blob })]).then(() => toast('Copied. Paste it anywhere.', 'good'), () => toast('This browser won’t copy images; save it instead.', 'bad'));
+    // the image and its caption go on the clipboard together: apps that paste text get the link
+    else if (d.act === 'report-copy' && report) navigator.clipboard.write([new ClipboardItem({ 'image/png': report.blob, 'text/plain': new Blob([report.text], { type: 'text/plain' }) })]).catch(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': report.blob })])).then(() => toast('Copied. Paste it anywhere; add the link with “Copy caption and link” if it doesn’t come along.', 'good', 5000), () => toast('This browser won’t copy images; save it instead.', 'bad'));
+    else if (d.act === 'report-text' && report) navigator.clipboard.writeText(report.text).then(() => toast('Caption and link copied.', 'good'), () => toast('Couldn’t copy; select the caption and copy it.', 'bad'));
+    else if (d.act === 'report-share' && report) navigator.share({ files: [report.file], text: report.text, url: GAME_URL }).catch(() => {});
     else if (d.tabGo) { tab = d.tabGo; dirty = true; }
     if ('close' in d) t.closest('dialog')?.close();
   });
@@ -342,7 +345,13 @@ async function openReport() {
   const cv = drawReport(s);
   const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   if (report) URL.revokeObjectURL(report.url);
-  report = { blob, url: URL.createObjectURL(blob) };
+  const text = reportCaption(s), file = new File([blob], 'recursion-report.png', { type: 'image/png' });
+  report = { blob, url: URL.createObjectURL(blob), text, file };
+  const cap = $('#rp-caption'), i = text.lastIndexOf(GAME_URL);
+  cap.textContent = text.slice(0, i);
+  const link = document.createElement('a'); link.href = GAME_URL; link.textContent = GAME_URL.replace('https://', ''); link.target = '_blank'; link.rel = 'noopener';
+  cap.append(link);
+  $('#rp-share').hidden = !(navigator.canShare?.({ files: [file] }));
   // the preview is a data: URL: the site's server policy allows data: images but not blob: ones
   $('#rp-img').src = cv.toDataURL('image/png');
   $('#report').showModal();

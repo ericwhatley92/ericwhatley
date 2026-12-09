@@ -70,6 +70,13 @@ function picture(c, s, x, y, w, h, col) {
   c.fillStyle = '#ffd27a'; c.globalAlpha = 0.85; c.fillRect(hx + 11, hy - 15, 8, 7); c.globalAlpha = 1;
   c.restore();
 }
+// the words that go with the picture, so whoever sees it has a link to click (an image can't hold one)
+export const GAME_URL = 'https://ericwhatley.com/recursion';
+export function reportCaption(s) {
+  const P = s.prestige, f = siFrac(s);
+  const how = s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
+  return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${s.ach.length} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
+}
 export function reportStats(s) {
   const P = s.prestige, rows = [
     ['Compute generated', flop(s.stats.computeAll)],
