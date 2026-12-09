@@ -158,6 +158,10 @@ const broken = {
   'unknown active event': (s) => { s.events.active = { id: 'dragons', at: 0, expires: 99, ctx: {} }; },
   'missing events': (s) => { delete s.events; },
   'bad modifier': (s) => { s.mods.push({ key: 'farm', mul: 'lots', until: 9 }); },
+  'unknown raid level': (s) => { s.options.raids = 'apocalypse'; },
+  'unknown unit': (s) => { s.combat.raid = { id: 1, loot: {} }; s.units.push({ id: 1, kind: 'dragon', x: 3, y: 3, hp: 5, path: [] }); },
+  'units with no fight going on': (s) => { s.units.push({ id: 1, kind: 'raider', x: 3, y: 3, hp: 5, path: [] }); },
+  'NaN unit position': (s) => { s.combat.raid = { id: 1, loot: {} }; s.units.push({ id: 1, kind: 'raider', x: NaN, y: 3, hp: 5, path: [] }); },
 };
 for (const [name, breakIt] of Object.entries(broken)) {
   test(`validation rejects: ${name}`, async () => {
@@ -220,6 +224,43 @@ test('a save made mid-decision keeps the open event', async () => {
   const back = await Save.importFile(fileOf(await (await Save.exportBlob(s)).arrayBuffer()));
   eq(back.events.active, s.events.active);
   eq(S.command(back, { do: 'choose', i: 99 }), 'That choice isn’t available.');
+});
+
+test('v3 → v4 adds raids (normal) with a quiet spell, and no units', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.version === 3 && x.scenario === 'midgame');
+  const s = await Save.importFile(await fixture(f));
+  eq([s.options.raids, s.units, s.combat.raid, s.combat.rally], ['normal', [], null, null]);
+  eq(s.combat.next, f.expect.t + 20 * 24);
+});
+test('a peaceful valley never sees a raid or a wolf', () => {
+  const s = bot(31337, 400, REASONABLE, 999, true, 'off').s;
+  eq([s.combat.history.length, s.units.length, s.combat.raid], [0, [].length, null]);
+});
+test('peaceful mode can be switched on mid-raid, and the raiders leave', () => {
+  const s = bot(77, 150, REASONABLE, 999).s;
+  for (let i = 0; i < 24 * 200 && !s.units.length; i++) { S.tick(s, 1); if (s.events.active) S.command(s, { do: 'choose', i: 0 }); }
+  ok(s.units.length, 'no fight started');
+  eq(S.command(s, { do: 'option', key: 'raids', value: 'off' }), null);
+  S.tick(s, 1);
+  eq([s.units.length, s.combat.raid], [0, null]);
+  eq(S.command(s, { do: 'option', key: 'raids', value: 'zombies' }), 'Unknown option.');
+});
+test('a save made mid-battle replays the battle exactly', async () => {
+  const f = (await getManifest()).fixtures.find((x) => x.scenario === 'battle');
+  ok(f, 'no battle fixture');
+  const a = await Save.importFile(await fixture(f)), b = await Save.importFile(await fixture(f));
+  ok(a.units.length > 0, 'the battle fixture has no units');
+  S.tick(a, 48); S.tick(b, 48);
+  eq(S.fingerprint(a), S.fingerprint(b));
+  eq(JSON.stringify(a.combat), JSON.stringify(b.combat));
+});
+test('the rally point must be on your own dry land', () => {
+  const s = S.newGame({ seed: 14 });
+  const h = s.b[0];
+  eq(S.command(s, { do: 'rally', x: h.x + 1, y: h.y }), null);
+  ok(s.combat.rally, 'rally not set');
+  ok(S.command(s, { do: 'rally', x: 0, y: 0 }), 'rally outside the land should fail');
+  eq(S.command(s, { do: 'rally' }), null); eq(s.combat.rally, null);
 });
 
 // ── settings travel inside exports, outside the checksummed state

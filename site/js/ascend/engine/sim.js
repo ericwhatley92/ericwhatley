@@ -12,10 +12,12 @@ import { people } from '../systems/people.js';
 import { hazards } from '../systems/hazards.js';
 import { research } from '../systems/research.js';
 import { events, resolve } from '../systems/events.js';
+import { combat, setRally } from '../systems/combat.js';
+import { RAID_LEVELS } from '../content/units.js';
 import { runRules, ruleSlots, validateRule } from './rules.js';
 
-export const VERSION = 3;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
-export const CONTENT_VERSION = 'age1.1';
+export const VERSION = 4;   // save format. Bump it with a migration in save.js and new fixtures in test/fixtures.
+export const CONTENT_VERSION = 'age1.2';
 export const HOURS_PER_DAY = 24, DAYS_PER_SEASON = 30, SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const DAYS_PER_YEAR = DAYS_PER_SEASON * 4;
 
@@ -25,7 +27,7 @@ export const season = (s) => SEASONS[seasonIdx(s)];
 export const yearOf = (s) => Math.floor(dayOf(s) / DAYS_PER_YEAR) + 1;
 export const hourOf = (s) => s.t % HOURS_PER_DAY;
 
-export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 'New Horizon' } = {}) {
+export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 'New Horizon', raids = 'normal' } = {}) {
   const map = generate(seed);
   const s = {
     v: VERSION, content: CONTENT_VERSION, name, seed, rng: { r: seed >>> 0 }, t: 6 * 24, // start on day 6 of spring
@@ -34,6 +36,7 @@ export function newGame({ seed = 1 + Math.floor(Math.random() * 999999), name = 
     prio: {}, research: { done: [], current: null, progress: 0 }, rules: [], ruleState: {},
     log: [], stats: [], flow: { prod: {}, use: {} }, flowDay: { prod: {}, use: {} }, age: 1, won: {},
     events: { next: 0, active: null, history: [] }, mods: [],
+    options: { raids: RAID_LEVELS[raids] ? raids : 'normal' }, units: [], combat: { next: 60 * 24, rally: null, raid: null, history: [] },
     playMs: 0, lastExportPlay: 0, created: Date.now(),
   };
   Object.assign(s.res, { food: 80, wood: 60, stone: 16 });
@@ -131,6 +134,11 @@ export function command(s, c) {
     if (i < 0) s.rules.push(c.rule); else s.rules[i] = c.rule;
     return null;
   }
+  if (c.do === 'rally') return setRally(s, c.x ?? null, c.y ?? null);
+  if (c.do === 'option') {
+    if (c.key !== 'raids' || !RAID_LEVELS[c.value]) return 'Unknown option.';
+    s.options.raids = c.value; return null;
+  }
   if (c.do === 'choose') return resolve(s, Number.isInteger(c.i) ? c.i : -1);
   if (c.do === 'deleteRule') { s.rules = s.rules.filter((r) => r.id !== c.id); delete s.ruleState[c.id]; return null; }
   return 'Unknown command.';
@@ -142,6 +150,7 @@ export function tick(s, hours = 1) {
     economy(s);
     people(s);
     hazards(s);
+    combat(s);
     research(s);
     events(s);
     if (ruleSlots(s)) runRules(s, command);

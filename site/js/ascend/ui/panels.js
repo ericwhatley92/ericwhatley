@@ -10,6 +10,11 @@ import * as S from '../engine/sim.js';
 import { flows, winterForecast, whyChain, problems } from '../systems/insights.js';
 import { WORK_SHARE, prioOf } from '../systems/economy.js';
 import { iconURL } from './art.js';
+import { RAID_LEVELS, UNITS } from '../content/units.js';
+import { enemies } from '../systems/combat.js';
+
+export const raidSelectHTML = (s) => toHTML(raidSelect(s));
+export const raidSelect = (s) => html`<select data-opt="raids" aria-label="Raids and wolves">${Object.entries(RAID_LEVELS).map(([k, v]) => html`<option value="${k}" ${s.options.raids === k ? raw('selected') : ''}>${v.label}</option>`)}</select>`;
 
 export const num = (v) => (Math.abs(v) < 10 ? (Math.round(v * 10) / 10).toString() : Math.round(v).toLocaleString());
 const sw = (type, season = 1) => html`<img class="sw" src="${iconURL(type, season)}" alt="" width="24" height="24">`;
@@ -101,6 +106,10 @@ function selCard(s, b, view) {
         ${d.makes ? html`<span class="muted">Makes ${Object.entries(d.makes).map(([r, v]) => `${RESOURCES[r]?.name.toLowerCase() ?? r} ${num(v * 24 * d.workers)}/day`).join(', ')}${d.uses ? ` from ${Object.entries(d.uses).map(([r, v]) => `${RESOURCES[r].name.toLowerCase()} ${num(v * 24 * d.workers)}`).join(', ')}` : ''} at full staff.</span>` : ''}
       </div>` : ''}
     ${why.length ? html`<h3>Why?</h3><ul class="why">${why.map((w) => html`<li style="${`--d:${w.depth}`}">${w.text}</li>`)}</ul>` : ''}
+    ${d.guard === 'spearman' ? html`<div class="row small" style="margin-top:6px">Rally point: ${s.combat.rally ? `tile ${Math.floor(s.combat.rally.x)}, ${Math.floor(s.combat.rally.y)}` : 'at the barracks'}
+      <button class="btn btn-sm" data-act="rally-set" type="button">🚩 Set on map</button>${s.combat.rally ? html`<button class="btn btn-sm" data-act="rally-clear" type="button">Clear</button>` : ''}</div>
+      <p class="small muted">Spearmen form up here when raiders come and fight anything within 7 tiles of it. Put it where raiders will pass: a ford, a gap in your walls, in front of a tower.</p>` : ''}
+    ${d.guard === 'archer' ? html`<p class="small muted">Archers shoot ${UNITS.archer.range} tiles (one more from rock). Raiders in forest take less damage from arrows.</p>` : ''}
     <div class="row" style="margin-top:8px">
       ${d.workers ? html`<button class="btn btn-sm" data-act="toggle" data-id="${b.id}" type="button">${b.on ? 'Switch off' : 'Switch on'}</button>` : ''}
       ${b.type !== 'hall' ? html`<button class="btn btn-sm danger" data-act="demolish" data-id="${b.id}" type="button">${view.confirmDemolish === b.id ? 'Really? Click again' : 'Demolish (refund half)'}</button>` : ''}
@@ -131,6 +140,15 @@ export function researchPane(s) {
 }
 
 // ── Insights
+function defense(s) {
+  const sp = s.b.filter((b) => b.type === 'barracks').reduce((a, b) => a + b.workers, 0), ar = s.b.filter((b) => b.type === 'watchtower').reduce((a, b) => a + b.workers, 0);
+  const walls = s.b.filter((b) => b.type === 'palisade').length, h = s.combat.history ?? [], foes = enemies(s);
+  if (s.options.raids === 'off') return html`<h3>Defense</h3><p class="small muted">Peaceful valley: no raids or wolves. Change it in the Civ tab.</p>`;
+  return html`<h3>Defense</h3>
+    ${s.combat.raid ? html`<p class="small bad">⚔️ ${s.combat.raid.wolves ? 'Wolves' : 'Raiders'} in the valley: ${foes.length} left. ${s.combat.raid.fell} down so far.</p>` : ''}
+    <p class="small">${sp} spearmen, ${ar} archers, ${walls} wall section${walls === 1 ? '' : 's'}. ${sp + ar ? '' : 'Research Warfare, then build a barracks or watchtowers.'}${s.res.irontools >= 1 ? ' Iron in store: spearmen hit harder.' : s.res.tools >= 1 ? ' Tools in store: spearmen hit a little harder.' : ''}</p>
+    ${h.length ? html`<ul class="mods">${h.slice(-4).reverse().map((r) => html`<li>Day ${Math.floor(r.at / 24)}: ${r.wolves ? 'wolves' : `${r.size} raiders`}. ${r.fell} fell, ${r.fled} got away, you lost ${r.lost}.</li>`)}</ul>` : html`<p class="small muted">No raids yet.</p>`}`;
+}
 const MODS = { farm: 'farm output', work: 'all work', health: 'health target' };
 export function insightsPane(s, view) {
   const f = flows(s), wf = winterForecast(s), probs = problems(s), P = s.pop;
@@ -141,6 +159,7 @@ export function insightsPane(s, view) {
       ${view.trace === p.res && p.res && probs.findIndex((q) => q.res === p.res) === i ? html`<ul class="why">${whyChain(s, p.res).map((w) => html`<li style="${`--d:${w.depth}`}">${w.text}${w.ids ? html` <button class="btn btn-sm" data-act="select" data-id="${w.ids[0]}" type="button">Show</button>` : ''}</li>`)}</ul>` : ''}
     </li>`)}</ul>` : html`<p class="small good">Nothing urgent. A good time to plan ahead.</p>`}
     ${s.mods?.length ? html`<h3>In effect</h3><ul class="mods">${s.mods.map((m) => html`<li>${cap1(m.why ?? m.key)}: ${MODS[m.key] ?? m.key} ${m.mul != null ? `×${m.mul}` : `${m.add > 0 ? '+' : ''}${m.add}`} · ${Math.max(1, Math.ceil((m.until - s.t) / 24))} more day${Math.ceil((m.until - s.t) / 24) > 1 ? 's' : ''}</li>`)}</ul>` : ''}
+    ${defense(s)}
     <h3>Winter forecast</h3>
     <div class="forecast">${S.season(s) === 'winter' ? html`<span class="big">Winter now.</span> ${num(s.res.food)} food for ${P.n} people: about ${Math.floor(s.res.food / Math.max(1, P.n))} days, with ${wf.winterDays} days of winter left.`
       : html`<span class="${`big ${wf.short ? 'bad' : 'good'}`}">${wf.short ? `${wf.short} short` : 'On track'}</span><br>
@@ -176,6 +195,9 @@ export function civPane(s, view) {
     <p class="small">${age.goalText}</p>
     ${goalList(s)}
     ${s.won[1] ? html`<p class="small good">Completed on day ${Math.floor(s.won[1] / 24)}. Age II is being built; your save will carry over.</p>` : ''}
+    <h3>Raids and wolves</h3>
+    <div class="row small">${raidSelect(s)}</div>
+    <p class="small muted">Change it anytime. Peaceful means no raids and no wolves; everything else plays the same.</p>
     <h3>Save</h3>
     <p class="small muted">Saved automatically in this browser every minute and when you leave. ${view.savedAt ? `Last saved ${new Date(view.savedAt).toLocaleTimeString()}.` : ''}</p>
     <div class="row"><button class="btn btn-sm" data-act="save" type="button">💾 Save now</button>

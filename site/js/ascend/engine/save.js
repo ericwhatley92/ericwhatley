@@ -7,6 +7,7 @@ import { RESOURCE_IDS } from '../content/resources.js';
 import { TECH } from '../content/tech.js';
 import { validateRule } from './rules.js';
 import { EVENTS } from '../content/events.js';
+import { UNITS, RAID_LEVELS } from '../content/units.js';
 import { generate, LAND, idx } from './world.js';
 
 const DB = 'ascend', SNAPSHOTS = 5;
@@ -119,6 +120,15 @@ export const migrations = {
     state.v = 3;
     return state;
   },
+  // v3 → v4: raids and wolves. Older saves keep raids on (normal) but get a long quiet spell first.
+  3: (state) => {
+    state.options = { raids: 'normal' };
+    state.units = [];
+    state.combat = { next: state.t + 20 * 24, rally: null, raid: null, history: [] };
+    state.content = 'age1.2';
+    state.v = 4;
+    return state;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -154,6 +164,11 @@ export function validateState(s) {
   if (!s.rng || !Number.isFinite(s.rng.r)) return 'random state';
   const E = s.events;
   if (!E || !Number.isFinite(E.next) || !Array.isArray(E.history) || (E.active && (!EVENTS[E.active.id] || !Number.isFinite(E.active.expires) || typeof E.active.ctx !== 'object'))) return 'events';
+  if (!s.options || !RAID_LEVELS[s.options.raids]) return 'options';
+  const C = s.combat;
+  if (!C || !Number.isFinite(C.next) || !Array.isArray(C.history) || (C.rally && !(Number.isFinite(C.rally.x) && Number.isFinite(C.rally.y))) || (C.raid !== null && typeof C.raid !== 'object')) return 'combat';
+  if (!Array.isArray(s.units) || s.units.some((u) => !UNITS[u?.kind] || !Number.isFinite(u.x) || !Number.isFinite(u.y) || !Number.isFinite(u.hp) || !Array.isArray(u.path ?? []))) return 'units';
+  if (s.units.length && !C.raid) return 'units without a fight';
   if (!Array.isArray(s.mods) || s.mods.some((m) => typeof m?.key !== 'string' || !Number.isFinite(m.until) || (m.mul != null && !Number.isFinite(m.mul)) || (m.add != null && !Number.isFinite(m.add)))) return 'modifiers';
   return null;
 }

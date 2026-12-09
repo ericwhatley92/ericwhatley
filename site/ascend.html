@@ -37,6 +37,7 @@
         <b>Found a new civilization</b>
         <label>Name <input id="ng-name" type="text" maxlength="40" value="New Horizon" autocomplete="off"></label>
         <label>Valley seed (the same seed makes the same valley) <input id="ng-seed" type="text" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+        <label>Raids and wolves <select id="ng-raids"><option value="off">Peaceful (no raids or wolves)</option><option value="gentle">Gentle</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
         <div class="row"><button class="btn primary" id="ng-go" type="button">Found it →</button><button class="btn btn-sm" id="ng-reroll" type="button">🎲 New seed</button></div>
       </div>
       <div class="row">
@@ -117,6 +118,7 @@
     <li><b>Build</b>: pick a building, then click the map. The ghost turns red and tells you why if a spot won’t work. <kbd>Esc</kbd> cancels, <kbd>Shift</kbd>-click keeps placing.</li>
     <li><b>Look around</b>: drag the map to pan, scroll or pinch to zoom, or use the arrow keys and <kbd>+</kbd>/<kbd>−</kbd>. <kbd>H</kbd> brings you home. Click anything on the map to see what’s happening there. The fogged land opens in later ages.</li>
     <li><b>Workers</b> go to buildings by priority (food first by default). Click a building to change its priority, switch it off, or ask why it isn’t working.</li>
+    <li><b>Raids</b> (unless you chose a peaceful valley): raiders announce themselves, then walk in from outside your land. Research Warfare for watchtowers (archers) and a barracks (spearmen who gather at a rally point you set). Palisades make raiders go around or hack through. Rock gives archers range; forest gives raiders cover.</li>
     <li><b>Seasons</b> matter: farms make nothing in winter and houses burn firewood. Insights forecasts the winter gap before it hits.</li>
     <li><b>When something breaks</b>, open Insights. Click a problem to follow it to its root cause: the thing that’s actually wrong, which is rarely the thing you see first.</li>
     <li><b>Automate</b>: after Record keeping, write rules like “when food falls below 200, raise farm priority to 5”. Rules run every hour while you plan the next step.</li>

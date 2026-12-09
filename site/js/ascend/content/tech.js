@@ -8,6 +8,7 @@ export const TECH = {
   granaries: { name: 'Granaries', age: 1, cost: 28, needs: ['pottery', 'agriculture'], desc: 'Store the harvest without losing it to rot.' },
   records: { name: 'Record keeping', age: 1, cost: 30, needs: ['pottery'], effects: { ruleSlots: 3 }, desc: 'Tally sticks and clay tablets. Unlocks automation: rules that run the settlement while you plan the next step.' },
   irrigation: { name: 'Irrigation', age: 1, cost: 34, needs: ['agriculture', 'masonry'], effects: { farmYield: 0.35 }, desc: 'Channels from the river: farms yield more.' },
+  warfare: { name: 'Warfare', age: 1, cost: 20, needs: ['toolmaking'], desc: 'Drill, spears and bows. Unlocks the barracks and watchtowers.' },
   herbalism: { name: 'Herbalism', age: 1, cost: 20, needs: [], effects: { sickness: 0.5 }, desc: 'Remedies and healers: sickness spreads less and people recover faster.' },
   mining: { name: 'Mining', age: 1, cost: 36, needs: ['toolmaking'], desc: 'Shafts into iron veins.' },
   ledgers: { name: 'Ledgers', age: 1, cost: 40, needs: ['records'], effects: { ruleSlots: 3, ruleElse: true }, desc: 'Double-entry thinking: more rules, and rules with an “otherwise” branch.' },

@@ -45,6 +45,12 @@ export const BUILDINGS = {
     desc: 'Smelts ore with charcoal into iron.' },
   smithy: { name: 'Smithy', letter: 'I', color: '#7a7a9a', cat: 'industry', cost: { stone: 20, wood: 10, iron: 6 }, workers: 2, uses: { iron: 0.05, wood: 0.02 }, makes: { irontools: 0.035 }, tech: 'ironworking',
     desc: 'Forges iron tools: half again as fast as stone tools, and they last.' },
+  palisade: { name: 'Palisade', letter: '#', color: '#8a6a44', cat: 'defense', cost: { wood: 4 }, wooden: true, wall: true, hp: 30,
+    desc: 'A wall of sharpened logs. Raiders have to go around or hack through, and both take time. Funnel them toward your towers.' },
+  watchtower: { name: 'Watchtower', letter: 'V', color: '#7a6a50', cat: 'defense', cost: { wood: 20, stone: 8 }, workers: 2, prio: 2, guard: 'archer', hp: 40, wooden: true, tech: 'warfare',
+    desc: 'Two archers who shoot anything hostile within 4½ tiles (5½ from rock). Spots raiders early. Jobs: 2.' },
+  barracks: { name: 'Barracks', letter: 'X', color: '#5a4a6a', cat: 'defense', cost: { wood: 24, stone: 12 }, workers: 4, prio: 2, guard: 'spearman', hp: 50, tech: 'warfare',
+    desc: 'Four spearmen who drill instead of farming. When raiders come they form up at the rally point and fight. Iron tools in store make them hit harder. Jobs: 4.' },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS);
-export const CATS = { core: 'Core', housing: 'Housing', food: 'Food', services: 'Services', materials: 'Materials', logistics: 'Logistics', research: 'Research', industry: 'Industry' };
+export const CATS = { core: 'Core', housing: 'Housing', food: 'Food', services: 'Services', materials: 'Materials', logistics: 'Logistics', research: 'Research', industry: 'Industry', defense: 'Defense' };

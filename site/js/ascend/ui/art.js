@@ -142,6 +142,28 @@ const DRAW = {
     P(c, [6, 15, 15, 15, 13, 17, 11.5, 17, 12, 19, 9, 19, 9.5, 17, 8, 17], '#2e3238');
     if (o.working && Math.sin((o.t ?? 0) / 120) > 0.7) for (const [x, y] of [[15, 13], [16.5, 12], [14, 12]]) R(c, x, y, 1, 1, GLOW);
   },
+  palisade(c) {
+    shadow(c, 11);
+    for (let x = 1.5; x < 23; x += 3.6) { P(c, [x, 21, x, 7, x + 1.6, 3.5, x + 3.2, 7, x + 3.2, 21], WOOD); R(c, x + 0.4, 8, 0.6, 12, WOOD2); }
+    R(c, 1, 11, 22, 1.4, WOOD2); R(c, 1, 17, 22, 1.4, WOOD2);
+  },
+  watchtower(c, o) {
+    shadow(c, 7);
+    R(c, 7, 9, 1.6, 12, WOOD2); R(c, 15.4, 9, 1.6, 12, WOOD2);
+    c.strokeStyle = WOOD; c.lineWidth = 1; c.beginPath(); c.moveTo(8, 20); c.lineTo(16, 12); c.moveTo(16, 20); c.lineTo(8, 12); c.stroke();
+    R(c, 5, 6, 14, 4, WOOD); for (let x = 5.5; x < 19; x += 3) R(c, x, 4, 1.5, 2.5, WOOD);
+    P(c, [4, 5, 12, 0, 20, 5], ROOF2);
+    if (o.working) { R(c, 9, 3.5, 1.2, 2, '#2a9a6a'); R(c, 13.5, 3.5, 1.2, 2, '#2a9a6a'); }
+  },
+  barracks(c, o) {
+    shadow(c, 11);
+    R(c, 2, 10, 20, 10, STONE); for (let y = 12; y < 20; y += 3) R(c, 2, y, 20, 0.7, STONE2);
+    P(c, [1, 11, 12, 5, 23, 11], '#4a4f58');
+    R(c, 9.5, 14, 5, 6, WOOD2); win(c, 4, 13, o.night); win(c, 17.5, 13, o.night);
+    // crossed spears and a shield over the door
+    c.strokeStyle = '#d8dce2'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(7, 3); c.lineTo(17, 12); c.moveTo(17, 3); c.lineTo(7, 12); c.stroke();
+    c.beginPath(); c.arc(12, 8.5, 2.6, 0, Math.PI * 2); c.fillStyle = '#3a6ac8'; c.fill();
+  },
 };
 
 // draw building `type` into a size × size box at (x, y)

@@ -3,14 +3,15 @@
 import * as S from '../engine/sim.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { problems, winterForecast, flows } from '../systems/insights.js';
+import { optionsOf } from '../systems/events.js';
 
 // a sensible opening, then steady growth. 'r:x' queues research.
 export const REASONABLE = ['forager', 'well', 'woodcutter', 'forager', 'hut', 'scholar', 'r:agriculture', 'quarry', 'hut',
   'farm', 'farm', 'r:pottery', 'store', 'hut', 'r:toolmaking', 'hut', 'r:herbalism', 'well', 'farm', 'claypit', 'kiln', 'r:granaries',
-  'workshop', 'hut', 'granary', 'r:masonry', 'stonehouse', 'stonehouse', 'r:records', 'woodcutter', 'farm', 'stonehouse', 'r:mining',
+  'workshop', 'hut', 'granary', 'r:warfare', 'watchtower', 'barracks', 'r:masonry', 'stonehouse', 'stonehouse', 'r:records', 'woodcutter', 'farm', 'stonehouse', 'r:mining',
   'stonehouse', 'mine', 'r:irrigation', 'store', 'stonehouse', 'r:smelting', 'charcoal', 'smelter', 'stonehouse', 'r:ironworking',
   'smithy', 'stonehouse', 'farm', 'stonehouse', 'woodcutter', 'stonehouse', 'stonehouse', 'farm', 'r:ledgers', 'stonehouse', 'stonehouse'];
-export const NEGLECT = ['forager', 'hut', 'hut', 'woodcutter'];
+export const NEGLECT = ['forager', 'hut', 'hut', 'woodcutter'];   // run it with adapt = false
 
 export function nearest(s, type, from = s.b[0]) {
   let best = null, bd = 1e9;
@@ -22,8 +23,8 @@ export function nearest(s, type, from = s.b[0]) {
   return best;
 }
 
-export function run(seed, days, plan = REASONABLE, every = 15, adapt = true) {
-  const s = S.newGame({ seed }), log = [], q = [...plan];
+export function run(seed, days, plan = REASONABLE, every = 15, adapt = true, raids = 'normal') {
+  const s = S.newGame({ seed, raids }), log = [], q = [...plan];
   for (let d = 0; d < days; d++) {
     while (q.length) {
       const it = q[0];
@@ -53,6 +54,9 @@ export function run(seed, days, plan = REASONABLE, every = 15, adapt = true) {
         : s.pop.homeless > 0 || S.housing(s) - s.pop.n < 3 ? (s.research.done.includes('masonry') ? 'stonehouse' : 'hut') : null;
       if (want) { const at = nearest(s, want); if (at && !S.command(s, { do: 'build', type: want, ...at })) log.push(`${S.dayOf(s)}: ${want}*`); }
     }
+    // answer events like a basic attentive player: the first choice it can afford
+    // (defaults stay for the NEGLECT plan, which never decides anything)
+    if (adapt && s.events.active) { const opts = optionsOf(s); const i = opts.findIndex((o) => o.ok === true); if (i >= 0) S.command(s, { do: 'choose', i }); }
     // once farms carry the food, the foragers go
     if (s.b.filter((b) => b.type === 'farm').length >= 3) for (const b of s.b.filter((x) => x.type === 'forager')) S.command(s, { do: 'demolish', id: b.id });
     S.tick(s, 24);

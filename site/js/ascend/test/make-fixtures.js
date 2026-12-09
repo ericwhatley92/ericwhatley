@@ -20,6 +20,8 @@ export function summary(s) {
     rules: s.rules.map((r) => r.name), prio: { ...s.prio }, log: s.log.length,
     // added with save v3; older fixtures don't record these, and tests compare only what's recorded
     ...(s.events ? { event: s.events.active?.id ?? null, events: s.events.history.length, mods: (s.mods ?? []).length } : {}),
+    // added with save v4
+    ...(s.combat ? { raids: s.options.raids, units: s.units.length, fights: s.combat.history.length, fighting: !!s.combat.raid, rally: !!s.combat.rally } : {}),
   };
 }
 
@@ -51,6 +53,22 @@ function scenarios() {
   edge.research.done.push('records');
   edge.rules.push({ id: 'fx-edge', name: 'Edge “rule” ✓', on: false, when: { kind: 'season', is: 'winter' }, and: { kind: 'stat', stat: 'foodDays', op: '>', value: 2.5 }, then: [{ do: 'notify', text: 'Snow & ice <again>' }, { do: 'power', type: 'woodcutter', on: true }] });
   out.push(['edge', edge]);
+
+  // save v4 and later: a town saved in the middle of a raid, with units on the map, and a peaceful one
+  if (S.VERSION >= 4) {
+    const battle = run(77, 150, REASONABLE, 999).s;
+    battle.name = 'Battle at the Ford';
+    for (let i = 0; i < 24 * 200 && !(battle.combat.raid && !battle.combat.raid.wolves && battle.units.some((u) => u.kind === 'raider')); i++) {
+      S.tick(battle, 1);
+      if (battle.events.active) S.command(battle, { do: 'choose', i: 0 });
+    }
+    S.tick(battle, 3);   // a few hours into the fight
+    out.push(['battle', battle]);
+    const calm = run(2024, 120, REASONABLE, 999, true, 'off').s;
+    calm.name = 'Quiet Valley';
+    calm.combat.rally = { x: calm.b[0].x + 2.5, y: calm.b[0].y + 0.5 };
+    out.push(['peaceful', calm]);
+  }
   return out;
 }
 

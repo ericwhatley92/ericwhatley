@@ -7,6 +7,8 @@
 // Timed effects go in s.mods as { key, mul?, add?, until, why }: see systems/events.js.
 import { BUILDINGS } from './buildings.js';
 import { season, housing, known } from '../engine/sim.js';
+import { beginRaid, payTribute, hide } from '../systems/combat.js';
+import { UNITS } from './units.js';
 
 const H = 24;
 const need = (s, cost) => { for (const [r, n] of Object.entries(cost)) if ((s.res[r] ?? 0) < n) return `Needs ${n} ${r}.`; return true; };
@@ -144,6 +146,21 @@ export const EVENTS = {
     ],
     fallback: 1,
   },
+};
+// raids are scheduled by systems/combat.js, never drawn at random (no weight)
+EVENTS.raid = {
+  title: 'Raiders!', icon: '⚔️',
+  text: (s, c) => {
+    const kinds = {};
+    for (const k of c.band) kinds[k] = (kinds[k] ?? 0) + 1;
+    return `Scouts spotted a band coming from the ${c.side}: ${Object.entries(kinds).map(([k, n]) => `${n} ${UNITS[k].name.toLowerCase()}${n > 1 ? 's' : ''}`).join(', ')}. They want food and tools.`;
+  },
+  options: (s, c) => [
+    { label: 'Sound the horn and fight', ok: true, apply: (s2) => { beginRaid(s2, c); return 'The horn sounds. Everyone takes their places.'; } },
+    { label: `Pay them off (${c.tribute} food, stability −3)`, ok: need(s, { food: c.tribute }), apply: (s2) => { payTribute(s2, c); return 'They take the food and ride on. Some call it wisdom, some call it shame.'; } },
+    { label: 'Hide in the hall and let them take what they want (stability −8)', ok: true, apply: (s2) => `Everyone huddles in the hall. The raiders take ${hide(s2, c)} and leave.` },
+  ],
+  fallback: 0,
 };
 export const EVENT_IDS = Object.keys(EVENTS);
 const fmt = (o) => Object.entries(o).map(([k, n]) => `${n} ${k}`).join(' and ');

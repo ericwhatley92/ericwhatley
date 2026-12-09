@@ -105,7 +105,7 @@ Each system has headless checks (run in the browser console or a test page): det
 ### Save compatibility (the rule: every save ever exported keeps loading)
 - `site/js/ascend/test/fixtures/` holds real exports from every save version (`v1-…`, `v2-…`) and a `manifest.json` of what each must still contain after import. They are never edited or deleted.
 - When `VERSION` (save format) or `CONTENT_VERSION` changes: add a migration in `engine/save.js` (`migrations[old]`), generate new fixtures with `test/make-fixtures.js`, and add them. The suite fails until both exist.
-- Run the suite at `/js/ascend/test/` (68 tests today, 18 fixtures across save versions 1 to 3): every fixture imports, migrates, keeps its contents and runs ten more days; round trips are exact and replay identically; corruption, truncation, tampering, junk files and newer-version saves fail with clear messages; validation rejects 18 kinds of broken state; migrations chain, can't skip or stall; IndexedDB slots and old-version slots load; rule blueprints round-trip.
+- Run the suite at `/js/ascend/test/` (85 tests today, 26 fixtures across save versions 1 to 4): every fixture imports, migrates, keeps its contents and runs ten more days; round trips are exact and replay identically; corruption, truncation, tampering, junk files and newer-version saves fail with clear messages; validation rejects 18 kinds of broken state; migrations chain, can't skip or stall; IndexedDB slots and old-version slots load; rule blueprints round-trip.
 
 ## Status
 | Milestone | State |
@@ -114,6 +114,7 @@ Each system has headless checks (run in the browser console or a test page): det
 | 1b Living map | built: drawn building icons, walkers, birds, smoke, sparks, snow, day and night, click stories, pan and zoom, a 64 × 40 valley with land that opens by age (save v2, migrated from v1) |
 | 2a Events | built: nine decision events (caravans, fever, drought, families, storms, harvests, scholars, finds, rats) with timed effects; the game pauses to ask, and an undecided event resolves itself. Save v3, content age1.1. Softer day and night (off at 4× and up). |
 | 2c Settings and sound | built: a settings dialog (graphics toggles, volumes, pause on events, hints, autosave interval, export reminder) stored in the browser and carried in exports outside the checksum. Music is generative Web Audio (a mode per season, darker in a crisis); effects and ambience are synthesized. No recordings, so nothing to license. |
+| 2d Combat | built: raider bands (raiders, slingers, marauders) that announce themselves (fight, pay tribute, or hide), walk in from outside your land along A* paths, loot the nearest store and leave; winter wolves. Defense: palisades (walls raiders must hack through), watchtowers (archers, +1 range on rock), barracks (spearmen who form up at a rally point you set). Forest gives cover, water slows. Raid level per civilization: peaceful, gentle, normal, hard, changeable anytime. Save v4 with a battle fixture saved mid-fight. Mages arrive with the Veil path (story phase 2). |
 | 2b Age I depth, continued (tutorial polish, more events, statistics) | next |
 | 3 Age II Industrialization | planned |
 

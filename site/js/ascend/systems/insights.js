@@ -65,6 +65,7 @@ export function problems(s) {
   if (season(s) !== 'winter' && wf.short > 0 && wf.daysToWinter < 60) out.push({ sev: 2, text: `Winter forecast: about ${wf.short} food short at today’s rates.`, res: 'food' });
   if (wf.need > wf.cap) out.push({ sev: 1, text: `You can only store ${wf.cap} food, but winter needs about ${wf.need}. More storage, or a granary.` });
   for (const r of RESOURCE_IDS) if (f[r].days < 6 && f[r].use > 0.5 && r !== 'food') out.push({ sev: 1, text: `${RESOURCES[r].name} runs out in about ${Math.max(1, Math.round(f[r].days))} day${f[r].days >= 1.5 ? 's' : ''}.`, res: r });
+  if (s.combat?.raid) out.push({ sev: 3, text: `${s.combat.raid.wolves ? 'Wolves are' : 'Raiders are'} in the valley.` });
   const burning = s.b.filter((b) => b.fire);
   if (burning.length) out.push({ sev: 3, text: `${burning.length} building${burning.length > 1 ? 's are' : ' is'} on fire.` });
   const far = s.b.filter((b) => b.status === 'out of reach (half speed)');

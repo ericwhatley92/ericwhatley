@@ -133,6 +133,12 @@ export function createAudio() {
     auto: (t) => voice('sine', mtof(91), t, 0.12, 0.03, bus.sfx, 0.3),
     fire: (t) => { hiss(t, 900, 0.6, 0.18, 0.7); thump(t, 90, 40, 0.5, 0.2); },
     birth: (t) => { pluckSfx(mtof(84), t); pluckSfx(mtof(88), t + 0.1); },
+    arrow: (t) => { const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = noise; f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(4500, t); f.frequency.exponentialRampToValueAtTime(1500, t + 0.18); src.connect(f); f.connect(g); g.connect(bus.sfx); env(g, t, 0.01, 0.06, 0.18); src.start(t, Math.random()); src.stop(t + 0.25); },
+    clash: (t) => { voice('square', 1200 + Math.random() * 500, t, 0.08, 0.025, bus.sfx, 0.3, 0.002, 3000); voice('square', 1870 + Math.random() * 300, t, 0.06, 0.02, bus.sfx, 0.3, 0.002, 4000); hiss(t, 2500, 0.05, 0.05, 2); },
+    chop: (t) => { thump(t, 220, 110, 0.07, 0.18); hiss(t, 1200, 0.05, 0.08, 1.5); },
+    death: (t) => { thump(t, 140, 50, 0.35, 0.18); },
+    horn: (t) => { for (const [m, d] of [[45, 0], [52, 0.55]]) { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), v = ctx.createOscillator(), vg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); lp.type = 'lowpass'; lp.frequency.value = 900; v.frequency.value = 5; vg.gain.value = 3; v.connect(vg); vg.connect(o.frequency); o.connect(lp); lp.connect(g); g.connect(bus.sfx); const s2 = ctx.createGain(); s2.gain.value = 0.5; g.connect(s2); s2.connect(verb); env(g, t + d, 0.15, 0.12, 0.9); o.start(t + d); v.start(t + d); o.stop(t + d + 1.2); v.stop(t + d + 1.2); } },
+    howl: (t) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(380, t); o.frequency.linearRampToValueAtTime(620, t + 0.5); o.frequency.linearRampToValueAtTime(420, t + 1.6); o.connect(g); g.connect(bus.sfx); const s2 = ctx.createGain(); s2.gain.value = 0.7; g.connect(s2); s2.connect(verb); env(g, t, 0.3, 0.06, 1.3); o.start(t); o.stop(t + 1.8); },
   };
   function pluckSfx(f, t) { voice('sine', f, t, 0.5, 0.12, bus.sfx, 0.4); voice('triangle', f * 2, t, 0.15, 0.03, bus.sfx, 0.2); }
   let lastSfx = {};

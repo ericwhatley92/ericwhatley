@@ -8,6 +8,8 @@ import { siteProblem, land, seasonIdx, hourOf } from '../engine/sim.js';
 import { AGES } from '../content/ages.js';
 import { drawBuilding } from './art.js';
 import { createLife } from './life.js';
+import { UNITS } from '../content/units.js';
+import { fx as combatFx } from '../systems/combat.js';
 
 export const TS = 24;   // world units per tile
 const GROUND = { [T.water]: '#2a5a86', [T.grass]: '#5a763e', [T.forest]: '#4f6d37', [T.rock]: '#77746c', [T.clay]: '#94623d', [T.ore]: '#6a5c66' };
@@ -17,7 +19,7 @@ const LEAF = [['#2f5a24', '#4a8a34'], ['#2a4f20', '#3f7a2c'], ['#7a4a1e', '#c078
 export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
   const ctx = canvas.getContext('2d');
   const life = createLife({ sound });
-  let gfx = {}, sharp = true;
+  let gfx = {}, sharp = true, simT = -1, tickAt = 0, shots = [];
   const cam = { x: 0, y: 0, z: 24, fitted: false };   // x, y: the world tile at the top-left; z: screen px per tile
   let cw = 0, ch = 0, dpr = 1, last = null, ground = null, groundSig = '', lastT = performance.now(), shade = 0;
 
@@ -186,6 +188,7 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
     if (view.overlay === 'reach' || view.placing === 'store') for (const b of s.b) { const d = BUILDINGS[b.type]; if (d.reach) ring(b.x, b.y, d.reach, 'rgba(242,181,68,0.55)'); }
     if (view.overlay === 'water' || ['well', 'hut', 'stonehouse'].includes(view.placing)) for (const b of s.b) if (b.type === 'well') ring(b.x, b.y, BUILDINGS.well.water, 'rgba(124,196,255,0.7)');
     const sel = view.sel && s.b.find((b) => b.id === view.sel);
+    if (sel && BUILDINGS[sel.type].guard === 'archer') ring(sel.x, sel.y, UNITS.archer.range - 0.5 + (s.map.t[idx(sel.x, sel.y)] === T.rock ? 1 : 0), 'rgba(255,107,120,0.85)');
     if (sel) { const d = BUILDINGS[sel.type]; if (d.reach) ring(sel.x, sel.y, d.reach, 'rgba(242,181,68,0.9)'); if (d.water) ring(sel.x, sel.y, d.water, 'rgba(124,196,255,0.9)'); }
 
     // buildings, back to front
@@ -193,6 +196,7 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
     const sorted = s.b.filter((b) => b.x >= vx0 - 1 && b.x <= vx1 && b.y >= vy0 - 1 && b.y <= vy1).sort((a, b) => a.y - b.y || a.x - b.x);
     for (const b of sorted) building(c, b, s, si, night, now, b.id === view.sel);
     life.draw(c, s, TS, now);
+    drawCombat(c, s, now, gameRate);
 
     // locked land: fog with a label
     const L = land(s);
@@ -213,6 +217,7 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
       if (d.reach) ring(h.x, h.y, d.reach, 'rgba(242,181,68,0.9)');
       if (d.water) ring(h.x, h.y, d.water, 'rgba(124,196,255,0.9)');
       if (d.site?.near) ring(h.x, h.y, d.site.near.radius - 0.5, 'rgba(255,255,255,0.6)');
+      if (d.guard === 'archer') ring(h.x, h.y, UNITS.archer.range - 0.5 + (s.map.t[idx(h.x, h.y)] === T.rock ? 1 : 0), 'rgba(255,107,120,0.8)');
     } else if (h) { c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.5; c.strokeRect(h.x * TS + 1, h.y * TS + 1, TS - 2, TS - 2); }
 
     // night falls (and lights come on after it)
@@ -247,9 +252,70 @@ export function createMap(canvas, { onClick, onHover, onLeave, sound }) {
     life.drawScreen(c, cw, ch, toScreen);
   }
 
+  // ── soldiers, raiders, wolves, arrows. Positions ease between simulation steps.
+  function drawCombat(c, s, now, rate) {
+    if (s.t !== simT) { simT = s.t; tickAt = now; }
+    const hourMs = rate > 0 ? 500 / rate : Infinity, f = rate > 0 ? Math.min(1, (now - tickAt) / hourMs) : 1;
+    // new arrows, hits and deaths from the simulation
+    while (combatFx.length) {
+      const e = combatFx.shift();
+      shots.push({ ...e, born: now });
+      if (sound) sound(e.k === 'arrow' ? 'arrow' : e.k === 'death' ? 'death' : e.wall ? 'chop' : 'clash');
+    }
+    shots = shots.filter((e) => now - e.born < (e.k === 'death' ? 2500 : e.k === 'arrow' ? 350 : 300));
+    const rally = s.combat?.rally;
+    if (rally) {
+      const x = rally.x * TS, y = rally.y * TS, wave = Math.sin(now / 300) * 1.5;
+      c.fillStyle = '#3a2a1a'; c.fillRect(x - 0.7, y - 14, 1.4, 15);
+      c.fillStyle = '#3a6ac8'; c.beginPath(); c.moveTo(x + 0.7, y - 14); c.lineTo(x + 10, y - 11 + wave); c.lineTo(x + 0.7, y - 8); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x, y + 1, 3, 1.2, 0, 0, Math.PI * 2); c.fill();
+    }
+    for (const u of s.units) {
+      const d = UNITS[u.kind], x = ((u.px ?? u.x) + (u.x - (u.px ?? u.x)) * f) * TS, y = ((u.py ?? u.y) + (u.y - (u.py ?? u.y)) * f) * TS;
+      if (u.kind === 'archer') continue;   // they're up in the towers; their arrows show
+      c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(x, y + 2.6, 2.6, 1, 0, 0, Math.PI * 2); c.fill();
+      if (d.beast) {
+        c.fillStyle = d.color; c.beginPath(); c.ellipse(x, y, 3.2, 1.8, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(x + 2.8, y - 1.2, 1.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffd27a'; c.fillRect(x + 3.2, y - 1.8, 0.8, 0.8);
+      } else {
+        const big = u.kind === 'marauder' ? 1.25 : 1;
+        c.fillStyle = '#3a2e24'; c.fillRect(x - 1.2, y + 1, 0.9, 1.6); c.fillRect(x + 0.3, y + 1, 0.9, 1.6);
+        c.fillStyle = d.color; c.beginPath(); c.roundRect(x - 1.7 * big, y - 2.8 * big, 3.4 * big, 4.2 * big, 1); c.fill();
+        c.fillStyle = '#e8c4a0'; c.beginPath(); c.arc(x, y - 4 * big, 1.45, 0, Math.PI * 2); c.fill();
+        if (u.kind === 'spearman') { c.strokeStyle = '#c8b898'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x + 2.2, y + 2); c.lineTo(x + 2.2, y - 7); c.stroke(); c.fillStyle = '#d8dce2'; c.beginPath(); c.moveTo(x + 1.6, y - 7); c.lineTo(x + 2.2, y - 9); c.lineTo(x + 2.8, y - 7); c.fill(); }
+        else if (u.kind === 'slinger') { c.strokeStyle = '#6a4a2a'; c.lineWidth = 0.6; c.beginPath(); c.arc(x + 2.2, y - 2, 1.6, 0, Math.PI); c.stroke(); }
+        else { c.fillStyle = '#5a3a1a'; c.fillRect(x + 1.8, y - 5, 0.8, 5); c.fillStyle = `rgba(255,${150 + Math.sin(now / 70 + u.id) * 60},40,0.95)`; c.beginPath(); c.arc(x + 2.2, y - 5.6, 1.2, 0, Math.PI * 2); c.fill(); }
+      }
+      if (u.hp < d.hp) {
+        c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(x - 3, y - 8.5, 6, 1.3);
+        c.fillStyle = d.side === 'us' ? '#57d08a' : '#ff6b78'; c.fillRect(x - 3, y - 8.5, 6 * Math.max(0, u.hp / d.hp), 1.3);
+      }
+    }
+    for (const e of shots) {
+      const k = (now - e.born) / (e.k === 'arrow' ? 350 : e.k === 'death' ? 2500 : 300);
+      if (e.k === 'arrow') {
+        const x = (e.x0 + (e.x1 - e.x0) * k) * TS, y = (e.y0 + (e.y1 - e.y0) * k) * TS - Math.sin(k * Math.PI) * 6;
+        const ang = Math.atan2((e.y1 - e.y0) * TS - Math.cos(k * Math.PI) * 6 * Math.PI, (e.x1 - e.x0) * TS);
+        c.strokeStyle = '#f2efe6'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4); c.stroke();
+      } else if (e.k === 'hit') {
+        c.fillStyle = e.wall ? `rgba(200,170,120,${1 - k})` : `rgba(255,90,70,${0.9 * (1 - k)})`;
+        c.beginPath(); c.arc(e.x * TS, e.y * TS - 2, 1.5 + k * 3, 0, Math.PI * 2); c.fill();
+      } else if (e.k === 'death') {
+        c.globalAlpha = 1 - k; c.strokeStyle = e.side === 'us' ? '#3a6ac8' : '#7a2a24'; c.lineWidth = 1.4;
+        const x = e.x * TS, y = e.y * TS;
+        c.beginPath(); c.moveTo(x - 2.5, y); c.lineTo(x + 2.5, y + 1); c.stroke();
+        c.fillStyle = '#e8c4a0'; c.beginPath(); c.arc(x + 3.4, y + 1, 1.2, 0, Math.PI * 2); c.fill();
+        c.globalAlpha = 1;
+      }
+    }
+  }
+
   function building(c, b, s, si, night, now, selected) {
     const x = b.x * TS, y = b.y * TS;
     drawBuilding(c, b.type, x, y, TS, { season: si, on: b.on, night, working: b.status === 'working', t: now });
+    const maxHp = BUILDINGS[b.type].hp;
+    if (b.hp != null && maxHp) { c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(x + 3, y + 1, TS - 6, 2); c.fillStyle = '#ffb454'; c.fillRect(x + 3, y + 1, (TS - 6) * Math.max(0, b.hp / maxHp), 2); }
     if (selected) { c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.setLineDash([3, 2]); c.strokeRect(x + 0.5, y + 0.5, TS - 1, TS - 1); c.setLineDash([]); }
     if (b.fire) {
       for (let i = 0; i < 3; i++) {

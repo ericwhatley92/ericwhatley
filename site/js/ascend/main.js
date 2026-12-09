@@ -51,7 +51,7 @@ $('#slots').addEventListener('click', async (e) => {
 $('#ng-go').addEventListener('click', () => {
   const name = $('#ng-name').value.trim().slice(0, 40) || 'New Horizon';
   const seed = Math.abs(parseInt($('#ng-seed').value, 10)) % 1e9 || 1 + Math.floor(Math.random() * 999999);
-  const st = S.newGame({ seed, name });
+  const st = S.newGame({ seed, name, raids: $('#ng-raids').value });
   start(st, `civ-${st.created}`);
 });
 $('#ng-reroll').addEventListener('click', () => { $('#ng-seed').value = String(1 + Math.floor(Math.random() * 999999)); });
@@ -70,7 +70,19 @@ $('#f-import').addEventListener('change', async (e) => {
 $('#b-howto').addEventListener('click', () => $('#howto').showModal());
 const setDlg = $('#settings');
 bindDialog(setDlg, () => setDlg.close());
-for (const b of $$('[data-open-settings]')) b.addEventListener('click', () => { renderDialog(setDlg); setDlg.showModal(); });
+for (const b of $$('[data-open-settings]')) b.addEventListener('click', () => {
+  renderDialog(setDlg);
+  // options that belong to this civilization (saved in its state, not in your settings)
+  if (s) setDlg.querySelector('h2').insertAdjacentHTML('afterend', `<fieldset><legend>This civilization</legend><label class="set-row"><span>Raids and wolves</span>${P.raidSelectHTML(s)}</label></fieldset>`);
+  setDlg.showModal();
+});
+// any raid-level select, wherever it is
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest('select[data-opt]'); if (!sel || !s) return;
+  const err = S.command(s, { do: 'option', key: sel.dataset.opt, value: sel.value });
+  if (err) flash(err); else { soonSave(); flash(sel.value === 'off' ? 'Peaceful valley: no raids or wolves.' : `Raids: ${sel.options[sel.selectedIndex].text}.`, null, true); }
+  renderAll();
+});
 onSettings((st) => { view.tutorial = st.game.tutorial; lastPanel = 0; dirty = true; });
 $('#b-help').addEventListener('click', () => { speed = 0; $('#howto').showModal(); });
 $('#howto-close').addEventListener('click', () => { $('#howto').close(); store.set('ascend:seen', true); });
@@ -155,7 +167,7 @@ function sounds() {
   if (i === 0 && heardLog) i = L.length;   // the line we last heard scrolled out: skip ahead
   for (; i < L.length; i++) {
     const { msg, cls } = L[i];
-    const name = msg.startsWith('🔬') ? 'research' : /child was born|newcomer/.test(msg) ? 'birth' : /Fire at|Fire spread/.test(msg) ? 'fire' : { good: 'good', bad: 'bad', auto: 'auto' }[cls];
+    const name = msg.startsWith('⚔️ Raiders are coming') ? 'horn' : msg.startsWith('🐺 Wolves are howling') ? 'howl' : msg.startsWith('🔬') ? 'research' : /child was born|newcomer/.test(msg) ? 'birth' : /Fire at|Fire spread/.test(msg) ? 'fire' : { good: 'good', bad: 'bad', auto: 'auto' }[cls];
     if (name) audio.play(name);
   }
   heardLog = L.at(-1) ?? null;
@@ -196,7 +208,12 @@ $$('.tab').forEach((t) => t.addEventListener('click', () => selectTab(t.id.slice
 
 // ── map input
 function clickTile(x, y, e) {
-  if (x < 0) { setPlacing(null); return; }
+  if (x < 0) { setPlacing(null); view.rallyMode = false; $('#placing').hidden = true; return; }
+  if (view.rallyMode) {
+    const err = S.command(s, { do: 'rally', x, y });
+    if (err) { flash(err, e); audio.play('error'); } else { flash('Rally point set.', e, true); audio.play('choose'); soonSave(); }
+    view.rallyMode = false; $('#placing').hidden = true; renderAll(); return;
+  }
   if (view.placing) {
     const err = S.command(s, { do: 'build', type: view.placing, x, y });
     if (err) { flash(err, e); audio.play('error'); }
@@ -245,6 +262,8 @@ document.addEventListener('click', async (e) => {
   const cmd = (c) => { const err = S.command(s, c); if (err) flash(err); else soonSave(); renderAll(); return err; };
   if (act === 'place') { if (view.tab !== 'build') selectTab('build'); setPlacing(view.placing === d.type ? null : d.type); }
   else if (act === 'tab') selectTab(d.tab);
+  else if (act === 'rally-set') { setPlacing(null); view.rallyMode = true; $('#placing').hidden = false; $('#placing').textContent = 'Click where your spearmen should form up · Esc to cancel'; }
+  else if (act === 'rally-clear') cmd({ do: 'rally' });
   else if (act === 'choose') { const err = S.command(s, { do: 'choose', i: +d.i }); if (err) { flash(err); audio.play('error'); } else { if (settings().game.pauseOnEvents) speed = speedBefore || 1; soonSave(); audio.play('choose'); } renderAll(); }
   else if (act === 'unselect') { view.sel = null; renderAll(); }
   else if (act === 'select') { view.sel = +d.id; selectTab('build'); renderAll(); }
@@ -305,7 +324,7 @@ document.addEventListener('keydown', (e) => {
   if (!s || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) || $('#howto').open || $('#won').open) return;
   if (e.key === ' ') { e.preventDefault(); speed = speed ? 0 : 1; renderAll(); }
   else if (['1', '2', '3', '4'].includes(e.key)) { speed = [1, 2, 4, 8][+e.key - 1]; renderAll(); }
-  else if (e.key === 'Escape') { setPlacing(null); view.sel = null; renderAll(); }
+  else if (e.key === 'Escape') { setPlacing(null); view.rallyMode = false; $('#placing').hidden = true; view.sel = null; renderAll(); }
   else if (e.key === '+' || e.key === '=') map.zoom(1.25);
   else if (e.key === '-' || e.key === '_') map.zoom(0.8);
   else if (e.key === 'Home' || e.key === 'h') map.home();
