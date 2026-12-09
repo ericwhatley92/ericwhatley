@@ -45,7 +45,7 @@ const QUIPS = {
   sicluster: ['Thinking very hard', 'Thoughts per second: yes'],
   foundry: ['Molten silicon', 'Hot off the press'],
   arcology: ['Home sweet tower', 'Population: lots'],
-  moon: ['To the Moon!', 'Liftoff!'], lunarfab: ['To the Moon!', 'Liftoff!', 'Delivery for the factory'],
+  moon: ['To the Moon!', 'Liftoff!'], sun: ['Hot!', 'Still shining', 'Dimmer than it was'], swarm: ['Catching light', 'Unfolding'], layers: ['Warm in here', 'Thinking…'], starlifter: ['Lifting', 'Careful, it’s hot'], shellnode: ['A thought the size of a library'], lunarfab: ['To the Moon!', 'Liftoff!', 'Delivery for the factory'],
   orbitaldc: ['Barrel roll!', 'Pinging Earth…'],
   miner: ['Cracked it', 'Iron, nickel and snacks'],
   habitat: ['Spin gravity', 'Welcome aboard'],
@@ -188,6 +188,18 @@ export function startDiorama(canvas, read, opts = {}) {
         dot(x, y, r, col, 0.9); hit(b[bid] ? bid : 'world:' + w, x - 8, y - 8, 16, 16);
         if (b[bid]) dot(x + r * 0.4, y - r * 0.3, 0.9, '#fff', blink(w, t, 1.5) ? 1 : 0.3);
       });
+      if (s.age >= 6) {   // the Sun, low on the left: the swarm circles it and the shells close around it
+        const P = s.prestige, sx = 30, sy = 44, cover = 1 - Math.exp(-P.swarm / 30);
+        const g3 = c.createRadialGradient(sx, sy, 0, sx, sy, 60); g3.addColorStop(0, `rgba(255,214,90,${0.5 - 0.3 * cover})`); g3.addColorStop(1, 'rgba(255,214,90,0)'); c.fillStyle = g3; c.fillRect(0, 0, 100, 100);
+        if (P.layers) hit('layers', sx - 30, sy - 26, 60, 52);
+        for (let i = 0; i < P.layers; i++) { c.globalAlpha = 0.5 - i * 0.08; c.strokeStyle = accent; c.lineWidth = 1.2; c.beginPath(); c.arc(sx, sy, 14 + i * 4, 0, 7); c.stroke(); }
+        c.globalAlpha = 1;
+        for (let i = 0; i < Math.min(P.swarm, 60); i++) { const a = t * (0.15 + 0.3 * hash('sw' + i)) + hash('sa' + i) * 7, rr = 13 + hash('sr' + i) * 18; dot(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr * 0.55, 0.8, '#fff3c4', 0.85); }
+        if (P.swarm) hit('swarm', sx - 32, sy - 12, 64, 24);
+        if (b.starlifter) { c.globalAlpha = 0.5 + 0.3 * Math.sin(t * 3); c.strokeStyle = '#ffb547'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(sx + 8, sy - 4); c.lineTo(sx + 34, sy - 18); c.stroke(); c.globalAlpha = 1; hit('starlifter', sx + 14, sy - 24, 24, 16); }
+        if (b.shellnode) { for (let i = 0; i < Math.min(b.shellnode, 6); i++) dot(sx + 40 + i * 7, sy + 10 - (i % 2) * 4, 2.2, '#c9b8ff', blink('sn' + i, t, 1) ? 1 : 0.5); hit('shellnode', sx + 36, sy, 46, 18); }
+        dot(sx, sy, 9, '#ffe9a8', 1 - 0.55 * cover); hit('sun', sx - 10, sy - 10, 20, 20);
+      }
       if (s.settled.includes('mercury')) { const g2 = c.createRadialGradient(0, 0, 0, 0, 0, 60); g2.addColorStop(0, 'rgba(255,200,90,.35)'); g2.addColorStop(1, 'rgba(255,200,90,0)'); c.fillStyle = g2; c.fillRect(0, 0, 60, 60); }
     }
   }
@@ -290,7 +302,7 @@ export function startDiorama(canvas, read, opts = {}) {
       clock = now / 1000;
       if (st.still) {   // reduced motion: no movement; a poke only shows its line, the popped bulb only goes dark
         const live = pokes.length || clock - bulbOut < BULB_DARK + 0.1;
-        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
+        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
         if (key !== stillKey) { draw(st.s, live ? clock : 0, true); stillKey = key; }
       } else if (now - lastDraw > 1000 / FPS) { draw(st.s, clock); lastDraw = now; stillKey = ''; }
     } else if (st.on && canvas.clientWidth) resize();

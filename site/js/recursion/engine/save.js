@@ -9,7 +9,7 @@ import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES } from '../content/tree.js';
-import { POLICIES, RING, WORLDS } from '../content/ages.js';
+import { POLICIES, RING, WORLDS, LAYERS } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 
@@ -121,6 +121,12 @@ export const migrations = {
     s.auto.colonize = false;
     return s;
   },
+  // v4 → v5 (content r5.0): Age VI. The Dyson swarm and the Matrioshka layers (kept through distillations).
+  4: (s) => {
+    s.v = 5; s.content = 'r5.0';
+    Object.assign(s.prestige, { swarm: 0, layers: 0 });
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -149,6 +155,7 @@ export function validateState(s) {
   if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
   if (!idsOf(s.settled, WORLDS)) return 'worlds';
+  if (!Number.isInteger(s.prestige.swarm) || s.prestige.swarm < 0 || s.prestige.swarm > 1e4 || !Number.isInteger(s.prestige.layers) || s.prestige.layers < 0 || s.prestige.layers > LAYERS.length) return 'Dyson swarm';
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';

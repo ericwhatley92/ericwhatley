@@ -25,6 +25,7 @@ export function summary(s) {
     ...(s.v >= 3 ? { materials: Number(s.res.materials.toPrecision(9)), ring: s.prestige.ring } : {}),
     // v4 on
     ...(s.v >= 4 ? { settled: [...s.settled].sort(), lagN: Object.fromEntries(Object.entries(s.lagN).map(([k, n]) => [k, Number(n.toPrecision(9))])), migrations: s.prestige.migrations, legacy: s.prestige.legacy, legacyAll: s.prestige.legacyAll } : {}),
+    ...(s.v >= 5 ? { swarm: s.prestige.swarm, layers: s.prestige.layers } : {}),
   };
 }
 
@@ -74,6 +75,16 @@ function scenarios() {
   for (const id of ['marsfab', 'marsfab', 'sunforge']) S.buy(age5, id);
   S.advance(age5, 60, 1);
   out.push(['age5-worlds', age5]);
+  // v5: the Stellar Age: a swarm catching some of the Sun's light, one Matrioshka layer, nodes running on it
+  const age6 = structuredClone(age5);
+  for (const w of ['europa', 'titan']) { age6.res.materials = 1e9; S.settle(age6, w); }
+  Object.assign(age6.res, { research: 1e36, compute: 1e33, materials: 5e10 });
+  S.research(age6, 'solarmind'); S.research(age6, 'stellar');
+  for (let i = 0; i < 12; i++) S.launchSwarm(age6);
+  S.buildLayer(age6);
+  for (const id of ['starlifter', 'starlifter', 'shellnode']) S.buy(age6, id);
+  S.advance(age6, 60, 1);
+  out.push(['age6-stellar', age6]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

@@ -6,10 +6,10 @@ export const AGES = [
   { n: 3, name: 'The Superintelligence Age', year: 2036, goal: 'Run 10 Oversight Labs, keep alignment at 60 or more, and research Superintelligence.' },
   { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Complete all five segments of the Orbital Ring.' },
   { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Settle Mercury, Mars, Europa and Titan, and research The Solar Mind.' },
-  { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Coming later.' },
+  { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Capture half the Sun’s light with the Dyson swarm, complete all four Matrioshka layers, and research The Stellar Mind.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Coming later.' },
 ];
-export const MAX_AGE_V1 = 5;   // the last age that is built so far
+export const MAX_AGE_V1 = 6;   // the last age that is built so far
 
 // ── Age IV: the Orbital Ring megaproject, built in segments from materials. Each segment: compute ×1.5
 // and data wall ×2. All five is the Age IV goal.
@@ -74,6 +74,7 @@ export const POLICIES = {
     desc: '+10 alignment, +6 trust, compute ×0.9.' },
   worlds: { name: 'Simulated worlds', fx: { mul: { wall: 2 }, add: { align: -5 } },
     desc: 'Data wall ×2, −5 alignment.' },
+  earthgap: { name: 'Earth’s share of the light', fx: { add: { trust: 8 }, mul: { star: 0.85 } }, desc: '+8 trust, star ceiling ×0.85.' },
   marsvote: { name: 'Martian self-rule', fx: { add: { trust: 6 }, mul: { 'b:marsfab': 0.8 } }, desc: '+6 trust, Mars Foundries ×0.8.' },
   lunartreaty: { name: 'Lunar treaty', fx: { add: { trust: 8 }, mul: { materials: 0.85 } },
     desc: '+8 trust, materials ×0.85.' },
@@ -92,6 +93,27 @@ export const AUTOMATION = [
   { key: 'upgrades', at: 4, know: 15, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf when it costs under a tenth of your compute.' },
   { key: 'event', at: 8, know: 50, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
-  { key: 'colonize', mig: 1, name: 'Auto-colonize', desc: 'Settles worlds and builds the Orbital Ring as soon as you have the materials.' },
+  { key: 'colonize', mig: 1, name: 'Auto-colonize', desc: 'Settles worlds, builds the Orbital Ring and the Matrioshka layers, and launches swarm collectors, as soon as you have the materials.' },
   { key: 'tree', sing: 1, name: 'Auto-specialize', desc: 'After a Singularity, rebuys your specialization nodes and levels in the order you first bought them.' },
 ];
+
+// ── Age VI: the Stellar Age. The star's output becomes the ceiling (the brake Age V lacked: in late
+// cycles Shards pushed compute past anything a price could gate).
+// The Dyson swarm: collectors launched with materials, each costing SWARM.grow× the last. They capture a
+// share of the Sun's light, 1 − e^(−n/k): the Age VI computers run on it, and it sets the ceiling.
+// Like the worlds, the swarm stays through distillations and goes with The Singularity.
+export const SWARM = { cost: 1e9, grow: 1.12, k: 30 };
+export const SWARM_HALF = 21;   // collectors for half the light: ⌈k·ln 2⌉
+// The ceiling: in the Stellar Age, compute eases toward STAR_FLOP × (STAR_FLOOR + captured share) ×
+// what the layers and breakthroughs add: out = cap × (1 − e^(−raw/cap)). Well under it, nothing changes;
+// past it, more of anything else barely helps. Only collectors and layers move it.
+// Scaled from the bot (hour 41, seed 1): it reached the Stellar Age with ~1e50 FLOP/s uncapped, so the floor
+// sits just above that (arriving costs the strongest runs at most ~13%) and the fully built ceiling is ~1e55.
+export const STAR_FLOP = 1e52, STAR_FLOOR = 0.1;
+// Matrioshka layers: four nested shells around the Sun, a megaproject like the Ring, built with materials.
+// Each: star ceiling ×4 and data wall ×2 in the Stellar Age, and +25% Legacy from the next Migration.
+export const LAYERS = [
+  { name: 'The inner shell', cost: 3e9 }, { name: 'The second shell', cost: 3e10 },
+  { name: 'The third shell', cost: 3e11 }, { name: 'The cold outer shell', cost: 3e12 },
+];
+export const LAYER_FX = { star: 4, wall: 2 }, LAYER_LEGACY = 0.25;

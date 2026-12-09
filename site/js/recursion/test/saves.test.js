@@ -260,6 +260,40 @@ test('Age V: worlds, light-lag and The Great Migration', () => {
   ok(S.autoOpen(s, 'colonize'), 'auto-colonize opens with the first Migration');
   ok(!Save.validateState(s), Save.validateState(s));
 });
+test('Age VI: the Dyson swarm, the Matrioshka layers and the star ceiling', () => {
+  const s = S.newState(9);
+  s.tech.push('general', 'rsi', 'asi', 'launch', 'torch'); s.age = 5; s.prestige.ring = 5; s.settled = ['mars', 'mercury', 'europa', 'titan'];
+  Object.assign(s.res, { compute: 1e40, research: 1e40, capital: 1e30, materials: 0 });
+  eq(S.launchSwarm(s), 'Opens in the Stellar Age.');
+  eq(S.research(s, 'stellar'), 'Needs The Solar Mind.');
+  eq(S.research(s, 'solarmind'), null);
+  s.b.abyss = 40; s.lagN.abyss = 40;
+  const before = S.rates(s).compute;
+  eq(S.research(s, 'stellar'), null); eq(s.age, 6);
+  ok(Math.abs(S.rates(s).compute / before - 1) < 1e-9, 'far under the ceiling, the Stellar Age changes nothing');
+  eq(S.buy(s, 'shellnode'), null); eq(S.rates(s).per.shellnode, 0, 'nodes run on captured light: none without collectors');
+  eq(S.launchSwarm(s), 'Not enough materials.');
+  s.res.materials = 1e13;
+  for (let i = 0; i < 21; i++) eq(S.launchSwarm(s), null);
+  ok(S.sunlight(s) >= 0.5 && S.sunlight(s) < 0.52, `21 collectors catch half the light (${S.sunlight(s)})`);
+  ok(S.rates(s).per.shellnode > 0, 'and the nodes run');
+  eq(S.research(s, 'stellarmind'), 'Needs all four Matrioshka layers.');
+  const cap0 = S.starCap(s);
+  for (let i = 0; i < 4; i++) eq(S.buildLayer(s), null);
+  eq(S.buildLayer(s), 'All four layers are built.');
+  ok(Math.abs(S.starCap(s) / cap0 - 256) < 1e-6, 'each layer: star ceiling ×4');
+  // the ceiling binds: an absurd amount of hardware gets close to it, never past it
+  s.prestige.knowledgeAll = 1e30; s.prestige.shardsAll = 1e30; s.b.shellnode = 1e6;
+  const r = S.rates(s); ok(r.compute <= r.star && r.compute > 0.6 * r.star && r.starBound, `capped at the star (${r.compute} of ${r.star})`);
+  s.prestige.knowledgeAll = 0; s.prestige.shardsAll = 0; s.b.shellnode = 1;
+  eq(S.research(s, 'stellarmind'), null);
+  s.prestige.shardsAll = s.prestige.shards = 25500;   // log2(1 + 255) = 8, ×2 for four layers
+  eq(S.legacyGain(s), 16);
+  s.prestige.knowledgeAll = 1e6; s.stats.computeAll = s.stats.computeCycle = 1e45;
+  eq(S.distill(s), null); eq([s.prestige.swarm, s.prestige.layers, s.age], [21, 4, 1], 'swarm and layers stay through a distillation');
+  ok(!Save.validateState(s), Save.validateState(s));
+  s.tech.push('asi'); eq(S.singularity(s), null); eq([s.prestige.swarm, s.prestige.layers], [0, 0], 'and go with The Singularity');
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;

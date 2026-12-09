@@ -111,6 +111,21 @@ export const TECH = {
   solarmind: { age: 5, name: 'The Solar Mind', cost: 1e35, fx: { mul: { compute: 2 } },
     need: (s) => (s.settled.length >= 4 ? null : 'Needs all four worlds settled.'),
     desc: 'Four worlds, one mind, thinking at the speed of light across the solar system. Compute ×2. Opens The Great Migration.' },
+  stellar: { age: 5, name: 'Stellar engineering', cost: 3e35, fx: {},
+    need: (s) => (s.tech.includes('solarmind') ? null : 'Needs The Solar Mind.'),
+    desc: 'Stop living near the Sun and start working on it. Opens the Stellar Age: the Dyson swarm, Matrioshka layers, and a ceiling made of starlight.' },
+  // ── Age VI: the Stellar Age
+  statites: { age: 6, name: 'Statite collectors', cost: 1e37, fx: { mul: { swarmcost: 0.5 } },
+    desc: 'Collectors that hover on the pressure of sunlight instead of orbiting. Swarm collectors cost half.' },
+  lifting: { age: 6, name: 'Star lifting', cost: 3e37, fx: { mul: { 'b:starlifter': 3 } },
+    desc: 'Pull matter straight off the Sun’s surface with its own magnetic field. Star Lifters ×3.' },
+  reversible: { age: 6, name: 'Reversible computing', cost: 1e38, fx: { mul: { star: 3 } },
+    desc: 'Computation that undoes itself instead of erasing, so almost no energy turns to heat. Star ceiling ×3.' },
+  radiators: { age: 6, name: 'Cold-side radiators', cost: 3e38, fx: { mul: { 'b:shellnode': 2.5, wall: 2 } },
+    desc: 'Dump heat into the dark between the stars. Matrioshka Nodes ×2.5, data wall ×2.' },
+  stellarmind: { age: 6, name: 'The Stellar Mind', cost: 1e39, fx: { mul: { compute: 2 } },
+    need: (s) => ((s.prestige.layers ?? 0) < 4 ? 'Needs all four Matrioshka layers.' : (s.prestige.swarm ?? 0) < 21 ? 'Needs half the Sun’s light captured (21 collectors).' : null),
+    desc: 'The whole Sun, thinking. Compute ×2.' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

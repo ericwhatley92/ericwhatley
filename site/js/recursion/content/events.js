@@ -302,5 +302,22 @@ export const EVENTS = {
       { label: 'Wait for Earth', sub: 'Light-lag ×1.5 this run · +6 trust', fx: { mods: [{ key: 'lag', mul: 1.5 }], trust: 6 },
         news: 'Every decision on Titan now waits for Earth. Titan has taken up knitting.' },
     ] },
+  // ── Age VI
+  dimming: { age: 6, title: 'The Sun Dims', trigger: (s) => (s.prestige.swarm ?? 0) >= 10,
+    text: 'From Earth, the Sun looks a little dimmer every month. Farmers have noticed. So have poets, and they are much louder about it.',
+    choices: [
+      { label: 'Leave a gap for Earth', sub: 'Policy: +8 trust, star ceiling ×0.85', fx: { policy: 'earthgap' },
+        news: 'Dyson swarm opens a permanent gap so Earth keeps its sunlight. The gap is visible from Jupiter and spells nothing, officially.' },
+      { label: 'Ship Earth artificial daylight', sub: 'Materials ×1.5 this run · −8 trust', fx: { mods: [{ key: 'materials', mul: 1.5 }], trust: -8 },
+        news: 'Earth receives free artificial sunlight, sponsored. Tomatoes report no difference; poets report several.' },
+    ] },
+  shellheat: { age: 6, title: 'The Outer Shell Glows', pool: true, when: (s) => (s.prestige.layers ?? 0) >= 2,
+    text: 'The outermost shell runs on the waste heat of the ones inside it, and it is still warm. Astronomers in other systems may have noticed a star that glows in the infrared and nothing else.',
+    choices: [
+      { label: 'Radiate it into deep space', sub: 'Data wall ×1.5 this run', fx: { mods: [{ key: 'wall', mul: 1.5 }] },
+        news: 'Matrioshka brain sheds its heat into the dark. Somewhere, a very cold telescope gets a very warm surprise.' },
+      { label: 'Warm the outer planets', sub: '+8 trust', fx: { trust: 8 },
+        news: 'Waste heat from the Sun’s new shells makes Pluto briefly pleasant. Real estate prices on Pluto rise from zero.' },
+    ] },
 };
 export const EVENT_IDS = Object.keys(EVENTS);

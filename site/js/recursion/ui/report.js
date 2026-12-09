@@ -55,6 +55,12 @@ function picture(c, s, x, y, w, h, col) {
   } else {
     glow(c, cx, cy, h * 0.45, '#ffcf5a', 0.9);
     c.beginPath(); c.arc(cx, cy, h * 0.08, 0, 7); c.fillStyle = '#ffe9a8'; c.fill();
+    if (s.age >= 6) {   // the Stellar Age: the swarm around the Sun, and a ring of light for each shell
+      const P = s.prestige;
+      for (let i = 0; i < Math.min(P.swarm * 6, 400); i++) { const a = hash('a' + i) * 6.283, r = h * (0.1 + hash('r' + i) * 0.06); c.globalAlpha = 0.8; c.fillStyle = '#fff3c4'; c.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2); }
+      for (let i = 0; i < P.layers; i++) { c.globalAlpha = 0.6 - i * 0.1; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, h * (0.17 + i * 0.035), 0, 7); c.stroke(); }
+      c.globalAlpha = 1;
+    }
     const worlds = [['mercury', '#b5a58f', 0.17, 6], ['earth', '#4f8cff', 0.28, 9], ['mars', '#c1502e', 0.38, 7], ['europa', '#dfe7ee', 0.48, 6], ['titan', '#d49a3c', 0.58, 8]];
     worlds.forEach(([id, wc, r, size], i) => {
       c.strokeStyle = 'rgba(201,209,217,.35)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(cx, cy, w * r * 0.75, h * r * 0.62, -0.25, 0, 7); c.stroke();
@@ -74,7 +80,7 @@ function picture(c, s, x, y, w, h, col) {
 export const GAME_URL = 'https://ericwhatley.com/recursion';
 export function reportCaption(s) {
   const P = s.prestige, f = siFrac(s);
-  const how = s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
+  const how = s.age >= 6 ? `${Math.round(S.sunlight(s) * 100)}% of the Sun’s light captured, ${P.layers} of 4 Matrioshka layers` : s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
   return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${s.ach.length} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
 }
 export function reportStats(s) {
@@ -84,7 +90,7 @@ export function reportStats(s) {
     ['Fastest rate', `${flop(s.stats.bestRate, 1)}/s`],
     ['Time played', dur(s.playT)],
     ['Resets', [`${P.distills} distillation${P.distills === 1 ? '' : 's'}`, P.sings ? `${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}` : '', P.migrations ? `${P.migrations} Migration${P.migrations === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')],
-    s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
+    s.age >= 6 ? ['Sunlight captured', `${Math.round(S.sunlight(s) * 100)}% · ${s.prestige.layers} of 4 layers`] : s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
     ['Achievements', `${s.ach.length} of ${ACH_IDS.length}`],
     ['Headlines seen', String(s.news.seen.length)],
   ];

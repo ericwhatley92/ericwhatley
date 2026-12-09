@@ -28,7 +28,7 @@ const MARKS = {
   crisis: (s) => s.events.done.includes('automation'), age3: (s) => s.age >= 3, asi: (s) => s.tech.includes('asi'), won: (s) => s.won,
   sing1: (s) => s.prestige.sings >= 1, sing2: (s) => s.prestige.sings >= 2, age4: (s) => s.age >= 4,
   ring1: (s) => s.prestige.ring >= 1, ring5: (s) => s.prestige.ring >= 5, age5: (s) => s.age >= 5, mars: (s) => s.settled.includes('mars'),
-  worlds4: (s) => s.settled.length >= 4, solar: (s) => s.tech.includes('solarmind'), mig1: (s) => s.prestige.migrations >= 1, mig2: (s) => s.prestige.migrations >= 2,
+  worlds4: (s) => s.settled.length >= 4, solar: (s) => s.tech.includes('solarmind'), age6: (s) => s.age >= 6, halfsun: (s) => s.prestige.swarm >= 21, layers4: (s) => s.prestige.layers >= 4, stellarmind: (s) => s.tech.includes('stellarmind'), mig1: (s) => s.prestige.migrations >= 1, mig2: (s) => s.prestige.migrations >= 2,
 };
 // a choice the bot likes: the first open one that doesn't cost more than 10 trust when trust is low
 function pickChoice(s, plan) {
@@ -62,6 +62,10 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (S.dronesNeeded(s) && S.buildingCost(s, 'drones') <= s.res.compute) S.buy(s, 'drones');
     if (s.age >= 4 && s.res.materials >= S.ringCost(s)) { S.buildRing(s); log.push(`${Math.round(s.playT - t0)}s ring ${s.prestige.ring}`); }
     if (s.age >= 5) for (const w of ['mars', 'mercury', 'europa', 'titan']) if (!s.settled.includes(w) && s.res.materials >= S.settleCost(s, w)) { S.settle(s, w); log.push(`${Math.round(s.playT - t0)}s settle ${w}`); }
+    if (s.age >= 6) {
+      if (s.res.materials >= S.layerCost(s)) { S.buildLayer(s); log.push(`${Math.round(s.playT - t0)}s layer ${s.prestige.layers}`); }
+      while (s.res.materials >= S.swarmCost(s)) S.launchSwarm(s);
+    }
     if (plan.sing && plan.mig !== false && S.legacyGain(s) >= 1) {
       log.push(`${Math.round(s.playT - t0)}s MIGRATION +${S.legacyGain(s)} legacy (shards ${s.prestige.shardsAll})`); S.greatMigration(s);
       for (let pass = 0; pass < 10; pass++) for (const id of FTREE) S.treeBuy(s, id);

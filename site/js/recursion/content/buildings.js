@@ -69,6 +69,11 @@ export const BUILDINGS = {
     desc: 'Servers sunk into a frozen ocean. Nothing in the solar system cools better. Five minutes of light-lag.' },
   titanlab: { kind: 'compute', age: 5, world: 'titan', name: 'Titan Refinery', cost: 4e28, out: 0, research: 2e15, draw: 0, icon: 'atom',
     desc: 'Labs in lakes of methane, doing chemistry no Earth lab can. Research, eight minutes away by light.' },
+  // ── Age VI: around the Sun (sun: runs on the light the Dyson swarm captures, so it makes nothing without collectors)
+  starlifter: { kind: 'compute', age: 6, name: 'Star Lifter', cost: 5e31, out: 0, materials: 2e4, draw: 0, icon: 'flame',
+    desc: 'Lifts matter off the Sun’s surface for the swarm and the shells. Makes materials.' },
+  shellnode: { kind: 'compute', age: 6, name: 'Matrioshka Node', cost: 1e32, out: 1e26, sun: true, draw: 0, icon: 'spiral',
+    desc: 'A computer the size of a moon, wrapped around the Sun. Runs on captured sunlight: its output scales with the swarm’s share of the light.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 1200, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },

@@ -8,7 +8,7 @@ import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
@@ -31,6 +31,7 @@ export function resources(s, r) {
     rows.push(`<div class="rs"><span>Materials</span><b class="mono" data-live="materials"></b><span class="muted small mono" data-live="materialsRate"></span></div>`);
     rows.push(`<div class="rs wide" title="Radiation knocks some orbital hardware offline; repair drones bring it back. Launch windows halve orbital prices."><span>In orbit</span><b class="mono" data-live="uptime"></b><span class="muted small mono" data-live="launch"></span></div>`);
   }
+  if (s.age >= 6) rows.push(`<div class="rs wide" title="The Dyson swarm's share of the Sun's light. Matrioshka Nodes run on it, and it sets the star ceiling: past it, more of anything else barely helps."><span>Sunlight</span><b class="mono" data-live="sun"></b><span class="muted small mono" data-live="star"></span></div>`);
   if (s.age >= 2) {
     rows.push(`<div class="rs"><span>Displacement</span><b class="mono" data-live="disp"></b><span class="bar disp" title="Share of the global workforce the machines now do"><i data-bar="disp"></i></span></div>`);
     rows.push(`<div class="rs"><span>Robots</span><b class="mono" data-live="robots"></b><span class="muted small mono" data-live="robotsRate"></span></div>`);
@@ -48,7 +49,9 @@ export function goalChecks(s) {
         ? [[`10 Oversight Labs (${s.b.oversight ?? 0}/10)`, (s.b.oversight ?? 0) >= 10, part(s.b.oversight ?? 0, 10)], [`Alignment 60+ (${Math.floor(s.align)})`, s.align >= 60, part(s.align, 60)], ['Superintelligence', s.tech.includes('asi')], ['Fully reusable rockets', s.tech.includes('launch')]]
         : s.age === 4
           ? [[`A Lunar Factory (${s.b.lunarfab ?? 0})`, (s.b.lunarfab ?? 0) >= 1], [`Orbital Ring (${s.prestige.ring}/${RING.length} segments)`, s.prestige.ring >= RING.length, part(s.prestige.ring, RING.length)], ['Fusion torch drives', s.tech.includes('torch')]]
-          : [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')]];
+          : s.age === 5
+            ? [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')], ['Stellar engineering', s.tech.includes('stellar')]]
+            : [[`Half the Sun’s light (${Math.round(S.sunlight(s) * 100)}%)`, s.prestige.swarm >= SWARM_HALF, part(s.prestige.swarm, SWARM_HALF)], [`Matrioshka layers (${s.prestige.layers}/${LAYERS.length})`, s.prestige.layers >= LAYERS.length, part(s.prestige.layers, LAYERS.length)], ['The Stellar Mind', s.tech.includes('stellarmind')]];
 }
 export const ageProgress = (s) => { const c = goalChecks(s); return c.reduce((a, [, ok, f]) => a + (ok ? 1 : f ?? 0), 0) / c.length; };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -68,7 +71,8 @@ export function ageTrack(s) {
 }
 export function goal(s) {
   const a = AGES[s.age];
-  if (s.tech.includes('solarmind')) return `<b>The Solar Mind is awake.</b> · <span>Begin The Great Migration for Legacy. Ages VI and VII are coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
+  if (s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers). Age VII is coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
+  if (s.age === 5 && s.tech.includes('solarmind') && !s.tech.includes('stellar')) return `<b>The Solar Mind is awake.</b> · <span>Research Stellar engineering to reach the Stellar Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm" data-tab-go="distill">The Great Migration →</button>`;
   const checks = goalChecks(s);
   const wall = s.flags.walled && S.knowledgePending(s) >= 1
     ? `<span class="wallhint">You’ve hit the data wall: more hardware barely helps now. <button type="button" class="btn btn-sm primary" data-tab-go="distill">Distill to go higher →</button></span>` : '';
@@ -99,6 +103,7 @@ export function paneBuild(s, r, ctx) {
     ${shelf.length ? `<h3 class="shelf-h">Upgrades</h3><div class="shelf">${shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('')}</div>${shelf.length > SHELF_SHOWN ? `<p class="small muted">+${shelf.length - SHELF_SHOWN} more on the shelf; the cheapest show first.</p>` : ''}` : ''}
     ${s.age >= 4 ? ringCard(s) : ''}
     ${s.age >= 5 ? worldsCard(s) : ''}
+    ${s.age >= 6 ? starCard(s) : ''}
     <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
     <div class="list">${ids.map((id) => buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
@@ -111,6 +116,17 @@ function ringCard(s) {
   return `<div class="ringcard">${icon('ring')}<div><b>The Orbital Ring</b> <span class="segs" aria-label="${s.prestige.ring} of ${RING.length} segments">${segs}</span>
     <span class="small muted">${done ? 'Complete. It circles the Earth like a second equator.' : `Next: ${esc(RING[s.prestige.ring].name)}. Each segment: compute ×1.5 and data wall ×2 in the Orbital Age, and +10% Shards from the next Singularity. Segments stay through distillations.`}</span></div>
     ${done ? '' : `<button type="button" class="btn primary btn-sm" data-ring ${need('materials', S.ringCost(s))}>Build · <span class="mono">${num(S.ringCost(s))}</span> materials</button>`}</div>`;
+}
+// Age VI: the Dyson swarm (collectors, endless) and the Matrioshka layers (four)
+function starCard(s) {
+  const P = s.prestige, done = P.layers >= LAYERS.length;
+  const segs = LAYERS.map((g, i) => `<i class="${i < P.layers ? 'on' : ''}" title="${esc(g.name)}"></i>`).join('');
+  return `<div class="ringcard">${icon('sun')}<div><b>The Dyson swarm</b> <span class="small mono">${P.swarm} collector${P.swarm === 1 ? '' : 's'} · <span data-live="sun"></span> of the light</span>
+      <span class="small muted">Each collector catches more of the Sun’s light, with less each time. Matrioshka Nodes run on it, and it raises the star ceiling. The swarm stays through distillations.</span></div>
+    <button type="button" class="btn primary btn-sm" data-swarm ${need('materials', S.swarmCost(s))}>Launch · <span class="mono">${num(S.swarmCost(s))}</span> materials</button></div>
+  <div class="ringcard">${icon('spiral')}<div><b>Matrioshka layers</b> <span class="segs" aria-label="${P.layers} of ${LAYERS.length} layers">${segs}</span>
+      <span class="small muted">${done ? 'Complete. Four shells, each running on the waste heat of the one inside it.' : `Next: ${esc(LAYERS[P.layers].name)}. Each layer: star ceiling ×4 and data wall ×2 in the Stellar Age, and +25% Legacy from the next Great Migration. Layers stay through distillations.`}</span></div>
+    ${done ? '' : `<button type="button" class="btn primary btn-sm" data-layer ${need('materials', S.layerCost(s))}>Build · <span class="mono">${num(S.layerCost(s))}</span> materials</button>`}</div>`;
 }
 // Age V: four worlds, settled with colony ships; their output reaches Earth over the light-lag
 function worldsCard(s) {
@@ -263,7 +279,7 @@ function migrationBox(s) {
   const P = s.prestige, g = S.legacyGain(s), ready = s.tech.includes('solarmind');
   return `<div class="prestige mig">
       <p class="kicker">Prestige · layer 3 of 5</p><h2>The Great Migration</h2>
-      <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring and the settled worlds. The Temporal and Fundamental trees, automation and achievements stay.</p>
+      <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring, the settled worlds, the Dyson swarm and the Matrioshka layers. Each layer built adds 25% to the Legacy it pays. The Temporal and Fundamental trees, automation and achievements stay.</p>
       <p class="small">Each Legacy ever earned: +${LEGACY_SHARDS * 100}% Shards from every Singularity. Spend Legacy in the Fundamental tree.</p>
       <p>Legacy: <b class="mono">${P.legacy}</b> to spend · <b class="mono">${P.legacyAll}</b> earned · ${P.migrations} Migration${P.migrations === 1 ? '' : 's'}</p>
       <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="migBtn"></span>' : 'Needs The Solar Mind this run'}</button>
@@ -374,6 +390,7 @@ export function live(s, r, extra) {
     wall: r.raw > r.wall ? `${flop(r.wall)}/s · ×${num(r.raw / r.wall, 1)} past` : `${flop(r.wall)}/s`,
     clicks: s.stats.clicks.toLocaleString('en-US'), runT: dur(s.t), playT: dur(s.playT),
     align: num(s.align, 0), alignTarget: num(r.alignTarget, 0),
+    sun: `${num(S.sunlight(s) * 100, 1)}%`, star: r.star < Infinity ? `ceiling ${flop(r.star)}/s${r.starBound ? ' · star-bound' : ''}` : '',
     materials: num(s.res.materials), materialsRate: `+${num(r.materials, 1)}/s`,
     uptime: `${num(r.uptime * 100, 0)}% up`, launch: S.launchOpen(s) ? `launch window: ${dur(S.launchIn(s))}` : `next window ${dur(S.launchIn(s))}`, ...extra,
   };
