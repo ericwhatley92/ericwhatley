@@ -53,7 +53,7 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
       for (const id of open) S.research(s, id);
     }
     const r = S.rates(s);
-    if (plan.power && r.draw > 0.85 * r.cap) { const p = S.bestPower(s, plan.gas && s.trust > 45); if (p) S.buy(s, p); }
+    if (plan.power && r.draw > 0) { const p = S.bestPower(s, plan.gas && s.trust > 45); if (p && (r.draw > 0.85 * r.cap || (r.cap < 1.5 * r.draw && S.buildingCost(s, p) <= 0.25 * s.res.capital))) S.buy(s, p); }
     const tc = S.trainCost(s);
     if (plan.train && s.res.compute >= tc) S.train(s);
     const reserve = plan.train && tc <= 120 * r.compute ? tc : 0;

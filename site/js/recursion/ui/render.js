@@ -22,7 +22,7 @@ export function resources(s, r) {
   const rows = [];
   rows.push(`<div class="rs"><span>Capital</span><b class="mono" data-live="capital"></b><span class="muted small mono" data-live="capitalRate"></span></div>`);
   rows.push(`<div class="rs"><span>Research</span><b class="mono" data-live="research"></b><span class="muted small mono" data-live="researchRate"></span></div>`);
-  rows.push(`<div class="rs"><span>Power</span><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity"><i data-bar="power"></i></span></div>`);
+  rows.push(`<div class="rs"><span>Power</span><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
   if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><span>Data wall</span><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
   rows.push(`<div class="rs"><span>Public trust</span><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
   if (s.age >= 3) rows.push(`<div class="rs"><span>Alignment</span><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
@@ -159,7 +159,7 @@ function buildingRow(s, r, id, buyN) {
 // ── Power
 export function panePower(s, r, ctx) {
   const ids = POWER_IDS.filter((id) => S.buildingOpen(s, id));
-  return `<p class="small">Capacity <b class="mono" data-live="cap"></b> · draw <b class="mono" data-live="draw"></b>. When draw is above capacity, everything bigger than a workstation slows down to match. Power is bought with capital, which your models earn.</p>
+  return `<p class="small">Capacity <b class="mono" data-live="cap"></b> · draw <b class="mono" data-live="draw"></b>. When draw is above capacity, everything bigger than a workstation slows down to match. Spare capacity overclocks it instead: up to +25% compute with 50% headroom (<span data-live="oc"></span>). Power is bought with capital, which your models earn.</p>
     <div class="row between"><h3>Power</h3>${buyBar(ctx.buyN)}</div>
     <div class="list">${ids.map((id) => {
       const B = BUILDINGS[id], n = s.b[id] ?? 0;
@@ -340,7 +340,7 @@ export function live(s, r, extra) {
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,
     research: num(s.res.research), researchRate: `+${num(r.research)}/s`,
-    power: `${num(r.draw, 1)} / ${num(r.cap, 1)} MW`, cap: `${num(r.cap, 1)} MW`, draw: `${num(r.draw, 1)} MW`,
+    power: `${num(r.draw, 1)} / ${num(r.cap, 1)} MW`, oc: r.draw > r.cap ? `short: ${Math.round(100 * (1 - r.eff))}% slower` : r.oc > 1.0005 ? `overclock +${(100 * (r.oc - 1)).toFixed(r.oc < 1.1 ? 1 : 0)}%` : r.draw ? 'no headroom' : '', cap: `${num(r.cap, 1)} MW`, draw: `${num(r.draw, 1)} MW`,
     trust: num(s.trust, 0), trustTarget: num(r.trustTarget, 0), disp: `${num(r.disp, 1)}%`,
     robots: num(s.res.robots), robotsRate: `+${num(r.robots, 2)}/s`,
     computeRun: flop(s.stats.computeRun), computeAll: flop(s.stats.computeAll), computeCycle: flop(s.stats.computeCycle), bestRate: `${flop(s.stats.bestRate, 1)}/s`,

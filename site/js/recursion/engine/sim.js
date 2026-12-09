@@ -2,7 +2,7 @@
 // Math.random, Date or the DOM, so the same save plus the same commands gives the same future.
 // The page calls step(s, STEP) in fixed 100 ms steps, and the commands below for every player action.
 import { rand, pick } from './rng.js';
-import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS } from '../content/buildings.js';
+import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX, OC_FULL } from '../content/buildings.js';
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT } from '../content/news.js';
@@ -134,6 +134,7 @@ export function rates(s) {
   for (const id of COMPUTE_IDS) { const n = s.b[id]; if (n) draw += n * BUILDINGS[id].draw * drawMul * M(s, 'draw:' + id); }
   for (const id of POWER_IDS) { const n = s.b[id]; if (n) cap += n * BUILDINGS[id].cap; }
   const eff = draw > cap ? cap / draw : 1;
+  const oc = draw > 0 && cap > draw ? 1 + OC_MAX * Math.min(1, (cap - draw) / draw / OC_FULL) : 1;   // overclock
   const regulated = s.trust < REGULATED;
   const aligned = s.age >= 3 && s.align >= ALIGNED, misaligned = s.age >= 3 && s.align < MISALIGNED;
   const global = M(s, 'compute') * MODEL_COMPUTE(s.gen) * knowledgeMul(s) * shardMul(s) * achMul(s) * (regulated ? 0.75 : 1) * (misaligned ? 0.6 : 1);
@@ -144,7 +145,7 @@ export function rates(s) {
   for (const id of COMPUTE_IDS) {
     let n = s.b[id];
     if (!n) continue;
-    const B = BUILDINGS[id], k = B.orbital ? uptime : B.draw ? eff : 1;   // small gear runs off the wall socket; orbit has sunlight and radiation
+    const B = BUILDINGS[id], k = B.orbital ? uptime : B.draw ? eff * oc : 1;   // small gear runs off the wall socket; orbit has sunlight and radiation
     const each = M(s, 'b:' + id) * tierMul(n);
     if (B.world) n = s.lagN[id] ?? 0;   // light-lag: only what has arrived counts
     per[id] = n * B.out * each * k * global * (B.grows && s.age >= 3 ? grow : 1) * (id === 'foundry' ? foundry : 1);
@@ -178,7 +179,7 @@ export function rates(s) {
   // alignment (Age III on): oversight pulls it up, the self-improving machines pull it down
   const alignTarget = s.age >= 3 ? clamp(s.alignBase + A(s, 'align') + 12 * Math.log2(1 + oversee) - 10 * Math.log2(1 + strain), 0, 100) : 50;
   const click = (M(s, 'click') * knowledgeMul(s) * shardMul(s) + A(s, 'clickShare') * compute) * M(s, 'clickAll');
-  return { compute, raw, wall, walled: raw > wall, capital, research, robots, draw, cap, eff, per, regulated, unrest, disp, trustTarget, click, gasPenalty, alignTarget, aligned, misaligned, oversee, strain, materials, uptime };
+  return { compute, raw, wall, walled: raw > wall, capital, research, robots, draw, cap, eff, oc, per, regulated, unrest, disp, trustTarget, click, gasPenalty, alignTarget, aligned, misaligned, oversee, strain, materials, uptime };
 }
 
 // ── the tick
@@ -600,7 +601,11 @@ function automate(s, r) {
     if (open) research(s, open);
   }
   if (A_.train && autoOpen(s, 'train') && s.res.compute >= trainCost(s)) train(s);
-  if (A_.power && autoOpen(s, 'power') && r.draw > 0.9 * r.cap) { const p = bestPower(s); if (p) buy(s, p); }
+  // power: always when close to running short; otherwise toward full overclock while it's cheap
+  if (A_.power && autoOpen(s, 'power') && r.draw > 0) {
+    const p = bestPower(s);
+    if (p && (r.draw > 0.9 * r.cap || (r.cap < r.draw * (1 + OC_FULL) && buildingCost(s, p) <= 0.25 * s.res.capital))) buy(s, p);
+  }
   if (A_.upgrades && autoOpen(s, 'upgrades')) {
     const id = shelf(s)[0];
     if (id && UPGRADES[id].cost <= s.res.compute * 0.1) buyUpgrade(s, id);

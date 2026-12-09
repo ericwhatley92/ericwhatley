@@ -88,7 +88,7 @@ export const AUTOMATION = [
   { key: 'buy', at: 1, know: 1, name: 'Auto-buy infrastructure', desc: 'Buys the best-value infrastructure you can afford, keeping the reserve you set.' },
   { key: 'train', at: 2, know: 5, name: 'Auto-train', desc: 'Starts the next training run as soon as you can afford it.' },
   { key: 'research', at: 3, know: 10, name: 'Auto-research', desc: 'Researches the cheapest available breakthrough.' },
-  { key: 'power', at: 5, know: 25, name: 'Auto-power', desc: 'Buys power when draw passes 90% of capacity (never gas).' },
+  { key: 'power', at: 5, know: 25, name: 'Auto-power', desc: 'Buys power when draw passes 90% of capacity, and toward full overclock (50% spare) while a plant costs under a quarter of your capital. Never gas.' },
   { key: 'upgrades', at: 4, know: 15, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf when it costs under a tenth of your compute.' },
   { key: 'event', at: 8, know: 50, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },

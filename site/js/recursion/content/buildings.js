@@ -5,6 +5,12 @@
 // (repair drones help) and launches cost half during a launch window.
 export const GROWTH = 1.15;       // each purchase costs 15% more than the last
 export const BASE_CAPACITY = 1;   // MW: the office breaker panel you start with
+// Overclock: spare capacity lets powered hardware run faster, up to +OC_MAX at OC_FULL headroom
+// (capacity 50% above draw). A reason to buy more power than you strictly need.
+export const OC_MAX = 0.25, OC_FULL = 0.5;
+// Power prices (capital) were raised 8× (grid) to 150× (fusion) in Dec 2026 so headroom costs something:
+// with the pacing bot, full overclock is held ~57% of the time, early runs are never short, and the
+// milestones moved under 2%.
 export const TIERS = [25, 50, 100, 150, 200, 300, 400];   // owning this many doubles that building's output
 
 export const BUILDINGS = {
@@ -64,17 +70,17 @@ export const BUILDINGS = {
   titanlab: { kind: 'compute', age: 5, world: 'titan', name: 'Titan Refinery', cost: 4e28, out: 0, research: 2e15, draw: 0, icon: 'atom',
     desc: 'Labs in lakes of methane, doing chemistry no Earth lab can. Research, eight minutes away by light.' },
   // ── power (bought with capital)
-  grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 150, cap: 2, icon: 'plug',
+  grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 1200, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },
-  gas: { kind: 'power', age: 1, name: 'Gas turbines', cost: 2500, cap: 15, trust: -0.6, icon: 'flame',
+  gas: { kind: 'power', age: 1, name: 'Gas turbines', cost: 37500, cap: 15, trust: -0.6, icon: 'flame',
     desc: 'Fast to build, cheap to run. The neighbors notice. (−0.6 trust each, up to −15.)' },
-  solar: { kind: 'power', age: 1, name: 'Solar farm', cost: 22000, cap: 60, icon: 'sun',
+  solar: { kind: 'power', age: 1, name: 'Solar farm', cost: 880000, cap: 60, icon: 'sun',
     desc: 'Clean, quiet, and very large. Batteries smooth out the night.' },
-  nuclear: { kind: 'power', age: 1, name: 'Nuclear PPA', cost: 300000, cap: 400, req: 'smr', icon: 'atom',
+  nuclear: { kind: 'power', age: 1, name: 'Nuclear PPA', cost: 2.4e7, cap: 400, req: 'smr', icon: 'atom',
     desc: 'A twenty-year contract with a small modular reactor. Steady as a heartbeat.' },
-  robosolar: { kind: 'power', age: 2, name: 'Robot-built solar', cost: 8e6, cap: 3000, req: 'robotics', icon: 'sun',
+  robosolar: { kind: 'power', age: 2, name: 'Robot-built solar', cost: 9.6e8, cap: 3000, req: 'robotics', icon: 'sun',
     desc: 'Robots install panels across a desert in a week. The desert has opinions.' },
-  fusion: { kind: 'power', age: 3, name: 'Fusion plant', cost: 2e9, cap: 60000, req: 'fusion', icon: 'fusion',
+  fusion: { kind: 'power', age: 3, name: 'Fusion plant', cost: 3e11, cap: 60000, req: 'fusion', icon: 'fusion',
     desc: 'A small star in a magnetic bottle. The bottle was designed by the model.' },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS);
