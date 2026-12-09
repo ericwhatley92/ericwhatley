@@ -23,12 +23,12 @@ export function resources(s, r) {
   rows.push(`<div class="rs"><span>Capital</span><b class="mono" data-live="capital"></b><span class="muted small mono" data-live="capitalRate"></span></div>`);
   rows.push(`<div class="rs"><span>Research</span><b class="mono" data-live="research"></b><span class="muted small mono" data-live="researchRate"></span></div>`);
   rows.push(`<div class="rs"><span>Power</span><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity"><i data-bar="power"></i></span></div>`);
-  if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><span>Data wall</span><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
+  if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><span>Data wall</span><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
   rows.push(`<div class="rs"><span>Public trust</span><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
   if (s.age >= 3) rows.push(`<div class="rs"><span>Alignment</span><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
   if (s.age >= 4) {
     rows.push(`<div class="rs"><span>Materials</span><b class="mono" data-live="materials"></b><span class="muted small mono" data-live="materialsRate"></span></div>`);
-    rows.push(`<div class="rs" title="Radiation knocks some orbital hardware offline; repair drones bring it back. Launch windows halve orbital prices."><span>In orbit</span><b class="mono" data-live="uptime"></b><span class="muted small mono" data-live="launch"></span></div>`);
+    rows.push(`<div class="rs wide" title="Radiation knocks some orbital hardware offline; repair drones bring it back. Launch windows halve orbital prices."><span>In orbit</span><b class="mono" data-live="uptime"></b><span class="muted small mono" data-live="launch"></span></div>`);
   }
   if (s.age >= 2) {
     rows.push(`<div class="rs"><span>Displacement</span><b class="mono" data-live="disp"></b><span class="bar disp" title="Share of the global workforce the machines now do"><i data-bar="disp"></i></span></div>`);

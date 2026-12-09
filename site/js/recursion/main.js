@@ -53,6 +53,7 @@ async function boot() {
   refreshSnaps();
   wire();
   requestAnimationFrame(frame);
+  { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
   startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s }), { tip: $('#dtip'), label: sceneLabel, say: (t) => siify(t, siFrac(s)) });
   startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   setInterval(persist, 30000);
