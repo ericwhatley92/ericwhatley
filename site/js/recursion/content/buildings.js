@@ -1,6 +1,8 @@
 // buildings.js: infrastructure (bought with compute) and power (bought with capital). Plain data.
 // out: FLOP/s each. draw: MW each (0 = runs off the wall socket and ignores power). cap: MW each.
-// research / robots / align: per second each. req: a breakthrough needed first. age: when it appears.
+// research / robots / align / materials / repair: per second (or weight) each. req: a breakthrough needed
+// first. age: when it appears. orbital: in space, so no power draw, but radiation knocks some offline
+// (repair drones help) and launches cost half during a launch window.
 export const GROWTH = 1.15;       // each purchase costs 15% more than the last
 export const BASE_CAPACITY = 1;   // MW: the office breaker panel you start with
 export const TIERS = [25, 50, 100, 150, 200, 300, 400];   // owning this many doubles that building's output
@@ -41,6 +43,17 @@ export const BUILDINGS = {
     desc: 'Designs and builds the hardware it will run on next. ×1.1 for every Age III breakthrough. Strains alignment.' },
   arcology: { kind: 'compute', age: 3, name: 'Compute Arcology', cost: 5e15, out: 1.6e9, draw: 30000, icon: 'campus', strain: 3,
     desc: 'A city-sized machine with a few thousand people living in its cooling towers, by choice. Strains alignment.' },
+  // ── Age IV: orbit
+  orbitaldc: { kind: 'compute', age: 4, name: 'Orbital Data Center', cost: 3e15, out: 4e9, draw: 0, orbital: true, icon: 'sat',
+    desc: 'Compute in orbit: endless sunlight, the cold of space for cooling, and cosmic rays for chaos.' },
+  drones: { kind: 'compute', age: 4, name: 'Repair Drones', cost: 4e15, out: 0, repair: 1, draw: 0, orbital: true, icon: 'drone',
+    desc: 'Small robots that swap out what the radiation broke. Raises orbital uptime.' },
+  lunarfab: { kind: 'compute', age: 4, name: 'Lunar Factory', cost: 6e15, out: 0, materials: 5, draw: 0, orbital: true, icon: 'moon',
+    desc: 'Turns moon dust into steel, glass and solar cells. Makes materials for the Orbital Ring.' },
+  miner: { kind: 'compute', age: 4, name: 'Asteroid Miner', cost: 1.5e17, out: 0, materials: 60, draw: 0, orbital: true, icon: 'rock', req: 'mining',
+    desc: 'Catches a small asteroid and eats it. One rock holds more metal than humanity ever mined.' },
+  habitat: { kind: 'compute', age: 4, name: 'L5 Habitat', cost: 5e17, out: 1.5e11, draw: 0, orbital: true, icon: 'habitat', req: 'habitats',
+    desc: 'A spinning city at a stable point between the Earth and the Moon. Its residents run the compute in their spare time.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 150, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },
@@ -52,7 +65,7 @@ export const BUILDINGS = {
     desc: 'A twenty-year contract with a small modular reactor. Steady as a heartbeat.' },
   robosolar: { kind: 'power', age: 2, name: 'Robot-built solar', cost: 8e6, cap: 3000, req: 'robotics', icon: 'sun',
     desc: 'Robots install panels across a desert in a week. The desert has opinions.' },
-  fusion: { kind: 'power', age: 3, name: 'Fusion plant', cost: 2e9, cap: 60000, req: 'fusion', icon: 'atom',
+  fusion: { kind: 'power', age: 3, name: 'Fusion plant', cost: 2e9, cap: 60000, req: 'fusion', icon: 'fusion',
     desc: 'A small star in a magnetic bottle. The bottle was designed by the model.' },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS);

@@ -13,13 +13,18 @@ export const IDLE = { ...REASONABLE, cps: 0, sparks: false };
 export const TREE_ORDER = ['c1', 'i1', 'n1', 'h1', 't1', 'c2', 'i2', 'n2', 'h2', 'c3', 'i3', 't2', 'n3', 'h3', 'c4', 'i4', 'n4', 'h4', 't3', 't4'];
 export const PRESTIGE = { ...REASONABLE, distillWhen: (s, k) => k >= Math.max(3, s.prestige.knowledgeAll * 0.5), tree: [...TREE_ORDER, 'c5', 'n5', 'i5', 'h5'],
   sing: true, xtree: ['x1', 'x2', 'x3', 'x4', 'x5'] };
+// goes through The Singularity when it would at least half again the Shards earned; once in orbit, it
+// holds out for the Ring (or for doubling its Shards)
+export const singWhen = (s, g) => s.prestige.ring >= 5
+  || (s.age >= 4 || s.prestige.ring > 0 ? g >= Math.max(1, s.prestige.shardsAll) : g >= Math.max(1, s.prestige.shardsAll * 0.5));
 
 const MARKS = {
   rack: (s) => (s.b.rack ?? 0) >= 1, dc: (s) => (s.b.datacenter ?? 0) >= 1, campus: (s) => (s.b.campus ?? 0) >= 1,
   gen1: (s) => s.gen >= 1, gen4: (s) => s.gen >= 4, gen8: (s) => s.gen >= 8, age2: (s) => s.age >= 2,
   know1: (s) => S.knowledgeTotal(s) >= 1, know10: (s) => S.knowledgeTotal(s) >= 10, lab10: (s) => (s.b.lab ?? 0) >= 10,
   crisis: (s) => s.events.done.includes('automation'), age3: (s) => s.age >= 3, asi: (s) => s.tech.includes('asi'), won: (s) => s.won,
-  sing1: (s) => s.prestige.sings >= 1, sing2: (s) => s.prestige.sings >= 2,
+  sing1: (s) => s.prestige.sings >= 1, sing2: (s) => s.prestige.sings >= 2, age4: (s) => s.age >= 4,
+  ring1: (s) => s.prestige.ring >= 1, ring5: (s) => s.prestige.ring >= 5,
 };
 // a choice the bot likes: the first open one that doesn't cost more than 10 trust when trust is low
 function pickChoice(s, plan) {
@@ -50,13 +55,17 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     const reserve = plan.train && tc <= 120 * r.compute ? tc : 0;
     if (plan.upgrades) for (const id of S.shelf(s)) if (UPGRADES[id].cost <= s.res.compute - reserve) S.buyUpgrade(s, id);
     if (S.oversightNeeded(s) && S.buildingCost(s, 'oversight') <= s.res.compute) S.buy(s, 'oversight');
+    if (S.dronesNeeded(s) && S.buildingCost(s, 'drones') <= s.res.compute) S.buy(s, 'drones');
+    if (s.age >= 4 && s.res.materials >= S.ringCost(s)) { S.buildRing(s); log.push(`${Math.round(s.playT - t0)}s ring ${s.prestige.ring}`); }
+    const mat = S.materialsWanted(s) && S.bestMaterials(s);
+    if (mat && S.buildingCost(s, mat) <= s.res.compute * 0.3) S.buy(s, mat);
     for (let k = 0; k < 20; k++) {
       const id = S.bestBuy(s);
       if (!id || S.buildingCost(s, id) > s.res.compute - reserve) break;
       S.buy(s, id);
     }
     const k = S.knowledgePending(s);
-    if (plan.sing && S.shardGain(s) >= 1) {
+    if (plan.sing && S.shardGain(s) >= 1 && (plan.singWhen ?? singWhen)(s, S.shardGain(s))) {
       log.push(`${Math.round(s.playT - t0)}s SINGULARITY +${S.shardGain(s)} shards`); S.singularity(s);
       for (let pass = 0; pass < 10; pass++) for (const id of plan.xtree ?? []) S.treeBuy(s, id);
       if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id);

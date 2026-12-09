@@ -21,6 +21,12 @@ Name **RECURSION** (page `/recursion`), chosen by Eric. It fits the nested prest
   - **Automation:** Auto-upgrade (distillation 4) and Auto-specialize (first Singularity: rebuys your trees in the order you first bought them, levels included).
   - ~50 new headlines, 18 new achievements (one more egg: type “grandma”; hidden: 100 old laptops and nothing else, Superintelligence with the model still boxed, alignment under 10).
   - **Engine:** modifier lookups are cached per step (the shelf added ~60 sources), which keeps long bot runs fast.
+- **v2** pushed as `6572df3`.
+- **v3** (save version 3, content `r3.0`): Eric said “keep going” (Age IV), and asked mid-build for better imagery: free, credited images, mainly instead of the hand-drawn icons, open to the chip changing if something fits better. He chose game-icons.net icons and NASA photos (asked with options). Built:
+  - **Icons:** 31 silhouettes from game-icons.net (CC BY 3.0: Lorc, Delapouite, Skoll, Carl Olsen), path data only, in `ui/icons.js`, tinted with the age color. The older line drawings remain as the fallback; a test checks that every building has a game-icons drawing. The chip stays (Eric likes it).
+  - **Photos:** two NASA images, self-hosted under `site/assets/recursion/` (CSP is `img-src 'self'`): ISS Expedition 30’s night view of Spain and Portugal (`iss030e010008`) fades in behind the chip in Age IV; Artemis II’s Earthset from Orion (`art002e021278`) heads the Ring-complete dialog. Credited in the footer; NASA imagery is public domain, credit is courtesy.
+  - **Age IV, the Orbital Age** (amber): research *Fully reusable rockets* after Superintelligence. Orbital buildings draw no power but lose a share to radiation (35% before help; repair drones and radiation-hardened chips bring it back). **Launch windows**: 2 minutes in every 10 of game time, orbital buildings half price (a discount, never a gate). Lunar Factories and Asteroid Miners make **materials** for the **Orbital Ring**, five segments (1k → 1.5M materials), each compute ×1.5 and data wall ×2 *in the Orbital Age*, and Shards +10%. **The Ring stays through distillations** and goes with The Singularity. Completing it is the Age IV goal. Two tuning lessons: reset every run, the bot never got past 2 segments; applied in every age, the kept segments made each early run stronger until compute outran the data wall, its brake stopped working, and Knowledge ran away (distills every 30 s, ×1.5 each, 23k Shards by hour 49).
+  - 5 buildings (Orbital Data Center, Repair Drones, Lunar Factory, Asteroid Miner, L5 Habitat), 9 breakthroughs, 6 events (The Launch Schedule, The Debris Field, Who Owns the Moon?, Solar Storm, The First Families in Orbit, The Night Sky Changes), the Lunar treaty policy, 11 headlines, 7 achievements (one hidden).
 
 ## Decisions from Eric (don't relitigate)
 - **Prestige is the way up.** Every run hits a wall where progress slows to a crawl; that's the cue to reset, and resetting is how you go higher. Something taking too long is part of the design: a reason to prestige.
@@ -80,9 +86,13 @@ New mechanics:
 - **Fusion** ends power as a limit for a while.
 - **Age III goal:** 10 Oversight Labs, alignment 60+, Superintelligence. That opens **The Singularity**.
 
-### Ages IV–VII (roadmap)
+### Age IV: The Orbital Age (2045, v3)
+- **Launch windows** reward timing in game time, not real time: orbital hardware is half price for 2 minutes in every 10.
+- **Radiation** is the new upkeep: a share of orbital hardware is always down; repair drones and hardened chips shrink it.
+- **Materials and the Orbital Ring:** a megaproject built across runs, the first thing in the game that survives a distillation without being a tree node. It ties Age IV to the Singularity: each segment adds 10% to the next Singularity’s Shards. Its compute and wall bonus apply only in the Orbital Age, which keeps Ages I–III as balanced in v2.
+
+### Ages V–VII (roadmap)
 Each adds a mechanic, not just a multiplier:
-- **IV Orbital:** launch windows (cheap launches every so often in game time, not real time), orbital data centers (no power limit, radiation failures), lunar factories, asteroid mining (a materials resource).
 - **V Interplanetary:** four worlds with one trait each: Mars (factories), Mercury (solar power), Europa (cooling), Titan (chemistry); light-lag delays for remote production.
 - **VI Stellar:** Dyson swarm segments, Matrioshka brain layers; the star's output becomes the ceiling.
 - **VII Cosmic:** galactic computation, black-hole computers (Hawking-radiation power), simulated civilizations that make their own news.
@@ -106,6 +116,17 @@ The wall is `1e5 × (1 + Knowledge earned)^1.5` FLOP/s, times a few multipliers:
 | first Singularity (+13 Shards) | ~26 h |
 | second Singularity | ~30 h |
 | after 48 h | 11 Singularities, 226 Shards, cycles down to ~1.5 h, Dyson dreams level 6 |
+
+**v3** (same bot, but once in orbit it holds The Singularity until the Ring is done or its Shards would double; seed 1, 72 hours): Ages I–III unchanged, then
+
+| Milestone | Time played |
+|---|---|
+| Orbital Age (4th cycle) | ~35 h |
+| first Ring segment | ~35 h |
+| Ring complete | ~42 h |
+| after 72 h | 42 Singularities, 6 million Shards, cycles ~40 min |
+
+Holding for the Ring raises Shard gains steeply for a few cycles (20 → 50 → 120 → … → ~4,000), then they level off at a few hundred thousand per 40-minute cycle once every cycle reaches the end of the content. A third lesson, from measuring: with hundreds of Shards the early runs of a cycle never reach the data wall, so Knowledge compounds (×3 per 15 minutes); a gentler Shard term in the wall and a soft cap on the Knowledge bonus each barely changed it, so neither shipped. It ends when the runs reach Age IV, which caps compute. Age V should add a ceiling or a new brake, not just more of the same.
 
 Distillation runs lengthen from ~25 minutes to ~3 hours across the first cycle. After a Singularity the first runs take minutes (Shards move the wall out), then lengthen again. The bot plays nonstop and perfectly; people take several times longer. Balance tests in the suite fail if a content change breaks the early bands. (v1, for comparison: first distillation ~37 min, Age II ~1.2 h, Age II goal ~12 h.)
 
@@ -212,7 +233,8 @@ site/js/recursion/
   main.js            page, loop, input, saving, glue
   engine/  sim.js  save.js  rng.js  num.js
   content/ buildings.js  upgrades.js  tech.js  events.js  news.js  tree.js  ages.js  achievements.js
-  ui/      render.js  art.js  sound.js
+  ui/      render.js  art.js  icons.js (game-icons.net paths)  sound.js
+site/assets/recursion/   orbit-city-lights.jpg  earthset-orion.jpg (NASA)
   test/    index.html  run-page.js  saves.test.js  bot.js  make-fixtures.js  fixtures/
 tools/recursion-fixture-server.py
 docs/RECURSION-PLAN.md (this file)
@@ -222,6 +244,7 @@ docs/RECURSION-PLAN.md (this file)
 1. **v1, first playable (built):** Ages I–II, ticker, events, the data wall, Distillation with five trees, depth levels and automation, achievements and easter eggs, saves, tests, lab wiring.
 2. **v2, polish + Age III (built):** the old-laptop start, the upgrade shelf, bulk buying, sparks, visual stages, sound, Age III with alignment, The Singularity, the Expansionist tree, two more automations.
 3. **Next polish:** more events per age from playtesting, a heat mechanic for fusion-era compute, a phone layout pass for the shelf.
-4. **Ages IV–V + The Great Migration:** launch windows, orbital failures, four worlds with light-lag, Civilization Legacy, auto-colonize.
+3b. **v3, Age IV + imagery (built):** game-icons.net icons, NASA photos, the Orbital Age, materials, the Orbital Ring.
+4. **Age V + The Great Migration:** four worlds with light-lag, Civilization Legacy, auto-colonize.
 5. **Ages VI–VII + Universal Recursion:** Dyson swarms, Matrioshka brains, black holes; old universes keep running as **multiverse** knowledge generators you assign focuses to.
 6. **Transcendence:** Axioms, the Fundamental tree, the ending, and New Game+ rules chosen from Axioms.

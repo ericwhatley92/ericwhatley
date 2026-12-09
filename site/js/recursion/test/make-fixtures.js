@@ -21,6 +21,8 @@ export function summary(s) {
     auto: Object.keys(s.auto).filter((k) => s.auto[k] === true).sort(), won: s.won,
     // v2 on
     ...(s.v >= 2 ? { up: [...s.up].sort(), align: Math.round(s.align * 1000) / 1000, sparks: s.stats.sparks, sings: s.prestige.sings, shards: s.prestige.shards, shardsAll: s.prestige.shardsAll } : {}),
+    // v3 on
+    ...(s.v >= 3 ? { materials: Number(s.res.materials.toPrecision(9)), ring: s.prestige.ring } : {}),
   };
 }
 
@@ -51,6 +53,16 @@ function scenarios() {
   // v2: the Superintelligence Age, mid-run, with sparks caught and upgrades on the shelf
   const age3 = until(2, PRESTIGE, (s) => s.age === 3 && (s.b.oversight ?? 0) >= 1, 16);
   out.push(['age3', structuredClone(age3)]);
+  // v3: the Orbital Age, with orbital hardware, a launch window passed, and the Ring's first segment
+  const age4 = structuredClone(age3);
+  for (const t of ['asi', 'launch']) if (!age4.tech.includes(t)) age4.tech.push(t);
+  age4.age = 4; age4.ageT = age4.t;
+  Object.assign(age4.res, { compute: 1e16, research: 1e13, capital: 1e13 });
+  for (const id of ['orbitaldc', 'orbitaldc', 'orbitaldc', 'drones', 'lunarfab', 'lunarfab']) S.buy(age4, id);
+  age4.res.materials = 1200;
+  S.buildRing(age4);
+  S.advance(age4, 900, 1);
+  out.push(['age4-orbit', age4]);
   // after a Singularity: Shards spent, Instinct's free nodes, auto-specialize on
   if (!age3.tech.includes('asi')) age3.tech.push('asi');
   S.singularity(age3);

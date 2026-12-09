@@ -8,7 +8,7 @@ import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES } from '../content/tree.js';
-import { POLICIES } from '../content/ages.js';
+import { POLICIES, RING } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 
@@ -104,6 +104,14 @@ export const migrations = {
     if (s.tech.includes('rsi') && s.age < 3) { s.age = 3; s.ageT = s.t; s.won = false; s.flags.wonSeen = false; }
     return s;
   },
+  // v2 → v3 (content r3.0): Age IV. Materials and the Orbital Ring arrive. “Won” now means the Ring is
+  // complete, so a v2 game that had won (Superintelligence) is back to playing; it can launch to orbit.
+  2: (s) => {
+    s.v = 3; s.content = 'r3.0';
+    s.res.materials = 0; s.prestige.ring = 0;
+    if (s.won) { s.won = false; s.flags.wonSeen = false; }
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -128,7 +136,8 @@ export function validateState(s) {
   if (!Number.isInteger(s.seed) || s.seed < 0 || !s.rng || !Number.isInteger(s.rng.r)) return 'random state';
   if (!nn(s.t) || !nn(s.playT) || !nn(s.acc) || s.acc > 1.01 || !nn(s.ageT) || s.ageT > s.t + 1e-6) return 'time';
   if (!Number.isInteger(s.age) || s.age < 1 || s.age > 7) return 'age';
-  if (!s.res || ['compute', 'capital', 'research', 'robots'].some((k) => !nn(s.res[k]))) return 'resources';
+  if (!s.res || ['compute', 'capital', 'research', 'robots', 'materials'].some((k) => !nn(s.res[k]))) return 'resources';
+  if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';

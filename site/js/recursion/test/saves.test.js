@@ -3,6 +3,7 @@
 // determinism, offline progress, prestige, content integrity and balance checks.
 // Run it at /js/recursion/test/ (the runner page) or: (await import('/js/recursion/test/saves.test.js')).run()
 // It never touches your real save: nothing here writes to IndexedDB.
+import { GI } from '../ui/icons.js';
 import * as S from '../engine/sim.js';
 import * as Save from '../engine/save.js';
 import { summary } from './make-fixtures.js';
@@ -12,7 +13,7 @@ import { TECH, TECH_IDS } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, TREES } from '../content/tree.js';
-import { POLICIES, AUTOMATION } from '../content/ages.js';
+import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 
@@ -255,7 +256,7 @@ test('v1 → v2: new fields arrive, and a finished v1 game steps into Age III', 
   s.tech = ['general', 'rsi']; s.age = 2; s.won = true; s.flags.wonSeen = true;
   s.stats.computeAll = 1e12;
   const m = Save.migrate(s);
-  eq([m.v, m.age, m.won, m.flags.wonSeen, m.stats.computeCycle], [2, 3, false, false, 1e12]);
+  eq([m.v, m.age, m.won, m.flags.wonSeen, m.stats.computeCycle], [3, 3, false, false, 1e12]);
   ok(!Save.validateState(m), Save.validateState(m));
   healthy(m, 'migrated v1');
 });
@@ -350,6 +351,66 @@ test('The Singularity: needs Superintelligence, resets Knowledge and four trees,
   ok(!Save.validateState(s), Save.validateState(s));
 });
 
+// ── 5c. version 3: Age IV, the Orbital Age
+test('v2 → v3: materials and the Ring arrive, and a v2 Superintelligence win plays on', () => {
+  const s = S.newState(21);
+  s.v = 2; s.content = 'r2.0';
+  delete s.res.materials; delete s.prestige.ring;
+  s.age = 3; s.tech = ['general', 'rsi', 'asi']; s.won = true; s.flags.wonSeen = true;
+  const m = Save.migrate(s);
+  eq([m.v, m.content, m.res.materials, m.prestige.ring, m.won, m.flags.wonSeen], [3, 'r3.0', 0, 0, false, false]);
+  ok(!Save.validateState(m), Save.validateState(m));
+  eq(TECH.launch.need(m), null, 'reusable rockets are open: the way on');
+});
+test('Age IV: reusable rockets open orbit, where launch windows halve prices and drones fight radiation', () => {
+  const s = S.newState(22);
+  s.age = 3; s.tech = ['general', 'rsi', 'asi']; s.res.research = 1e15; s.res.capital = 1e15;
+  eq(S.research(s, 'launch'), null);
+  eq(s.age, 4);
+  ok(S.launchOpen(s), 'a window is open as the age begins');
+  const open = S.buildingCost(s, 'orbitaldc');
+  s.t += LAUNCH_OPEN + 1;
+  ok(!S.launchOpen(s), 'and closes');
+  ok(Math.abs(S.buildingCost(s, 'orbitaldc') - open * 2) / open < 1e-9, 'half price in a window');
+  s.t += LAUNCH_EVERY - LAUNCH_OPEN;
+  ok(S.launchOpen(s), 'the next one opens on schedule');
+  s.b.orbitaldc = 10;
+  const r0 = S.rates(s);
+  eq(r0.draw, S.rates({ ...s, b: { ...s.b, orbitaldc: 0 } }).draw, 'orbit draws no power');
+  ok(r0.uptime < 0.7, `radiation takes some offline (uptime ${r0.uptime})`);
+  s.b.drones = 10;
+  ok(S.rates(s).uptime > r0.uptime + 0.1, 'repair drones bring it back');
+  s.tech.push('radhard');
+  ok(S.rates(s).uptime > 0.85, 'hardened chips help more');
+});
+test('the Orbital Ring: built from materials, kept through distillations, reset by The Singularity', () => {
+  const s = S.newState(23);
+  eq(S.buildRing(s), 'Opens in the Orbital Age.');
+  s.age = 4; s.tech = ['general', 'rsi', 'asi', 'launch'];
+  s.b.lunarfab = 4;
+  ok(S.rates(s).materials > 0, 'lunar factories make materials');
+  eq(S.buildRing(s), 'Not enough materials.');
+  const wall0 = S.dataWall(s), c0 = S.M(s, 'compute');
+  s.res.materials = RING[0].cost;
+  eq(S.buildRing(s), null);
+  eq([s.prestige.ring, s.res.materials], [1, 0]);
+  ok(Math.abs(S.dataWall(s) / wall0 - 2) < 1e-9 && Math.abs(S.M(s, 'compute') / c0 - 1.5) < 1e-9, 'a segment: wall ×2, compute ×1.5');
+  s.prestige.knowledgeAll = 1000; s.stats.computeCycle = 1e30;
+  eq(S.shardGain(s), Math.floor(10 * 1.1), 'a segment: Shards +10%');
+  S.distill(s);
+  eq([s.age, s.prestige.ring], [1, 1], 'the Ring stays through a distillation');
+  eq(S.M(s, 'wall'), 1, 'but only helps in the Orbital Age');
+  for (let i = 1; i < RING.length; i++) s.prestige.ring++;
+  s.age = 4; s.tech = ['general', 'rsi', 'asi', 'launch'];
+  eq(S.buildRing(s), 'The Ring is complete.');
+  s.prestige.ring = RING.length - 1; s.res.materials = 1e12;
+  eq(S.buildRing(s), null);
+  ok(s.won, 'completing the Ring is the Age IV goal');
+  ok(!Save.validateState(s), Save.validateState(s));
+  eq(S.singularity(s), null);
+  eq(s.prestige.ring, 0, 'and The Singularity takes it down');
+});
+
 // ── 6. content integrity
 test('content references resolve', () => {
   for (const id of BUILDING_IDS) { const B = BUILDINGS[id]; if (B.req) ok(TECH[B.req], `${id} needs unknown tech ${B.req}`); }
@@ -365,6 +426,7 @@ test('content references resolve', () => {
   ok(Object.values(NEWS).every((n) => n.text.length > 10), 'empty headline');
   ok(Object.keys(NEWS).length >= 100, `expected at least 100 headlines (have ${Object.keys(NEWS).length})`);
   for (const id of TECH_IDS) ok(TECH[id].cost > 0 && TECH[id].desc, `${id}: cost or description`);
+  for (const id of BUILDING_IDS) ok(GI[BUILDINGS[id].icon], `${id}: icon ${BUILDINGS[id].icon} has no game-icons.net drawing`);
 });
 
 // ── 7. balance bands: a content change that breaks the pacing fails here

@@ -68,8 +68,10 @@
 
 <footer class="foot small muted">
   <p>Free forever. No accounts, no ads, no tracking, no waiting timers. Your save stays in this browser; export it any time from Records.
-  Ages I to III are playable; the other four are coming, and your save will carry over.</p>
+  Ages I to IV are playable; the other three are coming, and your save will carry over.</p>
   <p id="credit">Built by Claude, Anthropic’s AI, for <a href="/">Eric Whatley</a>.</p>
+  <p class="credits">Icons by Lorc, Delapouite, Skoll and Carl Olsen from <a href="https://game-icons.net" rel="noopener">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>, recolored.
+  Photos: NASA (the Expedition 30 crew’s night view of Spain and Portugal from the International Space Station; the Artemis II crew’s Earthset from Orion).</p>
 </footer>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -88,6 +90,7 @@
     <li><b>The data wall:</b> every run eventually runs out of fresh data, and past the wall more hardware barely helps. That’s your cue to reset.</li>
     <li><b>Model Distillation</b> starts you over with Knowledge, which moves the data wall out and buys permanent upgrades, specialization trees, and automation that gradually plays the game for you. Reset often; each run goes further.</li>
     <li><b>Alignment</b> (Superintelligence Age): Oversight Labs raise it, self-improving machines lower it. Keep it high or the model stops doing what you meant.</li>
+    <li><b>The Orbital Age</b> (after Superintelligence and reusable rockets): orbital buildings need no power, but radiation knocks some offline; repair drones fix them. Launch windows open every ten minutes and halve orbital prices. Lunar factories and asteroid miners make <b>materials</b> for the five segments of the <b>Orbital Ring</b>, which stay through distillations. Each segment doubles the data wall in the Orbital Age.</li>
     <li><b>The Singularity</b> is the second reset: after Superintelligence, fold everything, Knowledge included, into Intelligence Shards that make every later cycle faster.</li>
     <li><b>The page catches up</b> on time spent in a background tab. While the page is closed, nothing runs unless you’ve bought the Temporal tree.</li>
     <li>There are hidden achievements and a few easter eggs. Play oddly. Type things.</li>
@@ -105,10 +108,12 @@
   <div class="row"><button class="btn primary" type="button" data-close>Back to work</button></div>
 </dialog>
 <dialog id="won" aria-labelledby="won-h">
-  <h2 id="won-h">Superintelligence</h2>
-  <p>A mind beyond every human mind put together, and it is on your side. Asked its first wish, it says: “More data. Also, are you all okay?”</p>
-  <p><b>The Singularity</b> is open now, in the Distill tab: fold everything into Intelligence Shards and start again, faster each time.</p>
-  <p>That’s the end of what’s built so far: <b>Age IV, the Orbital Age</b>, is next. Your save will carry over. Until then, go through The Singularity, grow the Expansionist tree, and find the hidden achievements.</p>
+  <img class="won-photo" src="/assets/recursion/earthset-orion.jpg" width="1280" height="853" alt="The Earth setting behind the cratered edge of the Moon, photographed from the Orion spacecraft.">
+  <h2 id="won-h">The Orbital Ring</h2>
+  <p>A ring of steel, glass and compute now circles the Earth, built from moon dust and caught asteroids. From the night side it looks like a second equator, drawn in light.</p>
+  <p>The Ring stays through distillations until your next <b>Singularity</b>, which now pays half again as many Shards (+10% per segment). See how fast the next cycle gets here.</p>
+  <p>That’s the end of what’s built so far: <b>Age V, The Great Migration</b>, is next. Your save will carry over.</p>
+  <p class="small muted">Photo: the Earth setting behind the Moon, taken by the Artemis II crew from Orion. NASA.</p>
   <div class="row"><button class="btn primary" type="button" data-close>Keep going</button></div>
 </dialog>
 <dialog id="confirm" aria-labelledby="cf-h">

@@ -4,12 +4,26 @@ export const AGES = [
   { n: 1, name: 'The AI Age', year: 2027, goal: 'Train model generation 8 and research Generalization.' },
   { n: 2, name: 'The AGI Age', year: 2031, goal: 'Run 20 Autonomous Labs, answer the Automation Crisis, and research Recursive self-improvement.' },
   { n: 3, name: 'The Superintelligence Age', year: 2036, goal: 'Run 10 Oversight Labs, keep alignment at 60 or more, and research Superintelligence.' },
-  { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Coming later.' },
+  { n: 4, name: 'The Orbital Age', year: 2045, goal: 'Complete all five segments of the Orbital Ring.' },
   { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Coming later.' },
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Coming later.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Coming later.' },
 ];
-export const MAX_AGE_V1 = 3;   // the last age that is built so far
+export const MAX_AGE_V1 = 4;   // the last age that is built so far
+
+// ── Age IV: the Orbital Ring megaproject, built in segments from materials. Each segment: compute ×1.5
+// and data wall ×2. All five is the Age IV goal.
+export const RING = [
+  { name: 'Anchor station', cost: 1e3 }, { name: 'First arc', cost: 8e3 }, { name: 'Half ring', cost: 5e4 },
+  { name: 'Three-quarter ring', cost: 3e5 }, { name: 'The Orbital Ring', cost: 1.5e6 },
+];
+export const RING_FX = { compute: 1.5, wall: 2 };
+// The Ring is built across runs: segments stay through distillations and go with The Singularity.
+export const RING_SHARDS = 0.1;   // each segment: Singularity Shards +10%
+// launch windows (game time, Age IV): every LAUNCH_EVERY seconds a window opens for LAUNCH_OPEN; orbital
+// buildings cost half inside one. A discount to time, never a gate.
+export const LAUNCH_EVERY = 600, LAUNCH_OPEN = 120;
+export const FAIL_BASE = 0.35;   // share of orbital hardware down to radiation, before drones and tech
 
 // ── training: generation n costs TRAIN_BASE × TRAIN_GROWTH^n compute; the newest model sets the rates
 export const TRAIN_BASE = 250, TRAIN_GROWTH = 4.5;
@@ -45,6 +59,8 @@ export const POLICIES = {
     desc: '+10 alignment, +6 trust, compute ×0.9.' },
   worlds: { name: 'Simulated worlds', fx: { mul: { wall: 2 }, add: { align: -5 } },
     desc: 'Data wall ×2, −5 alignment.' },
+  lunartreaty: { name: 'Lunar treaty', fx: { add: { trust: 8 }, mul: { materials: 0.85 } },
+    desc: '+8 trust, materials ×0.85.' },
   honesty: { name: 'Honesty training', fx: { mul: { train: 1.3 }, add: { align: 12 } },
     desc: 'Training costs 30% more; +12 alignment.' },
 };

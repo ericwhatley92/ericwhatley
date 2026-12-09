@@ -8,11 +8,11 @@ import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT } from '../content/news.js';
 import { NODES, KNOW_DIV, KNOW_BONUS, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1 } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS } from '../content/achievements.js';
 
-export const VERSION = 2;              // save format
-export const CONTENT_VERSION = 'r2.0'; // content set (buildings, tech, events, …)
+export const VERSION = 3;              // save format
+export const CONTENT_VERSION = 'r3.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 export const SPARK_GAP = [150, 330], SPARK_LIFE = 13;   // a spark of insight appears every 2.5–5.5 min, for 13 s
@@ -28,7 +28,7 @@ export function newState(seed) {
     v: VERSION, content: CONTENT_VERSION, seed, rng: { r: seed },
     t: 0, playT: 0, acc: 0,
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [] },
-    prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {} },
+    prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0 },
     auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false },
     spark: { next: SPARK_GAP[1], until: 0 },
     ach: [],
@@ -41,7 +41,7 @@ export function newState(seed) {
 // everything a distillation wipes: the run
 function resetRun(s) {
   s.age = 1; s.ageT = 0; s.t = 0; s.acc = 0;
-  s.res = { compute: 0, capital: 0, research: 0, robots: 0 };
+  s.res = { compute: 0, capital: 0, research: 0, robots: 0, materials: 0 };
   s.b = {}; s.gen = 0; s.tech = []; s.policies = []; s.mods = []; s.up = [];
   s.trust = 50; s.trustBase = 50; s.disp = 0; s.won = false; s.align = 50; s.alignBase = 50;
   s.flags = { overdraw: 0, walled: false, wonSeen: false };
@@ -66,8 +66,8 @@ function memo(s) {
   let lv = 0;
   for (const k in s.prestige.lv) lv += s.prestige.lv[k];
   let c = cache.get(s);
-  if (!c || c.t !== s.t || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length) {
-    c = { t: s.t, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, mul: new Map(), add: new Map() };
+  if (!c || c.t !== s.t || c.ring !== s.prestige.ring || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length) {
+    c = { t: s.t, ring: s.prestige.ring, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, mul: new Map(), add: new Map() };
     cache.set(s, c);
   }
   return c;
@@ -85,7 +85,9 @@ export function A(s, key) {
   return v;
 }
 function mulOf(s, key) {
-  let m = 1;
+  // Orbital Ring segments, in the Orbital Age only: carried into Ages I–III they made every early run
+  // stronger, compute outran the data wall, and Knowledge ran away (found by the bot at hour 45)
+  let m = RING_FX[key] && s.age >= 4 ? RING_FX[key] ** s.prestige.ring : 1;
   for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
@@ -107,6 +109,11 @@ export const shardMul = (s) => 1 + SHARD_COMPUTE * s.prestige.shardsAll;
 export const achMul = (s) => 1 + ACH_BONUS * s.ach.length;
 export const dataWall = (s) => WALL_BASE * (1 + s.prestige.knowledgeAll) ** WALL_K * (1 + s.prestige.shardsAll) ** WALL_K * M(s, 'wall');
 const age3Tech = (s) => s.tech.filter((id) => TECH[id].age === 3).length;
+// Age IV: launch windows (game time since the age began) and radiation in orbit
+export const launchOpen = (s) => s.age >= 4 && (s.t - s.ageT) % LAUNCH_EVERY < LAUNCH_OPEN;
+export const launchIn = (s) => (launchOpen(s) ? LAUNCH_OPEN - ((s.t - s.ageT) % LAUNCH_EVERY) : LAUNCH_EVERY - ((s.t - s.ageT) % LAUNCH_EVERY));
+export const repairOf = (s) => (s.b.drones ?? 0) * M(s, 'b:drones');
+export const failShare = (s) => Math.min(0.9, (FAIL_BASE * M(s, 'fail')) / (1 + 0.15 * repairOf(s)));
 export const robotDiscount = (s) => 1 / (1 + 0.1 * Math.log10(1 + s.res.robots));
 
 // ── rates: everything per second, derived from the state
@@ -119,13 +126,14 @@ export function rates(s) {
   const regulated = s.trust < REGULATED;
   const aligned = s.age >= 3 && s.align >= ALIGNED, misaligned = s.age >= 3 && s.align < MISALIGNED;
   const global = M(s, 'compute') * MODEL_COMPUTE(s.gen) * knowledgeMul(s) * shardMul(s) * achMul(s) * (regulated ? 0.75 : 1) * (misaligned ? 0.6 : 1);
-  let compute = 0, research = 0, robots = 0, oversee = 0, strain = 0;
+  let compute = 0, research = 0, robots = 0, oversee = 0, strain = 0, materials = 0;
+  const uptime = 1 - failShare(s);
   const per = {};
   const grow = 1 + 7 * Math.min(1, Math.max(0, s.t - s.ageT) / 5400), foundry = 1.1 ** age3Tech(s);
   for (const id of COMPUTE_IDS) {
     const n = s.b[id];
     if (!n) continue;
-    const B = BUILDINGS[id], k = B.draw ? eff : 1;   // small gear runs off the wall socket
+    const B = BUILDINGS[id], k = B.orbital ? uptime : B.draw ? eff : 1;   // small gear runs off the wall socket; orbit has sunlight and radiation
     const each = M(s, 'b:' + id) * tierMul(n);
     per[id] = n * B.out * each * k * global * (B.grows && s.age >= 3 ? grow : 1) * (id === 'foundry' ? foundry : 1);
     compute += per[id];
@@ -133,7 +141,9 @@ export function rates(s) {
     robots += n * (B.robots ?? 0) * k;
     oversee += n * (B.align ?? 0) * M(s, 'b:' + id) * k;
     strain += n * (B.strain ?? 0);
+    materials += n * (B.materials ?? 0) * each * k;
   }
+  materials *= M(s, 'materials');
   // the data wall: past it, more hardware helps less and less. Knowledge (and a few choices) push it out,
   // which is what makes a reset worth it: the next run gets further before it hits.
   const raw = compute, wall = dataWall(s);
@@ -156,7 +166,7 @@ export function rates(s) {
   // alignment (Age III on): oversight pulls it up, the self-improving machines pull it down
   const alignTarget = s.age >= 3 ? clamp(s.alignBase + A(s, 'align') + 12 * Math.log2(1 + oversee) - 10 * Math.log2(1 + strain), 0, 100) : 50;
   const click = (M(s, 'click') * knowledgeMul(s) * shardMul(s) + A(s, 'clickShare') * compute) * M(s, 'clickAll');
-  return { compute, raw, wall, walled: raw > wall, capital, research, robots, draw, cap, eff, per, regulated, unrest, disp, trustTarget, click, gasPenalty, alignTarget, aligned, misaligned, oversee, strain };
+  return { compute, raw, wall, walled: raw > wall, capital, research, robots, draw, cap, eff, per, regulated, unrest, disp, trustTarget, click, gasPenalty, alignTarget, aligned, misaligned, oversee, strain, materials, uptime };
 }
 
 // ── the tick
@@ -167,6 +177,7 @@ export function step(s, dt = STEP) {
   s.res.capital += r.capital * dt;
   s.res.research += r.research * dt;
   s.res.robots += r.robots * dt;
+  s.res.materials += r.materials * dt;
   s.trust = clamp(s.trust + (r.trustTarget - s.trust) * (1 - Math.exp(-dt / 30)), 0, 100);
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
   s.t += dt; s.playT += dt; s.acc += dt;
@@ -184,7 +195,6 @@ function second(s, r) {
   if (r.walled) s.flags.walled = true;
   if (s.mods.some((m) => m.until >= 0 && m.until <= s.t)) s.mods = s.mods.filter((m) => m.until < 0 || m.until > s.t);
   s.stats.bestRate = Math.max(s.stats.bestRate, r.compute);
-  if (has(s, 'asi') && !s.won) s.won = true;
   sparks(s);
   events(s);
   for (const id of ACH_IDS) { const a = ACHIEVEMENTS[id]; if (!a.egg && !s.ach.includes(id) && a.check(s)) award(s, id); }
@@ -312,7 +322,8 @@ export function choose(s, i) {
 export const buildingOpen = (s, id) => { const B = BUILDINGS[id]; return !!B && B.age <= Math.min(s.age, MAX_AGE_V1) && (!B.req || has(s, B.req)); };
 export function buildingCost(s, id, count = s.b[id] ?? 0) {
   const B = BUILDINGS[id];
-  return B.cost * GROWTH ** count * (B.kind === 'power' ? M(s, 'powercost') : M(s, 'build') * robotDiscount(s));
+  return B.cost * GROWTH ** count * (B.kind === 'power' ? M(s, 'powercost') : M(s, 'build') * robotDiscount(s))
+    * (B.orbital ? M(s, 'orbcost') * (launchOpen(s) ? 0.5 : 1) : 1);
 }
 export const currencyOf = (id) => (BUILDINGS[id].kind === 'power' ? 'capital' : 'compute');
 // the cost of the next n of a building (prices rise GROWTH× each)
@@ -373,6 +384,19 @@ export function research(s, id) {
   s.tech.push(id);
   if (id === 'general' && s.age < 2) { s.age = 2; s.ageT = s.t; }
   if (id === 'rsi' && s.age < 3) { s.age = 3; s.ageT = s.t; }
+  if (id === 'launch' && s.age < 4) { s.age = 4; s.ageT = s.t; }
+  return null;
+}
+// ── Age IV: the Orbital Ring, a megaproject built in segments from materials
+export const ringCost = (s) => (s.prestige.ring < RING.length ? RING[s.prestige.ring].cost * M(s, 'ringcost') : Infinity);
+export function buildRing(s) {
+  if (s.age < 4) return 'Opens in the Orbital Age.';
+  if (s.prestige.ring >= RING.length) return 'The Ring is complete.';
+  const c = ringCost(s);
+  if (s.res.materials < c) return 'Not enough materials.';
+  s.res.materials -= c;
+  s.prestige.ring++;
+  if (s.prestige.ring >= RING.length) s.won = true;   // the Age IV goal
   return null;
 }
 export const ackWon = (s) => { s.flags.wonSeen = true; return null; };
@@ -393,7 +417,8 @@ export function distill(s) {
 }
 // ── prestige layer 2: The Singularity. Needs Superintelligence this run. Resets Knowledge and the
 // layer-1 trees too (the Temporal and Expansionist trees stay), for Intelligence Shards.
-export const shardGain = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledgeAll / SHARD_DIV)) : 0);
+// Orbital Ring segments built this run raise the Shards (a reason to reach orbit before the Singularity)
+export const shardGain = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledgeAll / SHARD_DIV) * (1 + RING_SHARDS * s.prestige.ring)) : 0);
 const kept = (id) => NODES[id].tree === 'temporal' || NODES[id].cur === 'shards';
 export function singularity(s) {
   const g = shardGain(s);
@@ -406,7 +431,7 @@ export function singularity(s) {
   P.tree = P.tree.filter(kept);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => kept(id)));
   grant(s);
-  P.knowledge = 0; P.knowledgeAll = 0;
+  P.knowledge = 0; P.knowledgeAll = 0; P.ring = 0;
   s.stats.computeCycle = 0;
   resetRun(s);
   return null;
@@ -457,7 +482,7 @@ export function bestBuy(s, r = rates(s)) {
     if (!buildingOpen(s, id)) continue;
     const B = BUILDINGS[id], n = s.b[id] ?? 0;
     // alignment: oversight is bought by need (oversightNeeded), and the machines that strain it wait while it's low
-    if (B.align || (B.strain && s.align < 55)) continue;
+    if (B.align || B.repair || (B.strain && s.align < 55)) continue;
     const out = B.out * (B.grows ? 4 : 1);
     const gain = out * M(s, 'b:' + id) * tierMul(n + 1) * (n + 1) - out * M(s, 'b:' + id) * tierMul(n) * n + (B.research ?? 0) * 50 * M(s, 'b:' + id);
     const v = gain / buildingCost(s, id);
@@ -467,6 +492,20 @@ export function bestBuy(s, r = rates(s)) {
 }
 // Age III: buy oversight while alignment is under 60 (what auto-buy and the bot do)
 export const oversightNeeded = (s) => s.age >= 3 && buildingOpen(s, 'oversight') && s.align < 60;
+// Age IV: the materials maker with the most materials per unit of cost
+export function bestMaterials(s) {
+  let best = null, bestV = 0;
+  for (const id of COMPUTE_IDS) {
+    const B = BUILDINGS[id];
+    if (!B.materials || !buildingOpen(s, id)) continue;
+    const v = (B.materials * M(s, 'b:' + id)) / buildingCost(s, id);
+    if (v > bestV) { bestV = v; best = id; }
+  }
+  return best;
+}
+export const materialsWanted = (s) => s.age >= 4 && s.prestige.ring < RING.length;
+// Age IV: buy repair drones while more than 15% of orbital hardware is down
+export const dronesNeeded = (s) => s.age >= 4 && buildingOpen(s, 'drones') && (s.b.orbitaldc ?? 0) > 0 && failShare(s) > 0.15;
 export function bestPower(s, allowGas = false) {
   let best = null, bestV = 0;
   for (const id of POWER_IDS) {
@@ -498,6 +537,10 @@ function automate(s, r) {
   }
   if (A_.buy && autoOpen(s, 'buy')) {
     if (oversightNeeded(s) && buildingCost(s, 'oversight') <= s.res.compute * (1 - A_.reserve / 100)) buy(s, 'oversight');
+    if (dronesNeeded(s) && buildingCost(s, 'drones') <= s.res.compute * (1 - A_.reserve / 100)) buy(s, 'drones');
+    if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
+    const mat = materialsWanted(s) && bestMaterials(s);
+    if (mat && buildingCost(s, mat) <= s.res.compute * 0.3 * (1 - A_.reserve / 100)) buy(s, mat);
     for (let i = 0; i < 5; i++) {
       const id = bestBuy(s);
       if (!id || buildingCost(s, id) > s.res.compute * (1 - A_.reserve / 100)) break;

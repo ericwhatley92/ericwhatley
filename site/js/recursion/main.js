@@ -3,7 +3,7 @@
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
 import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
-import { AGES } from './content/ages.js';
+import { AGES, RING } from './content/ages.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS } from './content/news.js';
 import * as R from './ui/render.js';
@@ -256,6 +256,7 @@ function wire() {
     const d = t.dataset;
     if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
+    else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
     else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
     else if (d.research) act(S.research, d.research);

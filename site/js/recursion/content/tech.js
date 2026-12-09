@@ -70,6 +70,26 @@ export const TECH = {
     need: (s) => ((s.b.oversight ?? 0) < 10 ? `Needs 10 Oversight Labs (you have ${s.b.oversight ?? 0}).`
       : s.align < 60 ? `Needs alignment 60 or more (now ${Math.floor(s.align)}).` : null),
     desc: 'A mind beyond every human mind put together, and on your side. Opens The Singularity.' },
+  launch: { age: 3, name: 'Fully reusable rockets', cost: 6e12, capital: 5e12, fx: {},
+    need: (s) => (has(s, 'asi') ? null : 'Needs Superintelligence first.'),
+    desc: 'Rockets that land, refuel and fly again the same afternoon. Opens the Orbital Age.' },
+  // ── Age IV
+  radhard: { age: 4, name: 'Radiation-hardened chips', cost: 8e12, fx: { mul: { fail: 0.5 } },
+    desc: 'Chips that shrug off cosmic rays. Orbital failures halved.' },
+  vacuum: { age: 4, name: 'Vacuum cooling', cost: 1.5e13, fx: { mul: { 'b:orbitaldc': 2 } },
+    desc: 'Radiators the size of football fields, glowing faintly in the dark. Orbital Data Centers ×2.' },
+  mining: { age: 4, name: 'Asteroid prospecting', cost: 2.5e13, fx: {},
+    desc: 'A map of every rock worth catching. Unlocks Asteroid Miners.' },
+  regolith: { age: 4, name: 'Regolith refining', cost: 4e13, fx: { mul: { materials: 2 } },
+    desc: 'Moon dust turns out to be 40% oxygen and mostly useful. Materials ×2.' },
+  assembly: { age: 4, name: 'Self-assembling satellites', cost: 6e13, fx: { mul: { orbcost: 0.6 } },
+    desc: 'Launch the parts; they build themselves on the way up. Orbital buildings 40% cheaper.' },
+  habitats: { age: 4, name: 'Rotating habitats', cost: 1e14, fx: {},
+    desc: 'Spin for gravity, rock for shielding. Unlocks L5 Habitats.' },
+  beaming: { age: 4, name: 'Power beaming', cost: 1.5e14, fx: { mul: { capital: 2 }, add: { trust: 5 } },
+    desc: 'Orbital solar, beamed down to cities as microwaves. Capital ×2, +5 trust.' },
+  tethers: { age: 4, name: 'Space tethers', cost: 2.5e14, fx: { mul: { ringcost: 0.6 } },
+    desc: 'Spinning cables that fling cargo to orbit for almost nothing. Ring segments 40% cheaper.' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

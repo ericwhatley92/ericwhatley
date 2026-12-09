@@ -13,6 +13,22 @@
 /* each age repaints the lab: Age II teal, Age III violet; the background warms as compute grows */
 body[data-age="2"] { --accent: #2fd0b5; --accent-ink: #03201b; --cell: #14453d; }
 body[data-age="3"] { --accent: #b48cff; --accent-ink: #1a0b33; --cell: #3a2660; }
+body[data-age="4"] { --accent: #ffb547; --accent-ink: #2a1800; --cell: #4a3412; }
+:root[data-theme="light"] body[data-age="4"] { --accent: #b86e00; --accent-ink: #fff; --cell: #f1d9b0; }
+/* Age IV: a NASA photo of city lights from orbit, faint, behind everything */
+body[data-age="4"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 55%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg');
+  background-size: 100% 100%, 100% auto; background-position: 0 0, center top; background-repeat: no-repeat; }
+:root[data-theme="light"] body[data-age="4"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 80%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg'); }
+.ringcard { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; margin: 0 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.ringcard > div { display: flex; flex-direction: column; gap: 2px; }
+.ringcard .ic { width: 34px; height: 34px; color: var(--accent); }
+.segs { display: inline-flex; gap: 3px; vertical-align: middle; }
+.segs i { width: 18px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+.segs i.on { background: var(--accent); }
+@media (max-width: 520px) { .ringcard { grid-template-columns: auto 1fr; } .ringcard .btn { grid-column: 1 / -1; } }
+.won-photo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: center 62%; border-radius: 10px; margin: 0 0 12px; }
+.credits a { color: inherit; }
 :root[data-theme="light"] body[data-age="2"] { --accent: #0f8f7a; --accent-ink: #fff; --cell: #a9e3d8; }
 :root[data-theme="light"] body[data-age="3"] { --accent: #7448c9; --accent-ink: #fff; --cell: #d6c6f3; }
 html body { background-image: radial-gradient(ellipse at 25% 20%, color-mix(in srgb, var(--accent) calc(var(--heat, 0) * 14%), transparent), transparent 60%); background-attachment: fixed; }
@@ -138,6 +154,9 @@ body.calm .spark { animation: none; }
 .item.locked { opacity: .5; cursor: default; }
 .item.tech { grid-template-columns: 26px 1fr; }
 .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.ic.gi { fill: currentColor; stroke: none; }
+.item > .ic.gi { width: 28px; height: 28px; color: color-mix(in srgb, var(--accent) 55%, var(--muted)); }
+.item.locked > .ic.gi { color: var(--muted); }
 .autoline { color: var(--accent); }
 .row.between { justify-content: space-between; } .row.between h3 { margin: 10px 0 6px; }
 .buyn { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }

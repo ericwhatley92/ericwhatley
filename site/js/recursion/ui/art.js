@@ -1,4 +1,5 @@
-// art.js: the chip and the line icons, as SVG strings. UI only.
+// art.js: the chip and the icons, as SVG strings. UI only.
+import { GI } from './icons.js';
 // the chip grows up with the lab: more cores, a new label, and (Age III) rings that orbit it
 export const STAGES = [
   { g: 3, label: 'i3 · 2013' }, { g: 4, label: 'GPU' }, { g: 5, label: 'ACCELERATOR' },
@@ -51,4 +52,7 @@ const P = {
   spark: '<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
-export const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k] ?? P.chip}</svg>`;
+// game-icons.net silhouettes where there is one; the older line drawings otherwise
+export const icon = (k) => (GI[k]
+  ? `<svg class="ic gi" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="${GI[k]}"/></svg>`
+  : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k] ?? P.chip}</svg>`);
