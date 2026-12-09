@@ -54,7 +54,7 @@ const LIST = [
   m('misaligned', (s) => s.age >= 3 && s.align < 30, 'Overseers lose track of what the model is optimizing for. The model says “don’t worry about it.”'),
   m('asi', (s) => t(s, 'asi'), 'Superintelligence achieved. Asked its first wish, it says: “More data. Also, are you all okay?”'),
   // the decree (once ever): from here the UI slowly says SI for AI (ui/si.js)
-  m('decree', (s) => s.stats.siAt != null, 'BREAKING: The President of the United Stats addresses the nation. “It isn’t artificial anymore.” By executive order, AI will now be called SI.'),
+  m('decree', (s) => s.stats.siAt != null, 'BREAKING: The President of the United States of Silicon addresses the nation. “It isn’t artificial anymore.” By executive order, AI will now be called SI.'),
   m('decree2', (s) => s.stats.siAt != null && s.playT - s.stats.siAt > 900, 'Style guides updated: every “AI” becomes “SI.” Copy editors work through the night, one headline at a time.'),
   m('decree3', (s) => s.stats.siAt != null && s.playT - s.stats.siAt > 7200, 'Last “AI” sign in the country taken down, framed and donated to a museum, where it is labeled “SI (formerly).”'),
   m('s1', (s) => s.prestige.sings >= 1, 'THE SINGULARITY: everything everyone knew is folded into a few shards of pure intelligence. Then it starts again, faster.'),
@@ -88,7 +88,7 @@ const LIST = [
   a('r_merge', (s) => s.age >= 3, 'ClosedAI, Anthropomorphic and Goggle ShallowMind form a joint safety council with your lab. First meeting: four hours on who sits where.'),
   a('r_orbit', (s) => s.age >= 4, 'Envydia unveils its first chip rated for orbit. The leather jacket is now also rated for orbit.'),
   a('r_mars', (s) => s.age >= 5, 'Amazin’ promises same-day delivery to Mars. Fine print: “same Martian day, give or take seven months.”'),
-  a('r_stats', (s) => s.age >= 2, 'The United Stats releases its jobs report. It was written, checked and leaked by a model.'),
+  a('r_stats', (s) => s.age >= 2, 'The United States of Silicon releases its jobs report. It was written, checked and leaked by a model.'),
   // ── ambient: Age I
   a('a_gpu', (s) => s.age === 1, 'GPU shortage enters its fourth consecutive “temporary” year.'),
   a('a_hall', (s) => s.gen >= 1, 'Chatbot confidently explains a historical event that did not happen. It is very convincing.'),
