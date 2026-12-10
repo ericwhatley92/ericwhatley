@@ -138,8 +138,9 @@ function drawFast() {
     const v = `${n ? `×${n} for` : 'Cost:'} ${cur === 'capital' ? money(c) : flop(c)}`;
     if (el.textContent !== v) el.textContent = v;
   }
-  const g = `Generate compute (+${flop(r.click, 1)})`;
+  const off = S.noClicking(s), g = off ? 'Hands off: no clicking this run' : `Generate compute (+${flop(r.click, 1)})`;
   if ($('#gen').textContent !== g) $('#gen').textContent = g;
+  if ($('#gen').disabled !== off) { $('#gen').disabled = off; $('#chip').disabled = off; }
   const sp = $('#spark'), on = S.sparkActive(s);
   if (on && sp.hidden) { sp.style.left = `${8 + Math.random() * 76}%`; sp.style.top = `${18 + Math.random() * 50}%`; sp.hidden = false; sfx.spark(); }
   else if (!on && !sp.hidden) sp.hidden = true;

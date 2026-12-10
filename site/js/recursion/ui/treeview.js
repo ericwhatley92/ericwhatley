@@ -55,7 +55,8 @@ export function layoutTree(cur) {
     for (const id of layer) pos[id] = radial ? { x: Math.cos(u[id]) * R, y: Math.sin(u[id]) * R } : { x: u[id], y: k * 110 };
   }
   // the world's box, with room around it
-  const xs = ids.map((id) => pos[id].x), ys = ids.map((id) => pos[id].y);
+  const rim = radial ? R0 + (maxD + 0.75) * STEP + 30 : 0;   // room for the region names
+  const xs = [...ids.map((id) => pos[id].x), -rim, rim], ys = [...ids.map((id) => pos[id].y), -rim, rim];
   const x0 = Math.min(0, ...xs) - NW, y0 = Math.min(0, ...ys) - NH * 1.5, x1 = Math.max(0, ...xs) + NW, y1 = Math.max(0, ...ys) + NH * 1.5;
   for (const id of ids) { pos[id].x -= x0; pos[id].y -= y0; }
   const edges = [];
@@ -98,7 +99,7 @@ export function startTreeView(dlg, getState, opts = {}) {
     tabs.innerHTML = CURS.filter((c) => c.open(s) || c.cur === cur).map((c) => `<button type="button" class="btn btn-sm ${c.cur === cur ? 'on' : ''}" data-tv-cur="${c.cur}" aria-pressed="${c.cur === cur}">${c.name}</button>`).join('');
     const line = (e) => { const a = L.pos[e.from], b = L.pos[e.to]; return `<line data-e="${e.from}>${e.to}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="tv-edge${e.any ? ' any' : ''}"/>`; };
     const rings = L.center ? Array.from({ length: 1 + Math.max(0, ...Object.values(L.depth)) }, (_, k) => `<circle cx="${L.center.x}" cy="${L.center.y}" r="${R0 + k * STEP}" class="tv-ring"/>`).join('') : '';
-    const labels = L.center ? L.regions.map((t, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / L.regions.length, r = 95; return `<text x="${L.center.x + Math.cos(a) * r}" y="${L.center.y + Math.sin(a) * r}" class="tv-region">${TREES[t].icon} ${esc(TREES[t].name)}</text>`; }).join('') : '';
+    const labels = L.center ? L.regions.map((t, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / L.regions.length, r = R0 + (Math.max(0, ...Object.values(L.depth)) + 0.75) * STEP; return `<text x="${L.center.x + Math.cos(a) * r}" y="${L.center.y + Math.sin(a) * r}" class="tv-region">${TREES[t].icon} ${esc(TREES[t].name)}</text>`; }).join('') : '';
     // Tab order: by region, then depth
     const order = [...L.ids].sort((a, b) => L.regions.indexOf(NODES[a].tree) - L.regions.indexOf(NODES[b].tree) || L.depth[a] - L.depth[b]);
     world.style.width = `${L.w}px`; world.style.height = `${L.h}px`;

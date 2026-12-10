@@ -205,7 +205,7 @@ const needFor = (s, id, n) => need(S.currencyOf(id), n === 'max' ? S.buildingCos
 const shareOf = (x, total) => { const p = total > 0 ? (100 * x) / total : 0; return p >= 99.95 ? '100%' : p >= 10 ? `${p.toFixed(0)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : '<0.1%'; };
 function buildingRow(s, r, id, buyN) {
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
-  const nextTier = TIERS.find((t) => t > n);
+  const tAt = S.M(s, 'tierAt'), nextTier = TIERS.map((t) => Math.max(1, Math.round(t * tAt))).find((t) => t > n), tierX = 2 + S.A(s, 'tierPay');
   const each = B.out ? `${flop(B.out * S.M(s, 'b:' + id), 1)}/s each` : B.research ? `${num(B.research * S.M(s, 'b:' + id) * S.M(s, 'research'))} research/s each`
     : B.materials ? `${num(B.materials * S.M(s, 'b:' + id) * S.M(s, 'materials'), 1)} materials/s each` : B.repair ? 'repairs orbital hardware'
     : B.hive ? `probes spread ${num(HIVE_PROBE * 100, 0)}% faster each` : B.hawk ? `ceiling +${num(BH.ceil * 100 * S.hawking(s) * S.M(s, 'b:' + id), 1)}% each at Hawking ×${num(S.hawking(s), 1)}` : 'raises alignment';
@@ -216,7 +216,7 @@ function buildingRow(s, r, id, buyN) {
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
   return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
-    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×2 at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
+    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
 
 // ── Power

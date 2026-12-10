@@ -597,7 +597,7 @@ test('the Orbital Ring: built from materials, kept through distillations, reset 
 // ── 6. content integrity
 test('content references resolve', () => {
   for (const id of BUILDING_IDS) { const B = BUILDINGS[id]; if (B.req) ok(TECH[B.req], `${id} needs unknown tech ${B.req}`); }
-  for (const id of NODE_IDS) { const N = NODES[id]; ok(TREES[N.tree], `${id}: unknown tree`); if (N.after) ok(NODES[N.after], `${id}: unknown prerequisite`); }
+  for (const id of NODE_IDS) { const N = NODES[id]; ok(TREES[N.tree], `${id}: unknown tree`); for (const p of [...[].concat(N.after ?? []), ...(N.any ?? [])]) ok(NODES[p], `${id}: unknown prerequisite ${p}`); }
   for (const id of EVENT_IDS) for (const c of EVENTS[id].choices) {
     if (c.fx.policy) ok(POLICIES[c.fx.policy], `${id}: unknown policy ${c.fx.policy}`);
     ok(c.news && c.label && c.sub, `${id}: a choice is missing text`);
@@ -876,6 +876,34 @@ test('the tree view lays out every tree with no two nodes overlapping, and a mad
   Object.assign(NODES, FAKE);
   try { const L = check('knowledge'); ok(L.edges.some((e) => e.any), 'one-of edges aren’t drawn'); }
   finally { for (const id in FAKE) delete NODES[id]; }
+});
+
+test('the Knowledge tree (T4): every node reachable, keystones in pairs, effects the engine reads, old prices kept', () => {
+  const know = NODE_IDS.filter((id) => !NODES[id].cur);
+  ok(know.length >= 60, `only ${know.length} Knowledge nodes`);
+  // reachable: buy everything that can be bought, over and over, taking one keystone of each pair
+  const s = S.newState(3); s.prestige.knowledge = 1e9; s.prestige.knowledgeAll = 1e9;
+  for (let pass = 0; pass < 20; pass++) for (const id of know) if (!S.nodeNeed(s, id)) S.treeBuy(s, id);
+  const groups = {};
+  for (const id of know) if (NODES[id].group) (groups[NODES[id].group] ??= []).push(id);
+  for (const [g, ids] of Object.entries(groups)) { eq(ids.length, 2, `group ${g}`); ok(new Set(ids.map((id) => NODES[id].tree)).size === 1, `group ${g} spans regions`); }
+  const missed = know.filter((id) => !s.prestige.tree.includes(id) && !NODES[id].group);
+  eq(missed, [], 'nodes that can never be bought');
+  eq(Save.validateState(s), null, 'a full tree doesn’t validate');
+  // every key is one the engine reads
+  const KEYS = new Set(['compute', 'click', 'research', 'train', 'build', 'draw', 'powercost', 'disp', 'dispTrust', 'capital', 'wall', 'know', 'trust', 'trustFloor', 'trustDrift', 'trustLoss',
+    'clickCrit', 'combo', 'clickResearch', 'tierPay', 'tierAt', 'eventGap', 'smartResearch', 'tech', 'eureka', 'bulk', 'sprintMin', 'orbcost', 'fail', 'settlecost', 'lag', 'materials', 'ringcost', 'swarmcost', 'star', 'probe', 'galaxy', 'bhDecay', 'shardGain', 'legacyGain', 'layercost', 'matcost', 'keepRing', 'keepLayers', 'startSwarm']);
+  const known = (k) => KEYS.has(k) || /^(b|cost|draw):[a-z0-9]+$/.test(k) && BUILDINGS[k.split(':')[1]] || /^autoAt:[a-z]+$/.test(k);
+  for (const id of NODE_IDS) {
+    const N = NODES[id];
+    for (const k of [...Object.keys(N.fx?.mul ?? {}), ...Object.keys(N.fx?.add ?? {}), ...(N.syn ?? []).map((y) => y.on), ...(N.ramp ? [N.ramp.on] : [])]) ok(known(k), `${id}: the engine doesn’t read ${k}`);
+    for (const y of N.syn ?? []) ok(['tech', 'gen'].includes(y.per) || BUILDINGS[y.per], `${id}: synergy per ${y.per}`);
+    ok(!N.when || ['trust', 'spare', 'sprint', 'back'].includes(N.when), `${id}: condition ${N.when}`);
+    ok(N.desc && N.name && N.cost > 0, `${id}: name, description or cost`);
+  }
+  // the old nodes cost what they did
+  const OLD = { c1: 1, c2: 4, c3: 12, c4: 45, c5: 100, i1: 1, i2: 5, i3: 15, i4: 60, i5: 100, n1: 2, n2: 6, n3: 15, n4: 40, n5: 80, h1: 2, h2: 6, h3: 18, h4: 60, h5: 100, t1: 3, t2: 9, t3: 35, t4: 120, t5: 150 };
+  for (const [id, c] of Object.entries(OLD)) eq(NODES[id].cost, c, `${id}'s price changed`);
 });
 
 test('looking at the map changes nothing in the game', async () => {

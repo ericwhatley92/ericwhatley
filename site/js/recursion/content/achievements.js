@@ -19,6 +19,8 @@ export const TROPHIES = [
   { at: 80, fx: { mul: { compute: 2 } }, desc: 'Compute ×2' },
   { at: 95, fx: { mul: { know: 1.25 } }, desc: 'Knowledge gain ×1.25' },
 ];
+// Polymath: the five first chains (c1–c5, i1–i5, n1–n5, h1–h5, t1–t5), as they were before the trees branched
+const POLY = ['c', 'i', 'n', 'h', 't'].flatMap((k) => [1, 2, 3, 4, 5].map((n) => k + n));
 export const ACHIEVEMENTS = {
   // ── progress
   click1: { name: 'Hello, world', desc: 'Generate compute by hand.', check: (s) => s.stats.clicks >= 1 },
@@ -45,7 +47,7 @@ export const ACHIEVEMENTS = {
   distill5: { name: 'Lineage', desc: 'Distill 5 times.', check: (s) => s.prestige.distills >= 5 },
   distill25: { name: 'Generational knowledge', desc: 'Distill 25 times.', check: (s) => s.prestige.distills >= 25 },
   tree5: { name: 'Specialist', desc: 'Own 5 specialization nodes.', check: (s) => s.prestige.tree.length >= 5 },
-  treeAll: { name: 'Polymath', desc: 'Own every specialization node in the five first trees.', check: (s) => s.prestige.tree.filter((id) => id[0] !== 'x').length >= 25 },
+  treeAll: { name: 'Polymath', desc: 'Own every specialization node in the five first trees.', check: (s) => POLY.every((id) => s.prestige.tree.includes(id)) },   // the 25 nodes of the old five chains
   depth10: { name: 'Deep thinker', desc: 'Buy 10 levels of depth nodes.', check: (s) => Object.values(s.prestige.lv).reduce((a, n) => a + n, 0) >= 10 },
   wall: { name: 'Hit the wall', desc: 'Run into the data wall.', check: (s) => s.flags.walled === true },
   trust90: { name: 'Beloved', desc: 'Reach 90 public trust.', check: (s) => s.trust >= 90 },

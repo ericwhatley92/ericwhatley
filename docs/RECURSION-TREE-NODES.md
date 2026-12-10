@@ -17,6 +17,22 @@ are what to react to.
 - Old node ids (c1…f5) keep their ids, names and effects, so old saves keep what they bought.
   Prices of old nodes don't change.
 
+## Built (T4, Knowledge tree)
+The Knowledge tree is in the game as below, with these changes from the draft, each because the game
+doesn't track what the draft needed:
+- **h_press Good press**: events come 20% more often (events aren't marked good or bad).
+- **h_busy Standing orders** (was Busy calendar): auto-decide unlocks at 25 Knowledge instead of 50.
+- **h_third Calm hands** (was Third way, which needed new event writing): trust lost to an event's
+  answer is halved.
+- **n_grid Grid operator**: only the earlier unlock; the spare capacity is now your own auto-power setting.
+- **b_nh Fair automation**: Robotic Factories ×1.5 and displacement ×0.85 (displacement isn't tracked per building).
+- **b_ht Local news** (was Slow news): events 15% more often and +5 trust.
+- **b_ti Morning reading** (was Overnight reading): research ×1.5 for the first 20 minutes of a run.
+- **t_k1 Dreamer**: offline at full speed for up to a year (not unlimited); compute ×0.8.
+- **t_sprint2 Long sprint** extends every first-minutes bonus, Morning reading included.
+- No save version 7: every old node kept its id and price, and new nodes only add, so old saves load
+  as they are and nothing needs a refund. *Polymath* now means the 25 nodes of the old five chains.
+
 ## 1. Knowledge tree (66 nodes)
 
 Five regions around the center, in a ring: Computational, Industrial, Humanist, Temporal,

@@ -152,6 +152,7 @@ function nodeLive(s, N) {
 }
 const synCount = (s, per) => (per === 'tech' ? s.tech.length : per === 'gen' ? s.gen : s.b[per] ?? 0);
 const hasNode = (s, flag) => s.prestige.tree.some((id) => NODES[id]?.[flag]);
+export const noClicking = (s) => hasNode(s, 'noClick');
 // after time away (main.js calls this after an offline catch-up): the 'back' condition holds for as long
 // as you were gone, up to 30 minutes
 export function welcomeBack(s, away) { if (away > 0) s.flags.backUntil = s.t + Math.min(away, 1800); }
@@ -416,7 +417,8 @@ export function choose(s, i) {
   const why = choiceNeed(s, id, i);
   if (why) return why;
   const fx = c.fx, r = rates(s);
-  if (fx.trust) { s.trustBase = clamp(s.trustBase + fx.trust, 0, 100); s.trust = clamp(s.trust + fx.trust, 0, 100); }
+  const dt_ = fx.trust < 0 ? fx.trust * M(s, 'trustLoss') : fx.trust;   // Calm hands halves what an answer costs in trust
+  if (dt_) { s.trustBase = clamp(s.trustBase + dt_, 0, 100); s.trust = clamp(s.trust + dt_, 0, 100); }
   if (fx.align) { s.alignBase = clamp(s.alignBase + fx.align, 0, 100); s.align = clamp(s.align + fx.align, 0, 100); }
   for (const [k, f] of Object.entries(fx.lose ?? {})) s.res[k] *= 1 - f;
   for (const [k, secs] of Object.entries(fx.gain ?? {})) { const x = r[k] * secs; if (k === 'compute') addCompute(s, x); else s.res[k] += x; }

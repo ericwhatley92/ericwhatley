@@ -489,7 +489,7 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .tv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .tv-svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .tv-ring { fill: none; stroke: var(--line); stroke-dasharray: 2 6; opacity: .6; }
-.tv-region { fill: var(--muted); font: 600 13px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; }
+.tv-region { fill: var(--muted); font: 700 22px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; }
 .tv-edge { stroke: var(--line); stroke-width: 2; }
 .tv-edge.any { stroke-dasharray: 6 5; }
 .tv-edge.near { stroke: var(--muted); }

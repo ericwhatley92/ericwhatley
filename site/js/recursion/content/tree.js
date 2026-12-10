@@ -69,6 +69,57 @@ Object.assign(NODES, {
   f4: { tree: 'fundamental', cur: 'legacy', name: 'Old light', cost: 5, after: 'f3', fx: { mul: { lag: 0.25 } }, desc: 'Light-lag effects ×0.25.' },
   f5: { tree: 'fundamental', cur: 'legacy', name: 'Recursion', cost: 8, repeat: 2, after: 'f4', fx: { mul: { compute: 3 } }, desc: 'Compute ×3 per level.' },
 });
+// the Knowledge tree's branches (T4, Dec 2026; docs/RECURSION-TREE-NODES.md). The old chains above are the
+// spines; these fork off them, cross between neighbors (bridges), and end in keystone pairs (group).
+Object.assign(NODES, {
+  // ⚡ Computational: hands (clicks) and scale (buildings, milestones)
+  c_crit: { tree: 'computational', name: 'Lucky strike', cost: 3, after: 'c1', fx: { add: { clickCrit: 0.05 } }, desc: 'Each click has a 5% chance to count ×10.' },
+  c_combo: { tree: 'computational', name: 'Flow state', cost: 10, after: 'c_crit', fx: { add: { combo: 0.1 } }, desc: 'Clicks less than half a second apart stack: +10% each, up to +200%. A pause starts over.' },
+  c_feed: { tree: 'computational', name: 'Hands-on research', cost: 25, after: 'c_combo', fx: { add: { clickResearch: 1 } }, desc: 'Each click also gives one second’s worth of research.' },
+  c_rack: { tree: 'computational', name: 'Rack density', cost: 20, after: 'c3', syn: [{ on: 'b:rack', per: 'datacenter', x: 0.02 }], desc: 'Server Racks +2% for every Data Center you own.' },
+  c_tier: { tree: 'computational', name: 'Economies of scale', cost: 35, after: 'c3', fx: { add: { tierPay: 0.5 } }, desc: 'Building milestones (25, 50, 100…) multiply output ×2.5 instead of ×2.' },
+  c_tier2: { tree: 'computational', name: 'Bulk discount', cost: 80, after: 'c_tier', fx: { mul: { tierAt: 0.8 } }, desc: 'Milestones come 20% sooner (20, 40, 80…).' },
+  c_k1: { tree: 'computational', name: 'Hand-tuned', cost: 150, after: 'c_combo', group: 'comp', fx: { mul: { click: 25, compute: 0.7 }, add: { clickCrit: 0.05 } }, desc: 'Keystone. Clicks ×25 and critical clicks twice as likely; all other compute ×0.7.' },
+  c_k2: { tree: 'computational', name: 'Hands off', cost: 150, after: 'c4', group: 'comp', noClick: true, fx: { mul: { compute: 4 } }, desc: 'Keystone. No clicking at all; compute ×4.' },
+  // 🏭 Industrial: supply and power
+  n_bulk: { tree: 'industrial', name: 'Bulk orders', cost: 5, after: 'n1', fx: { mul: { bulk: 0.85 } }, desc: 'Buying 10 or more at once costs 15% less.' },
+  n_fab: { tree: 'industrial', name: 'Vertical integration', cost: 30, after: 'n1', fx: { mul: { 'b:fab': 2, 'b:foundry': 2 } }, desc: 'AI-designed Fabs and Self-designing Foundries ×2.' },
+  n_solar: { tree: 'industrial', name: 'Panel subsidies', cost: 8, after: 'n2', fx: { mul: { 'cost:solar': 0.5, 'cost:robosolar': 0.5 } }, desc: 'Solar farms and Robot-built solar cost half.' },
+  n_spare: { tree: 'industrial', name: 'Spare capacity', cost: 25, after: 'n3', when: 'spare', spare: 0.2, fx: { mul: { compute: 1.25 } }, desc: 'Compute ×1.25 while power has 20% headroom.' },
+  n_grid: { tree: 'industrial', name: 'Grid operator', cost: 20, after: 'n2', fx: { mul: { 'autoAt:power': 0.4 } }, desc: 'Auto-power unlocks at 10 Knowledge earned instead of 25.' },
+  n_k1: { tree: 'industrial', name: 'Brute force', cost: 120, after: 'n4', group: 'ind', fx: { mul: { build: 0.6, draw: 1.5 } }, desc: 'Keystone. Infrastructure 40% cheaper; power draw ×1.5.' },
+  n_k2: { tree: 'industrial', name: 'Lean build', cost: 120, after: 'n_spare', group: 'ind', fx: { mul: { draw: 0.4, build: 1.2 } }, desc: 'Keystone. Power draw ×0.4; infrastructure 20% dearer.' },
+  // 🤝 Humanist: goodwill and the news
+  h_ubi: { tree: 'humanist', name: 'Basic income', cost: 30, after: 'h3', fx: { mul: { dispTrust: 0.5 } }, desc: 'Displacement costs half as much trust.' },
+  h_good: { tree: 'humanist', name: 'Public goodwill', cost: 40, after: 'h2', when: 'trust', over: 80, fx: { mul: { capital: 1.5 } }, desc: 'Capital ×1.5 while trust is above 80.' },
+  h_press: { tree: 'humanist', name: 'Good press', cost: 4, after: 'h1', fx: { mul: { eventGap: 0.8 } }, desc: 'Events come 20% more often.' },
+  h_busy: { tree: 'humanist', name: 'Standing orders', cost: 12, after: 'h_press', fx: { mul: { 'autoAt:event': 0.5 } }, desc: 'Auto-decide unlocks at 25 Knowledge earned instead of 50.' },
+  h_third: { tree: 'humanist', name: 'Calm hands', cost: 50, after: 'h_busy', fx: { mul: { trustLoss: 0.5 } }, desc: 'Trust lost to an event’s answer is halved.' },
+  h_k1: { tree: 'humanist', name: 'Popular mandate', cost: 150, after: 'h_good', group: 'hum', fx: { add: { trustFloor: 35 }, mul: { capital: 0.7 } }, desc: 'Keystone. Trust never falls below 60; capital ×0.7.' },
+  h_k2: { tree: 'humanist', name: 'Move fast', cost: 150, after: 'h4', group: 'hum', fx: { mul: { capital: 3 }, add: { trustDrift: 1 } }, desc: 'Keystone. Capital ×3; trust drifts down 1 a minute.' },
+  // ⏳ Temporal: away (offline) and tempo (the shape of a run)
+  t_sprint: { tree: 'temporal', name: 'Fresh start', cost: 5, after: 't1', when: 'sprint', mins: 10, fx: { mul: { compute: 3 } }, desc: 'Compute ×3 for the first 10 minutes of a run.' },
+  t_sprint2: { tree: 'temporal', name: 'Long sprint', cost: 20, after: 't_sprint', fx: { add: { sprintMin: 10 } }, desc: 'Fresh start (and every other first-minutes bonus) lasts 10 minutes longer.' },
+  t_back: { tree: 'temporal', name: 'Welcome back', cost: 15, after: 't2', when: 'back', fx: { mul: { compute: 2 } }, desc: 'After time away, compute ×2 for as long as you were gone, up to 30 minutes.' },
+  t_bloom: { tree: 'temporal', name: 'Late bloomer', cost: 45, after: 't_sprint2', ramp: { on: 'compute', perMin: 0.01, max: 1 }, desc: 'Compute +1% for every minute of this run, up to +100%.' },
+  t_patient: { tree: 'temporal', name: 'Patience', cost: 30, after: 't2', fx: { mul: { 'autoAt:distill': 0.5 } }, desc: 'Auto-distill unlocks at 40 Knowledge earned instead of 80.' },
+  t_k1: { tree: 'temporal', name: 'Dreamer', cost: 150, after: 't4', group: 'tmp', offline: { rate: 1, hours: 8760 }, fx: { mul: { compute: 0.8 } }, desc: 'Keystone. Offline at full speed for up to a year; compute ×0.8.' },
+  t_k2: { tree: 'temporal', name: 'Present tense', cost: 150, after: 't_bloom', group: 'tmp', noOffline: true, fx: { mul: { compute: 1.5 } }, desc: 'Keystone. Compute ×1.5; nothing happens while the page is closed.' },
+  // 🧠 Intellectual: study (research) and models (training)
+  i_lit: { tree: 'intellectual', name: 'Literature review', cost: 3, after: 'i1', fx: { mul: { tech: 0.9 } }, desc: 'Breakthroughs cost 10% less research.' },
+  i_eureka: { tree: 'intellectual', name: 'Eureka', cost: 25, after: 'i_lit', fx: { add: { eureka: 0.1 } }, desc: 'Each breakthrough has a 10% chance to make the next one free.' },
+  i_assist: { tree: 'intellectual', name: 'Research assistant', cost: 12, after: 'i_lit', fx: { mul: { 'autoAt:research': 0.5 }, add: { smartResearch: 1 } }, desc: 'Auto-research unlocks at 5 Knowledge earned instead of 10, and picks the most output for the research, not the cheapest.' },
+  i_scale: { tree: 'intellectual', name: 'Scaling laws', cost: 30, after: 'i2', syn: [{ on: 'compute', per: 'gen', x: 0.05 }], desc: 'Compute +5% for each model generation this run.' },
+  i_lab: { tree: 'intellectual', name: 'Lab partnerships', cost: 40, after: 'i3', syn: [{ on: 'b:lab', per: 'theorem', x: 0.05 }], desc: 'Autonomous Labs +5% for every Theorem Engine you own.' },
+  i_k1: { tree: 'intellectual', name: 'Theory first', cost: 150, after: 'i4', group: 'int', fx: { mul: { research: 4, compute: 0.75 } }, desc: 'Keystone. Research ×4; compute ×0.75.' },
+  i_k2: { tree: 'intellectual', name: 'Applied research', cost: 150, after: 'i_scale', group: 'int', fx: { mul: { research: 0.5, compute: 2.5 } }, desc: 'Keystone. Research ×0.5; compute ×2.5.' },
+  // bridges: each needs a node from both neighbors
+  b_cn: { tree: 'computational', name: 'Overclocked racks', cost: 25, after: ['c3', 'n2'], fx: { mul: { 'b:datacenter': 1.5, 'b:campus': 1.5 } }, desc: 'Data Centers and Hyperscale Campuses ×1.5.' },
+  b_nh: { tree: 'industrial', name: 'Fair automation', cost: 30, after: ['n3', 'h2'], fx: { mul: { 'b:factory': 1.5, disp: 0.85 } }, desc: 'Robotic Factories ×1.5; displacement ×0.85.' },
+  b_ht: { tree: 'humanist', name: 'Local news', cost: 20, after: ['h2', 't2'], fx: { mul: { eventGap: 0.85 }, add: { trust: 5 } }, desc: 'Events come 15% more often; +5 trust.' },
+  b_ti: { tree: 'intellectual', name: 'Morning reading', cost: 25, after: ['t2', 'i2'], when: 'sprint', mins: 20, fx: { mul: { research: 1.5 } }, desc: 'Research ×1.5 for the first 20 minutes of a run.' },
+  b_ic: { tree: 'intellectual', name: 'Compiler research', cost: 30, after: ['i2', 'c3'], syn: [{ on: 'compute', per: 'tech', x: 0.02 }], desc: 'Compute +2% for every breakthrough researched this run.' },
+});
 export const NODE_IDS = Object.keys(NODES);
 
 // ── the shape of a tree (T2 of docs/RECURSION-TREE-PLAN.md)
