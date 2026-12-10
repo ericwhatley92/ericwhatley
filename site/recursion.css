@@ -586,3 +586,16 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .out-repair { --oc: var(--out-repair); } .out-probes { --oc: var(--out-probes); } .out-ceiling { --oc: var(--out-ceiling); }
 .otag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; padding: 1px 7px; border-radius: 999px;
   color: var(--oc); border: 1px solid color-mix(in srgb, var(--oc) 60%, transparent); background: color-mix(in srgb, var(--oc) 14%, transparent); white-space: nowrap; }
+/* phones: the shelf as compact rows (icon, name over the effect in two lines at most, cost at the right), and at most two
+   toasts, smaller, along the bottom edge, so a burst of breakthroughs doesn't cover the game */
+@media (max-width: 520px) {
+  .shelf { grid-template-columns: 1fr; gap: 4px; }
+  .up { grid-template-columns: 22px minmax(0, 1fr) auto; padding: 5px 8px; row-gap: 0; }
+  .up .ic { grid-row: 1 / 3; }
+  .up > b { grid-column: 2; grid-row: 1; }
+  .up > .muted { grid-column: 2; grid-row: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .up > .mono { grid-column: 3; grid-row: 1 / 3; padding-left: 8px; }
+  .toasts { left: 8px; right: 8px; bottom: 8px; max-width: none; gap: 5px; }
+  .toast { padding: 6px 10px; font-size: 12px; }
+  .toast:nth-last-child(n+3) { display: none; }
+}

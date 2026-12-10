@@ -69,6 +69,16 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
   kinds, tested on a small fake tree. Today's content still works unchanged.
 - **T3** (done: ui/treeview.js, opened from the Distill tab; laid out from the prerequisites alone) the tree view: a pannable graph with a details panel, keyboard reachable, readable on a phone
   (it can share the map's camera code from the map plan's M1).
+  - **Redrawn in lanes (2026-12-10, Eric: “it shouldn't look like a tangled mess… icons and short
+    descriptions… not clear which items go to which paths… click and drag and zoom is buggy”).** One
+    colored lane per region (Knowledge) or theme (`LANES` in content/tree.js: Shards Momentum / Reach /
+    Ignition, Legacy Memory / Stars / Minds), rows by depth, at most three columns a lane; bridges in a
+    narrow lane between their two regions; a prerequisite two lanes away is a "+ needs …" note, not a line;
+    right-angled lines in the gaps; keystone pairs side by side in a "choose one" frame. Every node has
+    `icon` and `short` (the card's one line); the panel has the full text, needs with checkmarks, the other
+    keystone and Buy. Chips jump to a lane; Fit; it opens on the first lane at a readable zoom. Input: a
+    drag never selects, a click never pans, a mouse wheel zooms 15% a notch (detected by `deltaMode` or
+    `wheelDeltaY % 120`, since `deltaY` is fractional under display scaling), trackpads pan and pinch.
 - **T4** (done; no save v7 was needed, see RECURSION-TREE-NODES.md) the Knowledge tree content, save v7, migration, refund and fixtures.
 - **T5** (done) the Shards and Legacy trees.
 - **T6** (done for the first cycle; numbers in RECURSION-PLAN.md, *The trees, measured*) the bot builds and the balance pass across the whole game; achievements updated (*Polymath*
