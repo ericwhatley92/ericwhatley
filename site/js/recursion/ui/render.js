@@ -7,6 +7,7 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { CURS, buyable } from './treeview.js';
+import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS } from '../content/multiverse.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL } from '../content/ages.js';
@@ -74,12 +75,12 @@ export function ageTrack(s) {
     html += `<span class="at-line"><i style="width:${fill}%"></i></span>`;
   }
   const last = top >= AGES.length - 1;   // past the last age: Universal Recursion, not another age
-  html += `<span class="at-age next" title="${last ? 'Universal Recursion is coming: what comes after the last age. Your save will carry over.' : top >= MAX_AGE_V1 ? 'More ages are coming; your save will carry over.' : 'The next age. Reach it to find out.'}"><i class="at-dot"></i><span class="at-name"><b>${last ? '∞' : ROMAN[top + 1]}</b> ?</span></span>`;
+  html += `<span class="at-age next" title="${last ? 'Universal Recursion: after the last age, fold the universe and start a new one (the Distill tab).' : top >= MAX_AGE_V1 ? 'More ages are coming; your save will carry over.' : 'The next age. Reach it to find out.'}"><i class="at-dot"></i><span class="at-name"><b>${last ? '∞' : ROMAN[top + 1]}</b> ?</span></span>`;
   return html;
 }
 export function goal(s) {
   const a = AGES[s.age];
-  if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Begin The Great Migration for Legacy. Universal Recursion, what comes after the last age, is coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
+  if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">Universal Recursion →</button>`;
   if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;
   if (s.age === 6 && s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Research Interstellar probes to reach the Cosmic Age, or begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers).</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
   if (s.age === 5 && s.tech.includes('solarmind') && !s.tech.includes('stellar')) return `<b>The Solar Mind is awake.</b> · <span>Research Stellar engineering to reach the Stellar Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm" data-tab-go="distill">The Great Migration →</button>`;
@@ -392,6 +393,7 @@ export function paneDistill(s) {
     </div>
     ${s.age >= 3 || P.sings ? singularityBox(s) : ''}
     ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
+    ${s.age >= 8 || s.multi.folds ? foldBox(s) : ''}
     <h3>Specialization</h3>
     ${S.respecRefund(s) ? `<p class="small">Want a different build? <button type="button" class="btn btn-sm" data-act="respec">↺ Redistribute Knowledge (${num(S.respecRefund(s))})</button> <span class="muted">${s.t < 60 ? 'Free now: this run has only just started.' : 'Restarts this run.'}</span></p>` : ''}
     <p class="small">Each tree is a graph: nodes need the ones before them, some need one of two, and keystones come in pairs (one or the other; take back to switch).</p>
@@ -435,6 +437,29 @@ function migrationBox(s) {
       <p>Legacy: <b class="mono">${P.legacy}</b> to spend · <b class="mono">${P.legacyAll}</b> earned · ${P.migrations} Migration${P.migrations === 1 ? '' : 's'}</p>
       <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="migBtn"></span>' : 'Needs The Solar Mind this run'}</button>
       <p class="small muted">Legacy = log₂(1 + Shards earned this era ÷ ${num(LEGACY_DIV)}), rounded down: each doubling of your Shards is one more. You have ${num(P.shardsAll)} Shards earned this era.</p>
+    </div>`;
+}
+
+// Universal Recursion: fold the universe, the Multiverse's cards, and the Universal Knowledge tree
+function foldBox(s) {
+  const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
+  const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
+  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}</span>
+      <span class="small">${esc(FOCUS[w.focus].desc)} ${w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} an hour.` : `${esc(FOCUS[w.focus].name)} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}.`}</span>
+      <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
+  const nodes = UNODE_IDS.map((id) => {
+    const N = UNODES[id], lv = S.uLevel(s, id), why = S.uNeed(s, id), owned = !N.repeat && lv > 0;
+    return `<button type="button" class="item" data-ubuy="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? N.desc)}"><span class="ic">${esc(N.icon)}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div><span class="mono small">${owned ? '✓' : `${S.uCost(s, id)} UK`}</span></button>`;
+  }).join('');
+  return `<div class="prestige fold">
+      <p class="kicker">Prestige · layer 4 of 5</p><h2>Universal Recursion</h2>
+      <p class="small">Fold the universe: start over in 2027 in a new one, with a new seed, and keep the old one running in your Multiverse. A fold resets everything a Great Migration does, and also Legacy to spend, the Local Group and every age. It keeps your achievements and discoveries, the Fundamental tree, the Multiverse and its tree, and your settings and looks. Automation is all open from the first minute.</p>
+      <p>Universal Knowledge: <b class="mono">${num(Math.floor(U.uk), 0)}</b> to spend · <b class="mono">${num(Math.floor(U.ukAll), 0)}</b> earned · ${U.folds} fold${U.folds === 1 ? '' : 's'}${rate ? ` · +${num(rate, 2)} an hour from your universes` : ''}</p>
+      <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
+      <div class="choices-row">${focusBtns}</div>
+      <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
+      ${cards ? `<h3>The Multiverse</h3><div class="worlds">${cards}</div>` : ''}
+      <h3>The Universal tree</h3><div class="list">${nodes}</div>
     </div>`;
 }
 

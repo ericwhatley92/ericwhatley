@@ -11,9 +11,10 @@ import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount } from '../content/achievements.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
+import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, uneeds } from '../content/multiverse.js';
 
-export const VERSION = 7;              // save format
-export const CONTENT_VERSION = 'r7.0'; // content set (buildings, tech, events, …)
+export const VERSION = 8;              // save format
+export const CONTENT_VERSION = 'r8.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -38,10 +39,12 @@ export function newState(seed) {
     news: { cur: null, next: 2, queue: [], recent: [], seen: [] },
     events: { next: 0, active: null, done: [], last: {} },
     settled: [],   // Age V: worlds settled; like the Ring, they stay through distillations
+    multi: newMulti(),   // Universal Recursion: the folded universes and Universal Knowledge; kept through everything
   };
   resetRun(s);
   return s;
 }
+export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [] });
 // everything a distillation wipes: the run
 function resetRun(s) {
   s.age = 1; s.ageT = 0; s.t = 0; s.acc = 0;
@@ -75,9 +78,10 @@ function memo(s) {
   for (const k in s.prestige.lv) lv += s.prestige.lv[k];
   let ven = 0;
   for (const k in s.ven ?? {}) ven += s.ven[k];
+  const U = s.multi, uni = `${s.age}|${s.prestige.reached.length}|${U.tree.length}|${Object.values(U.lv).reduce((a, n) => a + n, 0)}|${U.worlds.map((w) => w.focus).join()}`;
   let c = cache.get(s);
-  if (!c || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.lay !== s.prestige.layers || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
-    c = { ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map(), when: new Map() };
+  if (!c || c.uni !== uni || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.lay !== s.prestige.layers || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
+    c = { uni, ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map(), when: new Map() };
     cache.set(s, c);
   }
   return c;
@@ -102,6 +106,8 @@ function mulOf(s, key) {
   let m = RING_FX[key] && s.age >= 4 ? RING_FX[key] ** s.prestige.ring : 1;
   if (LAYER_FX[key] && s.age >= 6) m *= LAYER_FX[key] ** s.prestige.layers;   // Matrioshka layers, in the Stellar Age only, like the Ring
   if (s.age >= 8) for (const g of s.prestige.reached) { const v = GALAXIES[g]?.fx?.[key]; if (v !== undefined) m *= v; }   // galaxies reached, in the Intergalactic Age only
+  for (const id of s.multi.tree) { const N = UNODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (s.multi.lv[id] ?? 0) : v; }   // the Universal Knowledge tree
+  if (key !== 'multi') for (const w of s.multi.worlds) { const F = FOCUS[w.focus]; if (F?.key === key) m *= 1 + F.per * uniPower(s, w); }   // folded universes lending a hand
   for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
@@ -275,6 +281,7 @@ export function step(s, dt = STEP) {
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
   if (s.age >= 7) cosmic(s, r, dt);
   if (s.prestige.ships.length) arrive(s);
+  if (s.multi.worlds.length) trickle(s, dt);
   s.t += dt; s.playT += dt; s.acc += dt;
   while (s.acc >= 1) { s.acc -= 1; second(s, r); }
 }
@@ -292,6 +299,18 @@ function cosmic(s, r, dt) {
     P.bh -= (BH.evap * M(s, 'bhDecay') / P.bh ** 2) * dt;
     if (P.bh < 1) { P.bh = 0; addCompute(s, r.compute * BH.flash); s.stats.pops = (s.stats.pops ?? 0) + 1; }
   }
+}
+// Universal Recursion: folded universes with the UK focus keep thinking
+export const uniPower = (s, w) => (1 + UNI_POWER * w.gal) * M(s, 'multi');
+export const ukRate = (s) => s.multi.worlds.reduce((a, w) => a + (w.focus === 'uk' ? FOCUS.uk.rate * uniPower(s, w) : 0), 0);   // an hour
+function trickle(s, dt) { const x = (ukRate(s) * dt) / 3600; s.multi.uk += x; s.multi.ukAll += x; }
+// time the page was closed that the lab didn't simulate (offline progress is the Temporal tree's, at its
+// rate and cap): seed ships still fly it and folded universes still think, in real time
+export function passTime(s, sec) {
+  if (!(sec > 0)) return;
+  for (const sh of s.prestige.ships) sh.at -= sec;
+  if (s.prestige.ships.length) arrive(s);
+  trickle(s, sec);
 }
 // Age VIII: a seed ship that's arrived adds its galaxy (ships fly on whatever age the run is in: play time)
 function arrive(s) {
@@ -727,6 +746,59 @@ export function greatMigration(s) {
   resetRun(s);
   return null;
 }
+// ── prestige layer 4: Universal Recursion. Needs The Local Mind. Starts over in a new universe (a new
+// seed); the old one becomes a card in the Multiverse with a focus. Keeps achievements, stats, settings,
+// the Legacy tree (and the Expansionist tree with Kept charts) and the Multiverse; everything else resets.
+export const foldGain = (s) => (has(s, 'localmind') ? Math.floor((FOLD.base + FOLD.perGalaxy * s.prestige.reached.length + FOLD.perLegacyDecade * Math.log10(1 + s.prestige.legacyAll)) * M(s, 'ukGain')) : 0);
+const RESET_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT']);
+export function fold(s, focus = 'uk') {
+  if (!has(s, 'localmind')) return 'Needs The Local Mind first.';
+  if (!FOCUS[focus]) return 'Unknown focus.';
+  const g = foldGain(s);
+  if (g < 1) return 'Not enough yet.';
+  const U = s.multi, P = s.prestige, keepX = U.tree.includes('u_keepx');
+  const keep = (id) => NODES[id]?.cur === 'legacy' || (keepX && NODES[id]?.tree === 'expansionist');
+  if (U.worlds.length >= MAX_WORLDS) U.worlds.shift();
+  U.worlds.push({ seed: s.seed, age: s.age, gal: P.reached.length, focus });
+  U.folds++; U.uk += g; U.ukAll += g;
+  s.stats.maxAge = Math.max(s.stats.maxAge ?? 0, maxAge(s));
+  const tree = P.tree.filter(keep), lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => keep(id)));
+  const shards = keepX ? { shards: P.shards, shardsAll: P.shardsAll } : {};
+  const fresh = newState(((s.seed ^ Math.imul(U.folds, 0x9e3779b1)) >>> 0) || 1);
+  for (const k in fresh) if (!RESET_KEEP.has(k)) s[k] = fresh[k];
+  Object.assign(s.prestige, { tree, lv }, shards);
+  s.spark.next = s.playT + fresh.spark.next;
+  Object.assign(s.stats, { computeCycle: 0, computeRun: 0, clicksRun: 0, streak: 0 });
+  s.news.cur = null; s.news.queue = [];
+  grant(s); resetRun(s); keepThrough(s);
+  return null;
+}
+export const uLevel = (s, id) => (UNODES[id]?.repeat ? s.multi.lv[id] ?? 0 : s.multi.tree.includes(id) ? 1 : 0);
+export const uCost = (s, id) => Math.ceil(UNODES[id].cost * (UNODES[id].repeat ? UNODES[id].repeat ** uLevel(s, id) : 1));
+export function uNeed(s, id) {
+  const N = UNODES[id];
+  if (!N) return 'Unknown.';
+  if (!N.repeat && s.multi.tree.includes(id)) return 'Owned.';
+  const miss = uneeds(N).filter((a) => !s.multi.tree.includes(a));
+  if (miss.length) return `Needs ${miss.map((a) => UNODES[a].name).join(' and ')} first.`;
+  if (s.multi.uk < uCost(s, id)) return 'Not enough Universal Knowledge.';
+  return null;
+}
+export function uBuy(s, id) {
+  const why = uNeed(s, id);
+  if (why) return why;
+  s.multi.uk -= uCost(s, id);
+  if (UNODES[id].repeat) s.multi.lv[id] = (s.multi.lv[id] ?? 0) + 1;
+  if (!s.multi.tree.includes(id)) s.multi.tree.push(id);
+  return null;
+}
+export function setFocus(s, i, focus) {
+  const w = s.multi.worlds[i];
+  if (!w) return 'No such universe.';
+  if (!FOCUS[focus]) return 'Unknown focus.';
+  w.focus = focus;
+  return null;
+}
 // nodes an owned node hands out for free (Instinct)
 function grant(s) {
   // until nothing new: a granted node can grant more (Instinct of ages → Second nature → Warm start…)
@@ -851,7 +923,7 @@ export function offlineRule(s) {
 // the highest age reached in any run (saves from before it existed: what their records show)
 export const maxAge = (s) => Math.max(s.age, s.stats.maxAge ?? 0, ...s.stats.runs.map((r) => r.age), s.prestige.sings ? 3 : 1, s.prestige.ring ? 4 : 1, s.prestige.migrations || s.settled.length ? 5 : 1, s.prestige.swarm || s.prestige.layers ? 6 : 1, s.prestige.probes || s.prestige.systems ? 7 : 1, s.prestige.ships.length || s.prestige.reached.length ? 8 : 1);
 export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledgeAll, ...AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).map((a) => a.know), 0);
-export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key)); };
+export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (s.multi.folds > 0 || (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key))); };   // after a fold, all of it
 // the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
 // came later and are optional in a save (missing means the default), so no save version changed for them.
 export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30] };

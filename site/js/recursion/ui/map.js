@@ -350,7 +350,7 @@ function genName(lv, s) {
   }
 }
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
-const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'universe' ? 'Past the edge of the universe: other universes, yours among them. That opens with Universal Recursion, which isn’t built yet.' : '');
+const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'universe' ? (s.multi.folds ? `Past the edge of the universe: your Multiverse, ${s.multi.worlds.length} folded universe${s.multi.worlds.length === 1 ? '' : 's'} still running. Their cards are in the Distill tab.` : 'Past the edge of the universe: other universes. Fold this one (Universal Recursion, after The Local Mind) and it keeps running there.') : '');
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
 // minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
 const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];

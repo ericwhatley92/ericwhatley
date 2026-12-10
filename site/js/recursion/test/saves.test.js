@@ -427,6 +427,38 @@ test('balance r7.0 (B3): repeatables cost more each reset, every Shard and Legac
   const before = s.prestige.shardsAll, g = S.shardGain(s);
   eq(S.singularity(s), null); eq(s.prestige.shardsAll - before, g + 5, 'paid with the Singularity');
 });
+test('Universal Recursion: a fold starts a new universe, keeps the right things, and the old one keeps running', async () => {
+  const { FOCUS, UNODES } = await import('../content/multiverse.js');
+  const s = S.newState(22);
+  eq(S.fold(s), 'Needs The Local Mind first.');
+  s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc', 'smc', 'sagittarius', 'canis'];
+  Object.assign(s.prestige, { legacyAll: 99, legacy: 7, shards: 40, shardsAll: 400, knowledge: 50 });
+  s.prestige.tree.push('f1', 'f2', 'f_wall', 'x1', 'c1', 'c2', 'c3'); s.ach.push('cosmic'); s.playT = 9000; s.stats.computeAll = 1e70;
+  eq(S.foldGain(s), Math.floor(3 + 0.5 * 4 + 2 * Math.log10(100)), '3 + ½ a galaxy + 2 a tenfold of Legacy');
+  eq(S.fold(s, 'nope'), 'Unknown focus.');
+  const seed = s.seed; eq(S.fold(s, 'uk'), null);
+  ok(s.seed !== seed, 'a new seed'); eq([s.age, s.prestige.legacy, s.prestige.shards, s.prestige.knowledge, s.prestige.reached.length], [1, 0, 0, 0, 0]);
+  ok(s.prestige.tree.includes('f_wall') && !s.prestige.tree.includes('c3'), 'the Fundamental tree stays, Knowledge nodes go');
+  ok(s.ach.includes('cosmic') && s.stats.computeAll === 1e70 && s.playT === 9000, 'achievements, stats and play time stay');
+  eq(s.multi.worlds, [{ seed, age: 8, gal: 4, focus: 'uk' }]); eq(s.multi.folds, 1); eq(s.multi.uk, 9);
+  ok(S.autoOpen(s, 'buy') && S.autoOpen(s, 'colonize'), 'automation all open after a fold');
+  ok(!Save.validateState(s), Save.validateState(s));
+  S.advance(s, 3600, 1); ok(Math.abs(s.multi.uk - 9 - FOCUS.uk.rate * 2) < 1e-6, `the old universe thinks: +${FOCUS.uk.rate * 2} an hour (${s.multi.uk - 9})`);
+  S.passTime(s, 7200); ok(Math.abs(s.multi.uk - 9 - FOCUS.uk.rate * 6) < 1e-6, 'and while the page is closed');
+  eq(S.uBuy(s, 'u_shard'), 'Needs Cosmic memory first.');
+  const k0 = S.M(s, 'know'); eq(S.uBuy(s, 'u_know'), null); ok(Math.abs(S.M(s, 'know') / k0 - 2) < 1e-9, 'Cosmic memory: Knowledge ×2');
+  eq(S.uBuy(s, 'u_know'), 'Owned.');
+  const c0 = S.M(s, 'compute'); eq(S.setFocus(s, 0, 'compute'), null); ok(Math.abs(S.M(s, 'compute') / c0 - 2) < 1e-9, 'a compute focus: ×(1 + ½ × power 2)');
+  eq(S.ukRate(s), 0, 'and no more UK from it');
+  s.multi.uk = 100; s.multi.ukAll = 200; eq(S.uBuy(s, 'u_regress'), null); eq(S.uBuy(s, 'u_regress'), null); eq(s.multi.lv.u_regress, 2); eq(S.uCost(s, 'u_regress'), UNODES.u_regress.cost * 9);
+  ok(!Save.validateState(s), Save.validateState(s));
+  const bad = structuredClone(s); bad.multi.worlds[0].focus = 'pizza'; ok(Save.validateState(bad), 'an unknown focus is refused');
+  const bad2 = structuredClone(s); bad2.multi.lv.u_know = 2; ok(Save.validateState(bad2), 'levels only on repeatable nodes');
+  // Kept charts: the Expansionist tree and Shards stay through the next fold
+  s.multi.uk = 100; s.multi.ukAll = 300; for (const id of ['u_shard', 'u_legacy', 'u_keepx']) eq(S.uBuy(s, id), null);
+  s.age = 8; s.tech.push('localmind'); s.prestige.tree.push('x_mat'); s.prestige.shards = 5; s.prestige.shardsAll = 50;
+  eq(S.fold(s, 'research'), null); ok(s.prestige.tree.includes('x_mat') && s.prestige.shardsAll === 50, 'Kept charts keeps the Expansionist tree and Shards');
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;

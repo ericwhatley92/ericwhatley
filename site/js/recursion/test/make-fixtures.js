@@ -28,6 +28,7 @@ export function summary(s) {
     ...(s.v >= 5 ? { swarm: s.prestige.swarm, layers: s.prestige.layers } : {}),
     ...(s.v >= 6 ? { probes: s.prestige.probes, systems: Number(s.prestige.systems.toPrecision(9)), bh: Number(s.prestige.bh.toPrecision(9)) } : {}),
     ...(s.v >= 7 ? { reached: [...s.prestige.reached].sort(), ships: s.prestige.ships.map((x) => x.g).sort() } : {}),
+    ...(s.v >= 8 ? { folds: s.multi.folds, uk: Number(s.multi.uk.toPrecision(9)), utree: [...s.multi.tree].sort(), worlds: s.multi.worlds.map((w) => `${w.seed}:${w.age}:${w.gal}:${w.focus}`) } : {}),
   };
 }
 
@@ -107,6 +108,14 @@ function scenarios() {
   for (const id of ['shipyard', 'dmcollector', 'relay', 'voidstation']) S.buy(age8, id);
   S.advance(age8, 2500, 1);
   out.push(['age8-local', age8]);
+  // v8: after a fold: a new universe, the old one a card with a focus, Universal Knowledge spent
+  const folded = structuredClone(age8);
+  for (const id of ['sails', 'dilation', 'darkcompute', 'glink']) S.research(folded, id);
+  folded.prestige.reached = ['sagittarius', 'canis', 'lmc', 'smc', 'draco', 'sculptor', 'fornax', 'leo1', 'barnard', 'ic10']; folded.prestige.ships = [];
+  folded.b.relay = 20; S.research(folded, 'localmind');
+  S.fold(folded, 'uk'); S.uBuy(folded, 'u_know');
+  S.advance(folded, 600, 1);
+  out.push(['after-fold', folded]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

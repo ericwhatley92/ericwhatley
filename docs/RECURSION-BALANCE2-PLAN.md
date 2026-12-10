@@ -105,6 +105,32 @@ one.
   you can visit (their own seeded Earths, frozen at their last age); headlines and events for the
   layer; the ending text.
 
+### Built (2026-12-10, save v8 / content r8.0)
+
+N1–N3 are in, and N4's story; N4's map visits are not.
+
+- **Fold** (Distill tab, after The Local Mind): Universal Knowledge = 3 + ½ per galaxy reached + 2 per
+  tenfold of Legacy earned this era (× the tree). You pick the old universe's focus as you fold. A
+  new seed; Age I. **Kept:** achievements and discoveries (so trophies), stats and play time, settings,
+  the Fundamental tree, the Multiverse and its tree; with *Kept charts*, the Expansionist tree and
+  Shards too. Automation is all open after a fold. The "one keystone per tree" idea is left for later.
+- **The Multiverse:** each folded universe is a card (seed, age, galaxies reached, power = 1 +
+  galaxies ÷ 4). Focus, changeable any time: Universal Knowledge (0.1 an hour × power), or compute ×(1
+  + ½·power), research ×(1 + ½·power), Knowledge ×(1 + ¼·power) in the universe you're in.
+- **Real time while away:** seed ships and the UK trickle run on real time while the page is closed,
+  not just the Temporal tree's simulated share (`passTime` in sim.js). That's the "what's progressing
+  in the meantime" answer.
+- **The Universal tree:** 10 nodes, 1–8 UK: Cosmic memory (Knowledge ×2), Old light (Shards ×2),
+  Deep time (Legacy ×2), Many worlds (universes ×2), Shortcut (wall ×100), Known roads (ships ×0.5,
+  probes ×2), Kept charts, Prior art (research ×10), Recursion of recursion (UK ×1.5), Infinite
+  regress (compute ×3 a level, ×3 price).
+- **Story:** 4 headlines, 4 achievements (one hidden), a glossary term; the age track's ∞ and the
+  map's edge-of-the-universe note point at it; the page text says it's playable.
+- **Pacing guess:** a first fold right after The Local Mind pays about 8–10 UK, enough for 2–4 nodes;
+  a universe on the UK focus adds 2–5 a day. Not measured with the bot yet.
+- **Not yet:** visiting folded universes on the map (N4), the keystone you keep, and Legacy prices
+  growing with folds (B3's last item).
+
 ### Or another age first
 If you'd rather the main game keep going before a new layer: **Age VIII, the Intergalactic Age**
 (neighbor galaxies as the next "worlds", travel time measured in millions of years, the Local

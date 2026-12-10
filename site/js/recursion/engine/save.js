@@ -12,6 +12,7 @@ import { NODES, prereqOk, lockedBy } from '../content/tree.js';
 import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH, GALAXIES, GALAXY_IDS } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
+import { UNODES, FOCUS, MAX_WORLDS } from '../content/multiverse.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
 export const FORMAT = 'recursion-save';
@@ -140,6 +141,13 @@ export const migrations = {
     Object.assign(s.prestige, { ships: [], reached: [] });
     return s;
   },
+  // v7 → v8 (content r8.0): Universal Recursion. The Multiverse: folds, Universal Knowledge, its tree,
+  // and the folded universes ({ seed, age, gal, focus }).
+  7: (s) => {
+    s.v = 8; s.content = 'r8.0';
+    s.multi = { folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [] };
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -173,6 +181,11 @@ export function validateState(s) {
   if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > 1e4 || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
   if (!idsOf(G.reached, GALAXIES) || !Array.isArray(G.ships) || G.ships.length > GALAXY_IDS.length || G.ships.some((x) => !GALAXIES[x?.g] || !fin(x.at) || G.reached.includes(x.g))
     || new Set(G.ships.map((x) => x.g)).size !== G.ships.length) return 'seed ships';
+  const U = s.multi;
+  if (!U || typeof U !== 'object' || !Number.isInteger(U.folds) || U.folds < 0 || !fin(U.uk) || U.uk < 0 || !fin(U.ukAll) || U.ukAll < U.uk - 1e-6
+    || !idsOf(U.tree, UNODES) || !U.lv || typeof U.lv !== 'object' || Object.entries(U.lv).some(([id, n]) => !UNODES[id]?.repeat || !Number.isInteger(n) || n < 0 || !U.tree.includes(id))
+    || !Array.isArray(U.worlds) || U.worlds.length > MAX_WORLDS || U.worlds.length > U.folds
+    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 8 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus])) return 'multiverse';
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';

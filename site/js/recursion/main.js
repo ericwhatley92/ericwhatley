@@ -10,6 +10,7 @@ import { VENTURES, COSMETICS } from './content/shop.js';
 import { TROPHIES } from './content/achievements.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
+import { FOCUS } from './content/multiverse.js';
 import * as R from './ui/render.js';
 import { chipSVG, auraFor } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
@@ -89,6 +90,8 @@ async function catchUpOffline(away) {
   awayFor = away > 0 ? away : 0;
   if (!(away > 60)) return;
   const rule = S.offlineRule(s);
+  // seed ships and folded universes run on real time, whatever the Temporal tree simulates
+  S.passTime(s, away - (rule ? Math.min(away, rule.hours * 3600) * rule.rate : 0));
   if (!rule) {
     if (away > 600 && s.prestige.distills >= 1) toast(`Welcome back. The page was closed for ${dur(away)}; nothing ran. The Temporal tree can change that.`, '', 7000);
     return;
@@ -476,6 +479,8 @@ function wire() {
     else if (d.act === 'respec') confirmBox('Redistribute your Knowledge?', `All ${S.respecRefund(s)} Knowledge spent in the Computational, Intellectual, Industrial and Humanist trees comes back to spend again${s.t < 60 ? '. This run has only just started, so nothing else changes.' : ', and this run starts over in 2027 (your Knowledge progress toward the next point is kept).'} Temporal, Shard and Legacy nodes stay.`, 'Redistribute', () => { if (!act(S.respec)) { sfx.reset(); egg('respec'); } persist(); });
     else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${S.knowledgePending(s)} Knowledge and start over in 2027. Breakthroughs, buildings, upgrades, models, policies and resources reset.`, 'Distill', () => { if (!act(S.distill)) { sfx.reset(); toTop(); } persist(); lastAch = Math.min(lastAch, s.ach.length); });
     else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${S.shardGain(s) + S.overflowShards(s)} Intelligence Shards${S.overflowShards(s) ? ` (${S.overflowShards(s)} of them from unspent Knowledge)` : ''} and start over in 2027 with no Knowledge, no Ring, no settled worlds, no Dyson swarm or Matrioshka layers, and no probes or black hole. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toTop(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
+    else if (d.fold) confirmBox('Fold the universe?', `You’ll gain ${S.foldGain(s)} Universal Knowledge and start over in 2027 in a new universe. This one keeps running in your Multiverse, focused on ${FOCUS[d.fold].name}. Achievements, discoveries, the Fundamental tree, the Multiverse and your settings stay; everything else starts over.`, 'Fold it', () => { if (!act(S.fold, d.fold)) { sfx.reset(); toTop(); lastReached = 0; toast('The universe folds. A new one begins, and the old one keeps thinking.', 'good', 6000); persist(); } });
+    else if (d.ubuy) { if (!act(S.uBuy, d.ubuy)) sfx.upgrade(); }
     else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${S.legacyGain(s)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toTop(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
@@ -497,6 +502,7 @@ function wire() {
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
+    else if (d.ufocus) act(S.setFocus, +d.ufocus, t.value);
     else if (d.autoNum) act(S.setAuto, d.autoNum, +t.value);
     else if (d.set) { settings[d.set] = t.checked; saveSettings(); applySettings(); dirty = true; shown.res = shown.pane = null; if (d.set === 'sound') sfx.buy(); }
     else if (t.id === 'f-import' && t.files[0]) { doImport(t.files[0]); t.value = ''; }

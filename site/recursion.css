@@ -42,6 +42,10 @@ body[data-age="4"] .core, body[data-age="5"] .core, body[data-age="6"] .core, bo
 .knownext { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; }
 .knownext .bar { width: 100%; background: var(--line); }
 .prestige.mig { margin-top: 12px; border-color: #e0a54a; }
+.prestige.fold { margin-top: 12px; border-color: #6fd3ff; }
+.prestige.fold .choices-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.prestige.fold h3 { margin: 14px 0 6px; font-size: 15px; }
+.prestige.fold .item .ic { font-size: 20px; text-align: center; }
 .node.legacy:not(.own) { border-color: #e0a54a; }
 @media (max-width: 520px) { .ringcard { grid-template-columns: auto 1fr; } .ringcard .btn { grid-column: 1 / -1; } }
 /* the self-rewriting tree behind everything (ui/bg.js) */
