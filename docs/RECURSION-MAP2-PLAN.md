@@ -55,7 +55,13 @@ players never share a universe unless they share a seed.
 
 ## Chunks (each: its own commit, checked in the browser, tests pass, asked before push)
 
-### MV1: the address generator (no visible change)
+### MV1: the address generator (no visible change) (done)
+Built: `ui/cosmos.js`: `nameOf`, `galaxyShape`, `starOf` (spectral types by how common they are), `systemOf`
+(Sol's eight planets for everyone; elsewhere 2–10 planets by orbit and star: lava and rock close in, gas and ice
+far out, moons and rings), `lookOf` (a planet's palette and texture parameters), `regionsOf` (24 per planet,
+by latitude and longitude), `universeOf` (the Milky Way and 359 galaxies in nine clusters), `mine`, a
+600-place cache. Tested: stable per seed, different between seeds, Sol always there, a thousand systems
+in well under a second, the save untouched.
 `ui/cosmos.js`: `place(seed, address)` returns a place's kind, name, look parameters and child count;
 `children(seed, address)` lists what it holds; `mine(s, address)` says which places carry your state. A
 name generator (syllables by place kind, seeded). Galaxy parameters from the seed. Tests: the same seed

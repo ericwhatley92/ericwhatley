@@ -951,6 +951,26 @@ test('a Singularity keeps the offline Temporal nodes and takes the ones that add
   for (const id of ['t_sprint', 't_back', 't_sprint2']) ok(!s.prestige.tree.includes(id), `${id} kept`);
   eq(Save.validateState(s), null);
 });
+test('the cosmos (map v2): places come from the seed and their address, the same every time', async () => {
+  const C = await import('../ui/cosmos.js');
+  eq(JSON.stringify(C.systemOf(7, 0, 42)), JSON.stringify(C.systemOf(7, 0, 42)), 'a system changed between two looks');
+  ok(JSON.stringify(C.systemOf(7, 0, 42)) !== JSON.stringify(C.systemOf(8, 0, 42)), 'two seeds made the same system');
+  ok(JSON.stringify(C.galaxyShape(7)) !== JSON.stringify(C.galaxyShape(8)), 'two seeds made the same galaxy');
+  for (const seed of [1, 2, 0xdeadbeef]) {
+    const sol = C.systemOf(seed, 0, 'sol');
+    ok(sol.star.sol && sol.planets.some((p) => p.id === 'earth') && ['mercury', 'mars', 'europa', 'titan'].every((g) => sol.planets.some((p) => p.game === g)), 'Sol holds Earth and the four worlds');
+    eq(C.universeOf(seed)[0].name, 'The Milky Way', 'the first galaxy is home');
+    eq(C.regionsOf(seed, 'earth').length, 24, 'Earth has 24 regions');
+  }
+  const s = S.newState(3); s.settled = ['mars'];
+  ok(C.mine(s, { kind: 'planet', gi: 0, si: 'sol', p: 'earth' }) && C.mine(s, { kind: 'planet', gi: 0, si: 'sol', p: 'mars' }), 'Earth and a settled Mars are yours');
+  ok(!C.mine(s, { kind: 'planet', gi: 0, si: 'sol', p: 'titan' }) && !C.mine(s, { kind: 'system', gi: 3, si: 5 }), 'an unsettled moon and another galaxy are wild');
+  const before = S.fingerprint(s), t0 = performance.now();
+  for (let i = 0; i < 1000; i++) { const sys = C.systemOf(s.seed, i % 7, i); for (const p of sys.planets) ok(p.look && p.name, 'a planet without a look'); }
+  ok(performance.now() - t0 < 800, `a thousand systems took ${Math.round(performance.now() - t0)} ms`);
+  eq(S.fingerprint(s), before, 'making places changed the save');
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
