@@ -156,6 +156,7 @@ desk a computer running RECURSION. Clicking it awards *It Was Always You* and th
 top of your own: the zoom loops, so you can always zoom in. Drawn with the nested universe's own seed.
 
 ### M7: the Multiverse (with Universal Recursion)
+Teaser built: zooming out past the Galaxy says the Multiverse opens with Universal Recursion.
 Needs prestige layer 4 (Universal Recursion), which isn't built. Until then the level above the galaxy
 is a locked teaser. When it exists: your universes side by side, each with its laws (the seed and the
 choices that made it), intelligence level and output; *The Original Universe* lives here.

@@ -166,7 +166,7 @@ export function parentOf(lv, s) {
 }
 const crumbName = (lv) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', region: 'Home region', world: WORLDS[lv.w]?.name, wregion: `${WORLDS[lv.w]?.name} colony` })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
-const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : '');
+const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'galaxy' ? 'Past the edge of the galaxy: other universes, yours among them. That opens with Universal Recursion, which isn’t built yet.' : '');
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
 // minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
 const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];
