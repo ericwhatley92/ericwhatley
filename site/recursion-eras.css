@@ -65,8 +65,8 @@ body.f-paper .k-paper { display: block; opacity: var(--f-paper); background: var
 :root[data-theme="light"] body.f-paper .k-paper { background: var(--grain), linear-gradient(160deg, rgba(250, 236, 200, .8), rgba(240, 222, 180, .7)); }
 /* the hobby rig: perfboard, copper pads on a green-brown board */
 body.f-peg .k-peg { display: block; opacity: var(--f-peg);
-  background: radial-gradient(circle, rgba(214, 150, 80, .55) 1.6px, rgba(90, 60, 30, .5) 2.2px, transparent 2.7px) 0 0 / 14px 14px, linear-gradient(rgba(60, 80, 45, .28), rgba(45, 62, 35, .24)); }
-:root[data-theme="light"] body.f-peg .k-peg { background: radial-gradient(circle, rgba(184, 115, 51, .55) 1.6px, rgba(120, 80, 40, .35) 2.2px, transparent 2.7px) 0 0 / 14px 14px, linear-gradient(rgba(214, 226, 190, .6), rgba(200, 214, 172, .55)); }
+  background: radial-gradient(circle, rgba(214, 150, 80, .26) 1.1px, rgba(90, 60, 30, .22) 1.6px, transparent 2px) 0 0 / 16px 16px, linear-gradient(rgba(60, 80, 45, .26), rgba(45, 62, 35, .22)); }
+:root[data-theme="light"] body.f-peg .k-peg { background: radial-gradient(circle, rgba(184, 115, 51, .3) 1.1px, rgba(120, 80, 40, .2) 1.6px, transparent 2px) 0 0 / 16px 16px, linear-gradient(rgba(214, 226, 190, .6), rgba(200, 214, 172, .55)); }
 /* brushed metal with a rack screw in each corner */
 body.f-metal .k-metal { display: block; opacity: var(--f-metal);
   background: radial-gradient(circle at 11px 11px, #9aa3b0 2.4px, #3a414b 3.2px, transparent 3.9px), radial-gradient(circle at calc(100% - 11px) 11px, #9aa3b0 2.4px, #3a414b 3.2px, transparent 3.9px), radial-gradient(circle at 11px calc(100% - 11px), #9aa3b0 2.4px, #3a414b 3.2px, transparent 3.9px), radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), #9aa3b0 2.4px, #3a414b 3.2px, transparent 3.9px),
@@ -122,10 +122,13 @@ body.f-dash .rs > :first-child::before { content: ''; display: inline-block; ver
   border-radius: 50%; opacity: var(--f-dash); background: var(--good); box-shadow: 0 0 6px var(--good); }
 
 /* ── type */
+/* text over a texture: lighter grays, and a soft halo in the card's color so no pattern runs through the letters */
+:is(body.f-paper, body.f-peg, body.f-metal, body.f-dash, body.f-blue) :is(.hud, .core, .side) { --muted: color-mix(in srgb, var(--fg) 76%, var(--card)); }
+:is(body.f-paper, body.f-peg, body.f-metal, body.f-dash, body.f-blue) :is(.hud, .core, .side) :is(.era, .kicker, h3, .muted, .small, .dtip, p, li, label) { text-shadow: 0 0 2px var(--card), 0 0 5px var(--card), 0 0 9px var(--card); }
 /* monospace creeps into the readout labels */
 body.f-mono .rs > :first-child { font-family: 'JetBrains Mono', monospace; font-size: calc(1em - var(--f-mono) * 1.5px); }
 /* Grandma's room: handwritten kickers, headings and the year */
-body.s-hand .kicker, body.s-hand .side h3, body.s-hand .era { font-family: 'Caveat', cursive; font-size: 18px; text-transform: none; letter-spacing: 0; }
+body.s-hand .kicker, body.s-hand .side h3, body.s-hand .era { font-family: 'Caveat', cursive; font-size: 19px; font-weight: 700; color: var(--fg); text-transform: none; letter-spacing: 0; }
 /* the first data center on: mono headings */
 body.s-monohead .side h3 { font-family: 'JetBrains Mono', monospace; }
 /* the construction site: stencil capitals */
