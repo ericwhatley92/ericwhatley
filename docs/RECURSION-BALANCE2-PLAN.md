@@ -101,7 +101,70 @@ but it doesn't fix the balance by itself, and the number of ages already makes e
 My recommendation: **B1–B4 first, then Universal Recursion (N1–N4).** It's the layer the game
 promises, it gives Knowledge a place to go, and it's what makes the game last months.
 
-## Questions for Eric
+## Eric's answers and the decisions (2026-12-10)
+
+1. **The run:** hard to time; it ran since the game was first built, often left open. Two
+   Singularities once Knowledge ran away, **no Migration yet**, and Age VII reached anyway. That's a
+   finding in itself: the bot's runs assumed a Migration before Age VI; a real player got to Age VII
+   on Shards alone. B1 adds an idle, rarely-resetting player (page left open, few resets) next to
+   the greedy one, and the targets come from both.
+2. **Current save or new cycles:** Eric wasn't sure. **Decision: all saves, at their next reset.**
+   The formulas only pay out at a reset, so nothing already earned is taken away; the next distill
+   or Singularity just pays by the new rules. The node prices in B3 apply at once (owned nodes stay
+   owned).
+3. **Next: Age VIII first**, then Universal Recursion. (Age VII is the Cosmic Age: probes through the
+   galaxy, black-hole computers, Simulated Civilizations, ending with The Galactic Mind.) The balance
+   chunks B1–B4 still come before Age VIII, so the new age is tuned on a sane economy.
+4. **What survives a fold:** Eric left it to Claude. Decision, for when Universal Recursion is built:
+   - **Kept:** the map's discoveries and trophies (they're about you, not the run); the Legacy
+     tree; one keystone choice per Specialization tree (you pick which, at the fold); the shop's
+     looks.
+   - **Reset:** Knowledge, Shards and Legacy to spend, the Knowledge and Shard trees, ages,
+     buildings, research, the world.
+   - **New:** the folded universe keeps running as a card in the Multiverse.
+5. **How often to fold:** "more than a few hours", but every few days "might be hard to keep
+   engaged. What would be progressing in the meantime?" Decision: **a first fold around 2–3 days
+   of play, later ones about a day**, with plenty moving in between:
+   - inside a fold you still distill (every 30–60 minutes), Singularity (every few hours) and
+     Migrate (about daily), each with its own tree, as today;
+   - the folded universes keep producing Universal Knowledge, offline too, so coming back always
+     shows something;
+   - a fold has milestones on the way (the Universal Knowledge you'd get, rising), like the
+     distill button does now, so the long goal is always visible.
+
+## Age VIII: the Intergalactic Age (outline)
+
+The galaxy is the ceiling in Age VII; Age VIII makes the **Local Group** the ceiling. It reuses the
+patterns players already know: worlds to settle (Age V) become **galaxies to reach**, and the
+light-lag (output arriving late) becomes travel measured in millions of years, compressed by research.
+
+- **Opens with:** The Galactic Mind (today's Age VII goal). The age track's ∞ moves past VIII.
+- **The new resource, Reach:** probes already spread through your galaxy (Age VII). Intergalactic
+  seed ships cost galaxy-scale compute and fly to a neighbor (Andromeda, Triangulum, the Magellanic
+  Clouds, then a few dozen dwarf galaxies, under parody-safe names where needed). Arrival is a
+  countdown you can shorten with research; on arrival that galaxy adds to the ceiling.
+- **Buildings (about 4):** an intergalactic launcher, a dark-matter collector, a galaxy-scale
+  relay (cuts the lag), a void station between galaxies.
+- **Research (about 6):** relativistic sails, time-dilated crews, dark-matter computing, a
+  galaxy-to-galaxy link, and the goal, **The Local Mind** (the Local Group thinking as one).
+- **Goal:** reach 10 galaxies, run a dark-matter computer at scale, research The Local Mind.
+- **What's new to do:** choosing which galaxy to reach next (each has a trait, like Age V's
+  worlds: Andromeda is huge but far, the Magellanic Clouds are near but small).
+- **The map:** the Universe view already draws a few hundred galaxies around yours from your seed;
+  the reached ones light up, and seed ships draw their paths.
+- **Story:** headlines and events for the age; a Simulated Civilization notices it's being
+  watched by a bigger one.
+- **Balance:** a save version and content bump, a fixture, and the bot extended through Age VIII,
+  targeting about 15–25 hours for the age on a mid-game build.
+
+Chunks: V1 content and engine (resource, buildings, research, goal), V2 the panel and map, V3
+headlines, events, art (one sprite pack for the 4 buildings, with its style block), V4 balance.
+
+## Order of work
+
+B1 → B2 → B3 → B4 → Age VIII (V1–V4) → Universal Recursion (N1–N4).
+
+## Questions for Eric (asked 2026-12-10; answered above)
 1. How long did your run take to reach the end (hours played, about), and how many
    distillations, Singularities and Migrations? That sets the B4 targets.
 2. Should balance changes apply to your current save, or only to new cycles? (B2 changes the
