@@ -88,10 +88,10 @@ export const POLICIES = {
 // single point; `at` is the old distillation count, kept only so older saves keep what they had unlocked.
 export const AUTOMATION = [
   { key: 'buy', at: 1, know: 1, name: 'Auto-buy infrastructure', desc: 'Buys the best-value infrastructure you can afford, keeping the reserve you set.' },
-  { key: 'train', at: 2, know: 5, name: 'Auto-train', desc: 'Starts the next training run as soon as you can afford it.' },
+  { key: 'train', at: 2, know: 5, name: 'Auto-train', desc: 'Starts the next training run once it costs no more than the share of your compute you set.' },
   { key: 'research', at: 3, know: 10, name: 'Auto-research', desc: 'Researches the cheapest available breakthrough.' },
-  { key: 'power', at: 5, know: 25, name: 'Auto-power', desc: 'Buys power when draw passes 90% of capacity, and toward full overclock (50% spare) while a plant costs under a quarter of your capital. Never gas.' },
-  { key: 'upgrades', at: 4, know: 15, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf when it costs under a tenth of your compute.' },
+  { key: 'power', at: 5, know: 25, name: 'Auto-power', desc: 'Buys power whenever draw passes 90% of capacity. Beyond that it builds the spare capacity you set (spare capacity overclocks: 50% spare is the full +25%), spending at most the share of your capital you set each second. Always the cheapest megawatt; never gas.' },
+  { key: 'upgrades', at: 4, know: 15, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf once it costs no more than the share of your compute you set.' },
   { key: 'event', at: 8, know: 50, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
   { key: 'colonize', mig: 1, name: 'Auto-colonize', desc: 'Settles worlds, builds the Orbital Ring and the Matrioshka layers, and launches swarm collectors, as soon as you have the materials.' },

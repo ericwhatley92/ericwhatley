@@ -772,6 +772,25 @@ test('It Was Always You: one simulation opens, all the way down to a desk, and t
   eq(up, [...steps].reverse().concat('galaxy'), 'the way back up from the desk');
 });
 
+test('auto-power: covers a shortfall with any capital, but spends only its budget on spare capacity', () => {
+  const s = S.newState(5);
+  s.stats.knowEver = 100; s.auto.power = true; s.b.rack = 40; s.b.workstation = 30;
+  // short: it buys until draw is under 90% of capacity, whatever that costs
+  s.res.capital = 1e9;
+  S.step(s, 1);
+  let r = S.rates(s);
+  ok(r.draw <= 0.9 * r.cap + 1e-9, `still short: draw ${r.draw} of ${r.cap}`);
+  // not short: spare capacity costs at most powerBudget% of capital a second
+  s.res.capital = 1e6; s.auto.powerBudget = 10; s.auto.powerSpare = 50;
+  const before = s.res.capital;
+  s.acc = 0.999; S.step(s, 0.001);
+  ok(before - s.res.capital <= 0.1 * before + 1e-6, `spent ${before - s.res.capital} of ${before}`);
+  // and the settings are checked
+  ok(S.setAuto(s, 'powerSpare', 80), 'a spare target over 50% was accepted');
+  eq(S.setAuto(s, 'powerSpare', 20), null); eq(s.auto.powerSpare, 20);
+  eq(Save.validateState(s), null, "the save no longer validates");
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');

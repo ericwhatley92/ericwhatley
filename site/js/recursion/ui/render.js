@@ -377,7 +377,10 @@ export function paneDistill(s) {
     <div class="autos">${AUTOMATION.map((a) => {
       const open = S.autoOpen(s, a.key);
       const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
-        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt">× Knowledge earned</label>` : '';
+        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt">× Knowledge earned</label>`
+        : a.key === 'power' && open ? `<label class="small">keep <input type="number" min="0" max="50" step="5" value="${S.autoNum(s, 'powerSpare')}" data-auto-num="powerSpare">% spare</label> <label class="small">spend up to <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'powerBudget')}" data-auto-num="powerBudget">% of capital a second on it</label>`
+        : a.key === 'train' && open ? `<label class="small">when a run costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'trainAt')}" data-auto-num="trainAt">% of compute</label>`
+        : a.key === 'upgrades' && open ? `<label class="small">when one costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'upAt')}" data-auto-num="upAt">% of compute</label>` : '';
       return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
         <span class="small muted">${open ? esc(a.desc) : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at ${a.know} Knowledge earned (all time; you have ${S.knowEver(s)}).`}</span>${extra}</div>`;
     }).join('')}</div>`;

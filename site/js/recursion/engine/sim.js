@@ -32,7 +32,7 @@ export function newState(seed) {
     t: 0, playT: 0, acc: 0,
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [], treeV: 2 },
     prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0 },
-    auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false },
+    auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false, ...AUTO_NUMS_DEFAULT },
     spark: { next: FIRST_SPARK, until: 0 },
     ach: [],
     news: { cur: null, next: 2, queue: [], recent: [], seen: [] },
@@ -716,9 +716,18 @@ export function offlineRule(s) {
 export const maxAge = (s) => Math.max(s.age, s.stats.maxAge ?? 0, ...s.stats.runs.map((r) => r.age), s.prestige.sings ? 3 : 1, s.prestige.ring ? 4 : 1, s.prestige.migrations || s.settled.length ? 5 : 1, s.prestige.swarm || s.prestige.layers ? 6 : 1, s.prestige.probes || s.prestige.systems ? 7 : 1);
 export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledgeAll, ...AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).map((a) => a.know), 0);
 export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know); };
+// the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
+// came later and are optional in a save (missing means the default), so no save version changed for them.
+export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10] };
+const AUTO_NUMS_DEFAULT = { powerSpare: 50, powerBudget: 10, trainAt: 100, upAt: 10 };
+export const autoNum = (s, key) => s.auto[key] ?? AUTO_NUMS[key][2];
 export function setAuto(s, key, val) {
-  if (key === 'reserve') { if (!(Number.isFinite(val) && val >= 0 && val <= 90)) return 'Reserve is 0–90%.'; s.auto.reserve = Math.round(val); return null; }
-  if (key === 'distillAt') { if (!(Number.isFinite(val) && val >= 0.1 && val <= 100)) return 'Between 0.1 and 100.'; s.auto.distillAt = val; return null; }
+  if (AUTO_NUMS[key]) {
+    const [lo, hi] = AUTO_NUMS[key];
+    if (!(Number.isFinite(val) && val >= lo && val <= hi)) return `Between ${lo} and ${hi}.`;
+    s.auto[key] = key === 'distillAt' ? val : Math.round(val);
+    return null;
+  }
   if (!autoOpen(s, key)) return 'Not unlocked yet.';
   s.auto[key] = !!val;
   return null;
@@ -763,6 +772,17 @@ export function bestPower(s, allowGas = false, budget = Infinity) {
   for (const id of ok) if (val(id) >= top / 2 && (!best || BUILDINGS[id].cap > BUILDINGS[best].cap)) best = id;
   return best;
 }
+// auto-power's pick: the plant you can afford with the fewest dollars per MW (prices rise 15% a purchase, so
+// this spreads across kinds by itself). When that plant is small next to what's wanted (more than 25 of
+// it), a bigger one within 1.5× of its price per MW wins instead.
+export function cheapestPower(s, budget, wantMW = 0) {
+  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && id !== 'gas' && buildingCost(s, id) <= budget);
+  if (!ok.length) return null;
+  const per = (id) => buildingCost(s, id) / BUILDINGS[id].cap;
+  const best = ok.reduce((a, b) => (per(b) < per(a) ? b : a));
+  if (wantMW <= 25 * BUILDINGS[best].cap) return best;
+  return ok.filter((id) => per(id) <= 1.5 * per(best)).reduce((a, b) => (BUILDINGS[b].cap > BUILDINGS[a].cap ? b : a));
+}
 // Age VII, for auto-colonize and the bot: make a black hole and hold it hot (feed under mass 2.5: Hawking ×16),
 // then launch probes with what's left
 export function cosmicAuto(s, r = rates(s)) {
@@ -782,23 +802,29 @@ function automate(s, r) {
     const open = TECH_IDS.filter((id) => !techNeed(s, id)).sort((a, b) => TECH[a].cost - TECH[b].cost)[0];
     if (open) research(s, open);
   }
-  if (A_.train && autoOpen(s, 'train') && s.res.compute >= trainCost(s)) train(s);
+  if (A_.train && autoOpen(s, 'train') && trainCost(s) <= s.res.compute * autoNum(s, 'trainAt') / 100) train(s);
   // power: always when close to running short; otherwise toward full overclock while it's cheap
   if (A_.power && autoOpen(s, 'power') && r.draw > 0) {
-    // short (over 90% of capacity): buy what you can afford until you're back under; otherwise grow toward full
-    // overclock with at most a quarter of your capital per plant. Up to 25 plants a tick.
-    let cap = r.cap;
+    // short (over 90% of capacity): buy with any capital until you're back under. Otherwise grow toward the spare
+    // capacity you set (overclock), spending at most powerBudget% of your capital a second on it, so research
+    // and ventures that cost capital aren't starved. The cheapest MW each time; up to 25 plants a second.
+    const spare = Math.min(OC_FULL, autoNum(s, 'powerSpare') / 100);
+    let cap = r.cap, budget = s.res.capital * autoNum(s, 'powerBudget') / 100;
     for (let i = 0; i < 25; i++) {
       const short = r.draw > 0.9 * cap;
-      if (!short && cap >= r.draw * (1 + OC_FULL)) break;
-      const p = bestPower(s, false, short ? s.res.capital : 0.25 * s.res.capital);
-      if (!p || buy(s, p)) break;
+      if (!short && cap >= r.draw * (1 + spare)) break;
+      const want = (short ? r.draw / 0.9 : r.draw * (1 + spare)) - cap;
+      const p = cheapestPower(s, short ? s.res.capital : Math.min(budget, s.res.capital), want);
+      if (!p) break;
+      const c = buildingCost(s, p);
+      if (buy(s, p)) break;
+      if (!short) budget -= c;
       cap += BUILDINGS[p].cap;
     }
   }
   if (A_.upgrades && autoOpen(s, 'upgrades')) {
     const id = shelf(s)[0];
-    if (id && UPGRADES[id].cost <= s.res.compute * 0.1) buyUpgrade(s, id);
+    if (id && UPGRADES[id].cost <= s.res.compute * autoNum(s, 'upAt') / 100) buyUpgrade(s, id);
   }
   if (A_.tree && autoOpen(s, 'tree')) {
     const P = s.prestige;
