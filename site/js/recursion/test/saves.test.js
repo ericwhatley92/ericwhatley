@@ -871,6 +871,14 @@ test('the tree view lays out every tree with no two nodes overlapping, and a mad
     return L;
   };
   for (const cur of ['knowledge', 'shards', 'legacy']) check(cur);
+  // lanes: every node in one; a keystone pair in one lane sits side by side; lines never go up
+  for (const cur of ['knowledge', 'shards', 'legacy']) {
+    const L = layoutTree(cur);
+    for (const id of L.ids) eq(L.lanes.filter((l) => l.ids.includes(id)).length, 1, `${id}: lanes`);
+    for (const f of L.frames) ok(f.w > 0, 'a keystone frame');
+    for (const id of L.ids) if (NODES[id].group) { const mate = L.ids.find((x) => x !== id && NODES[x].group === NODES[id].group && L.lanes.find((l) => l.ids.includes(x)) === L.lanes.find((l) => l.ids.includes(id))); if (mate) eq(L.pos[id].y, L.pos[mate].y, `${id} and ${mate} in one row`); }
+    for (const e of L.edges) ok(L.pos[e.to].y > L.pos[e.from].y, `${cur}: ${e.from} → ${e.to} goes up`);
+  }
   const FAKE = {};
   for (let i = 0; i < 12; i++) FAKE['zz' + i] = { tree: ['computational', 'industrial', 'humanist'][i % 3], name: 'Z' + i, cost: 1, after: i >= 3 ? ['zz' + (i - 3)] : undefined, any: i >= 6 ? ['zz' + (i - 5), 'zz' + (i - 4)] : undefined };
   Object.assign(NODES, FAKE);

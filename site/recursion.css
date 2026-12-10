@@ -482,34 +482,88 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .map-acts { display: grid; gap: 6px; margin-top: 10px; }
 .map-acts .btn { justify-content: center; }
 
-/* ── the specialization trees (ui/treeview.js): a graph you pan, nodes are buttons */
+/* ── the specialization trees (ui/treeview.js): lanes of cards you pan and zoom */
+:root { --lane-computational: #f2b33d; --lane-industrial: #e8814a; --lane-humanist: #43c58a; --lane-temporal: #5aa2ff; --lane-intellectual: #b98cff;
+  --lane-momentum: #f2b33d; --lane-reach: #4cc9d6; --lane-ignition: #ff8a5b; --lane-memory: #b98cff; --lane-stars: #f2c94c; --lane-minds: #5aa2ff; }
+.lane-computational { --rc: var(--lane-computational); } .lane-industrial { --rc: var(--lane-industrial); } .lane-humanist { --rc: var(--lane-humanist); }
+.lane-temporal { --rc: var(--lane-temporal); } .lane-intellectual { --rc: var(--lane-intellectual); } .lane-momentum { --rc: var(--lane-momentum); }
+.lane-reach { --rc: var(--lane-reach); } .lane-ignition { --rc: var(--lane-ignition); } .lane-memory { --rc: var(--lane-memory); }
+.lane-stars { --rc: var(--lane-stars); } .lane-minds { --rc: var(--lane-minds); }
 .tv-tabs { display: flex; gap: 6px; }
 .tv-tabs .btn.on { border-color: var(--accent); color: var(--accent); }
-.tv-view { position: relative; overflow: hidden; touch-action: none; cursor: grab; min-height: 0; }
-.tv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.tv-svg { position: absolute; left: 0; top: 0; overflow: visible; }
-.tv-ring { fill: none; stroke: var(--line); stroke-dasharray: 2 6; opacity: .6; }
-.tv-region { fill: var(--muted); font: 700 22px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; }
-.tv-edge { stroke: var(--line); stroke-width: 2; }
+.tv-lanes { display: flex; gap: 6px; flex-wrap: wrap; }
+.tv-chip { font: inherit; font-size: 12px; color: var(--fg); background: color-mix(in srgb, var(--rc) 12%, var(--card2)); border: 1px solid color-mix(in srgb, var(--rc) 55%, var(--line)); border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.tv-chip:hover { background: color-mix(in srgb, var(--rc) 25%, var(--card2)); }
+.tv-chip-n { color: var(--muted); font-size: 11px; }
+.tv-view { position: relative; overflow: hidden; touch-action: none; cursor: grab; min-height: 0; user-select: none; -webkit-user-select: none; outline: none; }
+.tv-view.dragging, .tv-view.dragging .tv-node { cursor: grabbing; }
+.tv-view:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.tv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.tv-world.glide { transition: transform .22s ease-out; }
+.tv-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.tv-lane { position: absolute; top: 0; border-radius: 14px; background: color-mix(in srgb, var(--rc) 6%, transparent); border: 1px solid color-mix(in srgb, var(--rc) 22%, transparent); }
+.tv-lane-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 12px 14px; height: 92px; box-sizing: border-box;
+  border-bottom: 3px solid var(--rc); border-radius: 14px 14px 0 0; background: color-mix(in srgb, var(--rc) 16%, var(--card)); }
+.tv-lane-head > div { display: grid; min-width: 0; }
+.tv-lane-head b { font-size: 17px; color: var(--rc); }
+.tv-lane-head > div span { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.tv-lane-ic { font-size: 22px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--rc) 22%, var(--card2)); }
+.tv-lane-n { grid-column: 2; font-size: 12px; font-weight: 600; }
+.tv-gutter { position: absolute; top: 0; border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 7%, transparent), color-mix(in srgb, var(--rc2) 7%, transparent)); }
+.tv-gutter span { display: block; text-align: center; margin-top: 64px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tv-edge { fill: none; stroke: color-mix(in srgb, var(--fg) 22%, transparent); stroke-width: 2; }
 .tv-edge.any { stroke-dasharray: 6 5; }
-.tv-edge.near { stroke: var(--muted); }
+.tv-edge.near { stroke: color-mix(in srgb, var(--fg) 45%, transparent); }
 .tv-edge.lit { stroke: var(--accent); stroke-width: 3; }
-.tv-node { position: absolute; display: grid; align-content: center; gap: 1px; text-align: center; font: inherit; font-size: 12px; line-height: 1.15; padding: 3px 6px; border-radius: 9px;
-  border: 1px solid var(--line); background: var(--card2); color: var(--fg); cursor: pointer; overflow: hidden; }
-.tv-node b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tv-node span { font-size: 11px; color: var(--muted); }
-.tv-node.own { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card2)); }
-.tv-node.can { border-color: var(--good, var(--accent)); box-shadow: 0 0 0 1px var(--good, var(--accent)) inset; }
-.tv-node.locked { opacity: .45; }
-.tv-node.shut { opacity: .35; text-decoration: line-through; }
-.tv-node.key { border-radius: 18px; border-width: 2px; }
-.tv-node.deep { border-style: double; border-width: 3px; }
-.tv-node.sel, .tv-node:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tv-node { position: absolute; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: 1fr auto; column-gap: 8px; align-items: center; text-align: left; font: inherit; font-size: 12.5px; line-height: 1.2;
+  padding: 6px 10px 5px 8px; border-radius: 11px; border: 1px solid var(--line); border-left: 4px solid var(--rc); background: var(--card2); color: var(--fg); cursor: pointer; overflow: visible; box-sizing: border-box; }
+.tv-node.bridge { border-left-color: var(--rc); border-right: 4px solid var(--rc2); }
+.tv-node:hover { border-color: color-mix(in srgb, var(--rc) 70%, var(--line)); }
+.tv-ic { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: color-mix(in srgb, var(--rc) 18%, var(--card)); }
+.tv-tx { display: grid; min-width: 0; }
+.tv-tx b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-sh { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-st { grid-column: 2; justify-self: end; font-size: 11px; font-family: var(--mono, ui-monospace, monospace); color: var(--muted); }
+.tv-badge { position: absolute; top: -9px; right: -7px; font-style: normal; font-size: 12px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--rc); color: #111; font-weight: 700; }
+.tv-far { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-node.own { background: color-mix(in srgb, var(--rc) 24%, var(--card2)); border-color: color-mix(in srgb, var(--rc) 70%, var(--line)); }
+.tv-node.own .tv-st { color: var(--good); font-weight: 700; font-size: 13px; }
+.tv-node.can { box-shadow: 0 0 0 2px var(--good), 0 0 14px color-mix(in srgb, var(--good) 35%, transparent); }
+.tv-node.can .tv-st { color: var(--good); font-weight: 600; }
+.tv-node.locked { opacity: .5; }
+.tv-node.shut { opacity: .35; }
+.tv-node.shut b { text-decoration: line-through; }
+.tv-node.sel { outline: 3px solid var(--fg); outline-offset: 3px; }
+.tv-node:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.tv-have { margin: 0 0 8px; }
+.tv-have b { font-size: 18px; }
+.tv-detail { border-left: 4px solid var(--rc); padding: 2px 0 2px 12px; margin: 10px 0; }
+.tv-detail h3 { margin: 4px 0; font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--fg); }
+.tv-where { margin: 0; font-size: 12px; font-weight: 600; color: var(--rc); }
+.tv-glance { font-weight: 600; margin: 6px 0; }
+.tv-needs { list-style: none; margin: 2px 0 8px; padding: 0; font-size: 13px; display: grid; gap: 2px; }
+.tv-lanelist { display: grid; gap: 6px; margin: 10px 0; }
+.tv-laneitem { display: grid; grid-template-columns: 38px 1fr; gap: 2px 10px; align-items: center; text-align: left; font: inherit; color: var(--fg); background: var(--card2); border: 1px solid var(--line); border-left: 4px solid var(--rc); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.tv-laneitem > span:nth-child(2) { display: grid; }
+.tv-laneitem b { color: var(--rc); }
+.tv-laneitem [data-lane-n] { grid-column: 2; }
+.tv-laneitem:hover { background: color-mix(in srgb, var(--rc) 12%, var(--card2)); }
 .tv-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 14px; }
 .tv-key { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--line); background: var(--card2); vertical-align: middle; }
 .tv-key.own { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 30%, var(--card2)); }
-.tv-key.can { border: 2px solid var(--good, var(--accent)); }
+.tv-key.can { border: 2px solid var(--good); }
 .tv-key.locked { opacity: .45; }
 .tv-key.shut { opacity: .3; }
-.tree-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-.tree-sum .item { display: grid; gap: 2px; text-align: left; }
+.treedlg .map-body { grid-template-columns: 1fr 320px; }
+@media (max-width: 760px) { .treedlg .map-body { grid-template-columns: 1fr; grid-template-rows: 1fr 40%; } .tv-lanes { order: 5; width: 100%; overflow-x: auto; flex-wrap: nowrap; } }
+/* the Distill tab's tree cards */
+.tree-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.tree-card { display: grid; grid-template-columns: 40px 1fr; gap: 3px 12px; align-items: center; text-align: left; font: inherit; color: var(--fg); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+.tree-card:hover { border-color: var(--accent); }
+.tree-card .tc-ic { grid-row: 1 / 4; font-size: 22px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.tree-card b { font-size: 15px; }
+.tree-card .tc-bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.tree-card .tc-bar i { display: block; height: 100%; background: var(--accent); }
+.tree-card .tc-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; } .tree-card .tc-row > span { white-space: nowrap; }
+.tv-pair { position: absolute; border: 1.5px dashed color-mix(in srgb, var(--fg) 35%, transparent); border-radius: 14px; }
+.tv-pair span { position: absolute; left: 0; right: 0; text-align: center; bottom: -17px; font-size: 11px; font-weight: 600; color: var(--muted); }

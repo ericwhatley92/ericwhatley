@@ -372,7 +372,7 @@ export function paneDistill(s) {
     <div class="tree-sum">${CURS.filter((c) => c.open(s)).map((c) => {
       const ids = NODE_IDS.filter((id) => (NODES[id].cur ?? 'knowledge') === c.cur && !TREES[NODES[id].tree]?.later), own = ids.filter((id) => P.tree.includes(id)).length;
       const can = ids.filter((id) => !S.nodeNeed(s, id)).length;
-      return `<button type="button" class="item" data-trees="${c.cur}"><b>${c.name} tree</b><span class="small muted">${own}/${ids.length} nodes · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="small ${can ? 'good' : 'muted'}">${can ? `${can} you can buy now` : 'Open the tree'}</span></button>`;
+      return `<button type="button" class="tree-card" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${can ? 'good' : 'muted'}">${can ? `${can} to buy →` : 'Open →'}</span></span></button>`;
     }).join('') || '<p class="small muted">Your first distillation opens the Knowledge tree.</p>'}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
     <h3>Automation</h3>
