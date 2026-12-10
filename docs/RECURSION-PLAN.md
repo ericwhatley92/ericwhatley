@@ -364,6 +364,9 @@ casual numbers are a guide to how long a relaxed player takes.
   the Shard shop, the cost curve, and whether later layers need more Shard sinks. The balance sims
   (`XBUILD` cycles) are the place to measure it.
   Planned with the Knowledge spiral and the next layer in RECURSION-BALANCE2-PLAN.md (2026-12-10).
+  **Done (r7.0–r8.0):** open-ended nodes in every Shard and Legacy lane, repeatable prices that grow
+  with resets, unspent Knowledge overflowing into Shards, the Knowledge compute bonus bent. Still open:
+  the size of Knowledge in the late ages (structural; a decision for Eric, written up in that plan).
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):

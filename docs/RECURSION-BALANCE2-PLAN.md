@@ -73,7 +73,50 @@ Legacy lane has one: Deep mining (materials ×1.5), Star charts (star ceiling ×
 t5). Overflow: a Singularity adds √(unspent Knowledge ÷ 100) Shards, at most about a third of a full
 payout, so hoarding never beats spending.
 
+### B1 results (2026-12-10, seed 1, test/balance-worker.js)
+
+Before any change (r6.0), Knowledge earned this cycle / Shards earned / resets:
+
+| hour | greedy | baseline |
+|---|---|---|
+| 10 | 550 K, Age III | 370 K, Age III |
+| 20 | 2.5e4 K, 91 Shards, 4 Singularities, Age IV | 21 K, 24 Shards, 2 Singularities |
+| 40 | 3.2e12 K, 8.6e5 Shards, 20 Singularities | 72 K, 3 Singularities, 1 Migration |
+| 60 / 80 | 4.6e8 Shards, 58 Singularities, 3 Migrations | 2.5e11 K, 10 Singularities, Age V |
+| 150 | | 6.3e12 K, 5.4e6 Shards, 45 Singularities, 7 Migrations, still Age IV |
+
+The runaway is real and fast: once the specialization trees fill, Knowledge grows by ten or more
+orders of magnitude inside one cycle (hour 20 → 40). The bots also keep resetting instead of pushing
+on through the ages, so they spend 150 hours in Ages II–V; Eric pushed on and reached Age VII.
+
+After B2–B3 (r8.0), greedy: hour 20, 2.2e4 K, Age IV; hour 25, 2.1e8 K, Age V; **hour 30, 1.5e13 K
+with 1.2e11 unspent, Age VI**. The bend didn't stop it.
+
+Tried and reverted: every Knowledge repeatable at ×2 the price a level (Fresh data ×1.3). Greedy still
+went from 1.5e3 Knowledge at hour 20 to 3.3e6 at hour 23 and 7.5e6 at hour 24 (Age IV). So the
+repeatables aren't the main driver either.
+
+**The real cause is structural.** Knowledge = ∛(compute this cycle ÷ 5e6), and each age multiplies
+compute by many orders of magnitude (that's the point of the later ages). Age V compute of ~1e30/s
+for an hour is ∛(7e26) ≈ 1e9 Knowledge; Age VII's ~1e55 is about 1e18. A cube root can't hold that
+down. What B2–B3 fixed is the *feel* (Shards and Legacy trees never run out, unspent Knowledge
+isn't wasted, the compute bonus no longer multiplies by billions), not the size of the numbers.
+
+**Decision for Eric** (not made unattended; it changes ages already played):
+1. **Leave the size alone.** Big numbers are normal in incremental games; the sinks now absorb
+   them. Cheapest, and nothing already tuned moves.
+2. **Compress Knowledge past a point** (e.g. linear to 10,000, then 10,000 × (1 + ln(x ÷ 10,000))):
+   about 3e5 at Age VII instead of 1e18. But the data wall grows with Knowledge^1.5, so the wall
+   and the later ages' ceilings would need retuning together. A day of work with the bot.
+3. **Per-age Knowledge:** each age pays Knowledge at its own rate (a divisor per age), so a
+   distill in Age VII is worth tens of Age I distills, not billions. Also touches the wall.
+
+Recommendation: 1 now (it's in), and 2 only if the late game still feels like it races.
+
 ### B4. Re-measure and set bands
+
+**Status (2026-12-10):** measured (above), bands not yet written as tests, waiting on the decision
+there. The 150-hour runs take hours of wall time each in the browser; 40-hour runs take ~15 minutes.
 Run B1 again. Targets to write into the tests: no reset leaves more than about 5× the cheapest
 available node unspent; the Shard tree takes at least 6 Singularities to fill; Age VII takes about
 100–150 hours with the greedy build. Adjust the numbers in B2–B3 until the bands hold.
