@@ -63,7 +63,7 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
 
 ## Chunks (each its own commit, tested, asked before push)
 
-- **T1** the full node list as a table (id, region, kind, cost, effect, needs) for Eric to read before
+- **T1** (done: [RECURSION-TREE-NODES.md](RECURSION-TREE-NODES.md)) the full node list as a table (id, region, kind, cost, effect, needs) for Eric to read before
   anything is built. Nothing in the game changes.
 - **T2** the engine: graph prerequisites (`after`/`any`), exclusive groups, respec, and the new effect
   kinds, tested on a small fake tree. Today's content still works unchanged.
