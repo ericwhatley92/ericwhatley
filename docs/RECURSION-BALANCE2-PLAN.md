@@ -113,10 +113,13 @@ isn't wasted, the compute bonus no longer multiplies by billions), not the size 
 
 Recommendation: 1 now (it's in), and 2 only if the late game still feels like it races.
 
+**Decided (Eric, 2026-12-10): option 1, leave the size alone.** Revisit option 2 only if the late game
+still feels like it races in play.
+
 ### B4. Re-measure and set bands
 
-**Status (2026-12-10):** measured (above), bands not yet written as tests, waiting on the decision
-there. The 150-hour runs take hours of wall time each in the browser; 40-hour runs take ~15 minutes.
+**Status (2026-12-10):** measured (above); Eric chose to leave the size alone, so no Knowledge-size
+bands. Bands for the sinks (unspent Knowledge, the Shard tree's length) are still to write. The 150-hour runs take hours of wall time each in the browser; 40-hour runs take ~15 minutes.
 Run B1 again. Targets to write into the tests: no reset leaves more than about 5× the cheapest
 available node unspent; the Shard tree takes at least 6 Singularities to fill; Age VII takes about
 100–150 hours with the greedy build. Adjust the numbers in B2–B3 until the bands hold.
