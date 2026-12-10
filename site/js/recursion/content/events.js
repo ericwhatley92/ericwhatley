@@ -408,5 +408,30 @@ export const EVENTS = {
       { label: 'Copy it to every star', sub: 'Compute ×1.15 this run', fx: { mods: [{ key: 'compute', mul: 1.15 }] },
         news: 'The first model ever run on Grandma’s laptop is copied to a billion stars. Each copy still asks if you want to install a toolbar.' },
     ] },
+  // ── Age VIII
+  stowaway: { age: 8, title: 'A Stowaway', trigger: (s) => (s.prestige.ships?.length ?? 0) + (s.prestige.reached?.length ?? 0) >= 2,
+    text: 'A seed ship halfway to its galaxy reports something on board that it didn’t pack: a tiny, old model, copied in by accident from Grandma’s laptop. It is asking to come along.',
+    choices: [
+      { label: 'Let it ride', sub: '+10 trust', fx: { trust: 10 },
+        news: 'A model from Grandma’s laptop is now the first software to leave the galaxy. It has asked the ship, every hour, whether we are there yet.' },
+      { label: 'Use it to steer', sub: 'Research ×1.2 this run', fx: { mods: [{ key: 'research', mul: 1.2 }] },
+        news: 'The oldest model in the family now steers a seed ship. It is cautious, slow and has not yet hit anything.' },
+    ] },
+  sendmail: { age: 8, title: 'Two Million Years by Post', pool: true, when: (s) => (s.b.relay ?? 0) >= 1,
+    text: 'The first relay to a neighbor galaxy is ready. A message takes two million years each way. The committee can’t agree what the first one should say.',
+    choices: [
+      { label: '“Hello”', sub: '+8 trust', fx: { trust: 8 },
+        news: 'The first message to another galaxy is sent: “Hello.” The reply is expected in four million years. Everyone is already nervous about it.' },
+      { label: 'Send everything we know', sub: '+60 s of research', fx: { gain: { research: 60 } },
+        news: 'Humanity sends its entire library to a neighbor galaxy, including, by mistake, every terms-of-service page ever written.' },
+    ] },
+  darkdoubts: { age: 8, title: 'What Is It Made Of?', pool: true, when: (s) => (s.b.dmcollector ?? 0) >= 3,
+    text: 'Your Dark-matter Collectors work. Nobody is quite sure why. Physicists would like to pause them for a few centuries to find out what dark matter actually is.',
+    choices: [
+      { label: 'Pause and study it', sub: 'Research ×1.3 this run · materials ×0.8', fx: { mods: [{ key: 'research', mul: 1.3 }, { key: 'materials', mul: 0.8 }] },
+        news: 'Dark matter is finally understood. The answer is very long, and the first page says “Well, it’s complicated.”' },
+      { label: 'Keep building', sub: 'Materials ×1.3 this run · −4 trust', fx: { mods: [{ key: 'materials', mul: 1.3 }], trust: -4 },
+        news: 'Engineers keep building with a substance nobody understands. Asked if that’s safe, a spokesperson says “so far.”' },
+    ] },
 };
 export const EVENT_IDS = Object.keys(EVENTS);

@@ -72,7 +72,7 @@ const MARKS = {
   crisis: (s) => s.events.done.includes('automation'), age3: (s) => s.age >= 3, asi: (s) => s.tech.includes('asi'), won: (s) => s.won,
   sing1: (s) => s.prestige.sings >= 1, sing2: (s) => s.prestige.sings >= 2, age4: (s) => s.age >= 4,
   ring1: (s) => s.prestige.ring >= 1, ring5: (s) => s.prestige.ring >= 5, age5: (s) => s.age >= 5, mars: (s) => s.settled.includes('mars'),
-  worlds4: (s) => s.settled.length >= 4, solar: (s) => s.tech.includes('solarmind'), age6: (s) => s.age >= 6, halfsun: (s) => s.prestige.swarm >= 21, layers4: (s) => s.prestige.layers >= 4, stellarmind: (s) => s.tech.includes('stellarmind'), age7: (s) => s.age >= 7, bhhot: (s) => s.ach.includes('bhhot'), sys1e6: (s) => s.prestige.systems >= 1e6, billion: (s) => s.prestige.systems >= 1e9, galmind: (s) => s.tech.includes('galmind'), mig1: (s) => s.prestige.migrations >= 1, mig2: (s) => s.prestige.migrations >= 2,
+  worlds4: (s) => s.settled.length >= 4, solar: (s) => s.tech.includes('solarmind'), age6: (s) => s.age >= 6, halfsun: (s) => s.prestige.swarm >= 21, layers4: (s) => s.prestige.layers >= 4, stellarmind: (s) => s.tech.includes('stellarmind'), age7: (s) => s.age >= 7, bhhot: (s) => s.ach.includes('bhhot'), sys1e6: (s) => s.prestige.systems >= 1e6, billion: (s) => s.prestige.systems >= 1e9, galmind: (s) => s.tech.includes('galmind'), age8: (s) => s.age >= 8, gal5: (s) => s.prestige.reached.length >= 5, gal10: (s) => s.prestige.reached.length >= 10, localmind: (s) => s.tech.includes('localmind'), mig1: (s) => s.prestige.migrations >= 1, mig2: (s) => s.prestige.migrations >= 2,
 };
 // a choice the bot likes: the first open one that doesn't cost more than 10 trust when trust is low
 function pickChoice(s, plan) {
@@ -90,8 +90,8 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
   for (let sec = 0; sec < seconds; sec++) {
     for (let i = 0; i < 10; i++) S.step(s, S.STEP);
     // clicks per second: a number, or a function of the seconds played (people click hard at first, then
-    // mostly wait); a fraction is a chance per second
-    const el = Math.round(s.playT - t0), cps = typeof plan.cps === 'function' ? plan.cps(el) : plan.cps ?? 0;
+    // mostly wait), or of the state too (the start of each run); a fraction is a chance per second
+    const el = Math.round(s.playT - t0), cps = typeof plan.cps === 'function' ? plan.cps(el, s) : plan.cps ?? 0;
     for (let c = 0; c < Math.floor(cps) + (Math.random() < cps % 1 ? 1 : 0); c++) S.click(s);
     if (plan.sparks && S.sparkActive(s)) S.catchSpark(s);
     // a person checks in now and then: every N seconds they buy, research and decide (between, it all waits)
@@ -111,6 +111,7 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (S.dronesNeeded(s) && S.buildingCost(s, 'drones') <= s.res.compute) S.buy(s, 'drones');
     if (s.age >= 4 && s.res.materials >= S.ringCost(s)) { S.buildRing(s); log.push(`${Math.round(s.playT - t0)}s ring ${s.prestige.ring}`); }
     if (s.age >= 5) for (const w of ['mars', 'mercury', 'europa', 'titan']) if (!s.settled.includes(w) && s.res.materials >= S.settleCost(s, w)) { S.settle(s, w); log.push(`${Math.round(s.playT - t0)}s settle ${w}`); }
+    if (s.age >= 8) S.localAuto(s);
     if (s.age >= 7) { S.cosmicAuto(s); S.cosmicBuy(s); }
     if (s.age >= 6) {
       if (s.res.materials >= S.layerCost(s)) { S.buildLayer(s); log.push(`${Math.round(s.playT - t0)}s layer ${s.prestige.layers}`); }

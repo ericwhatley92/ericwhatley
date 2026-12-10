@@ -141,6 +141,21 @@ export const TECH = {
   galmind: { age: 7, name: 'The Galactic Mind', cost: 1e59, fx: { mul: { compute: 2 } },
     need: (s) => ((s.prestige.systems ?? 0) < 1e9 ? 'Needs a billion star systems.' : !s.ach.includes('bhhot') ? 'Needs a black hole run at Hawking ×10.' : null),
     desc: 'A hundred billion suns, one thought. Compute ×2.' },
+  seedships: { age: 7, name: 'Intergalactic seed ships', cost: 3e59, fx: {},
+    need: (s) => (s.tech.includes('galmind') ? null : 'Needs The Galactic Mind.'),
+    desc: 'Ships that carry a whole civilization in a seed, built to cross the dark between galaxies. Opens the Intergalactic Age.' },
+  // ── Age VIII: the Intergalactic Age
+  sails: { age: 8, name: 'Relativistic sails', cost: 3e60, fx: { mul: { travel: 0.6 } },
+    desc: 'Sails pushed by a whole galaxy’s worth of lasers, at nearly the speed of light. Seed ships travel ×0.6.' },
+  dilation: { age: 8, name: 'Time-dilated crews', cost: 1e61, fx: { mul: { travel: 0.7, shipcost: 0.5 } },
+    desc: 'At that speed the trip takes the crew an afternoon. Seed ships travel ×0.7 and cost half.' },
+  darkcompute: { age: 8, name: 'Dark-matter computing', cost: 3e61, fx: { mul: { 'b:dmcollector': 3, local: 2 } },
+    desc: 'Computing on the matter that doesn’t touch light. Dark-matter Collectors ×3, Local Group ceiling ×2.' },
+  glink: { age: 8, name: 'Galaxy-to-galaxy link', cost: 1e62, fx: { mul: { 'b:relay': 2.5, wall: 2 } },
+    desc: 'One conversation across millions of light-years. Galactic Relays ×2.5, data wall ×2.' },
+  localmind: { age: 8, name: 'The Local Mind', cost: 3e62, fx: { mul: { compute: 2 } },
+    need: (s) => ((s.prestige.reached?.length ?? 0) < 10 ? 'Needs ten galaxies reached.' : (s.b.relay ?? 0) < 20 ? 'Needs 20 Galactic Relays.' : null),
+    desc: 'Every galaxy you’ve reached, thinking as one. Compute ×2.' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

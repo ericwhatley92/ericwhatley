@@ -3,7 +3,8 @@
 // draws one into a box, anchored at the bottom middle. Every kind also has a painted image (self-hosted,
 // /assets/recursion/sprites/<id>.webp, made from docs/RECURSION-SPRITES.md); it's drawn once it has loaded,
 // and the drawn version stands in until then (or if it fails).
-const ART = { has: (id) => Object.hasOwn(DRAW, id) || id === 'house' || id === 'landing' || /^(lm-[a-z]+|disc-m_[a-z]+)$/.test(id) };   // plus the plot pieces, landmarks and discoveries
+import { UNPAINTED } from './art.js';
+const ART = { has: (id) => (Object.hasOwn(DRAW, id) && !UNPAINTED.has(id)) || id === 'house' || id === 'landing' || /^(lm-[a-z]+|disc-m_[a-z]+)$/.test(id) };   // plus the plot pieces, landmarks and discoveries
 const imgs = new Map();
 function art(id) {
   if (!ART.has(id) || typeof Image === 'undefined') return null;
@@ -72,6 +73,11 @@ const DRAW = {
   shellnode: (g, x, y, s, t) => { for (let k = 2; k >= 0; k--) { g.strokeStyle = ['#ffb454', '#c38bff', '#4fb3ff'][k]; g.lineWidth = 2.5 * s; g.beginPath(); g.arc(x, y - 30 * s, (10 + k * 9) * s, 0, 7); g.stroke(); } glowDot(g, x, y - 30 * s, 7 * s, '#ffe36b', 0.7 + 0.3 * Math.sin(t / 400)); },
   starhive: (g, x, y, s, t) => { for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2, cx = x + Math.cos(a) * 18 * s, cy = y - 28 * s + Math.sin(a) * 18 * s; g.fillStyle = '#c38b3a'; g.beginPath(); for (let j = 0; j < 6; j++) g.lineTo(cx + Math.cos(j * 1.047) * 8 * s, cy + Math.sin(j * 1.047) * 8 * s); g.fill(); } glowDot(g, x, y - 28 * s, 8 * s, '#ffe36b', 0.8); },
   bhcore: (g, x, y, s, t) => { g.strokeStyle = '#ffb454'; g.lineWidth = 4 * s; g.beginPath(); g.ellipse(x, y - 30 * s, 34 * s, 9 * s, -0.15, 0, 7); g.stroke(); glowDot(g, x, y - 30 * s, 16 * s, '#000000'); g.strokeStyle = 'rgba(255,214,120,0.7)'; g.lineWidth = 1.5 * s; g.beginPath(); g.arc(x, y - 30 * s, 17 * s, 0, 7); g.stroke(); },
+  // Age VIII
+  shipyard: (g, x, y, s, t) => { block(g, x, y, 50 * s, 16 * s, 10 * s, '#3a4658'); for (let k = -1; k <= 1; k++) { g.fillStyle = '#d8dee8'; g.beginPath(); g.moveTo(x + k * 15 * s, y - 50 * s); g.lineTo(x + k * 15 * s + 5 * s, y - 14 * s); g.lineTo(x + k * 15 * s - 5 * s, y - 14 * s); g.fill(); glowDot(g, x + k * 15 * s, y - 12 * s, 3 * s, '#4fb3ff', 0.5 + 0.5 * Math.sin(t / 300 + k)); } },
+  dmcollector: (g, x, y, s, t) => { g.strokeStyle = 'rgba(160,140,255,0.8)'; g.lineWidth = 2 * s; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(x, y - 28 * s, (30 - k * 8) * s, (10 - k * 2) * s, t / (2000 + k * 500), 0, 7); g.stroke(); } glowDot(g, x, y - 28 * s, 9 * s, '#6b4fff', 0.8); },
+  relay: (g, x, y, s, t) => { block(g, x, y, 14 * s, 10 * s, 44 * s, '#5d6b7e'); g.strokeStyle = '#c4ccd6'; g.lineWidth = 3 * s; g.beginPath(); g.arc(x, y - 52 * s, 16 * s, Math.PI * 0.15, Math.PI * 0.85); g.stroke(); glowDot(g, x, y - 52 * s, 4 * s, '#ffe36b', 0.5 + 0.5 * Math.sin(t / 250)); },
+  voidstation: (g, x, y, s, t) => { g.fillStyle = '#c4ccd6'; g.fillRect(x - 30 * s, y - 32 * s, 60 * s, 6 * s); block(g, x, y - 14 * s, 24 * s, 12 * s, 22 * s, '#2a3442'); glowDot(g, x, y - 26 * s, 5 * s, '#c38bff', 0.7); },
   simciv: (g, x, y, s, t) => { block(g, x, y, 40 * s, 18 * s, 34 * s, '#1f2633'); g.fillStyle = '#0b1020'; g.fillRect(x - 16 * s, y - 30 * s, 32 * s, 26 * s); for (let k = 0; k < 20; k++) glowDot(g, x - 14 * s + ((k * 37) % 28) * s, y - 28 * s + ((k * 53) % 22) * s, 0.8 * s, '#ffffff', 0.4 + 0.6 * ((t / 500 + k) % 1)); glowDot(g, x, y - 17 * s, 4 * s, '#c38bff', 0.7); },
   grid: (g, x, y, s, t) => { for (let k = -1; k <= 1; k += 2) { const px = x + k * 22 * s; g.strokeStyle = '#8e98a6'; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(px - 8 * s, y); g.lineTo(px, y - 50 * s); g.lineTo(px + 8 * s, y); g.moveTo(px - 12 * s, y - 40 * s); g.lineTo(px + 12 * s, y - 40 * s); g.stroke(); } g.strokeStyle = 'rgba(200,210,220,0.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 50 * s, y - 34 * s); g.quadraticCurveTo(x, y - 26 * s, x + 50 * s, y - 34 * s); g.stroke(); },
   gas: (g, x, y, s, t) => { block(g, x - 8 * s, y, 46 * s, 20 * s, 18 * s, '#8e98a6'); for (let k = 0; k < 2; k++) { g.fillStyle = '#6e7886'; g.fillRect(x + 18 * s + k * 10 * s, y - 46 * s, 6 * s, 28 * s); glowDot(g, x + 21 * s + k * 10 * s, y - 52 * s - ((t / 60 + k * 11) % 16) * s, 5 * s, '#c9ced4', 0.4); } },

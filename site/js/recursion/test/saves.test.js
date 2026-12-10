@@ -364,6 +364,56 @@ test('Age VII: probes, the galactic ceiling, the black hole and the simulations'
   S.advance(s, 600, 1); eq(s.prestige.bh, 4, 'and wait, frozen, until the Cosmic Age');
   s.tech.push('asi'); eq(S.singularity(s), null); eq([s.prestige.probes, s.prestige.systems, s.prestige.bh], [0, 0, 0], 'and go with The Singularity');
 });
+test('Age VIII: seed ships cross to the Local Group, arrive on play time, and raise the ceiling', async () => {
+  const { GALAXIES, GALAXY_IDS, SHIP } = await import('../content/ages.js');
+  const s = S.newState(12);
+  s.tech.push('general', 'rsi', 'asi', 'launch', 'torch', 'solarmind', 'stellar', 'stellarmind', 'probes'); s.age = 7; s.ageT = s.t;
+  Object.assign(s.prestige, { ring: 5, swarm: 21, layers: 4, systems: 2e9 }); s.settled = ['mars', 'mercury', 'europa', 'titan']; s.ach.push('bhhot');
+  Object.assign(s.res, { compute: 1e63, research: 1e63, capital: 1e30, materials: 0 });
+  eq(S.sendShip(s, 'lmc'), 'Opens in the Intergalactic Age.');
+  eq(S.research(s, 'seedships'), 'Needs The Galactic Mind.');
+  eq(S.research(s, 'galmind'), null); eq(S.research(s, 'seedships'), null); eq(s.age, 8);
+  const cap7 = S.starCap(s);
+  ok(Math.abs(S.localMul(s) - 1) < 1e-12, 'no galaxies yet: the ceiling is the galaxy’s');
+  eq(S.sendShip(s, 'lmc'), 'Not enough materials.');
+  s.res.materials = 1e20;
+  eq(S.shipCost(s), SHIP.cost);
+  eq(S.sendShip(s, 'lmc'), null); eq(S.sendShip(s, 'lmc'), 'A ship is already on its way.');
+  ok(Math.abs(S.shipCost(s) / SHIP.cost - SHIP.grow) < 1e-9, 'the next ship costs more');
+  eq(S.sendShip(s, 'nowhere'), 'Unknown galaxy.');
+  const trip = GALAXIES.lmc.travel;
+  S.advance(s, trip - 5, 1); eq(s.prestige.reached, [], 'still on its way');
+  S.advance(s, 10, 1); eq(s.prestige.reached, ['lmc'], 'arrived after its travel time'); eq(s.prestige.ships, []);
+  ok(s.ach.includes('intergal') && s.ach.includes('ship1'), 'achievements for the age and the first ship');
+  const want = (1 + GALAXIES.lmc.stars / 1e11) ** 1.5 * GALAXIES.lmc.fx.local;
+  ok(Math.abs(S.localMul(s) / want - 1) < 1e-9, `the LMC: Local Group × ${want.toFixed(3)} (${S.localMul(s).toFixed(3)})`); ok(S.starCap(s) > cap7 * want, 'and the ceiling with it');
+  // yards shorten the trip; relays add per galaxy reached
+  const t0 = S.travelOf(s, 'andromeda'); eq(S.buy(s, 'shipyard'), null); ok(Math.abs(t0 / S.travelOf(s, 'andromeda') - 1.03) < 1e-9, 'a yard: 3% faster');
+  const c1 = S.starCap(s); eq(S.buy(s, 'relay'), null); ok(Math.abs(S.starCap(s) / c1 - 1.01) < 1e-9, 'a relay with one galaxy: +1%');
+  // auto-colonize sends to the nearest open galaxy first
+  S.localAuto(s); const near = [...GALAXY_IDS].filter((g) => g !== 'lmc').sort((a, b) => GALAXIES[a].travel - GALAXIES[b].travel);
+  eq(s.prestige.ships.map((x) => x.g), near.slice(0, 3), 'three ships to the three nearest');
+  ok(!Save.validateState(s), Save.validateState(s));
+  const bad = structuredClone(s); bad.prestige.ships.push({ g: 'lmc', at: 1 }); ok(Save.validateState(bad), 'a ship to a galaxy already reached is refused');
+  const bad2 = structuredClone(s); bad2.prestige.reached.push('atlantis'); ok(Save.validateState(bad2), 'an unknown galaxy is refused');
+  eq(S.research(s, 'localmind'), 'Needs ten galaxies reached.');
+  // ships fly on through a distillation (play time), but traits only count in the Intergalactic Age
+  s.prestige.knowledgeAll = 1e6; s.stats.computeAll = s.stats.computeCycle = 1e50;
+  eq(S.distill(s), null); eq(s.prestige.ships.length, 3); S.advance(s, Math.max(...s.prestige.ships.map((x) => x.at)) - s.playT + 5, 1);
+  eq(s.prestige.reached.length, 4, 'they arrived while you were back in 2027'); ok(s.prestige.reached.includes('sagittarius'));
+  const m1 = S.M(s, 'materials'), keep = s.prestige.reached; s.prestige.reached = []; S.advance(s, 0.001, 0.001);
+  eq(S.M(s, 'materials'), m1, 'Sagittarius’ materials ×2 waits for the Intergalactic Age'); s.prestige.reached = keep;
+  s.tech.push('asi'); eq(S.singularity(s), null); eq([s.prestige.ships, s.prestige.reached], [[], []], 'and go with The Singularity');
+  // the map names the nearest seeded galaxies for the real ones, nearest trip nearest
+  const { localGroup } = await import('../ui/map.js');
+  const lg = localGroup(5); eq(new Set(lg.values()).size, GALAXY_IDS.length, 'every Local Group galaxy has a place');
+});
+test('balance r7.0 (B2): Knowledge’s compute bonus bends past 1,000, and Remembered universes adds', () => {
+  const s = S.newState(13);
+  for (const [k, want] of [[0, 1], [500, 11], [1000, 21], [4000, 41], [100000, 201]]) { s.prestige.knowledgeAll = k; ok(Math.abs(S.knowledgeMul(s) - want) < 1e-9, `${k} Knowledge: ×${want} (${S.knowledgeMul(s)})`); }
+  const g0 = S.knowGain(s); s.prestige.tree.push('f_depth'); s.prestige.lv.f_depth = 3;
+  ok(Math.abs(S.knowGain(s) / g0 - 2.5) < 1e-9, `three levels: +150%, not ×8 (${S.knowGain(s) / g0})`);
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;
@@ -917,7 +967,7 @@ test('the trees (T4, T5): every node reachable, keystones in pairs, effects the 
   eq(missed, [], 'nodes that can never be bought');
   eq(Save.validateState(s), null, 'a full tree doesn’t validate');
   // every key is one the engine reads
-  const KEYS = new Set(['compute', 'click', 'research', 'train', 'build', 'draw', 'powercost', 'disp', 'dispTrust', 'capital', 'wall', 'know', 'trust', 'trustFloor', 'trustDrift', 'trustLoss',
+  const KEYS = new Set(['compute', 'click', 'research', 'train', 'build', 'draw', 'powercost', 'disp', 'dispTrust', 'capital', 'wall', 'know', 'knowDepth', 'trust', 'trustFloor', 'trustDrift', 'trustLoss',
     'clickCrit', 'combo', 'clickResearch', 'tierPay', 'tierAt', 'eventGap', 'smartResearch', 'tech', 'eureka', 'bulk', 'sprintMin', 'orbcost', 'fail', 'settlecost', 'lag', 'materials', 'ringcost', 'swarmcost', 'star', 'probe', 'galaxy', 'bhDecay', 'shardGain', 'legacyGain', 'layercost', 'matcost', 'keepRing', 'keepLayers', 'startSwarm']);
   const known = (k) => KEYS.has(k) || /^(b|cost|draw):[a-z0-9]+$/.test(k) && BUILDINGS[k.split(':')[1]] || /^autoAt:[a-z]+$/.test(k);
   for (const id of NODE_IDS) {

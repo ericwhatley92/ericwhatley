@@ -82,6 +82,15 @@ export const BUILDINGS = {
     desc: 'Computes on your black hole’s Hawking radiation. Each one raises the ceiling by 2% of the Hawking power: a smaller, hotter black hole runs them harder; none at all, and they stop.' },
   simciv: { kind: 'compute', age: 7, name: 'Simulated Civilization', cost: 1e56, out: 0, research: 1e16, req: 'ancestors', draw: 0, icon: 'eye',
     desc: 'A whole civilization, simulated in detail. It does research for you, and it has started writing its own news.' },
+  // ── Age VIII: the Local Group. Like Age VII's, these work on the ships and the ceiling, not on output
+  shipyard: { kind: 'compute', age: 8, name: 'Seed-ship Yard', cost: 1e60, out: 0, yard: true, draw: 0, icon: 'rocket',
+    desc: 'Builds seed ships around a dozen suns at once. Each one: seed ships travel 3% faster.' },
+  dmcollector: { kind: 'compute', age: 8, name: 'Dark-matter Collector', cost: 3e60, out: 0, materials: 1e10, draw: 0, icon: 'spiral',
+    desc: 'Sweeps the dark matter between the stars into something you can build with. Makes materials.' },
+  relay: { kind: 'compute', age: 8, name: 'Galactic Relay', cost: 1e61, out: 0, relay: true, draw: 0, icon: 'ring',
+    desc: 'Links your galaxy to the ones you’ve reached. Each one: ceiling +1% for every galaxy reached.' },
+  voidstation: { kind: 'compute', age: 8, name: 'Void Station', cost: 3e61, out: 0, research: 1e18, draw: 0, icon: 'eye',
+    desc: 'A laboratory in the empty space between galaxies, where nothing is in the way. Does research.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 1200, cap: 2, icon: 'plug',
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },

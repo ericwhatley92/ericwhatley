@@ -198,3 +198,37 @@ Copy everything in this box into ChatGPT, then ask for one image per line:
 **#12, the scene under the chip:** its still pieces (racks, data centers, plants, factories) can
 use the 36 building sprites like the map and the Build tab do; the moving parts (fans, smoke, robot
 arms, searchlights) stay drawn on top. Pure code.
+
+# Pack 8 (2026-12-10): Age VIII, the Intergalactic Age
+
+## Pack 8a: the four buildings (4 images, transparent)
+
+They show as icons in the Build tab and drawn shapes on the map until these exist. When they're in,
+take them out of `UNPAINTED` in ui/art.js. Copy everything in this box into ChatGPT, then ask for one
+image per line:
+
+> Game asset, a single building on a transparent background, isometric 3/4 view from the front-left,
+> clean flat illustration with soft shading, limited palette, slightly toy-like proportions, no text,
+> no logos, no people, no ground beyond a small shadow. Square 512 × 512 PNG, the building centered
+> and touching the bottom third. Same style as the rest of the set.
+
+| file | prompt |
+|---|---|
+| shipyard.png | A seed-ship yard floating in space: a ring of gantries holding three slim silver seed ships, blue engine glow |
+| dmcollector.png | A dark-matter collector: nested translucent violet rings around a glowing purple core, faint swirling wisps |
+| relay.png | A galactic relay: a tall grey mast with a curved dish on top, a bright gold beacon at its focus |
+| voidstation.png | A void station: a dark compact lab hub with a long thin solar wing across the top, one violet window |
+
+## Pack 8b: the backdrop between galaxies (1 image, opaque, wide)
+
+Behind the Age VIII machines, in the same band as pack 3. When it's in, add `'deep'` to `PAINTED` in
+ui/scenes.js. Copy everything in this box into ChatGPT:
+
+> Game background, flat clean illustration with soft shading, same style as an isometric building set,
+> no text, no logos, no people, no machines in the foreground (the game draws its own machines in front).
+> Wide 1536 × 1024, all the important detail in the middle horizontal third; the bottom third is an
+> empty floor or ground in perspective.
+
+| file | prompt |
+|---|---|
+| bg-deep.png | Intergalactic space: almost black, very few stars, three whole galaxies far off (a big golden spiral on the left, a small blue one, a pinkish smudge), a faint dark metal deck in front |

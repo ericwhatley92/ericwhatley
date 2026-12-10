@@ -8,8 +8,9 @@ export const AGES = [
   { n: 5, name: 'The Interplanetary Age', year: 2070, goal: 'Settle Mercury, Mars, Europa and Titan, and research The Solar Mind.' },
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Capture half the Sun’s light with the Dyson swarm, complete all four Matrioshka layers, and research The Stellar Mind.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Spread to a billion star systems, run a black hole at Hawking ×10, and research The Galactic Mind.' },
+  { n: 8, name: 'The Intergalactic Age', year: 100000, goal: 'Reach ten galaxies with seed ships, run 20 Galactic Relays, and research The Local Mind.' },
 ];
-export const MAX_AGE_V1 = 7;   // the last age that is built so far
+export const MAX_AGE_V1 = 8;   // the last age that is built so far
 
 // ── Age IV: the Orbital Ring megaproject, built in segments from materials. Each segment: compute ×1.5
 // and data wall ×2. All five is the Age IV goal.
@@ -135,3 +136,29 @@ export const HIVE_PROBE = 0.02;
 // Age, stays through distillations and goes with The Singularity.
 // Black-hole Computers turn its Hawking power into headroom: each, ceiling + BH.ceil × Hawking.
 export const BH = { seed: 10, evap: 0.2, make: 2e10, feedSec: 5, flash: 600, hot: 10, max: 50, ceil: 0.02 };
+
+// ── Age VIII: the Intergalactic Age. The Local Group becomes the ceiling. Seed ships (materials, each
+// SHIP.grow× the last, one per galaxy) cross to the neighbors; a ship arrives after its galaxy's travel
+// time (play time, so offline counts; research and Seed-ship Yards shorten it). Each galaxy reached adds its
+// stars to the ceiling, × (1 + stars reached ÷ GALAXY)^LG_EXP, and its trait. Ships and galaxies stay through
+// distillations and go with The Singularity, like the probes.
+export const SHIP = { cost: 1e13, grow: 1.8 };
+export const LG_EXP = 1.5, LG_GOAL = 10;
+export const YARD_TRAVEL = 0.03;    // each Seed-ship Yard: travel 3% faster
+export const RELAY_CEIL = 0.01;     // each Galactic Relay: ceiling +1% per galaxy reached
+// travel in play seconds (Andromeda: 10 hours before research); fx are multipliers while reached (mul keys, like a breakthrough's)
+export const GALAXIES = {
+  sagittarius: { name: 'Sagittarius Dwarf', stars: 1e8, travel: 2400, trait: 'Closest of all, and already falling into ours: materials ×2.', fx: { materials: 2 } },
+  canis: { name: 'Canis Major Dwarf', stars: 1e9, travel: 3600, trait: 'Old stars, easy to copy: probes spread ×1.5 faster.', fx: { probe: 1.5 } },
+  lmc: { name: 'Large Magellanic Cloud', stars: 3e10, travel: 7200, trait: 'Big and close: ceiling ×2.', fx: { local: 2 } },
+  smc: { name: 'Small Magellanic Cloud', stars: 7e9, travel: 8400, trait: 'Strange young stars to study: research ×2.', fx: { research: 2 } },
+  draco: { name: 'Draco Dwarf', stars: 3e8, travel: 6000, trait: 'Mostly dark matter, and data nobody has seen: data wall ×2.', fx: { wall: 2 } },
+  sculptor: { name: 'Sculptor Dwarf', stars: 2e8, travel: 7200, trait: 'A waypoint: seed ships travel ×0.8.', fx: { travel: 0.8 } },
+  fornax: { name: 'Fornax Dwarf', stars: 4e8, travel: 9600, trait: 'Six globular clusters to mine: materials ×2.', fx: { materials: 2 } },
+  leo1: { name: 'Leo I', stars: 3e8, travel: 12000, trait: 'Fast and far, an outside view: research ×1.5.', fx: { research: 1.5 } },
+  barnard: { name: 'Barnard’s Galaxy', stars: 1e9, travel: 16800, trait: 'Quiet and stable: ceiling ×1.5.', fx: { local: 1.5 } },
+  ic10: { name: 'IC 10', stars: 1e9, travel: 19200, trait: 'A starburst, stars forming everywhere: probes spread ×1.5 faster.', fx: { probe: 1.5 } },
+  triangulum: { name: 'Triangulum', stars: 4e10, travel: 24000, trait: 'The third-largest in the group: ceiling ×3.', fx: { local: 3 } },
+  andromeda: { name: 'Andromeda', stars: 1e12, travel: 36000, trait: 'A trillion stars, bigger than ours: ceiling ×5 and compute ×2.', fx: { local: 5, compute: 2 } },
+};
+export const GALAXY_IDS = Object.keys(GALAXIES);

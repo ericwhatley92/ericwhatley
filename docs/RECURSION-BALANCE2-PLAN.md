@@ -50,6 +50,12 @@ and turns "spiraled" into a test that fails.
   follows how well this cycle went instead of growing every time.
 Each of these is one line in sim.js or tree.js, measured with B1 before and after.
 
+**Done (r7.0):** the bonus is 1 + 0.02·K to 1,000 points, then 1 + 20·√(K/1000) (4,000 → ×41 instead
+of ×81; 100,000 → ×201 instead of ×2,001). Remembered universes adds +50% a level. Shards already read
+only this cycle's Knowledge (knowledgeAll resets at each Singularity), so that item needed nothing.
+The order changed: B1's 150-hour bot runs take hours of wall time, so Age VIII was built while they
+ran, and B2 went in with it; B3–B4 follow the measurements.
+
 ### B3. Give every currency a sink that grows with it
 - **Prices that grow with the cycle.** The repeatable nodes' base price rises with the count of the
   layer's resets (for Knowledge, distillations; for Shards, Singularities). A level bought in the
@@ -159,6 +165,35 @@ light-lag (output arriving late) becomes travel measured in millions of years, c
 
 Chunks: V1 content and engine (resource, buildings, research, goal), V2 the panel and map, V3
 headlines, events, art (one sprite pack for the 4 buildings, with its style block), V4 balance.
+
+### Built (2026-12-10, save v7 / content r7.0)
+
+V1–V3 are in; the art pack and V4 are not.
+
+- **Opens with** a new Age VII research, *Intergalactic seed ships* (needs The Galactic Mind), so
+  The Galactic Mind stays Age VII's goal and the Migration offer at that point is unchanged.
+- **Twelve galaxies** (content/ages.js `GALAXIES`): Sagittarius Dwarf to Andromeda, each with stars,
+  a trip time and a trait (materials, probes, research, data wall, travel or ceiling). Real names:
+  they're astronomy, not brands.
+- **Seed ships** cost materials, 1e13 then ×1.8 each, one per galaxy. A ship arrives on *play time*
+  (offline counts), so the trips are what progresses while you're away: Sagittarius 40 minutes,
+  the LMC 2 hours, Andromeda 10 hours, all before research (sails ×0.6, crews ×0.7, Sculptor ×0.8,
+  each Seed-ship Yard 3% faster).
+- **The ceiling** in Age VIII: × (1 + stars reached ÷ 1e11)^1.5 × the galaxies' ceiling traits ×
+  (1 + 1% per Galactic Relay per galaxy reached). Traits count in Age VIII only, like the Ring's.
+- Ships and galaxies stay through distillations (and keep flying) and go with The Singularity.
+- **Buildings:** Seed-ship Yard, Dark-matter Collector (materials), Galactic Relay, Void Station
+  (research). Drawn on the map; icons in the Build tab until their paintings exist
+  (`UNPAINTED` in ui/art.js).
+- **Research:** Relativistic sails, Time-dilated crews, Dark-matter computing, Galaxy-to-galaxy link,
+  The Local Mind (needs 10 galaxies and 20 relays).
+- **Goal:** ten galaxies, 20 Galactic Relays, The Local Mind.
+- **Map:** in the Universe view the nearest seeded galaxies take the real names (nearest trip,
+  nearest place), reached ones get a ring, ships in flight a dot moving along a dashed line.
+- **Story:** 9 headlines, 3 events, 5 achievements (one hidden), 2 glossary terms.
+- **Auto-colonize** sends ships to the nearest open galaxy first, before the probes eat the materials.
+- **Not yet:** V4 (a bot run through Age VIII to check the 15–25 hour target; prices are calibrated
+  from Age VII's ratios, not measured) and the art (prompts in docs/RECURSION-ART-RUN.md, pack 8).
 
 ## Order of work
 

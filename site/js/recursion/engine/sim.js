@@ -6,14 +6,14 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT, SIM_NEWS } from '../content/news.js';
-import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
+import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount } from '../content/achievements.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 
-export const VERSION = 6;              // save format
-export const CONTENT_VERSION = 'r6.0'; // content set (buildings, tech, events, …)
+export const VERSION = 7;              // save format
+export const CONTENT_VERSION = 'r7.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -31,7 +31,7 @@ export function newState(seed) {
     v: VERSION, content: CONTENT_VERSION, seed, rng: { r: seed },
     t: 0, playT: 0, acc: 0,
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [], treeV: 2 },
-    prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0 },
+    prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0, ships: [], reached: [] },
     auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false, ...AUTO_NUMS_DEFAULT },
     spark: { next: FIRST_SPARK, until: 0 },
     ach: [],
@@ -101,6 +101,7 @@ function mulOf(s, key) {
   // stronger, compute outran the data wall, and Knowledge ran away (found by the bot at hour 45)
   let m = RING_FX[key] && s.age >= 4 ? RING_FX[key] ** s.prestige.ring : 1;
   if (LAYER_FX[key] && s.age >= 6) m *= LAYER_FX[key] ** s.prestige.layers;   // Matrioshka layers, in the Stellar Age only, like the Ring
+  if (s.age >= 8) for (const g of s.prestige.reached) { const v = GALAXIES[g]?.fx?.[key]; if (v !== undefined) m *= v; }   // galaxies reached, in the Intergalactic Age only
   for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
@@ -162,7 +163,9 @@ export const noClicking = (s) => hasNode(s, 'noClick');
 // after time away (main.js calls this after an offline catch-up): the 'back' condition holds for as long
 // as you were gone, up to 30 minutes
 export function welcomeBack(s, away) { if (away > 0) s.flags.backUntil = s.t + Math.min(away, 1800); }
-export const knowledgeMul = (s) => 1 + KNOW_BONUS * s.prestige.knowledgeAll;
+// linear for the first KNOW_BEND points (+2% each), then with the square root, so Knowledge can't
+// feed compute that feeds Knowledge without end (the r7.0 balance)
+export const knowledgeMul = (s) => { const k = s.prestige.knowledgeAll; return 1 + KNOW_BONUS * (k <= KNOW_BEND ? k : KNOW_BEND * Math.sqrt(k / KNOW_BEND)); };
 export const shardMul = (s) => 1 + SHARD_COMPUTE * s.prestige.shardsAll;
 export const achMul = (s) => 1 + ACH_BONUS * achCount(s);   // discoveries (the map's) pay nothing
 export const dataWall = (s) => WALL_BASE * (1 + s.prestige.knowledgeAll) ** WALL_K * (1 + s.prestige.shardsAll) ** WALL_K * M(s, 'wall');
@@ -179,7 +182,12 @@ export const settleCost = (s, w) => WORLDS[w].settle * M(s, 'settlecost') * M(s,
 // Age VI: the swarm's share of the Sun's light, and the ceiling it sets
 export const sunlight = (s) => 1 - Math.exp(-s.prestige.swarm / SWARM.k);
 // in the Cosmic Age the ceiling is the galaxy's: the star's, × (1 + systems)^GAL_EXP × breakthroughs
-export const starCap = (s) => STAR_FLOP * (STAR_FLOOR + sunlight(s)) * M(s, 'star') * (s.age >= 7 ? galMul(s) * M(s, 'galaxy') * bhMul(s) : 1);
+export const starCap = (s) => STAR_FLOP * (STAR_FLOOR + sunlight(s)) * M(s, 'star') * (s.age >= 7 ? galMul(s) * M(s, 'galaxy') * bhMul(s) : 1) * (s.age >= 8 ? localMul(s) : 1);
+// Age VIII: the Local Group. The stars of the galaxies reached, the galaxies' traits, and the relays
+export const starsReached = (s) => s.prestige.reached.reduce((a, g) => a + GALAXIES[g].stars, 0);
+export const localMul = (s) => (1 + starsReached(s) / GALAXY) ** LG_EXP * M(s, 'local') * (1 + RELAY_CEIL * (s.b.relay ?? 0) * M(s, 'b:relay') * s.prestige.reached.length);
+export const travelOf = (s, g) => GALAXIES[g].travel * M(s, 'travel') / (1 + YARD_TRAVEL * (s.b.shipyard ?? 0));
+export const shipCost = (s) => SHIP.cost * SHIP.grow ** (s.prestige.ships.length + s.prestige.reached.length) * M(s, 'shipcost') * M(s, 'matcost');
 // Age VII: the galaxy the probes hold, and the black hole's Hawking power
 export const galMul = (s) => (1 + s.prestige.systems) ** GAL_EXP;
 export const hawking = (s) => (s.prestige.bh > 0 ? Math.min(100, (BH.seed / s.prestige.bh) ** 2) : 0);
@@ -266,6 +274,7 @@ export function step(s, dt = STEP) {
   s.trust = clamp(s.trust + (r.trustTarget - s.trust) * (1 - Math.exp(-dt / 30)), 0, 100);
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
   if (s.age >= 7) cosmic(s, r, dt);
+  if (s.prestige.ships.length) arrive(s);
   s.t += dt; s.playT += dt; s.acc += dt;
   while (s.acc >= 1) { s.acc -= 1; second(s, r); }
 }
@@ -283,6 +292,12 @@ function cosmic(s, r, dt) {
     P.bh -= (BH.evap * M(s, 'bhDecay') / P.bh ** 2) * dt;
     if (P.bh < 1) { P.bh = 0; addCompute(s, r.compute * BH.flash); s.stats.pops = (s.stats.pops ?? 0) + 1; }
   }
+}
+// Age VIII: a seed ship that's arrived adds its galaxy (ships fly on whatever age the run is in: play time)
+function arrive(s) {
+  const P = s.prestige;
+  for (const sh of P.ships.filter((x) => x.at <= s.playT)) { P.reached.push(sh.g); }
+  P.ships = P.ships.filter((x) => x.at > s.playT);
 }
 function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats.computeAll += x; s.stats.computeCycle += x; }
 
@@ -549,6 +564,7 @@ export function research(s, id) {
   if (id === 'torch' && s.age < 5) { s.age = 5; s.ageT = s.t; }
   if (id === 'stellar' && s.age < 6) { s.age = 6; s.ageT = s.t; }
   if (id === 'probes' && s.age < 7) { s.age = 7; s.ageT = s.t; }
+  if (id === 'seedships' && s.age < 8) { s.age = 8; s.ageT = s.t; }
   return null;
 }
 // ── Age IV: the Orbital Ring, a megaproject built in segments from materials
@@ -596,6 +612,18 @@ export function buildLayer(s) {
   return null;
 }
 // ── Age VII: probes (seed systems; endless, each PROBE.grow× the last) and the black hole (make one, feed it)
+// ── Age VIII: seed ships, one per galaxy, each SHIP.grow× the last; it arrives after the galaxy's travel time
+export function sendShip(s, g) {
+  if (!GALAXIES[g]) return 'Unknown galaxy.';
+  if (s.age < 8) return 'Opens in the Intergalactic Age.';
+  const P = s.prestige;
+  if (P.reached.includes(g) || P.ships.some((x) => x.g === g)) return 'A ship is already on its way.';
+  const c = shipCost(s);
+  if (s.res.materials < c) return 'Not enough materials.';
+  s.res.materials -= c;
+  P.ships.push({ g, at: s.playT + travelOf(s, g) });
+  return null;
+}
 export const probeCost = (s) => PROBE.cost * PROBE.grow ** s.prestige.probes * M(s, 'matcost');
 export function launchProbe(s) {
   if (s.age < 7) return 'Opens in the Cosmic Age.';
@@ -627,7 +655,7 @@ export function feedBlackHole(s, r) {
 export const ackWon = (s) => { s.flags.wonSeen = true; return null; };
 
 // ── prestige layer 1: Model Distillation
-export const knowGain = (s) => M(s, 'know');
+export const knowGain = (s) => M(s, 'know') * (1 + A(s, 'knowDepth'));
 export const knowledgeTotal = (s) => Math.floor(Math.cbrt(s.stats.computeCycle / KNOW_DIV) * knowGain(s) + 1e-9);
 // progress toward the next Knowledge point (0–1, even in points), and points per second at this compute rate
 export function knowProgress(s, rate) {
@@ -663,7 +691,7 @@ export function singularity(s) {
   P.tree = P.tree.filter(kept);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => kept(id)));
   grant(s);
-  P.knowledge = 0; P.knowledgeAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; s.settled = [];
+  P.knowledge = 0; P.knowledgeAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; s.settled = [];
   keepThrough(s);
   s.stats.computeCycle = 0;
   resetRun(s);
@@ -691,7 +719,7 @@ export function greatMigration(s) {
   P.tree = P.tree.filter(keptMig);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => keptMig(id)));
   grant(s);
-  P.knowledge = 0; P.knowledgeAll = 0; P.shards = 0; P.shardsAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; s.settled = [];
+  P.knowledge = 0; P.knowledgeAll = 0; P.shards = 0; P.shardsAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; s.settled = [];
   keepThrough(s);
   s.stats.computeCycle = 0;
   resetRun(s);
@@ -816,7 +844,7 @@ export function offlineRule(s) {
 // Knowledge earned across every cycle (a Singularity resets Knowledge, not this). Saves from before it
 // existed start from what keeps their unlocked automation unlocked.
 // the highest age reached in any run (saves from before it existed: what their records show)
-export const maxAge = (s) => Math.max(s.age, s.stats.maxAge ?? 0, ...s.stats.runs.map((r) => r.age), s.prestige.sings ? 3 : 1, s.prestige.ring ? 4 : 1, s.prestige.migrations || s.settled.length ? 5 : 1, s.prestige.swarm || s.prestige.layers ? 6 : 1, s.prestige.probes || s.prestige.systems ? 7 : 1);
+export const maxAge = (s) => Math.max(s.age, s.stats.maxAge ?? 0, ...s.stats.runs.map((r) => r.age), s.prestige.sings ? 3 : 1, s.prestige.ring ? 4 : 1, s.prestige.migrations || s.settled.length ? 5 : 1, s.prestige.swarm || s.prestige.layers ? 6 : 1, s.prestige.probes || s.prestige.systems ? 7 : 1, s.prestige.ships.length || s.prestige.reached.length ? 8 : 1);
 export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledgeAll, ...AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).map((a) => a.know), 0);
 export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key)); };
 // the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
@@ -911,8 +939,13 @@ export function cosmicAuto(s, r = rates(s)) {
 }
 // Age VII buildings work on the ceiling and the galaxy, not output, so auto-buy (and the bot) buys them by
 // price: up to five of each a second while one costs under 5% of your compute
+// Age VIII auto (Auto-colonize, and the bot): a ship to the nearest galaxy not yet reached or on its way
+export const nextGalaxy = (s) => GALAXY_IDS.filter((g) => !s.prestige.reached.includes(g) && !s.prestige.ships.some((x) => x.g === g)).sort((a, b) => GALAXIES[a].travel - GALAXIES[b].travel)[0];
+export function localAuto(s) {
+  for (let i = 0; i < 3; i++) { const g = nextGalaxy(s); if (!g || s.res.materials < shipCost(s) || sendShip(s, g)) break; }
+}
 export function cosmicBuy(s) {
-  for (const id of ['starhive', 'bhcore', 'simciv']) for (let i = 0; i < 5 && buildingOpen(s, id) && buildingCost(s, id) <= 0.05 * s.res.compute; i++) buy(s, id);
+  for (const id of ['starhive', 'bhcore', 'simciv', 'shipyard', 'relay', 'voidstation']) for (let i = 0; i < 5 && buildingOpen(s, id) && buildingCost(s, id) <= 0.05 * s.res.compute; i++) buy(s, id);
 }
 function automate(s, r) {
   const A_ = s.auto;
@@ -958,6 +991,7 @@ function automate(s, r) {
   if (A_.colonize && autoOpen(s, 'colonize')) {
     if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
     if (s.age >= 5) for (const w of WORLD_IDS) if (!s.settled.includes(w) && s.res.materials >= settleCost(s, w)) settle(s, w);
+    if (s.age >= 8) localAuto(s);   // first of all: a seed ship is the one thing that can't wait
     if (s.age >= 7) cosmicAuto(s, r);   // first: the swarm is endless and would eat the materials
     if (s.age >= 6) { if (s.res.materials >= layerCost(s)) buildLayer(s); for (let i = 0; i < 20 && (s.age < 7 || s.prestige.swarm < 60) && s.res.materials >= swarmCost(s); i++) launchSwarm(s); }
   }

@@ -9,7 +9,7 @@ import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS, SIM_NEWS } from '../content/news.js';
 import { NODES, prereqOk, lockedBy } from '../content/tree.js';
-import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH } from '../content/ages.js';
+import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH, GALAXIES, GALAXY_IDS } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 
@@ -133,6 +133,13 @@ export const migrations = {
     Object.assign(s.prestige, { probes: 0, systems: 0, bh: 0 });
     return s;
   },
+  // v6 → v7 (content r7.0): Age VIII. Seed ships in flight ({ g, at }: a galaxy and the play time it
+  // arrives) and the galaxies reached. Also the late-game balance (docs/RECURSION-BALANCE2-PLAN.md).
+  6: (s) => {
+    s.v = 7; s.content = 'r7.0';
+    Object.assign(s.prestige, { ships: [], reached: [] });
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -156,7 +163,7 @@ export function validateState(s) {
   if (typeof s.content !== 'string') return 'content';
   if (!Number.isInteger(s.seed) || s.seed < 0 || !s.rng || !Number.isInteger(s.rng.r)) return 'random state';
   if (!nn(s.t) || !nn(s.playT) || !nn(s.acc) || s.acc > 1.01 || !nn(s.ageT) || s.ageT > s.t + 1e-6) return 'time';
-  if (!Number.isInteger(s.age) || s.age < 1 || s.age > 7) return 'age';
+  if (!Number.isInteger(s.age) || s.age < 1 || s.age > 8) return 'age';
   if (!s.res || ['compute', 'capital', 'research', 'robots', 'materials'].some((k) => !nn(s.res[k]))) return 'resources';
   if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
@@ -164,6 +171,8 @@ export function validateState(s) {
   if (!Number.isInteger(s.prestige.swarm) || s.prestige.swarm < 0 || s.prestige.swarm > 1e4 || !Number.isInteger(s.prestige.layers) || s.prestige.layers < 0 || s.prestige.layers > LAYERS.length) return 'Dyson swarm';
   const G = s.prestige;
   if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > 1e4 || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
+  if (!idsOf(G.reached, GALAXIES) || !Array.isArray(G.ships) || G.ships.length > GALAXY_IDS.length || G.ships.some((x) => !GALAXIES[x?.g] || !fin(x.at) || G.reached.includes(x.g))
+    || new Set(G.ships.map((x) => x.g)).size !== G.ships.length) return 'seed ships';
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';
@@ -179,7 +188,7 @@ export function validateState(s) {
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
   if (st.siPick !== undefined && !(st.siPick === 'now' || st.siPick === 'later') || (st.siPick !== undefined && st.siAt == null)) return 'stats';
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
-  if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 7)) return 'stats';
+  if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 8)) return 'stats';
   if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';
   if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id)))))) return 'cosmetics';
   if (st.treeV !== undefined && st.treeV !== 2) return 'stats';

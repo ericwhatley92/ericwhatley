@@ -3,7 +3,7 @@
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
 import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
-import { AGES, RING, WORLDS, LAYERS, modelName } from './content/ages.js';
+import { AGES, RING, WORLDS, LAYERS, GALAXIES, modelName } from './content/ages.js';
 import { TECH } from './content/tech.js';
 import { BUILDINGS } from './content/buildings.js';
 import { VENTURES, COSMETICS } from './content/shop.js';
@@ -38,7 +38,7 @@ const reducedMotion = () => settings.calm || matchMedia('(prefers-reduced-motion
 const applySettings = () => { setScientific(settings.sci); setSound(settings.sound); document.body.classList.toggle('calm', reducedMotion()); $('#ticker').hidden = !settings.ticker; };
 const saveSettings = () => store.set(SET_KEY, settings);
 
-let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, chipStage = -1, lastRate = 0;
+let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, lastReached = 0, chipStage = -1, lastRate = 0;
 const shown = {};   // pane HTML currently in the DOM, to skip identical rebuilds
 
 // ── boot
@@ -56,7 +56,7 @@ async function boot() {
     s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]);
     openHelp();
   }
-  lastAch = s.ach.length;
+  lastAch = s.ach.length; lastReached = s.prestige.reached.length;
   window.recursion = { get state() { return s; }, sim: S };
   const h = new Date().getHours();
   if (h === 3) egg('night');
@@ -286,6 +286,9 @@ function drawPanels() {
     const n = s.ach.slice(0, lastAch).filter((id) => !ACHIEVEMENTS[id]?.map).length, T = TROPHIES.find((x) => x.at === n);
     if (T) toast(`🏅 Trophy shelf (${T.at} achievements): ${T.desc}, for good.`, 'good', 5000);
   }
+  // a seed ship that arrived (Age VIII)
+  lastReached = Math.min(lastReached, s.prestige.reached.length);   // a Singularity clears them
+  while (lastReached < s.prestige.reached.length) { const g = GALAXIES[s.prestige.reached[lastReached++]]; if (g) { toast(`🌌 Seed ship arrived: ${g.name}. ${g.trait}`, 'good', 6000); sfx.ach(); } }
   if (s.won && !s.flags.wonSeen) { S.ackWon(s); $('#won').showModal(); persist(); }
   drawFast();
 }
@@ -407,7 +410,7 @@ async function doImport(file) {
     const { state, settings: st } = await Save.importFile(file);
     confirmBox('Load this save?', `It replaces your current game (Age ${state.age}, ${state.prestige.distills} distillations). Your current game stays as a recovery point.`, 'Load it', async () => {
       await persist();
-      s = state; lastAch = s.ach.length;
+      s = state; lastAch = s.ach.length; lastReached = s.prestige.reached.length;
       if (st) { settings = cleanSettings(st); store.set(SET_KEY, settings); applySettings(); }
       await persist(); refreshSnaps();
       toast('Save loaded.', 'good');
@@ -447,6 +450,7 @@ function wire() {
     if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
     else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
+    else if (d.ship) { if (!act(S.sendShip, d.ship)) { sfx.upgrade(); toast(`Seed ship away to ${GALAXIES[d.ship].name}. It arrives in ${dur(S.travelOf(s, d.ship))}.`, 'good', 4000); } }
     else if ('probe' in d) { if (!act(S.launchProbe)) { sfx.upgrade(); toast(`Probe away. It will build the next ones itself.`, 'good', 3000); } }
     else if ('bhmake' in d) { if (!act(S.makeBlackHole)) { sfx.upgrade(); toast('A black hole, made to order. Feed it, or it will evaporate.', 'good', 4000); } }
     else if ('bhfeed' in d) { if (!act(S.feedBlackHole)) sfx.buy(); }

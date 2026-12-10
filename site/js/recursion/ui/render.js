@@ -7,9 +7,9 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { CURS, buyable } from './treeview.js';
-import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
+import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
@@ -56,11 +56,13 @@ export function goalChecks(s) {
           : s.age === 5
             ? [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')], ['Stellar engineering', s.tech.includes('stellar')]]
             : s.age === 7
-              ? [[`A billion star systems (${num(s.prestige.systems, 0)})`, s.prestige.systems >= GAL_GOAL, s.prestige.systems > 0 ? Math.min(1, Math.log(1 + s.prestige.systems) / Math.log(1 + GAL_GOAL)) : 0], ['A black hole at Hawking ×10', s.ach.includes('bhhot')], ['The Galactic Mind', s.tech.includes('galmind')]]
+              ? [[`A billion star systems (${num(s.prestige.systems, 0)})`, s.prestige.systems >= GAL_GOAL, s.prestige.systems > 0 ? Math.min(1, Math.log(1 + s.prestige.systems) / Math.log(1 + GAL_GOAL)) : 0], ['A black hole at Hawking ×10', s.ach.includes('bhhot')], ['The Galactic Mind', s.tech.includes('galmind')], ['Intergalactic seed ships', s.tech.includes('seedships')]]
+            : s.age === 8
+              ? [[`Reach ten galaxies (${s.prestige.reached.length}/${LG_GOAL})`, s.prestige.reached.length >= LG_GOAL, part(s.prestige.reached.length, LG_GOAL)], [`20 Galactic Relays (${s.b.relay ?? 0}/20)`, (s.b.relay ?? 0) >= 20, part(s.b.relay ?? 0, 20)], ['The Local Mind', s.tech.includes('localmind')]]
             : [[`Half the Sun’s light (${Math.round(S.sunlight(s) * 100)}%)`, s.prestige.swarm >= SWARM_HALF, part(s.prestige.swarm, SWARM_HALF)], [`Matrioshka layers (${s.prestige.layers}/${LAYERS.length})`, s.prestige.layers >= LAYERS.length, part(s.prestige.layers, LAYERS.length)], ['The Stellar Mind', s.tech.includes('stellarmind')], ['Interstellar probes', s.tech.includes('probes')]];
 }
 export const ageProgress = (s) => { const c = goalChecks(s); return c.reduce((a, [, ok, f]) => a + (ok ? 1 : f ?? 0), 0) / c.length; };
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 // the age track: every age you've reached (in any run), a line that fills with this age's goal, and one
 // unnamed dot for what comes next. Ages further on stay hidden.
 export function ageTrack(s) {
@@ -77,7 +79,8 @@ export function ageTrack(s) {
 }
 export function goal(s) {
   const a = AGES[s.age];
-  if (s.tech.includes('galmind')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Begin The Great Migration for Legacy. Universal Recursion, what comes after the last age, is coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
+  if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Begin The Great Migration for Legacy. Universal Recursion, what comes after the last age, is coming; your save will carry over.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
+  if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;
   if (s.age === 6 && s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Research Interstellar probes to reach the Cosmic Age, or begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers).</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
   if (s.age === 5 && s.tech.includes('solarmind') && !s.tech.includes('stellar')) return `<b>The Solar Mind is awake.</b> · <span>Research Stellar engineering to reach the Stellar Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm" data-tab-go="distill">The Great Migration →</button>`;
   const checks = goalChecks(s);
@@ -112,6 +115,7 @@ export function paneBuild(s, r, ctx) {
     ${s.age >= 5 ? worldsCard(s) : ''}
     ${s.age >= 6 ? starCard(s) : ''}
     ${s.age >= 7 ? cosmicCard(s) : ''}
+    ${s.age >= 8 ? localCard(s) : ''}
     <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
     <div class="list blist">${ids.map((id, i) => (i === 0 || BUILDINGS[ids[i - 1]].age !== BUILDINGS[id].age ? ageSep(BUILDINGS[id].age) : '') + buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
@@ -153,6 +157,18 @@ function cosmicCard(s) {
   <div class="ringcard">${icon('ring')}<div><b>The black hole</b> <span class="small mono" data-live="hawk"></span>
       <span class="small muted">${P.bh > 0 ? `Smaller runs hotter and evaporates faster. ${s.b.bhcore ? `Your ${s.b.bhcore} Black-hole Computer${s.b.bhcore === 1 ? '' : 's'} turn it into ceiling ×${num(S.bhMul(s), 1)}.` : 'Black-hole Computers turn its heat into a higher ceiling.'} Feeding it costs ${BH.feedSec} seconds of compute and adds 1 mass; under mass 1 it’s gone in a flash of compute. <span data-live="bhLife"></span>` : `None right now. Make one from ${num(BH.make)} materials: it starts at mass ${BH.seed} and shrinks as it radiates.`}</span></div>
     ${P.bh > 0 ? `<button type="button" class="btn primary btn-sm" data-bhfeed ${need('compute', S.feedCost(s))}>Feed it · <span class="mono">${flop(S.feedCost(s))}</span></button>` : `<button type="button" class="btn primary btn-sm" data-bhmake ${need('materials', BH.make)}>Make one · <span class="mono">${num(BH.make)}</span></button>`}</div>`;
+}
+// Age VIII: the Local Group. One seed ship per galaxy; a ship in flight shows when it arrives
+function localCard(s) {
+  const P = s.prestige, cost = S.shipCost(s);
+  const head = `<p class="small muted">Seed ships cross to the neighbor galaxies: one each, every ship 1.8× the price of the last. Each galaxy reached adds its stars to the ceiling (now ×${num(S.localMul(s), 2)}) and its trait, in this age. ${P.reached.length}/${LG_GOAL} reached for the goal.</p>`;
+  return head + `<div class="worlds">${GALAXY_IDS.map((g) => {
+    const G = GALAXIES[g], on = P.reached.includes(g), sh = P.ships.find((x) => x.g === g);
+    const state = on ? '<span class="small good">Reached ✓</span>'
+      : sh ? `<span class="small">On its way: arrives in ${dur(Math.max(0, sh.at - s.playT))}</span>`
+        : `<button type="button" class="btn primary btn-sm" data-ship="${g}" ${need('materials', cost)}>Send a seed ship · <span class="mono">${num(cost)}</span> materials</button>`;
+    return `<div class="world ${on ? 'on' : ''}">${icon('spiral')}<div><b>${esc(G.name)}</b><span class="small muted">${num(G.stars, 0)} stars. ${esc(G.trait)} The trip: ${dur(S.travelOf(s, g))}.</span>${state}</div></div>`;
+  }).join('')}</div>`;
 }
 // Age V: four worlds, settled with colony ships; their output reaches Earth over the light-lag
 function worldsCard(s) {
@@ -220,7 +236,7 @@ function buildingRow(s, r, id, buyN) {
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
   const ok = outKind(B);
-  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${sprite(id)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
+  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
     ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
 
@@ -231,7 +247,7 @@ export function panePower(s, r, ctx) {
     <div class="row between"><h3>Power</h3>${buyBar(ctx.buyN)}</div>
     <div class="list">${ids.map((id) => {
       const B = BUILDINGS[id], n = s.b[id] ?? 0;
-      return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${sprite(id)}<div><b>${esc(B.name)}</b>
+      return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}</b>
         ${costLine(s, id, ctx.buyN)}<span class="small muted">+${num(B.cap)} MW each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
     }).join('')}</div>
     ${r.gasPenalty ? `<p class="small warn">Gas turbines are costing you ${num(r.gasPenalty, 1)} trust.</p>` : ''}
@@ -368,7 +384,7 @@ export function paneDistill(s) {
       <p class="kicker">Prestige · layer 1 of 5</p><h2>Model Distillation</h2>
       <p class="small">Every run hits the <b>data wall</b>: past <b class="mono">${flop(S.dataWall(s))}/s</b>, more hardware barely helps. Knowledge moves the wall out (×(1 + Knowledge)^1.5), so each run goes further than the last.</p>
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
-      <p>Knowledge: <b class="mono">${P.knowledge}</b> to spend · <b class="mono">${P.knowledgeAll}</b> earned (each gives +${KNOW_BONUS * 100}% compute: ×${S.knowledgeMul(s).toFixed(2)} now)</p>
+      <p>Knowledge: <b class="mono">${P.knowledge}</b> to spend · <b class="mono">${P.knowledgeAll}</b> earned (each gives +${KNOW_BONUS * 100}% compute, less past ${num(KNOW_BEND, 0)}: ×${S.knowledgeMul(s).toFixed(2)} now)</p>
       <div class="knownext"><span class="bar"><i data-bar="know"></i></span><span class="small mono" data-live="knowNext"></span></div>
       <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}><span data-live="distillBtn"></span></button>
       <p class="small muted">Knowledge = ∛(compute ${P.sings ? 'since your last Singularity' : 'all time'} ÷ ${num(KNOW_DIV)})${S.knowGain(s) !== 1 ? ` × ${num(S.knowGain(s), 2)}` : ''}. Next point at ${flop(nextAt)} (now <span data-live="computeCycle"></span>). No timing trap: one long run earns the same as many short ones.</p>

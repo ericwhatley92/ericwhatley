@@ -5,7 +5,7 @@
 // is the same every time. Where you are on the map is not saved.
 import * as S from '../engine/sim.js';
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.js';
-import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY } from '../content/ages.js';
+import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY, GALAXIES, GALAXY_IDS } from '../content/ages.js';
 import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
@@ -188,6 +188,19 @@ function starsAsThings(s, gi) {
   return out;
 }
 const galaxyAt = (u) => ({ x: W / 2 + (u.x - 0.5) * 820, y: H / 2 + (u.y - 0.5) * 560 });
+// Age VIII: the Local Group is the seeded galaxies nearest yours, nearest first, named for the real ones
+// (the closest trip gets the closest galaxy on the map)
+const lgCache = new Map();
+export function localGroup(seed) {
+  if (!lgCache.has(seed)) {
+    const U = universeOf(seed), d = (u) => (u.x - U[0].x) ** 2 + (u.y - U[0].y) ** 2;
+    const near = U.slice(1).sort((a, b) => d(a) - d(b)).slice(0, GALAXY_IDS.length).map((u) => u.gi);
+    const byTrip = [...GALAXY_IDS].sort((a, b) => GALAXIES[a].travel - GALAXIES[b].travel);
+    lgCache.set(seed, new Map(near.map((gi, i) => [gi, byTrip[i]])));
+  }
+  return lgCache.get(seed);
+}
+const lgShown = (s) => S.maxAge(s) >= 8;
 
 // ── turning planets (MV2): how far each globe has turned, kept while the page is open (not saved). A planet
 // first faces its home region (Earth) or its first colony (the other worlds).
@@ -256,7 +269,7 @@ function thingsOf(s, lv, r) {
   if (lv.kind === 'universe') {
     return universeOf(s.seed).map((u) => { const at = galaxyAt(u);
       return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: u.name, child: { kind: 'galaxy' }, info: `Yours. You hold ${num(s.prestige.systems ?? 0)} of its star systems.` }
-        : { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, child: { kind: 'ogalaxy', gi: u.gi }, info: `${({ spiral: 'A spiral', barred: 'A barred spiral', elliptical: 'An elliptical', irregular: 'An irregular' })[u.shape.type]} galaxy. Not yours: every star in it is wild.` }; });
+        : lgThing(s, u, at) ?? { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, child: { kind: 'ogalaxy', gi: u.gi }, info: `${({ spiral: 'A spiral', barred: 'A barred spiral', elliptical: 'An elliptical', irregular: 'An irregular' })[u.shape.type]} galaxy. Not yours: every star in it is wild.` }; });
   }
   if (lv.kind === 'ogalaxy') {
     return [{ key: 'core', x: W / 2, y: H / 2, r: 22, label: 'The core', info: 'Billions of stars. Zoom in to see them one by one.' }, ...starsAsThings(s, lv.gi)];
@@ -329,7 +342,7 @@ export function parentOf(lv, s) {
 const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? genName(lv, s) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name, universe: 'Universe' })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 function genName(lv, s) {
   switch (lv.kind) {
-    case 'ogalaxy': return universeOf(s.seed)[lv.gi]?.name;
+    case 'ogalaxy': { const id = lgShown(s) && localGroup(s.seed).get(lv.gi); return id ? GALAXIES[id].name : universeOf(s.seed)[lv.gi]?.name; }
     case 'star': return starOf(s.seed, lv.gi, lv.si).name;
     case 'gplanet': return gPlanet(s, lv)?.name;
     case 'gregion': return regionNames(s.seed, gKey(lv))[lv.i];
@@ -396,7 +409,7 @@ const LEVEL_TEXT = {
   gplanet: (s, lv) => `${gPlanet(s, lv).name}. Drag to turn it; every region is wild.`,
   gregion: () => 'Wild country: nobody has built here, and nobody may ever.',
   universe: () => 'The Universe: a few hundred galaxies near yours, in clusters, all from your seed. Yours is in the middle.',
-  ogalaxy: (s, lv) => `${universeOf(s.seed)[lv.gi].name}. Zoom in to see its stars one by one; any of them opens.`,
+  ogalaxy: (s, lv) => { const id = lgShown(s) && localGroup(s.seed).get(lv.gi); return `${id ? `${GALAXIES[id].name}, in the Local Group${s.prestige.reached.includes(id) ? ': your seed ship got here' : ''}` : universeOf(s.seed)[lv.gi].name}. Zoom in to see its stars one by one; any of them opens.`; },
   galaxy: (s) => `You hold ${num(s.prestige.systems ?? 0)} star systems: ${galShare(s.prestige.systems ?? 0)} of the galaxy.`,
 };
 const hitThing = (t, x, y) => (t.w ? x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h : (x - t.x) ** 2 + (y - t.y) ** 2 <= (t.r + 8) ** 2);
@@ -638,9 +651,25 @@ function drawOGalaxy(g, s, lv, things, t, col, sel) {
   g.globalAlpha = 1;
   for (const th of things) if (th === sel) { ring(g, { ...th, r: th.star ? 6 : th.r }, col.accent, true); label(g, th.label, th.x, th.y - 14, col, 12); }
 }
+// a Local Group galaxy (Age VIII on): its real name, and whether a seed ship has reached it or is on its way
+function lgThing(s, u, at) {
+  const id = lgShown(s) && localGroup(s.seed).get(u.gi);
+  if (!id) return null;
+  const G = GALAXIES[id], P = s.prestige, on = P.reached.includes(id), sh = P.ships.find((x) => x.g === id);
+  return { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: G.name, lg: id, on, ship: sh ? Math.max(0, Math.min(1, 1 - (sh.at - s.playT) / S.travelOf(s, id))) : null, child: { kind: 'ogalaxy', gi: u.gi },
+    info: `${num(G.stars, 0)} stars. ${G.trait} ${on ? 'Reached: your seed ship arrived.' : sh ? `A seed ship is on its way: it arrives in ${dur(Math.max(0, sh.at - s.playT))}.` : s.age >= 8 ? 'Send a seed ship from the Build tab.' : 'Seed ships come in the Intergalactic Age.'}` };
+}
 // the Universe: galaxies in clusters; yours in the middle
 function drawUniverse(g, s, things, t, col, sel) {
   stars(g, hash(s.seed, 'uni-sky'), col, 80);
+  // seed ships: a line home, and the ship partway along it
+  const home = things.find((x) => x.key === 'milkyway');
+  for (const th of things) {
+    if (!th.lg || !home || (!th.on && th.ship === null)) continue;
+    g.strokeStyle = th.on ? 'rgba(255,214,120,0.45)' : 'rgba(255,214,120,0.25)'; g.lineWidth = 1; g.setLineDash(th.on ? [] : [4, 5]);
+    g.beginPath(); g.moveTo(home.x, home.y); g.lineTo(th.x, th.y); g.stroke(); g.setLineDash([]);
+    if (th.ship !== null) { g.fillStyle = '#ffe36b'; g.beginPath(); g.arc(home.x + (th.x - home.x) * th.ship, home.y + (th.y - home.y) * th.ship, 2.5 + Math.sin(t / 200), 0, 7); g.fill(); }
+  }
   const U = universeOf(s.seed);
   for (const th of things) {
     const u = U[th.key === 'milkyway' ? 0 : +th.key.slice(2)], sh = u.shape, r = th.r;
@@ -649,7 +678,14 @@ function drawUniverse(g, s, things, t, col, sel) {
     g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r * 1.6, r * 1.6 * (sh.type === 'elliptical' ? 0.7 : sh.tilt), 0, 0, 7); g.fill();
     if ((sh.type === 'spiral' || sh.type === 'barred') && r > 6) { g.strokeStyle = `hsla(${sh.hue},70%,80%,0.35)`; g.lineWidth = 1; for (let a = 0; a < sh.arms; a++) { g.beginPath(); for (let f = 0; f <= 1; f += 0.1) { const ang = (a / sh.arms) * 6.28 + f * sh.twist, rr = f * r * 1.5; g.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr * sh.tilt); } g.stroke(); } }
     g.restore();
-    if (th.key === 'milkyway' || th === sel) { ring(g, { ...th, r: r * 1.8 }, th.key === 'milkyway' ? col.accent : 'rgba(255,214,120,0.8)', th === sel); label(g, th.label, th.x, th.y - r * 1.8 - 10, col, 12); }
+    if (th.key === 'milkyway' || th.on || th === sel) ring(g, { ...th, r: r * 1.8 }, th.key === 'milkyway' || th.on ? col.accent : 'rgba(255,214,120,0.8)', th === sel);
+  }
+  // labels: yours, the one picked, then the Local Group's, skipping any that would land on one already drawn
+  const placed = [], rank = (th) => (th === sel ? 0 : th.key === 'milkyway' ? 1 : th.on ? 2 : th.ship !== null && th.lg ? 3 : th.lg ? 4 : 9);
+  for (const th of things.filter((x) => rank(x) < 9).sort((a, b) => rank(a) - rank(b))) {
+    const y = th.y - th.r * 1.8 - 10, w = th.label.length * 3.4 + 6;
+    if (rank(th) > 0 && placed.some((p) => Math.abs(p.x - th.x) < (p.w + w) && Math.abs(p.y - y) < 12)) continue;
+    placed.push({ x: th.x, y, w }); label(g, th.label, th.x, y, col, rank(th) < 3 ? 12 : 10);
   }
 }
 function ring(g, th, color, on) { g.strokeStyle = color; g.lineWidth = on ? 3 : 1.5; g.beginPath(); g.arc(th.x, th.y, th.r, 0, 7); g.stroke(); }

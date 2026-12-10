@@ -3,6 +3,7 @@
 // offline: { rate, hours } for progress while the page is closed (the highest bought node wins).
 export const KNOW_DIV = 5e6;          // Knowledge (all-time) = floor(cbrt(all-time compute / KNOW_DIV))
 export const KNOW_BONUS = 0.02;       // each Knowledge ever earned: +2% compute
+export const KNOW_BEND = 1000;        // past this much, the bonus grows with the square root (docs/RECURSION-BALANCE2-PLAN.md, B2)
 export const DISTILL_MIN = 1;         // the smallest gain you can distill for
 // The data wall: compute per second above WALL_BASE × (1 + Knowledge earned)^WALL_K is softened to the
 // power WALL_EXP. Each run hits it; Knowledge moves it out. That's the reason to reset.
@@ -172,7 +173,7 @@ Object.assign(NODES, {
   f_bh: { tree: 'fundamental', cur: 'legacy', name: 'Event horizon', icon: '🕳️', short: 'Black-hole computers ×2', cost: 10, after: 'f_hive', fx: { mul: { 'b:bhcore': 2, bhDecay: 0.5 } }, desc: 'Black-hole Computers ×2; black holes evaporate half as fast.' },
   f_sim: { tree: 'fundamental', cur: 'legacy', name: 'Nested worlds', icon: '🧩', short: 'Simulations ×2', cost: 12, after: 'f_bh', fx: { mul: { 'b:simciv': 2 } }, desc: 'Simulated Civilizations ×2.' },
   f_gal: { tree: 'fundamental', cur: 'legacy', name: 'Long charts', icon: '🌌', short: 'Galaxy ceiling ×2', cost: 12, after: 'f_sim', fx: { mul: { galaxy: 2 } }, desc: 'In Age VII, what the galaxy adds to the ceiling ×2.' },
-  f_depth: { tree: 'fundamental', cur: 'legacy', name: 'Remembered universes', icon: '📚', short: 'Knowledge ×2 a level', cost: 15, repeat: 2.2, any: ['f_gal', 'f_yards'], fx: { mul: { know: 2 } }, desc: 'Knowledge gain ×2 per level.' },
+  f_depth: { tree: 'fundamental', cur: 'legacy', name: 'Remembered universes', icon: '📚', short: 'Knowledge +50% a level', cost: 15, repeat: 2.2, any: ['f_gal', 'f_yards'], fx: { add: { knowDepth: 0.5 } }, desc: 'Knowledge gain +50% per level (added, not multiplied).' },
   f_k1: { tree: 'fundamental', cur: 'legacy', name: 'Long memory', icon: '♾️', short: 'Legacy ×2, Shards ×0.5', cost: 20, after: 'f_shard', group: 'legacy', fx: { mul: { legacyGain: 2, shardGain: 0.5 } }, desc: 'Keystone. Legacy from a Migration ×2; Shards ×0.5.' },
   f_k2: { tree: 'fundamental', cur: 'legacy', name: 'Short memory', icon: '💎', short: 'Shards ×2, Legacy ×0.6', cost: 20, after: 'f_shard', group: 'legacy', fx: { mul: { shardGain: 2, legacyGain: 0.6 } }, desc: 'Keystone. Shards from a Singularity ×2; Legacy ×0.6.' },
 });

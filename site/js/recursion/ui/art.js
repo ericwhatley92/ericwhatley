@@ -78,7 +78,9 @@ const P = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 // a building's painted sprite, small (the Build tab's rows; the same pictures as the map's plots)
-export const sprite = (id) => `<img class="ic spr" src="/assets/recursion/sprites/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">`;
+// kinds whose painting hasn't been made yet keep their icon (docs/RECURSION-ART-RUN.md has the prompts)
+export const UNPAINTED = new Set(['shipyard', 'dmcollector', 'relay', 'voidstation']);
+export const sprite = (id, ic) => UNPAINTED.has(id) ? icon(ic) : `<img class="ic spr" src="/assets/recursion/sprites/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">`;
 // game-icons.net silhouettes where there is one; the older line drawings otherwise
 export const icon = (k) => (GI[k]
   ? `<svg class="ic gi" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="${GI[k]}"/></svg>`

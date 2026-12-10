@@ -1,0 +1,38 @@
+// balance-worker.js: long bot runs for the late-game balance (docs/RECURSION-BALANCE2-PLAN.md, B1), in a
+// module worker so a 150-hour run doesn't freeze the page. Post { build, seed, hours }; it answers with a
+// snapshot every played hour ({ type: 'hour', ... }) and the bot's milestone text at the end ({ type: 'done' }).
+//   const w = new Worker('/js/recursion/test/balance-worker.js', { type: 'module' });
+//   w.onmessage = (e) => console.log(e.data); w.postMessage({ build: 'greedy', seed: 1, hours: 150 });
+import * as S from '../engine/sim.js';
+import { run, treePlan } from './bot.js';
+
+// the builds: 'greedy' (every tree, best value first, resets eagerly) and 'leftopen', closer to how Eric
+// played: the page left open (clicks for the first 10 minutes of each run, then acts every 30 s), and a Singularity only when it would
+// triple the Shards; it never Migrates
+export const PLANS = {
+  greedy: () => treePlan('greedy'),
+  baseline: () => treePlan('old'),
+  leftopen: () => ({ ...treePlan('greedy'), cps: (t, s) => (s.t < 600 ? 3 : 0), every: 30, sparks: false, mig: false,
+    singWhen: (s, g) => s.age < 7 && g >= Math.max(1, s.prestige.shardsAll * 3) }),
+};
+
+export function snapshot(s, hour) {
+  const P = s.prestige;
+  return { hour, age: s.age, distills: P.distills, sings: P.sings, migrations: P.migrations,
+    know: P.knowledge, knowAll: P.knowledgeAll, knowPending: S.knowledgePending(s),
+    shards: P.shards, shardsAll: P.shardsAll, shardPending: S.shardGain(s),
+    legacy: P.legacy, legacyAll: P.legacyAll, nodes: P.tree.length,
+    compute: S.rates(s).compute, wall: S.dataWall(s), systems: P.systems ?? 0 };
+}
+
+self.onmessage = ({ data }) => {
+  const { build = 'greedy', seed = 1, hours = 150 } = data;
+  const plan = PLANS[build](), at = {}, log = [];
+  const s = S.newState(seed), t0 = s.playT, started = Date.now();
+  for (let h = 1; h <= hours; h++) {
+    run(seed, 3600, { ...plan, state: s, at, log, t0 });
+    self.postMessage({ type: 'hour', build, seed, ms: Date.now() - started, ...snapshot(s, h) });
+  }
+  const last = run(seed, 0, { ...plan, state: s, at, log, t0 });
+  self.postMessage({ type: 'done', build, seed, at, text: last.text.slice(0, 20000) });
+};

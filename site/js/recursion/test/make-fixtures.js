@@ -27,6 +27,7 @@ export function summary(s) {
     ...(s.v >= 4 ? { settled: [...s.settled].sort(), lagN: Object.fromEntries(Object.entries(s.lagN).map(([k, n]) => [k, Number(n.toPrecision(9))])), migrations: s.prestige.migrations, legacy: s.prestige.legacy, legacyAll: s.prestige.legacyAll } : {}),
     ...(s.v >= 5 ? { swarm: s.prestige.swarm, layers: s.prestige.layers } : {}),
     ...(s.v >= 6 ? { probes: s.prestige.probes, systems: Number(s.prestige.systems.toPrecision(9)), bh: Number(s.prestige.bh.toPrecision(9)) } : {}),
+    ...(s.v >= 7 ? { reached: [...s.prestige.reached].sort(), ships: s.prestige.ships.map((x) => x.g).sort() } : {}),
   };
 }
 
@@ -97,6 +98,15 @@ function scenarios() {
   for (const id of ['starhive', 'bhcore', 'simciv']) S.buy(age7, id);
   S.advance(age7, 60, 1); S.feedBlackHole(age7);
   out.push(['age7-cosmic', age7]);
+  // v7: the Intergalactic Age: one galaxy reached, two ships still on their way, the new buildings
+  const age8 = structuredClone(age7);
+  Object.assign(age8.res, { research: 1e63, compute: 1e62, materials: 1e16 });
+  age8.prestige.systems = 1e9; if (!age8.ach.includes('bhhot')) age8.ach.push('bhhot');
+  S.research(age8, 'lensing'); S.research(age8, 'galmind'); S.research(age8, 'seedships');
+  for (const g of ['sagittarius', 'canis', 'lmc']) S.sendShip(age8, g);
+  for (const id of ['shipyard', 'dmcollector', 'relay', 'voidstation']) S.buy(age8, id);
+  S.advance(age8, 2500, 1);
+  out.push(['age8-local', age8]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }
