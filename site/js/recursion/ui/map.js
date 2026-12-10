@@ -126,8 +126,17 @@ function thingsOf(s, lv, r) {
       info: `Where you started. You hold ${num(P.systems ?? 0)} star systems: ${galShare(P.systems ?? 0)} of the galaxy.` }];
     out.push({ key: 'core', x: W / 2, y: H / 2, r: 22, label: 'The core', info: 'A hundred billion stars, give or take. The bright ones are yours (lit on a log scale; the share is in the panels).' });
     if (P.bh > 0) out.push({ key: 'bh', x: G.bh.x, y: G.bh.y, r: 16, label: 'Your black hole', info: `Mass ${num(P.bh, 2)}, Hawking ×${num(S.hawking(s), 1)}. Feed it from the Build tab.` });
+    if ((s.b.simciv ?? 0) > 0) out.push({ key: 'sims', x: W / 2 + 70, y: H / 2 - 52, r: 16, label: 'Simulated Civilizations', child: nestOpen(s) ? { kind: 'nest', step: 'galaxy' } : null,
+      info: `${num(s.b.simciv)} universe${s.b.simciv === 1 ? '' : 's'} in a box, each running its own history.${nestOpen(s) ? ' One of them looks familiar.' : ' Too small to see into, for now.'}` });
     if ((s.b.starhive ?? 0) > 0) out.push({ key: 'hives', x: G.hive.x, y: G.hive.y, r: 18, label: 'Stellar Hives', info: `${num(s.b.starhive)} hives building probes in every system they reach.` });
     return out;
+  }
+  if (lv.kind === 'nest') {
+    const i = NEST.indexOf(lv.step), next = NEST[i + 1], R = rng(hash(nestSeed(s), lv.step));
+    if (!next) return [{ key: 'screen', x: W / 2 - 230, y: H / 2 - 210, w: 460, h: 290, label: 'The screen', award: 'm_always', child: { kind: 'galaxy' },
+      info: 'RECURSION, running. A small team has just plugged in Grandma’s old laptop. In the corner of the screen there is a map, and on the map, a galaxy.', extra: 'It was always you.' }];
+    const at = { galaxy: { x: 300 + R() * 400, y: 200 + R() * 300 }, star: { x: W / 2 + 150, y: H / 2 }, earth: { x: PX + 60, y: PY - 40 }, city: { x: 420 + R() * 160, y: 300 + R() * 120 }, house: { x: 610, y: 470 } }[lv.step];
+    return [{ key: next, x: at.x, y: at.y, r: 16, label: NEST_NAME[next], child: { kind: 'nest', step: next }, info: { galaxy: 'A galaxy inside one of yours. Somewhere in it, a yellow star.', star: 'A third planet, blue, with a moon.', earth: 'One city, lit up at night.', city: 'One small house with the kitchen light on.', house: 'A laptop on the kitchen table, still warm.' }[lv.step] }];
   }
   if (lv.kind === 'facility') {
     const B = BUILDINGS[lv.id], n = s.b[lv.id] ?? 0, gen = generation(n - 1);
@@ -136,6 +145,11 @@ function thingsOf(s, lv, r) {
   }
   return [];
 }
+// M6: inside one of your Simulated Civilizations, step by step down to a desk (drawn with its own seed)
+const NEST = ['galaxy', 'star', 'earth', 'city', 'house', 'desk'];
+const NEST_NAME = { galaxy: 'A simulation', star: 'Their Sun', earth: 'Their Earth', city: 'A city', house: 'A house', desk: 'The desk' };
+export const nestOpen = (s) => s.tech.includes('galmind') && (s.b.simciv ?? 0) >= 10;
+const nestSeed = (s) => hash(s.seed, 'nest');
 // the outer levels open with the ages: the Solar System in the Orbital Age, the Galaxy in the Cosmic Age
 export const systemOpen = (s) => s.age >= 4, galaxyOpen = (s) => s.age >= 7;
 export function parentOf(lv, s) {
@@ -146,10 +160,11 @@ export function parentOf(lv, s) {
     case 'world': return { kind: 'system' };
     case 'earth': return systemOpen(s) ? { kind: 'system' } : null;
     case 'system': return galaxyOpen(s) ? { kind: 'galaxy' } : null;
+    case 'nest': return lv.step === 'galaxy' ? { kind: 'galaxy' } : { kind: 'nest', step: NEST[NEST.indexOf(lv.step) - 1] };
     default: return null;
   }
 }
-const crumbName = (lv) => ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', region: 'Home region', world: WORLDS[lv.w]?.name, wregion: `${WORLDS[lv.w]?.name} colony` })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+const crumbName = (lv) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', region: 'Home region', world: WORLDS[lv.w]?.name, wregion: `${WORLDS[lv.w]?.name} colony` })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
 const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : '');
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
@@ -199,6 +214,7 @@ const LEVEL_TEXT = {
   system: (s) => `Sol. ${s.settled.length} of ${WORLD_IDS.length} worlds settled.`,
   world: (s, lv) => `${WORLDS[lv.w].name}, drawn from your seed.`,
   wregion: () => 'Your colonies here, one plot per kind.',
+  nest: (s, lv) => ({ galaxy: 'A universe in a box, running its own history. It has its own seed.', star: 'Their Sun.', earth: 'Their Earth, at night.', city: 'A city that doesn’t know it’s simulated.', house: 'Somebody’s kitchen.', desk: 'A laptop on the kitchen table.' })[lv.step],
   galaxy: (s) => `You hold ${num(s.prestige.systems ?? 0)} star systems: ${galShare(s.prestige.systems ?? 0)} of the galaxy.`,
 };
 const hitThing = (t, x, y) => (t.w ? x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h : (x - t.x) ** 2 + (y - t.y) ** 2 <= (t.r + 8) ** 2);
@@ -352,10 +368,68 @@ function drawGalaxy(g, s, things, t, col, sel) {
       g.strokeStyle = 'rgba(255,160,80,0.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(th.x, th.y, r0 * 2.2, r0 * 0.7, (t / 3000) % 7, 0, 7); g.stroke();
       g.fillStyle = '#000'; g.beginPath(); g.arc(th.x, th.y, r0, 0, 7); g.fill();
     }
+    if (th.key === 'sims') { const n = Math.min(12, s.b.simciv); for (let i = 0; i < n; i++) { const x = th.x - 14 + (i % 4) * 9, y = th.y - 8 + Math.floor(i / 4) * 9, k = 0.5 + 0.5 * Math.sin(t / 500 + i); g.fillStyle = `rgba(160,220,255,${0.5 + 0.4 * k})`; g.fillRect(x, y, 6, 6); } }
     if (th.key === 'hives') { const R = rng(hash(s.seed, 'hives')), n = Math.min(14, 2 + Math.ceil(Math.log2(1 + s.b.starhive))); g.fillStyle = '#ffb454'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(th.x + (R() - 0.5) * 34, th.y + (R() - 0.5) * 22, 2.4, 0, 7); g.fill(); } }
     if (th.key === 'sol') { g.fillStyle = col.accent; g.beginPath(); g.arc(th.x, th.y, 4, 0, 7); g.fill(); }
     if (th.key !== 'core' || th === sel) { ring(g, th, th.key === 'sol' ? col.accent : 'rgba(255,214,120,0.8)', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col, 13); }
   }
+}
+function drawNest(g, s, lv, things, t, col, sel) {
+  const seed = nestSeed(s), R = rng(hash(seed, 'draw', lv.step)), th = things[0];
+  if (lv.step === 'galaxy') {
+    const G = galaxy(seed);
+    const core = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, 110); core.addColorStop(0, 'rgba(210,230,255,0.85)'); core.addColorStop(1, 'rgba(180,200,255,0)');
+    g.fillStyle = core; g.beginPath(); g.ellipse(W / 2, H / 2, 110, 75, 0, 0, 7); g.fill();
+    g.fillStyle = col.dark ? '#c9d6ff' : '#4a5a7a';
+    for (const st of G.stars) { g.globalAlpha = 0.25 + st.m * 0.5; g.fillRect(st.x - 0.8, st.y - 0.8, 1.6, 1.6); }
+    g.globalAlpha = 1;
+  } else if (lv.step === 'star') {
+    stars(g, seed, col, 160);
+    const sun = g.createRadialGradient(W / 2, H / 2, 3, W / 2, H / 2, 50); sun.addColorStop(0, '#fff6d0'); sun.addColorStop(0.5, '#ffc44d'); sun.addColorStop(1, 'rgba(255,170,40,0)');
+    g.fillStyle = sun; g.beginPath(); g.arc(W / 2, H / 2, 50, 0, 7); g.fill();
+    for (const [r, c] of [[70, '#9a948c'], [105, '#d9b27a'], [150, '#3d8bd9'], [200, '#b0523a']]) { g.strokeStyle = 'rgba(150,170,200,0.2)'; g.beginPath(); g.ellipse(W / 2, H / 2, r, r * 0.55, 0, 0, 7); g.stroke(); if (r !== 150) { const a = R() * 7; g.fillStyle = c; g.beginPath(); g.arc(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * 0.55, 5, 0, 7); g.fill(); } }
+    g.fillStyle = '#3d8bd9'; g.beginPath(); g.arc(th.x, th.y, 7, 0, 7); g.fill();
+  } else if (lv.step === 'earth') {
+    stars(g, seed, col);
+    g.drawImage(planetImage(seed, col), PX - PR, PY - PR, PR * 2, PR * 2);
+    g.fillStyle = 'rgba(0,0,20,0.35)'; g.beginPath(); g.arc(PX, PY, PR, 0, 7); g.fill();
+    for (let i = 0; i < 40; i++) { const a = R() * 7, d = R() * PR * 0.85; g.fillStyle = `rgba(255,214,120,${0.3 + R() * 0.5})`; g.fillRect(PX + Math.cos(a) * d, PY + Math.sin(a) * d, 2, 2); }
+  } else if (lv.step === 'city') {
+    g.fillStyle = col.dark ? '#0b1020' : '#28324a'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) {
+      const x = (i % 15) * 66 + 8, y = Math.floor(i / 15) * 110 + 30, w = 40 + R() * 16, h = 40 + R() * 60;
+      g.fillStyle = '#1c2436'; g.fillRect(x, y + 90 - h, w, h);
+      for (let wy = y + 96 - h; wy < y + 84; wy += 9) for (let wx = x + 4; wx < x + w - 6; wx += 8) if (R() < 0.35) { g.fillStyle = 'rgba(255,214,120,0.8)'; g.fillRect(wx, wy, 4, 4); }
+    }
+    g.fillStyle = '#b9805a'; g.fillRect(th.x - 14, th.y - 6, 28, 18); g.fillStyle = '#8c3b32'; g.beginPath(); g.moveTo(th.x - 18, th.y - 5); g.lineTo(th.x, th.y - 18); g.lineTo(th.x + 18, th.y - 5); g.fill();
+    g.fillStyle = 'rgba(255,214,120,0.95)'; g.fillRect(th.x - 8, th.y, 6, 5);
+  } else if (lv.step === 'house') {
+    g.fillStyle = col.dark ? '#2a2018' : '#e9dcc8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = col.dark ? '#1a1410' : '#c9b79c'; g.fillRect(0, 520, W, 180);
+    g.fillStyle = '#0b1530'; g.fillRect(140, 120, 200, 160); g.fillStyle = '#fff'; for (let i = 0; i < 20; i++) g.fillRect(150 + R() * 180, 130 + R() * 140, 1.5, 1.5);
+    g.strokeStyle = '#6b4a30'; g.lineWidth = 8; g.strokeRect(140, 120, 200, 160);
+    g.fillStyle = `rgba(255,214,120,${0.7 + 0.2 * Math.sin(t / 900)})`; g.beginPath(); g.arc(560, 90, 14, 0, 7); g.fill(); g.fillRect(558, 0, 4, 80);
+    g.fillStyle = '#7a5236'; g.fillRect(420, 500, 380, 18); g.fillRect(440, 518, 14, 120); g.fillRect(766, 518, 14, 120);
+    g.fillStyle = '#c8b090'; g.beginPath(); g.ellipse(700, 492, 30, 8, 0, 0, 7); g.fill(); g.fillStyle = '#8a5a2a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(684 + i * 8, 488, 4, 0, 7); g.fill(); }
+    g.fillStyle = '#3a3f48'; g.fillRect(th.x - 40, th.y + 18, 80, 8); g.fillStyle = '#2b2f36'; g.fillRect(th.x - 34, th.y - 30, 68, 46); g.fillStyle = `rgba(80,180,255,${0.6 + 0.3 * Math.sin(t / 300)})`; g.fillRect(th.x - 30, th.y - 26, 60, 38);
+  } else {
+    g.fillStyle = col.dark ? '#2a2018' : '#e9dcc8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#7a5236'; g.fillRect(0, 560, W, 140);
+    g.fillStyle = '#2b2f36'; g.fillRect(th.x - 20, th.y - 20, th.w + 40, th.h + 40);
+    g.fillStyle = '#3a3f48'; g.beginPath(); g.moveTo(th.x - 40, th.y + th.h + 20); g.lineTo(th.x + th.w + 40, th.y + th.h + 20); g.lineTo(th.x + th.w + 90, th.y + th.h + 80); g.lineTo(th.x - 90, th.y + th.h + 80); g.fill();
+    // the screen: the game, as it starts
+    g.fillStyle = '#0d1117'; g.fillRect(th.x, th.y, th.w, th.h);
+    g.fillStyle = '#4fb3ff'; g.font = '700 16px ui-monospace, monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('R E C U R S I O N', th.x + 14, th.y + 12);
+    g.fillStyle = '#e6ebf2'; g.font = '700 26px ui-monospace, monospace'; g.fillText('0 FLOP', th.x + 14, th.y + 44);
+    g.strokeStyle = '#8b97a8'; g.lineWidth = 3; g.strokeRect(th.x + 60, th.y + 92, 90, 90); g.fillStyle = '#5d6b7e'; for (let i = 0; i < 9; i++) g.fillRect(th.x + 72 + (i % 3) * 24, th.y + 104 + Math.floor(i / 3) * 24, 18, 18);
+    g.fillStyle = '#e6ebf2'; g.fillRect(th.x + 14, th.y + 200, 190, 22); g.fillStyle = '#0d1117'; g.font = '12px system-ui'; g.fillText('Generate compute (+1 FLOP)', th.x + 22, th.y + 205);
+    // and in its corner, the map, and on the map, a galaxy
+    const mx = th.x + 250, my = th.y + 60; g.fillStyle = '#161b22'; g.fillRect(mx, my, 190, 160); g.fillStyle = 'rgba(255,214,120,0.85)';
+    for (let i = 0; i < 160; i++) { const a = i * 0.35, r = 4 + i * 0.42; g.fillRect(mx + 95 + Math.cos(a) * r, my + 80 + Math.sin(a) * r * 0.62, 1.5, 1.5); }
+    if (s.ach.includes('m_always')) { g.fillStyle = '#e6ebf2'; g.font = 'italic 15px system-ui'; g.textAlign = 'center'; g.fillText('It was always you.', th.x + th.w / 2, th.y + th.h - 30); }
+  }
+  if (th && th.key !== 'screen') { ring(g, th, col.accent, th === sel); label(g, th.label, th.x, th.y - th.r - 12, col, 13); }
+  else if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 3, th.y - 3, th.w + 6, th.h + 6); }
 }
 function ring(g, th, color, on) { g.strokeStyle = color; g.lineWidth = on ? 3 : 1.5; g.beginPath(); g.arc(th.x, th.y, th.r, 0, 7); g.stroke(); }
 function label(g, text, x, y, col, size = 15) {
@@ -469,7 +543,7 @@ export function startMap(dlg, getState, opts = {}) {
     return true;
   }
   const flyTo = (th) => { if (!th?.child) return; if (still()) { enter(th); return; } const c = centerOf(th); fly = { th, from: { ...cam }, to: { x: c.x, y: c.y, z: ZIN + 0.05 }, t0: performance.now() }; };
-  function select(th) { sel = th; if (th?.disc) opts.discover?.(th.disc); refresh(true); }
+  function select(th) { sel = th; if (th?.disc || th?.award) opts.discover?.(th.disc ?? th.award); refresh(true); }
 
   function refresh(force) {
     const s = getState(), r = S.rates(s);
@@ -513,6 +587,7 @@ export function startMap(dlg, getState, opts = {}) {
     else if (lv.kind === 'world') drawWorld(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'system') drawSystem(g, s, base, t, col, sel);
     else if (lv.kind === 'galaxy') drawGalaxy(g, s, base, t, col, sel);
+    else if (lv.kind === 'nest') drawNest(g, s, lv, base, t, col, sel);
     else drawFacility(g, s, lv, t, col);
     drawDiscs(g, s, things, t, col, sel);
     if (fade) {

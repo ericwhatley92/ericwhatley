@@ -185,6 +185,7 @@ export const ACHIEVEMENTS = {
   m_dev: { map: true, hidden: true, egg: true, name: 'The Developer', desc: 'A server on no invoice, with this game’s “source” on it.' },
   m_cookie: { map: true, hidden: true, egg: true, name: 'Cookie Protocol', desc: 'An ancient intelligence that only makes cookies. Grandma has notes.' },
   m_observer: { map: true, hidden: true, egg: true, name: 'The Observer', desc: 'Something that watched while you were away, and knows for how long.' },
+  m_always: { map: true, hidden: true, egg: true, name: 'It Was Always You', desc: 'Inside one of your simulations: a galaxy, a star, an Earth, a house, and on the desk a computer running this game.' },
 };
 // ACH_IDS: the achievements (the map's discoveries are listed apart, in DISC_IDS)
 export const ACH_IDS = Object.keys(ACHIEVEMENTS).filter((id) => !ACHIEVEMENTS[id].map);

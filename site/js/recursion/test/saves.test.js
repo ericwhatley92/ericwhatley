@@ -21,7 +21,7 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
-import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars } from '../ui/map.js';
+import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen } from '../ui/map.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, panePower, mapActions } from '../ui/render.js';
 
@@ -720,6 +720,7 @@ test('the map discoveries: each one can be found, and finding them pays nothing'
       m_fermi: [{ kind: 'galaxy' }, 0.8], m_answer: [{ kind: 'galaxy' }, 3], m_paperclip: [{ kind: 'galaxy' }, 3], m_filter: [{ kind: 'galaxy' }, 3], m_babel: [{ kind: 'galaxy' }, 3], m_cookie: [{ kind: 'galaxy' }, 3] };
     const dev = ['rack', 'datacenter', 'campus', 'workstation'].map((id) => ({ kind: 'facility', id }));
     for (const id of DISC_IDS) {
+      if (id === 'm_always') { map.show({ kind: 'nest', step: 'desk' }); ok(map.pick('screen'), 'the screen isn’t on the desk'); continue; }
       if (id === 'm_dev') { ok(dev.some((lv) => { map.show(lv); return map.pick('m_dev'); }), 'The Developer is in no facility'); continue; }
       const [lv, z] = where[id]; ok(lv, `${id} has no place in the test`);
       map.show(lv); map.zoom(1);
@@ -759,6 +760,16 @@ test('every headline with a place opens the map on that place, and places change
     found.openAt(NEWS.a7_lost.where); found.close();
     ok(s.ach.includes('m_filter'), 'the lost probe doesn’t lead to The Great Filter');
   } finally { dlg.remove(); }
+});
+
+test('It Was Always You: one simulation opens, all the way down to a desk, and the screen loops back', () => {
+  const s = S.newState(31); s.age = 7; s.b.simciv = 12;
+  ok(!nestOpen(s), 'a simulation opens without The Galactic Mind');
+  s.tech.push('galmind'); ok(nestOpen(s), 'The Galactic Mind with 10 simulations doesn’t open one');
+  const steps = ['galaxy', 'star', 'earth', 'city', 'house', 'desk'];
+  let lv = { kind: 'nest', step: 'desk' }; const up = [];
+  while (lv) { up.push(lv.kind === 'nest' ? lv.step : lv.kind); lv = parentOf(lv, s); }
+  eq(up, [...steps].reverse().concat('galaxy'), 'the way back up from the desk');
 });
 
 test('looking at the map changes nothing in the game', async () => {

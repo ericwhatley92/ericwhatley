@@ -144,7 +144,12 @@ it lands on a real place and changes nothing.
   system; going there finds The Great Filter (or another unfound discovery).
 - Cosmetic only (Eric): headlines link to places but change nothing. No damage or repair mechanic.
 
-### M6: It Was Always You
+### M6: It Was Always You (done)
+Built: your Simulated Civilizations glow as boxes by the Galaxy's core. With The Galactic Mind and 10 of
+them, one opens: a galaxy, their Sun, their Earth at night, a city, a kitchen, and a laptop on the table
+running RECURSION, with a map in its corner. Picking the screen finds *It Was Always You* (a discovery,
+`m_always`); zooming into it lands on your own Galaxy, so the zoom loops. Drawn from the simulation's
+own seed (`hash(seed, 'nest')`).
 At the very end (Age VII, The Galactic Mind, 10+ Simulated Civilizations), one of your simulations'
 boxes in the galaxy can be zoomed into: its galaxy, its star, its Earth, a city, a house, and on the
 desk a computer running RECURSION. Clicking it awards *It Was Always You* and the screen's map is the
