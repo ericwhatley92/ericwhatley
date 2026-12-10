@@ -567,3 +567,22 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .tree-card .tc-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; } .tree-card .tc-row > span { white-space: nowrap; }
 .tv-pair { position: absolute; border: 1.5px dashed color-mix(in srgb, var(--fg) 35%, transparent); border-radius: 14px; }
 .tv-pair span { position: absolute; left: 0; right: 0; text-align: center; bottom: -17px; font-size: 11px; font-weight: 600; color: var(--muted); }
+/* ── the build list: each age has a color (a divider and a stripe), and what isn't FLOP is tagged */
+:root { --age-1: #4fb3ff; --age-2: #2fd0b5; --age-3: #b48cff; --age-4: #ffb547; --age-5: #ff7a59; --age-6: #ffd23f; --age-7: #67e8f9;
+  --out-research: #6aa8ff; --out-align: #43c58a; --out-materials: #e8a15a; --out-repair: #9aa7b8; --out-probes: #67e8f9; --out-ceiling: #c58cff; }
+:root[data-theme="light"] { --age-1: #1673c4; --age-2: #0f8f7a; --age-3: #7448c9; --age-4: #b86e00; --age-5: #c2410c; --age-6: #a16207; --age-7: #0e7490;
+  --out-research: #2563eb; --out-align: #17834a; --out-materials: #b45309; --out-repair: #475569; --out-probes: #0e7490; --out-ceiling: #7e22ce; }
+.age-1 { --ac: var(--age-1); } .age-2 { --ac: var(--age-2); } .age-3 { --ac: var(--age-3); } .age-4 { --ac: var(--age-4); }
+.age-5 { --ac: var(--age-5); } .age-6 { --ac: var(--age-6); } .age-7 { --ac: var(--age-7); }
+.age-sep { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+.age-sep:first-child { margin-top: 2px; }
+.age-sep span { font-weight: 700; color: var(--ac); letter-spacing: .04em; }
+.age-sep::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--ac) 45%, transparent); }
+.item.bld { border-left: 3px solid color-mix(in srgb, var(--ac) 75%, transparent); border-radius: 4px 9px 9px 4px; }
+.item.out { background: color-mix(in srgb, var(--oc) 8%, transparent); }
+.item.out:hover:not(:disabled) { background: color-mix(in srgb, var(--oc) 15%, var(--card2)); }
+.item.out > .ic { color: var(--oc); }
+.out-research { --oc: var(--out-research); } .out-align { --oc: var(--out-align); } .out-materials { --oc: var(--out-materials); }
+.out-repair { --oc: var(--out-repair); } .out-probes { --oc: var(--out-probes); } .out-ceiling { --oc: var(--out-ceiling); }
+.otag { display: inline-block; vertical-align: 1px; margin-left: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; padding: 1px 7px; border-radius: 999px;
+  color: var(--oc); border: 1px solid color-mix(in srgb, var(--oc) 60%, transparent); background: color-mix(in srgb, var(--oc) 14%, transparent); white-space: nowrap; }

@@ -289,7 +289,9 @@ function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats
 function second(s, r) {
   if (s.stats.treeV !== 2) treeRefund(s);
   if (!(s.stats.maxAge >= s.age)) s.stats.maxAge = Math.max(s.age, maxAge(s));
-  if (s.stats.siAt == null && s.tech.includes('asi')) s.stats.siAt = s.playT;   // the decree: AI is now SI (see ui/si.js)
+  // the decree, AI is now SI (ui/si.js): at the end of the AGI Age, as the Superintelligence Age begins (Eric;
+  // it used to wait for Superintelligence itself, the end of Age III)
+  if (s.stats.siAt == null && (s.age >= 3 || s.tech.includes('asi'))) s.stats.siAt = s.playT;
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
   const drift = A(s, 'trustDrift');
   if (drift) s.trustBase = clamp(s.trustBase - drift / 60, 0, 100);

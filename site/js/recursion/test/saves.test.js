@@ -223,13 +223,14 @@ test('automation unlocks with Knowledge earned, not with how often you distill',
   ok(old.stats.knowEver >= 80 && S.autoOpen(old, 'distill'), 'and keep it after their next distillation');
   ok(!Save.validateState(old), Save.validateState(old));
 });
-test('the decree: AI becomes SI word by word, after the first Superintelligence', async () => {
+test('the decree: AI becomes SI word by word, when the AGI Age ends', async () => {
   const { siFrac, siify, SI_SPAN } = await import('../ui/si.js');
   const s = S.newState(4);
-  S.advance(s, 30, 1); eq(s.stats.siAt, undefined, 'no decree before Superintelligence');
-  s.tech.push('asi'); S.advance(s, 2, 1);
+  S.advance(s, 30, 1); eq(s.stats.siAt, undefined, 'no decree in the AI Age');
+  s.age = 2; S.advance(s, 2, 1); eq(s.stats.siAt, undefined, 'or the AGI Age');
+  s.age = 3; S.advance(s, 2, 1);
   ok(s.stats.siAt > 0, 'the decree is dated'); const at = s.stats.siAt;
-  s.tech = []; S.advance(s, 2, 1); eq(s.stats.siAt, at, 'and happens once');
+  s.age = 1; S.advance(s, 2, 1); eq(s.stats.siAt, at, 'and happens once');
   const text = 'The AI Age. AI labs, AI chips and AI law; ClosedAI and AGI stay as they are. AI.';
   eq(siify(text, 0), text); eq(siify(text, 1), text.replaceAll(/\bAI\b/g, 'SI'));
   const n = (f) => (siify(text, f).match(/\bSI\b/g) ?? []).length;

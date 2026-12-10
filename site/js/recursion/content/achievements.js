@@ -79,7 +79,7 @@ export const ACHIEVEMENTS = {
   lunar: { name: 'Moon dust, mostly useful', desc: 'Build a Lunar Factory.', check: (s) => b(s, 'lunarfab') >= 1 },
   ring1: { name: 'Anchored', desc: 'Build the first segment of the Orbital Ring.', check: (s) => s.prestige.ring >= 1 },
   ring5: { name: 'A second equator', desc: 'Complete the Orbital Ring.', check: (s) => s.prestige.ring >= 5 },
-  decree: { name: 'Executive order', desc: 'Reach Superintelligence and hear AI renamed SI.', check: (s) => s.stats.siAt != null },
+  decree: { name: 'Executive order', desc: 'Reach the Superintelligence Age and hear AI renamed SI.', check: (s) => s.stats.siAt != null },
   torch: { name: 'Nineteen days to Mars', desc: 'Reach the Interplanetary Age.', check: (s) => s.age >= 5 },
   worlds4: { name: 'Four worlds', desc: 'Settle Mercury, Mars, Europa and Titan in one run.', check: (s) => s.settled.length >= 4 },
   solar: { name: 'The Solar Mind', desc: 'Research The Solar Mind.', check: (s) => s.tech.includes('solarmind') },

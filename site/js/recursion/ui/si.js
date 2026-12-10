@@ -1,4 +1,4 @@
-// si.js: after the decree (the first Superintelligence), the world slowly stops saying "AI" and starts
+// si.js: after the decree (the start of the Superintelligence Age), the world slowly stops saying "AI" and starts
 // saying "SI". Each "AI" in a text flips on its own, at a point fixed by the words just before it, so a
 // line changes word by word over SI_SPAN of play and never flickers back. UI only; the engine records
 // when the decree happened (s.stats.siAt). Company names like ClosedAI keep their spelling.

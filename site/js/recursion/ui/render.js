@@ -113,7 +113,7 @@ export function paneBuild(s, r, ctx) {
     ${s.age >= 6 ? starCard(s) : ''}
     ${s.age >= 7 ? cosmicCard(s) : ''}
     <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
-    <div class="list">${ids.map((id) => buildingRow(s, r, id, ctx.buyN)).join('')}
+    <div class="list blist">${ids.map((id, i) => (i === 0 || BUILDINGS[ids[i - 1]].age !== BUILDINGS[id].age ? ageSep(BUILDINGS[id].age) : '') + buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
     <p class="small muted">Owning ${TIERS.slice(0, 3).join(', ')}… of one building doubles its output each time, and so does each building upgrade. Laptops and workstations run off the wall socket; everything else needs power.${s.age >= 3 ? ' Auto-buy keeps alignment above 55 before it buys more self-improving machines, and buys Oversight Labs while it is under 60.' : ''}</p>`;
 }
@@ -203,6 +203,10 @@ function costLine(s, id, n) {
 }
 const needFor = (s, id, n) => need(S.currencyOf(id), n === 'max' ? S.buildingCost(s, id) : S.bulkCost(s, id, n));
 const shareOf = (x, total) => { const p = total > 0 ? (100 * x) / total : 0; return p >= 99.95 ? '100%' : p >= 10 ? `${p.toFixed(0)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : '<0.1%'; };
+// what a building makes, for its look: FLOP is the default and stays plain; anything else gets a tag
+const OUT_KIND = { research: ['research', '🔬 Research'], align: ['align', '🛡 Alignment'], materials: ['materials', '⛏ Materials'], repair: ['repair', '🛠 Repairs'], hive: ['probes', '🛰 Probes'], hawk: ['ceiling', '🕳 Ceiling'] };
+const outKind = (B) => (B.out ? null : OUT_KIND[Object.keys(OUT_KIND).find((k) => B[k])] ?? null);
+const ageSep = (n) => `<div class="age-sep age-${n}"><span>Age ${ROMAN[n]}</span> ${esc(AGES[n]?.name ?? '')}</div>`;
 function buildingRow(s, r, id, buyN) {
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
   const tAt = S.M(s, 'tierAt'), nextTier = TIERS.map((t) => Math.max(1, Math.round(t * tAt))).find((t) => t > n), tierX = 2 + S.A(s, 'tierPay');
@@ -215,7 +219,8 @@ function buildingRow(s, r, id, buyN) {
   if (B.strain) bits.push('strains alignment');
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
-  return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
+  const ok = outKind(B);
+  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
     ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
 
