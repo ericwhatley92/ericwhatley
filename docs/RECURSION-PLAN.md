@@ -391,6 +391,11 @@ docs/RECURSION-PLAN.md (this file)
 1. **v1, first playable (built):** Ages I–II, ticker, events, the data wall, Distillation with five trees, depth levels and automation, achievements and easter eggs, saves, tests, lab wiring.
 2. **v2, polish + Age III (built):** the old-laptop start, the upgrade shelf, bulk buying, sparks, visual stages, sound, Age III with alignment, The Singularity, the Expansionist tree, two more automations.
 3. **Next polish:** more events per age from playtesting, a heat mechanic for fusion-era compute, a phone layout pass for the shelf.
+   - **Done (2026-12-10): phone layout** for the shelf (compact rows) and toasts (two at most, along the bottom).
+   - **Done (2026-12-10): nine more events** for the thin late ages (V: 3 → 6, VI: 2 → 5, VII: 2 → 5): A Day on
+     Mercury, Methane Rain, Something Under the Ice; Rename the Sun?, A Lighter Sun, The Shells Are Talking;
+     Name the Black Hole (Grandma), Old Light, The First Laptop. Pool events, this-run effects only. More from
+     playtesting is still open.
    - **Done (2026-12-09): animated background**, a self-rewriting binary tree (`ui/bg.js`) that grows deeper with the age and the compute rate, with pulses running root to leaf; off in Settings, still under reduced motion.
 3b. **v3, Age IV + imagery (built):** game-icons.net icons, NASA photos, the Orbital Age, materials, the Orbital Ring.
 3c. **TODO (Eric, 2026-12-09): growth and sharing.** Eric's priority: *make the first 15 minutes so compelling that someone who casually opens the link plays for two hours, and comes back tomorrow.* Marketing gets one click; game design gets the return visit.
