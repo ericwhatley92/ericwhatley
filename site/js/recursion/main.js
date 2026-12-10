@@ -187,6 +187,12 @@ function pokeLife(kind, reward) {
 }
 // after a reset you chose: back to the top, where the new run starts (the page is shorter now, so staying
 // put would leave you at the bottom of the Distill tab). Not for auto-distill: you may be reading elsewhere.
+// a button that opens a tab from elsewhere on the page (the data wall's "Distill to go higher") brings the
+// tabs into view: otherwise the new pane opens out of sight, above you, and you're left at the bottom
+function showTabs() {
+  const el = $('#tabs'), top = el.getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight * 0.6) el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
 const toTop = () => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 function resetMoment(kind) {
   lifeCtl?.moment(kind); bgCtl?.collapse(); flashFrames();
@@ -463,7 +469,7 @@ function wire() {
     else if (d.act === 'report-text' && report) navigator.clipboard.writeText(report.text).then(() => toast('Caption and link copied.', 'good'), () => toast('Couldn’t copy; select the caption and copy it.', 'bad'));
     else if (d.rpic) { reportPic = d.rpic; openReport(); }
     else if (d.act === 'report-share' && report) navigator.share({ files: [report.file], text: report.text, url: GAME_URL }).catch(() => {});
-    else if (d.tabGo) { tab = d.tabGo; dirty = true; }
+    else if (d.tabGo) { tab = d.tabGo; drawPanels(); showTabs(); }
     if ('close' in d) t.closest('dialog')?.close();
   });
   document.addEventListener('change', (e) => {
