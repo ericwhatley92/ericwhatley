@@ -71,7 +71,7 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
   (it can share the map's camera code from the map plan's M1).
 - **T4** (done; no save v7 was needed, see RECURSION-TREE-NODES.md) the Knowledge tree content, save v7, migration, refund and fixtures.
 - **T5** (done) the Shards and Legacy trees.
-- **T6** the bot builds and the balance pass across the whole game; achievements updated (*Polymath*
+- **T6** (done for the first cycle; numbers in RECURSION-PLAN.md, *The trees, measured*) the bot builds and the balance pass across the whole game; achievements updated (*Polymath*
   and new ones for keystones).
 - **T7** docs: RECURSION-PLAN.md's balance section rewritten with the new numbers.
 

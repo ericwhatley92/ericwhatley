@@ -77,8 +77,8 @@ Object.assign(NODES, {
   c_combo: { tree: 'computational', name: 'Flow state', cost: 10, after: 'c_crit', fx: { add: { combo: 0.1 } }, desc: 'Clicks less than half a second apart stack: +10% each, up to +200%. A pause starts over.' },
   c_feed: { tree: 'computational', name: 'Hands-on research', cost: 25, after: 'c_combo', fx: { add: { clickResearch: 1 } }, desc: 'Each click also gives one second’s worth of research.' },
   c_rack: { tree: 'computational', name: 'Rack density', cost: 20, after: 'c3', syn: [{ on: 'b:rack', per: 'datacenter', x: 0.02 }], desc: 'Server Racks +2% for every Data Center you own.' },
-  c_tier: { tree: 'computational', name: 'Economies of scale', cost: 35, after: 'c3', fx: { add: { tierPay: 0.5 } }, desc: 'Building milestones (25, 50, 100…) multiply output ×2.5 instead of ×2.' },
-  c_tier2: { tree: 'computational', name: 'Bulk discount', cost: 80, after: 'c_tier', fx: { mul: { tierAt: 0.8 } }, desc: 'Milestones come 20% sooner (20, 40, 80…).' },
+  c_tier: { tree: 'computational', name: 'Economies of scale', cost: 40, after: 'c3', fx: { add: { tierPay: 0.25 } }, desc: 'Building milestones (25, 50, 100…) multiply output ×2.25 instead of ×2.' },
+  c_tier2: { tree: 'computational', name: 'Bulk discount', cost: 80, after: 'c_tier', fx: { mul: { tierAt: 0.85 } }, desc: 'Milestones come 15% sooner (21, 43, 85…).' },
   c_k1: { tree: 'computational', name: 'Hand-tuned', cost: 150, after: 'c_combo', group: 'comp', fx: { mul: { click: 25, compute: 0.7 }, add: { clickCrit: 0.05 } }, desc: 'Keystone. Clicks ×25 and critical clicks twice as likely; all other compute ×0.7.' },
   c_k2: { tree: 'computational', name: 'Hands off', cost: 150, after: 'c4', group: 'comp', noClick: true, fx: { mul: { compute: 4 } }, desc: 'Keystone. No clicking at all; compute ×4.' },
   // 🏭 Industrial: supply and power

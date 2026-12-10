@@ -77,7 +77,7 @@ function memo(s) {
   for (const k in s.ven ?? {}) ven += s.ven[k];
   let c = cache.get(s);
   if (!c || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.lay !== s.prestige.layers || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
-    c = { ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map() };
+    c = { ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map(), when: new Map() };
     cache.set(s, c);
   }
   return c;
@@ -147,8 +147,14 @@ const WHEN = {
 function nodeLive(s, N) {
   if (!N.when) return true;
   if (inWhen) return false;
-  inWhen = true;
-  try { return !!WHEN[N.when]?.(s, N); } finally { inWhen = false; }
+  const c = memo(s);   // once per step per node, like the modifiers (the spare-power check adds up every building)
+  let v = c.when.get(N);
+  if (v === undefined) {
+    inWhen = true;
+    try { v = !!WHEN[N.when]?.(s, N); } finally { inWhen = false; }
+    c.when.set(N, v);
+  }
+  return v;
 }
 const synCount = (s, per) => (per === 'tech' ? s.tech.length : per === 'gen' ? s.gen : s.b[per] ?? 0);
 const hasNode = (s, flag) => s.prestige.tree.some((id) => NODES[id]?.[flag]);

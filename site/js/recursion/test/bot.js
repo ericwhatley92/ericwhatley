@@ -5,6 +5,7 @@ import * as S from '../engine/sim.js';
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { UPGRADES } from '../content/upgrades.js';
+import { NODES } from '../content/tree.js';
 
 export const REASONABLE = { cps: 3, power: true, gas: true, research: true, train: true, pickEvent: 'best', sparks: true, upgrades: true };
 export const NEGLECT_POWER = { ...REASONABLE, power: false };
@@ -25,6 +26,41 @@ export const PRESTIGE = { ...REASONABLE, distillWhen: (s, k) => k >= Math.max(3,
 export const singWhen = (s, g) => (s.prestige.ring >= 5 ? false
   : s.age >= 4 || s.prestige.ring > 0 ? g >= Math.max(1, s.prestige.shardsAll) : g >= Math.max(1, s.prestige.shardsAll * 0.5));
 export const FTREE = ['f1', 'f2', 'f3', 'f4', 'f5'];
+// ── tree builds (T6 of docs/RECURSION-TREE-PLAN.md). Each is PRESTIGE with a different order; the rest of
+// the old chains follow, so every build ends up owning the spine. 'greedy' tries every node it can buy and
+// takes the most compute per Knowledge (the log of the gain ÷ the price), the cheapest if none adds compute.
+const REST = [...TREE_ORDER, 'c5', 'n5', 'i5', 'h5'];
+export const BUILDS = {
+  clicker: ['c1', 'c_crit', 'i1', 'n1', 'h1', 't1', 'c2', 'c_combo', 'c_feed', 'c3', 'c_tier', 'c4', 'c_k1', 'c_rack', 'c_tier2'],
+  industrialist: ['n1', 'n_bulk', 'c1', 'i1', 'h1', 't1', 'n2', 'n_solar', 'n_grid', 'c2', 'c3', 'b_cn', 'n3', 'n_spare', 'n_fab', 'n4', 'n_k1', 'b_nh'],
+  researcher: ['i1', 'i_lit', 'c1', 'n1', 'h1', 't1', 'i2', 'i_assist', 'i_eureka', 'i3', 'i_scale', 'c2', 'c3', 'b_ic', 'i4', 'i_lab', 'i_k2'],
+  idler: ['t1', 't_sprint', 'c1', 'i1', 'n1', 'h1', 't2', 't_back', 't_sprint2', 't_patient', 't_bloom', 'c2', 'c3', 't3', 'b_ti', 't4', 't_k2'],
+};
+export const XBUILD = ['x1', 'x2', 'x_inst2', 'x3', 'x_kit', 'x_comp', 'x4', 'x_k1', 'x_mat', 'x_fail', 'x_settle', 'x_ring', 'x_drone', 'x_lag', 'x_gen5', 'x5', 'x_swarm', 'x_star', 'x_probe', 'x_bh', 'x_gal', 'x_hive', 'x_sim'];
+export const treePlan = (name) => ({ ...PRESTIGE, tree: name === 'greedy' ? 'greedy' : [...BUILDS[name], ...REST], xtree: name === 'old' ? PRESTIGE.xtree : XBUILD });
+export function greedyBuy(s, cur = 'knowledge') {
+  // rank everything buyable once, buy down the list, and look again (up to three passes: a bought node can open others)
+  for (let pass = 0; pass < 3; pass++) {
+    const can = Object.keys(NODES).filter((id) => (NODES[id].cur ?? 'knowledge') === cur && !S.nodeNeed(s, id));
+    if (!can.length) return;
+    const base = S.rates(s).compute + 1e-30, P = s.prestige, val = {};
+    for (const id of can) {
+      const had = P.tree.includes(id), lv = P.lv[id];
+      if (!had) P.tree.push(id);
+      if (NODES[id].repeat) P.lv[id] = (lv ?? 0) + 1;
+      s.t += 1e-9;   // the modifier cache keys on time
+      const v = Math.log(Math.max(1e-30, S.rates(s).compute) / base) / S.nodeCost(s, id);
+      if (!had) P.tree.pop();
+      if (NODES[id].repeat) { if (lv === undefined) delete P.lv[id]; else P.lv[id] = lv; }
+      s.t += 1e-9;
+      val[id] = v > 1e-6 ? v : -S.nodeCost(s, id);   // nothing adds compute now: the cheapest first
+    }
+    let bought = 0;
+    for (const id of can.sort((a, b) => val[b] - val[a])) for (let k = 0; k < (NODES[id].repeat ? 20 : 1); k++) { if (S.treeBuy(s, id)) break; bought++; }
+    if (!bought) return;
+  }
+}
+const buyTree = (s, plan) => { if (plan.tree === 'greedy') greedyBuy(s); else if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id); };
 
 const MARKS = {
   rack: (s) => (s.b.rack ?? 0) >= 1, dc: (s) => (s.b.datacenter ?? 0) >= 1, campus: (s) => (s.b.campus ?? 0) >= 1,
@@ -80,7 +116,7 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (plan.sing && plan.mig !== false && S.legacyGain(s) >= 1) {
       log.push(`${Math.round(s.playT - t0)}s MIGRATION +${S.legacyGain(s)} legacy (shards ${s.prestige.shardsAll})`); S.greatMigration(s);
       for (let pass = 0; pass < 10; pass++) for (const id of FTREE) S.treeBuy(s, id);
-      if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id);
+      buyTree(s, plan);
     }
     const mat = S.materialsWanted(s) && S.bestMaterials(s);
     if (mat && S.buildingCost(s, mat) <= s.res.compute * 0.3) S.buy(s, mat);
@@ -93,9 +129,9 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (plan.sing && S.shardGain(s) >= 1 && (plan.singWhen ?? singWhen)(s, S.shardGain(s))) {
       log.push(`${Math.round(s.playT - t0)}s SINGULARITY +${S.shardGain(s)} shards`); S.singularity(s);
       for (let pass = 0; pass < 10; pass++) for (const id of plan.xtree ?? []) S.treeBuy(s, id);
-      if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id);
+      buyTree(s, plan);
     }
-    if (k >= 1 && (plan.distillWhen ? plan.distillWhen(s, k) : plan.distillAt && k >= plan.distillAt)) { log.push(`${Math.round(s.playT - t0)}s (run ${Math.round(s.t)}s, age ${s.age}) distill +${S.knowledgePending(s)}`); S.distill(s); if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of [...(plan.xtree ?? []), ...plan.tree]) S.treeBuy(s, id); }
+    if (k >= 1 && (plan.distillWhen ? plan.distillWhen(s, k) : plan.distillAt && k >= plan.distillAt)) { log.push(`${Math.round(s.playT - t0)}s (run ${Math.round(s.t)}s, age ${s.age}) distill +${S.knowledgePending(s)}`); S.distill(s); for (let pass = 0; pass < 10; pass++) for (const id of plan.xtree ?? []) S.treeBuy(s, id); buyTree(s, plan); }
     for (const [k, f] of Object.entries(MARKS)) if (!(k in at) && f(s)) at[k] = Math.round(s.playT - t0);
   }
   const m = (x) => (x == null ? '—' : `${Math.floor(x / 60)}m${String(x % 60).padStart(2, '0')}`);
