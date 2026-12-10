@@ -17,6 +17,8 @@ import { startDiorama } from './ui/diorama.js';
 import { updateLook } from './ui/look.js';
 import { world, setWorld } from './ui/world.js';
 import { startLife } from './ui/life.js';
+import { startMap } from './ui/map.js';
+import { parseSeed } from './ui/seed.js';
 import { updateFrames, flashFrames } from './ui/frames.js';
 import { drawReport, reportCaption, GAME_URL } from './ui/report.js';
 import { siFrac, siify } from './ui/si.js';
@@ -69,6 +71,9 @@ async function boot() {
   window.recursion.peekWorld = () => lifeCtl?.peek();
   curWorld = world(s);
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
+  // the map: reads the state, never writes it (ui/map.js)
+  const mapCtl = startMap($('#map'), () => s, { still: reducedMotion });
+  $('#dmap').addEventListener('click', () => mapCtl.open());
   setInterval(persist, 30000);
 }
 
@@ -342,6 +347,7 @@ async function persist() {
 }
 async function refreshSnaps() { try { snaps = await Save.listSnapshots(); } catch { snaps = []; } dirty = true; }
 function confirmBox(title, body, yes, fn) {
+  $('#cf-seed').hidden = true;
   $('#cf-h').textContent = title; $('#cf-body').textContent = body; $('#cf-yes').textContent = yes;
   $('#cf-yes').onclick = () => { $('#confirm').close(); fn(); };
   $('#confirm').showModal();
@@ -422,7 +428,8 @@ function wire() {
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
     else if (d.act === 'import') $('#f-import').click();
-    else if (d.act === 'wipe') confirmBox('Start over from nothing?', 'This deletes your game, Knowledge, achievements and recovery points in this browser. Export first if you might want it back. This can’t be undone.', 'Delete everything', async () => { await Save.wipeGame(); s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]); lastAch = 0; await persist(); refreshSnaps(); });
+    else if (d.act === 'wipe') { confirmBox('Start over from nothing?', 'This deletes your game, Knowledge, achievements and recovery points in this browser. Export first if you might want it back. This can’t be undone.', 'Delete everything', async () => { const seed = parseSeed($('#cf-seed-in').value) ?? crypto.getRandomValues(new Uint32Array(1))[0]; await Save.wipeGame(); s = S.newState(seed); lastAch = 0; await persist(); refreshSnaps(); }); $('#cf-seed').hidden = false; $('#cf-seed-in').value = ''; }
+    else if ('copyseed' in d) navigator.clipboard?.writeText(d.copyseed).then(() => toast(`Seed ${d.copyseed} copied.`, '', 2500), () => toast(`Your seed is ${d.copyseed}.`, '', 4000));
     else if (d.open === 'archive') openArchive();
     else if (d.term) openTerm(d.term);
     else if (d.open === 'report') openReport();

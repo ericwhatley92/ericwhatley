@@ -11,6 +11,7 @@ import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
+import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
 import { icon } from './art.js';
@@ -462,6 +463,7 @@ export function paneRecords(s, ctx) {
     <p class="small">Saved in this browser automatically every 30 seconds. <span class="muted" data-live="saved"></span></p>
     <div class="row"><button type="button" class="btn" data-act="export">⬇ Export a save file</button><button type="button" class="btn" data-act="import">📂 Import</button></div>
     ${ctx.snaps.length ? `<p class="small">Recovery points: ${ctx.snaps.map((x, i) => `<button type="button" class="btn btn-sm" data-snap="${i}" title="Age ${x.age}, generation ${x.gen}, ${x.distills} distillations">${new Date(x.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</button>`).join(' ')}</p>` : ''}
+    <p class="small">Your seed: <b class="mono">${seedCode(s.seed)}</b> <button type="button" class="btn btn-sm" data-copyseed="${seedCode(s.seed)}">Copy</button> <span class="muted">It shapes your map. Start over with it to get the same Earth again.</span></p>
     <h3>Settings</h3>
     <div class="settings">
       <label><input type="checkbox" data-set="ticker" ${ctx.settings.ticker ? 'checked' : ''}> News ticker</label>

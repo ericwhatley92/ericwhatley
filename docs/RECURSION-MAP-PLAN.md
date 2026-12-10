@@ -48,7 +48,14 @@ Enter to zoom in, Esc/Backspace to zoom out), works on a phone (pinch, tap), pau
 
 ## Chunks (each one: its own commit, checked in the browser, tests pass, asked before push)
 
-### M1: the map shell and Earth (Facility · Region · Planet)
+### M1: the map shell and Earth (Facility · Region · Planet) (done)
+Built: `ui/map.js` and `ui/seed.js`; a 🗺 Map button beside Expand. Earth is drawn from the seed (land,
+deserts, ice) with up to 24 regions lit by how much you've built, the Ring by segment and orbital
+hardware circling from Age IV. Zooming in on home (wheel, pinch, double-click, `+`, or the list's
+"Zoom in") crossfades into the region: Grandma's house in the middle and a plot per building kind,
+nearest-first, with a count badge. Each plot zooms into its facility, colored by hardware generation.
+Esc/Backspace back out a level, and the breadcrumb is clickable. The seed shows in Records with Copy, and
+*Start over* takes an optional seed (a `7F3A-91C2` code, or any text hashed to one).
 - `ui/map.js`: the dialog, camera, semantic zoom with crossfade, breadcrumb, hit-testing, the side
   panel (read-only for now), keyboard and touch, reduced motion.
 - `ui/seed.js`: a small seeded RNG and noise for coastlines, terrain and plot layout.

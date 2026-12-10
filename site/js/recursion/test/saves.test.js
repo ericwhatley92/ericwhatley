@@ -21,6 +21,8 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
+import { startMap, regionSpots, plotOrder, landAt } from '../ui/map.js';
+import { seedCode, parseSeed } from '../ui/seed.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
@@ -675,6 +677,35 @@ test('the Lab map and the Society pictures draw in every age, with or without hi
   const s = S.newState(1); s.gen = 5;
   const px = [...paneLab(s, S.rates(s)).matchAll(/class="mgen[^"]*"[^>]*width:(\d+)px/g)].map((m) => +m[1]);
   ok(px.length === 5 && px.every((v, i) => !i || v > px[i - 1]), `lineage sizes ${px}`);
+});
+
+test('the map: seeded layouts are stable for a seed and differ between seeds', () => {
+  const a = JSON.stringify([regionSpots(12345), plotOrder(12345)]);
+  eq(JSON.stringify([regionSpots(12345), plotOrder(12345)]), a, 'the same seed drew a different map');
+  ok(JSON.stringify([regionSpots(999), plotOrder(999)]) !== a, 'two seeds drew the same map');
+  for (const seed of [1, 2, 3, 0xdeadbeef]) { const land = landAt(seed); ok(regionSpots(seed).slice(0, 5).every((p) => land(p.x, p.y)), `seed ${seed}: home isn't on land`); }
+  eq(parseSeed(seedCode(0x7f3a91c2)), 0x7f3a91c2, 'a seed code reads back as itself');
+  ok(parseSeed('  ') === null && parseSeed('grandma') === parseSeed('grandma') && parseSeed('grandma') !== parseSeed('grandpa'), 'typed seeds hash');
+});
+
+test('looking at the map changes nothing in the game', async () => {
+  const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
+  ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = '<nav data-map-crumbs></nav><canvas width="400" height="300"></canvas><aside data-map-side></aside>';
+  document.body.append(dlg);
+  try {
+    for (const age of [1, 2, 4]) {
+      const s = S.newState(77); s.age = age;
+      for (const id of ['oldlaptop', 'laptop', 'rack', 'datacenter', 'grid', 'solar', ...(age >= 4 ? ['orbitaldc'] : [])]) s.b[id] = 30;
+      const before = S.fingerprint(s), map = startMap(dlg, () => s);
+      const earth = map.show({ kind: 'earth' });
+      ok(earth.includes('home') && (age < 4 || earth.includes('orbit')), `age ${age}: earth shows ${earth}`);
+      ok(map.show({ kind: 'region' }).includes('datacenter'), 'the region has no data center plot');
+      map.show({ kind: 'facility', id: 'datacenter' });
+      eq(S.fingerprint(s), before, `age ${age}: drawing the map changed the state`);
+    }
+  } finally { dlg.remove(); }
 });
 
 test('the world: stages follow what you build, a distill starts them over, and its traces stay', () => {
