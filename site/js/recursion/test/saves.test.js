@@ -233,6 +233,7 @@ test('the decree: AI becomes SI word by word, when the AGI Age ends', async () =
   s.age = 1; S.advance(s, 2, 1); eq(s.stats.siAt, at, 'and happens once');
   const text = 'The AI Age. AI labs, AI chips and AI law; ClosedAI and AGI stay as they are. AI.';
   eq(siify(text, 0), text); eq(siify(text, 1), text.replaceAll(/\bAI\b/g, 'SI'));
+  eq(siify('By executive order, “AI” will now be called “SI.” AI.', 1), 'By executive order, “AI” will now be called “SI.” SI.', 'a quoted “AI” is the word itself');
   const n = (f) => (siify(text, f).match(/\bSI\b/g) ?? []).length;
   ok(n(0.5) <= n(0.8) && n(0.8) <= 5, 'it only moves one way');
   ok(siify(text, 1).includes('ClosedAI') && siify(text, 1).includes('AGI'), 'names and AGI are left alone');

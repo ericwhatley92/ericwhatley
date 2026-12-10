@@ -56,7 +56,7 @@ const LIST = [
   m('misaligned', (s) => s.age >= 3 && s.align < 30, 'Overseers lose track of what the model is optimizing for. The model says “don’t worry about it.”'),
   m('asi', (s) => t(s, 'asi'), 'Superintelligence achieved. Asked its first wish, it says: “More data. Also, are you all okay?”'),
   // the decree (once ever): from here the UI slowly says SI for AI (ui/si.js)
-  m('decree', (s) => s.stats.siAt != null, 'BREAKING: The President of the United States of Silicon addresses the nation. “It isn’t artificial anymore.” By executive order, AI will now be called SI.'),
+  m('decree', (s) => s.stats.siAt != null, 'BREAKING: The President of the United States of Silicon addresses the nation. “It isn’t artificial anymore.” By executive order, “AI” will now be called “SI.”'),
   m('decree2', (s) => s.stats.siAt != null && s.playT - s.stats.siAt > 900, 'Style guides updated: every “AI” becomes “SI.” Copy editors work through the night, one headline at a time.'),
   m('decree3', (s) => s.stats.siAt != null && s.playT - s.stats.siAt > 7200, 'Last “AI” sign in the country taken down, framed and donated to a museum, where it is labeled “SI (formerly).”'),
   m('s1', (s) => s.prestige.sings >= 1, 'THE SINGULARITY: everything everyone knew is folded into a few shards of pure intelligence. Then it starts again, faster.'),
