@@ -20,7 +20,7 @@ self-hosts them and wires them in. Everything keeps a drawn fallback, so any set
 | — | Planets, galaxies, the Universe, the chip, the specialization trees, the side gutters | procedural or SVG | **No**: they turn, grow or are generated from the seed; paintings would freeze them | — |
 | — | Orbit and the Moon backdrops | NASA photos (Blue Marble, Earthset) | **No**: real photos beat paintings there | — |
 
-## Pack 1: the plot pieces (2 images, transparent)
+## Pack 1: the plot pieces (2 images, transparent) (done, 2026-12-10)
 
 Paste the style block from docs/RECURSION-SPRITES.md first, then:
 

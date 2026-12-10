@@ -11,7 +11,7 @@ import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
 import { lookOf, regionsOf, nameOf, systemOf, starOf, universeOf, galaxyShape } from './cosmos.js';
-import { drawSprite } from './sprites.js';
+import { drawSprite, drawPiece } from './sprites.js';
 import { drawScene, BAND } from './scenes.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
@@ -668,8 +668,8 @@ function drawRegion(g, s, lv, things, t, col, sel) {
     if (th.lm) { drawLandmark(g, th, t, col); if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 2, th.y - 2, th.w + 4, th.h + 4); } label(g, th.label.length > 22 ? th.label.slice(0, 21) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12); continue; }
     g.fillStyle = col.dark ? 'rgba(10,14,20,0.55)' : 'rgba(255,255,255,0.6)';
     g.fillRect(th.x, th.y, th.w, th.h);
-    if (th.key === 'grandma') drawHouse(g, th, col, t);
-    else if (th.key === 'landing') drawDome(g, th, t);
+    if (th.key === 'grandma') { if (!drawPiece(g, 'house', th)) drawHouse(g, th, col, t); }
+    else if (th.key === 'landing') { if (!drawPiece(g, 'landing', th)) drawDome(g, th, t); }
     else drawPlot(g, s, th, col, t);
     if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 2, th.y - 2, th.w + 4, th.h + 4); }
     label(g, th.label.length > 20 ? th.label.slice(0, 19) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12);

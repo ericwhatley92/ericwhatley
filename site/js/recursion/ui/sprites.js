@@ -3,7 +3,7 @@
 // draws one into a box, anchored at the bottom middle. Every kind also has a painted image (self-hosted,
 // /assets/recursion/sprites/<id>.webp, made from docs/RECURSION-SPRITES.md); it's drawn once it has loaded,
 // and the drawn version stands in until then (or if it fails).
-const ART = { has: (id) => Object.hasOwn(DRAW, id) };
+const ART = { has: (id) => Object.hasOwn(DRAW, id) || id === 'house' || id === 'landing' };   // plus the two plot pieces
 const imgs = new Map();
 function art(id) {
   if (!ART.has(id) || typeof Image === 'undefined') return null;
@@ -82,6 +82,15 @@ const DRAW = {
 };
 export const SPRITE_IDS = Object.keys(DRAW);
 
+// Grandma's house or the Mars landing site, painted, in its plot; false until the image has loaded (the
+// map draws its own simple version meanwhile)
+export function drawPiece(g, id, box) {
+  const img = art(id);
+  if (!img) return false;
+  const w = Math.min(box.w, box.h) * 1.05, x = box.x + box.w / 2, y = box.y + box.h - 22;
+  g.drawImage(img, x - w / 2, y - w * 0.86, w, w);
+  return true;
+}
 // draw a kind in a box (x, y, w, h); n is how many you have there: the picture grows with it, and a second
 // and third copy stand behind it at 10 and 100
 export function drawSprite(g, id, box, n, t) {
