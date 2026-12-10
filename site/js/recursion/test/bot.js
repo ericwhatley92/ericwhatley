@@ -123,6 +123,8 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     }
     const mat = S.materialsWanted(s) && S.bestMaterials(s);
     if (mat && S.buildingCost(s, mat) <= s.res.compute * 0.3) S.buy(s, mat);
+    const lab = S.bestResearchB(s);   // like auto-buy's research track, at its default 30%
+    if (lab && S.buildingCost(s, lab) <= s.res.compute * 0.3) S.buy(s, lab);
     for (let k = 0; k < 20; k++) {
       const id = S.bestBuy(s);
       if (!id || S.buildingCost(s, id) > s.res.compute - reserve) break;

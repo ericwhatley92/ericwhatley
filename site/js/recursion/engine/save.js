@@ -199,7 +199,7 @@ export function validateState(s) {
   if (!idsOf(P.memory, NODES) || !levels(P.memLv, P.memory)) return 'tree memory';
   const a = s.auto;
   if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill', 'upgrades', 'tree', 'colonize'].some((k) => typeof a[k] !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0
-    || ['powerSpare', 'powerBudget', 'trainAt', 'upAt'].some((k) => a[k] !== undefined && !(fin(a[k]) && a[k] >= 0 && a[k] <= 100))) return 'automation';
+    || ['powerSpare', 'powerBudget', 'trainAt', 'upAt', 'researchAt'].some((k) => a[k] !== undefined && !(fin(a[k]) && a[k] >= 0 && a[k] <= 100))) return 'automation';
   if (!idsOf(s.ach, ACHIEVEMENTS)) return 'achievements';
   const N = s.news;
   const simId = (id) => { const m = /^sim:(\d+):(\d+)$/.exec(id); return !!m && +m[1] < SIM_NEWS.length; };

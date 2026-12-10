@@ -821,8 +821,8 @@ export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledge
 export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key)); };
 // the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
 // came later and are optional in a save (missing means the default), so no save version changed for them.
-export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10] };
-const AUTO_NUMS_DEFAULT = { powerSpare: 50, powerBudget: 10, trainAt: 100, upAt: 10 };
+export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30] };
+const AUTO_NUMS_DEFAULT = { powerSpare: 50, powerBudget: 10, trainAt: 100, upAt: 10, researchAt: 30 };
 export const autoNum = (s, key) => s.auto[key] ?? AUTO_NUMS[key][2];
 export function setAuto(s, key, val) {
   if (AUTO_NUMS[key]) {
@@ -859,6 +859,21 @@ export function bestMaterials(s) {
     const B = BUILDINGS[id];
     if (!B.materials || !buildingOpen(s, id)) continue;
     const v = (B.materials * M(s, 'b:' + id)) / buildingCost(s, id);
+    if (v > bestV) { bestV = v; best = id; }
+  }
+  return best;
+}
+// research buildings (Autonomous Lab, Theorem Engine, Titan Refinery) as their own track: bestBuy ranks by
+// compute, and once compute buildings stack their tier doublings a lab never wins again (Eric: "if research
+// is skipped over, it just skips it forever"). The most research per unit of cost; auto-buy spends up to
+// researchAt% of your compute on it (prices rise 15% a purchase, so that paces itself). The Simulated
+// Civilization is bought with the other Age VII buildings (cosmicBuy).
+export function bestResearchB(s) {
+  let best = null, bestV = 0;
+  for (const id of COMPUTE_IDS) {
+    const B = BUILDINGS[id];
+    if (!B.research || B.out || id === 'simciv' || !buildingOpen(s, id)) continue;
+    const v = (B.research * M(s, 'b:' + id)) / buildingCost(s, id);
     if (v > bestV) { bestV = v; best = id; }
   }
   return best;
@@ -953,6 +968,8 @@ function automate(s, r) {
     if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
     const mat = materialsWanted(s) && bestMaterials(s);
     if (mat && buildingCost(s, mat) <= s.res.compute * 0.3 * (1 - A_.reserve / 100)) buy(s, mat);
+    const lab = bestResearchB(s);
+    if (lab && buildingCost(s, lab) <= s.res.compute * autoNum(s, 'researchAt') / 100 * (1 - A_.reserve / 100)) buy(s, lab);
     for (let i = 0; i < 5; i++) {
       const id = bestBuy(s);
       if (!id || buildingCost(s, id) > s.res.compute * (1 - A_.reserve / 100)) break;

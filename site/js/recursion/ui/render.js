@@ -388,7 +388,7 @@ export function paneDistill(s) {
     <h3>Automation</h3>
     <div class="autos">${AUTOMATION.map((a) => {
       const open = S.autoOpen(s, a.key);
-      const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
+      const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label> <label class="small">research buildings: up to <input type="number" min="0" max="100" step="5" value="${S.autoNum(s, 'researchAt')}" data-auto-num="researchAt">% of compute</label>`
         : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt"> <b><u>×</u></b> Knowledge earned</label><span class="small muted">Next auto-distill at <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned).</span>`
         : a.key === 'power' && open ? `<label class="small">keep <input type="number" min="0" max="50" step="5" value="${S.autoNum(s, 'powerSpare')}" data-auto-num="powerSpare">% spare</label> <label class="small">spend up to <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'powerBudget')}" data-auto-num="powerBudget">% of capital a second on it</label>`
         : a.key === 'train' && open ? `<label class="small">when a run costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'trainAt')}" data-auto-num="trainAt">% of compute</label>`
