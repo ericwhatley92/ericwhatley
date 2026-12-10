@@ -18,6 +18,7 @@ import { updateLook } from './ui/look.js';
 import { world, setWorld } from './ui/world.js';
 import { startLife } from './ui/life.js';
 import { startMap } from './ui/map.js';
+import { startTreeView } from './ui/treeview.js';
 import { parseSeed } from './ui/seed.js';
 import { updateFrames, flashFrames } from './ui/frames.js';
 import { drawReport, reportCaption, GAME_URL } from './ui/report.js';
@@ -73,6 +74,7 @@ async function boot() {
   curWorld = world(s);
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   // the map: reads the state, never writes it (ui/map.js)
+  treeCtl = startTreeView($('#trees'), () => s);
   mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
     discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); } } });
   $('#dmap').addEventListener('click', () => mapCtl.open());
@@ -80,7 +82,7 @@ async function boot() {
 }
 
 // offline progress: only with the Temporal tree, at its rate and cap, and reported exactly
-let awayFor = 0, mapCtl = null;   // how long the page was closed before this visit (the map's Observer knows)
+let awayFor = 0, mapCtl = null, treeCtl = null;   // how long the page was closed before this visit (the map's Observer knows)
 async function catchUpOffline(away) {
   awayFor = away > 0 ? away : 0;
   if (!(away > 60)) return;
@@ -431,6 +433,11 @@ function wire() {
     else if (d.techpick) { labPick = d.techpick; dirty = true; }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
+    else if (d.trees) treeCtl.open(d.trees);
+    else if (d.respec) {
+      const cur = d.respec, unit = { knowledge: 'Knowledge', shards: 'Shards', legacy: 'Legacy' }[cur];
+      confirmBox(`Take back your ${unit}?`, `All ${S.respecRefund(s, cur)} ${unit} spent in this tree comes back to spend again${s.t < 60 ? '. This run has only just started, so nothing else changes.' : ', and this run starts over.'} The other trees stay.`, 'Take back', () => { if (!act(S.respec, cur)) { sfx.reset(); egg('respec'); } persist(); treeCtl.refresh(); });
+    }
     else if (d.venture) { if (!act(S.buyVenture, d.venture)) sfx.upgrade(); }
     else if (d.cos) { if (!act(S.buyCosmetic, d.cos)) { sfx.upgrade(); toast(`${COSMETICS[d.cos].name}: yours for good.`, 'good'); } }
     else if ('wear' in d) act(S.wearSkin, d.wear);

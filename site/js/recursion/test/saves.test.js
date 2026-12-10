@@ -21,6 +21,7 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
+import { layoutTree } from '../ui/treeview.js';
 import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen } from '../ui/map.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, panePower, mapActions } from '../ui/render.js';
@@ -858,6 +859,23 @@ test('the tree engine keeps today’s trees: each old node still needs the one b
   const s = S.newState(9); s.prestige.knowledge = 1e6; s.prestige.knowledgeAll = 1e6;
   for (const id of NODE_IDS) { const N = NODES[id]; if (!N.cur && N.after) { ok(S.nodeNeed(s, id), `${id} bought without ${N.after}`); } }
   eq(S.tierMul(25), 2); eq(S.tierMul(25, s), 2); eq(S.techCost(s, 'optim'), TECH.optim.cost);
+});
+
+test('the tree view lays out every tree with no two nodes overlapping, and a made-up graph too', () => {
+  const check = (cur) => {
+    const L = layoutTree(cur);
+    ok(L.ids.length > 0, `${cur}: no nodes`);
+    for (const id of L.ids) ok(Number.isFinite(L.pos[id].x) && Number.isFinite(L.pos[id].y) && L.pos[id].x >= 0 && L.pos[id].y >= 0 && L.pos[id].x <= L.w && L.pos[id].y <= L.h, `${cur}: ${id} is off the page`);
+    for (const a of L.ids) for (const b of L.ids) if (a < b) ok(Math.abs(L.pos[a].x - L.pos[b].x) >= 128 || Math.abs(L.pos[a].y - L.pos[b].y) >= 50, `${cur}: ${a} and ${b} overlap`);
+    for (const e of L.edges) ok(L.ids.includes(e.from) && L.ids.includes(e.to), `${cur}: an edge to nowhere`);
+    return L;
+  };
+  for (const cur of ['knowledge', 'shards', 'legacy']) check(cur);
+  const FAKE = {};
+  for (let i = 0; i < 12; i++) FAKE['zz' + i] = { tree: ['computational', 'industrial', 'humanist'][i % 3], name: 'Z' + i, cost: 1, after: i >= 3 ? ['zz' + (i - 3)] : undefined, any: i >= 6 ? ['zz' + (i - 5), 'zz' + (i - 4)] : undefined };
+  Object.assign(NODES, FAKE);
+  try { const L = check('knowledge'); ok(L.edges.some((e) => e.any), 'one-of edges aren’t drawn'); }
+  finally { for (const id in FAKE) delete NODES[id]; }
 });
 
 test('looking at the map changes nothing in the game', async () => {

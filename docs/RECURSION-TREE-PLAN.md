@@ -67,7 +67,7 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
   anything is built. Nothing in the game changes.
 - **T2** (done: content/tree.js documents the fields; engine/sim.js runs them; tested on a made-up tree) the engine: graph prerequisites (`after`/`any`), exclusive groups, respec, and the new effect
   kinds, tested on a small fake tree. Today's content still works unchanged.
-- **T3** the tree view: a pannable graph with a details panel, keyboard reachable, readable on a phone
+- **T3** (done: ui/treeview.js, opened from the Distill tab; laid out from the prerequisites alone) the tree view: a pannable graph with a details panel, keyboard reachable, readable on a phone
   (it can share the map's camera code from the map plan's M1).
 - **T4** the Knowledge tree content, save v7, migration, refund and fixtures.
 - **T5** the Shards and Legacy trees.

@@ -481,3 +481,35 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .cf-seed input { font: inherit; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--card2); color: var(--fg); }
 .map-acts { display: grid; gap: 6px; margin-top: 10px; }
 .map-acts .btn { justify-content: center; }
+
+/* ── the specialization trees (ui/treeview.js): a graph you pan, nodes are buttons */
+.tv-tabs { display: flex; gap: 6px; }
+.tv-tabs .btn.on { border-color: var(--accent); color: var(--accent); }
+.tv-view { position: relative; overflow: hidden; touch-action: none; cursor: grab; min-height: 0; }
+.tv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tv-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.tv-ring { fill: none; stroke: var(--line); stroke-dasharray: 2 6; opacity: .6; }
+.tv-region { fill: var(--muted); font: 600 13px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; }
+.tv-edge { stroke: var(--line); stroke-width: 2; }
+.tv-edge.any { stroke-dasharray: 6 5; }
+.tv-edge.near { stroke: var(--muted); }
+.tv-edge.lit { stroke: var(--accent); stroke-width: 3; }
+.tv-node { position: absolute; display: grid; align-content: center; gap: 1px; text-align: center; font: inherit; font-size: 12px; line-height: 1.15; padding: 3px 6px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--card2); color: var(--fg); cursor: pointer; overflow: hidden; }
+.tv-node b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-node span { font-size: 11px; color: var(--muted); }
+.tv-node.own { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card2)); }
+.tv-node.can { border-color: var(--good, var(--accent)); box-shadow: 0 0 0 1px var(--good, var(--accent)) inset; }
+.tv-node.locked { opacity: .45; }
+.tv-node.shut { opacity: .35; text-decoration: line-through; }
+.tv-node.key { border-radius: 18px; border-width: 2px; }
+.tv-node.deep { border-style: double; border-width: 3px; }
+.tv-node.sel, .tv-node:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tv-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 14px; }
+.tv-key { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--line); background: var(--card2); vertical-align: middle; }
+.tv-key.own { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 30%, var(--card2)); }
+.tv-key.can { border: 2px solid var(--good, var(--accent)); }
+.tv-key.locked { opacity: .45; }
+.tv-key.shut { opacity: .3; }
+.tree-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.tree-sum .item { display: grid; gap: 2px; text-align: left; }

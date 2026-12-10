@@ -6,6 +6,7 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.j
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
+import { CURS } from './treeview.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
@@ -367,11 +368,12 @@ export function paneDistill(s) {
     ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
     <h3>Specialization</h3>
     ${S.respecRefund(s) ? `<p class="small">Want a different build? <button type="button" class="btn btn-sm" data-act="respec">↺ Redistribute Knowledge (${num(S.respecRefund(s))})</button> <span class="muted">${s.t < 60 ? 'Free now: this run has only just started.' : 'Restarts this run.'}</span></p>` : ''}
-    <div class="trees">${Object.entries(TREES).map(([tid, T]) => `<div class="tree ${T.later ? 'later' : ''}"><b>${T.icon} ${esc(T.name)}</b><span class="small muted">${esc(T.desc)}</span>
-      ${T.later || (T.cur === 'shards' && !P.sings) || (T.cur === 'legacy' && !P.migrations) ? '' : NODE_IDS.filter((id) => NODES[id].tree === tid).map((id) => {
-        const N = NODES[id], lv = S.nodeLevel(s, id), own = !N.repeat && lv > 0, why = S.nodeNeed(s, id), cost = S.nodeCost(s, id);
-        return `<button type="button" class="node ${own ? 'own' : ''} ${N.repeat ? 'deep' : ''} ${N.cur === 'shards' ? 'shard' : N.cur === 'legacy' ? 'legacy' : ''}" data-node="${id}" ${own || why ? 'disabled' : ''} title="${esc(why && !own ? why : N.desc)}"><b>${esc(N.name)}${N.repeat ? ` <span class="mono">Lv ${lv}</span>` : ''}</b><span>${esc(N.desc)}</span><span class="mono small">${own ? '✓ owned' : `${num(cost)} ${N.cur === 'shards' ? 'Shard' + (cost === 1 ? '' : 's') : N.cur === 'legacy' ? 'Legacy' : 'Knowledge'}`}</span></button>`;
-      }).join('')}</div>`).join('')}</div>
+    <p class="small">Each tree is a graph: nodes need the ones before them, some need one of two, and keystones come in pairs (one or the other; take back to switch).</p>
+    <div class="tree-sum">${CURS.filter((c) => c.open(s)).map((c) => {
+      const ids = NODE_IDS.filter((id) => (NODES[id].cur ?? 'knowledge') === c.cur && !TREES[NODES[id].tree]?.later), own = ids.filter((id) => P.tree.includes(id)).length;
+      const can = ids.filter((id) => !S.nodeNeed(s, id)).length;
+      return `<button type="button" class="item" data-trees="${c.cur}"><b>${c.name} tree</b><span class="small muted">${own}/${ids.length} nodes · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="small ${can ? 'good' : 'muted'}">${can ? `${can} you can buy now` : 'Open the tree'}</span></button>`;
+    }).join('') || '<p class="small muted">Your first distillation opens the Knowledge tree.</p>'}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
     <h3>Automation</h3>
     <div class="autos">${AUTOMATION.map((a) => {
