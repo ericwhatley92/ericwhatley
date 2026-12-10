@@ -1,12 +1,13 @@
 // sprites.js: a drawn picture for every building and power kind (docs/RECURSION-MAP2-PLAN.md, MV4), in one
 // simple 2.5D style: blocks with a lit top and a shaded side, a few lights that blink. drawSprite(g, id, …)
-// draws one into a box, anchored at the bottom middle. If a painted image is added for a kind (self-hosted,
-// /assets/recursion/sprites/<id>.png, listed in ART), it's drawn instead; nothing else changes.
-const ART = new Set([]);   // ids that have a painted image (none yet: see docs/RECURSION-SPRITES.md)
+// draws one into a box, anchored at the bottom middle. Every kind also has a painted image (self-hosted,
+// /assets/recursion/sprites/<id>.webp, made from docs/RECURSION-SPRITES.md); it's drawn once it has loaded,
+// and the drawn version stands in until then (or if it fails).
+const ART = { has: (id) => Object.hasOwn(DRAW, id) };
 const imgs = new Map();
 function art(id) {
   if (!ART.has(id) || typeof Image === 'undefined') return null;
-  if (!imgs.has(id)) { const i = new Image(); i.src = `/assets/recursion/sprites/${id}.png`; imgs.set(id, i); }
+  if (!imgs.has(id)) { const i = new Image(); i.src = `/assets/recursion/sprites/${id}.webp`; imgs.set(id, i); }
   const i = imgs.get(id);
   return i.complete && i.naturalWidth ? i : null;
 }
@@ -86,7 +87,7 @@ export const SPRITE_IDS = Object.keys(DRAW);
 export function drawSprite(g, id, box, n, t) {
   const img = art(id), grow = 0.62 + 0.38 * Math.min(1, Math.log10(1 + n) / 3), cx = box.x + box.w / 2, base = box.y + box.h - 22;
   const one = (x, y, s) => {
-    if (img) { const w = box.w * 0.9 * s, h = (w * img.naturalHeight) / img.naturalWidth; g.drawImage(img, x - w / 2, y - h, w, h); }
+    if (img) { const w = Math.min(box.w, box.h) * 1.05 * s; g.drawImage(img, x - w / 2, y - w * 0.86, w, w); }   // the painted ones fill their square to about 86% down
     else (DRAW[id] ?? DRAW.rack)(g, x, y, s * (box.w / 116), t);
   };
   g.save(); g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip();
