@@ -204,7 +204,7 @@ Each layer resets everything below it and grants a currency spent on permanent u
 
 **Distillation (v1):** Knowledge earned = ⌊(all-time compute / 5×10⁶)^(1/3)⌋ minus Knowledge already earned. Each Knowledge earned (spent or not) gives +2% compute and pushes the data wall out. The Distill button shows exactly what you'd get.
 
-**Specialization trees:** seven named trees, each a chain of nodes bought with the layer's currency. v1 ships five with four nodes each plus one endless **depth** node per tree (each level costs 1.5–1.7× the last: compute, research, the data wall, capital, offline hours). They're bought with Knowledge: **Computational** (click and building output), **Intellectual** (research, cheaper training), **Industrial** (cheaper infrastructure and power), **Humanist** (trust, better event outcomes), **Temporal** (offline progress, faster ticks of automation). **Expansionist** and **Fundamental** appear with layers 2–3.
+**Specialization trees** (rebuilt Dec 2026, [RECURSION-TREE-PLAN.md](RECURSION-TREE-PLAN.md), node list in [RECURSION-TREE-NODES.md](RECURSION-TREE-NODES.md)): one branching tree per currency, each opened as a graph you pan from the Distill tab. **Knowledge** (66 nodes): five regions around a center, Computational (clicks and scale), Industrial (supply and power), Humanist (goodwill and events), Temporal (offline and the shape of a run), Intellectual (research and models); the old four-node chains are the spines, new nodes fork off them, five bridges need a node from each neighbor, and each region ends in a **keystone pair** (one or the other). **Shards** (24, Expansionist): momentum, reach (Ages IV–V), ignition (Ages VI–VII). **Legacy** (20, Fundamental): memory (Ring segments, a shell and collectors carried across resets), stars, minds. Each tree can be taken back for its own currency, free right after a reset. Endless **depth** nodes (each level 1.5–2.2× the last) stay at the leaves. Effects go beyond flat multipliers: synergies, conditions (trust, spare power, the first minutes of a run, after time away), critical and combo clicks, milestone size and timing, event frequency, earlier automation, and keystone trade-offs.
 
 **Automation (anti-grind):** distillations unlock toggles, each off until you switch it on:
 - 1st: **auto-buy** (buys the cheapest affordable infrastructure, with a reserve you set);
@@ -261,6 +261,36 @@ Numbers are plain doubles. Each prestige layer resets the run, so by design a si
 - **Target pacing:** first building within 15 seconds of clicking, first data center around 10 minutes, Age II around 45–60 minutes, first distillation possible at ~40 minutes and worth it at ~60–90. Distillation should make the next Age I take about half as long.
 - A **bot** (`test/bot.js`) plays greedily with the same commands as the UI, at a few strategies, and reports when each milestone happens. Tests assert the pacing stays in bands, so a content change that breaks the curve fails a test.
 - Power, trust and displacement are where the decisions are. The bot checks that ignoring power stalls you and that gas-only power drags trust into regulation.
+
+### The trees, measured (2026-12-09, T6)
+The bot (`test/bot.js`) plays the trees five ways: **greedy** (tries every node it can buy and takes the
+most compute per Knowledge) and four fixed orders, **clicker**, **industrialist**, **researcher** and
+**idler**, each followed by the old chains and the new Shards order (`treePlan(name)`). The baseline is
+`PRESTIGE`, today's player on the old 25 nodes. Seed 1, 3 clicks a second, 20 hours of play:
+
+| build | Age II | 10 Knowledge | Age III | first Singularity |
+|---|---|---|---|---|
+| baseline (old trees) | 37 m | 1 h 15 | 7 h 06 | 18 h 26 |
+| greedy | 37 m (0%) | 1 h 15 (0%) | 6 h 23 (−10%) | 17 h 24 (−6%) |
+| clicker | 37 m (0%) | 1 h 14 (−2%) | 6 h 49 (−4%) | 16 h 22 (−11%) |
+| researcher | 37 m (0%) | 1 h 19 (+6%) | 7 h 17 (+3%) | 17 h 54 (−3%) |
+| idler | 58 m (+55%) | 1 h 18 (+3%) | 7 h 17 (+3%) | 19 h 05 (+4%) |
+| industrialist | 53 m (+42%) | 1 h 13 (−3%) | 7 h 06 (0%) | after 20 h (+9% or more) |
+
+Every build is within the plan's bounds (typical ±15%, none more than 25% ahead). The idler and
+industrialist reach Age II later because their first Knowledge goes to nodes that don't add clicks
+(the bot never leaves the page, so the idler's offline nodes do nothing for it); they catch up by Age
+III. The first clicker run was 24% ahead at the Singularity: *Economies of scale* paid ×2.5 a
+milestone, ×4.8 on a building past 400. It now pays ×2.25, and *Bulk discount* brings milestones 15%
+sooner instead of 20%.
+
+Not measured yet: the later cycles (Ages IV–VII) with the Shards and Legacy trees, which take the bot
+40+ hours a build. The guards from before still hold by construction: only n5, x3 and f_wall move the
+data wall, and the one node that multiplies Knowledge from Shards (*Deep roots*, x_k1) halves the next
+Shards to pay for it. Watch that one in a long run.
+
+A bug the bot found: *Spare capacity*'s condition re-added every building's power draw on each
+modifier lookup, which made a run eight times slower. Tree conditions are now worked out once a step.
 
 ### Players who don't click nonstop (2026-12-09)
 Eric asked whether the length bot clicks continuously. It did: `REASONABLE` clicks 3 times a second

@@ -73,7 +73,7 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
 - **T5** (done) the Shards and Legacy trees.
 - **T6** (done for the first cycle; numbers in RECURSION-PLAN.md, *The trees, measured*) the bot builds and the balance pass across the whole game; achievements updated (*Polymath*
   and new ones for keystones).
-- **T7** docs: RECURSION-PLAN.md's balance section rewritten with the new numbers.
+- **T7** (done) docs: RECURSION-PLAN.md's balance section rewritten with the new numbers.
 
 ## Decided (2026-12-09)
 Eric hadn't reached the trees yet and left these to judgment; decided for a player meeting them fresh:
