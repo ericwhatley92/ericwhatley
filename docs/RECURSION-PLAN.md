@@ -345,6 +345,15 @@ casual numbers are a guide to how long a relaxed player takes.
   (a dot per breakthrough by age: done, new, next with its progress) with the picked one's card, and a
   lineage of the run's models; with auto-research on, the buy list folds under "Pick one yourself".
   Not done: the world reacting to particular breakthroughs.
+- **The map needs another major pass (Eric, 2026-12-10).** Planned in RECURSION-MAP2-PLAN.md (MV1–MV7:
+  rotatable planets, explorable regions, art for every building, zooming from facility to multiverse, a
+  seeded universe); four questions for Eric before building.
+- **The Distill tab still jumps (Eric, 2026-12-10: "still seeing the scroll thing on the distill tab").**
+  Fixed twice without reproducing his case: a confirmed distillation now goes to the top (`toTop`), and
+  "Distill to go higher" brings the tabs into view (`showTabs`). Neither path jumps in local tests (Age I
+  and Age III saves, 1440 × 900). Next: ask exactly what he clicks and where he ends up (a screen
+  recording would settle it), check auto-distill firing while on the tab, the Distill pane re-rendering
+  as its numbers tick (focus, `morph`), and his browser and window size.
 - **Visualizations for the Society tab (done).** A hundred people (how many trust you, how many are out
   of work, the same people as the numbers move); meters for trust, alignment and displacement with
   their thresholds and where they're drifting; and the last half hour of all three (sampled by the page
