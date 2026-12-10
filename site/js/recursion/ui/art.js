@@ -19,7 +19,16 @@ const BLING = {
   diamonds: '<g class="studs" fill="#e8f7ff" stroke="#9fd8ff" stroke-width="2">' + [[76, 46], [284, 46], [76, 254], [284, 254]].map(([x, y]) => `<path d="M${x} ${y - 10}l9 10-9 10-9-10z"/>`).join('') + '</g>',
 };
 export const BLING_IDS = Object.keys(BLING).concat('pins');
-export function chipSVG(stage = 1, bling = []) {
+// the chip's surroundings in the later ages, drawn behind it (the world plan, docs/RECURSION-LOOK-PLAN.md):
+// an antenna and a satellite on its orbit (IV), a light-lag echo of the die (V), a corona (VI), galaxy arms (VII)
+const AURA = {
+  orbit: '<g class="aura-orbit"><path d="M180 32V12M166 8q14 10 28 0" fill="none"/><circle cx="180" cy="8" r="3"/><g class="sat-orbit"><ellipse cx="180" cy="150" rx="176" ry="40" fill="none" transform="rotate(-12 180 150)"/><circle class="sat" cx="356" cy="113" r="5"/></g></g>',
+  echo: '<rect class="aura-echo" x="74" y="22" width="236" height="236" rx="22"/><rect class="aura-echo e2" x="86" y="12" width="236" height="236" rx="22"/>',
+  star: '<g class="aura-star"><circle cx="180" cy="150" r="150" class="corona"/>' + Array.from({ length: 16 }, (_, i) => `<path d="M180 150 L${(180 + Math.cos(i / 16 * Math.PI * 2) * 175).toFixed(1)} ${(150 + Math.sin(i / 16 * Math.PI * 2) * 150).toFixed(1)}" />`).join('') + '</g>',
+  galaxy: '<g class="aura-galaxy">' + [0, 1].map((a) => `<path d="${Array.from({ length: 40 }, (_, k) => { const f = k / 39, r = 40 + f * 130, ang = a * Math.PI + f * 4.2; return `${k ? 'L' : 'M'}${(180 + Math.cos(ang) * r).toFixed(1)} ${(150 + Math.sin(ang) * r * 0.6).toFixed(1)}`; }).join(' ')}"/>`).join('') + '</g>',
+};
+export const auraFor = (age) => (age >= 7 ? 'galaxy' : age >= 6 ? 'star' : age >= 5 ? 'echo' : age >= 4 ? 'orbit' : '');
+export function chipSVG(stage = 1, bling = [], aura = '') {
   const { g: G, label } = STAGES[stage] ?? STAGES[1];
   let pins = '', cells = '';
   const np = 5 + stage;
@@ -33,6 +42,7 @@ export function chipSVG(stage = 1, bling = []) {
   return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage}${bling.map((b) => ` bl-${b}`).join('')}">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
     <circle cx="180" cy="150" r="150" fill="url(#glow)" class="glow"/>
+    ${AURA[aura] ?? ''}
     ${rings}
     <g class="pins">${pins}</g>
     <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>

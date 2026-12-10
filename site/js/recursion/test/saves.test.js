@@ -20,7 +20,7 @@ import { lookAt, updateLook, look } from '../ui/look.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
-import { SPECIES } from '../ui/life.js';
+import { SPECIES, SCENERY } from '../ui/life.js';
 import { termCard, glossaryList, resources } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
@@ -673,7 +673,11 @@ test('the world: stages follow what you build, a distill starts them over, and i
   ok(w.seeds > 0 && world(d).seeds === w.seeds, 'Knowledge seeds stay');
   d.prestige.shardsAll = 3; ok(world(d).shards > 0, 'Shards leave crystals');
   // creatures' windows are real stages
-  for (const [id, sp] of Object.entries(SPECIES)) ok(stageIndex(sp.from) >= 0 && stageIndex(sp.to) > stageIndex(sp.from), `${id}'s window`);
+  for (const [id, sp] of Object.entries(SPECIES)) ok(stageIndex(sp.from) >= 0 && (sp.to == null || stageIndex(sp.to) > stageIndex(sp.from)), `${id}'s window`);
+  for (const [id, sc] of Object.entries(SCENERY)) ok(stageIndex(sc.from) >= 0 && (sc.to == null || stageIndex(sc.to) > stageIndex(sc.from)), `the ${id} scenery's window`);
+  // every stage of every age brings something new to the gutters or the frames
+  const brings = (id) => Object.values(SPECIES).some((sp) => sp.from === id) || Object.values(SCENERY).some((sc) => sc.from === id) || FRAMES.some((f) => f.from === id);
+  ok(STAGE_IDS.filter((id) => !brings(id)).length <= 4, `stages that change nothing: ${STAGE_IDS.filter((id) => !brings(id))}`);
   for (const f of FRAMES) ok(stageIndex(f.from) >= 0, `the ${f.name} frame's stage`);
 });
 

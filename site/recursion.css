@@ -57,6 +57,49 @@ body.life-hover { cursor: pointer; }
 .frame .pencil { fill: none; stroke: var(--muted); stroke-width: 1.1; stroke-linecap: round; opacity: .55; }
 .frame .tape { fill: rgba(238, 222, 170, .62); stroke: rgba(180, 160, 110, .35); stroke-width: .6; }
 :root[data-theme="light"] .frame .tape { fill: rgba(232, 208, 140, .7); }
+.frame .tie { fill: var(--muted); opacity: .75; }
+.frame .led { fill: var(--good); animation: fr-blink 2.4s steps(1) infinite; }
+@keyframes fr-blink { 0%, 70% { opacity: 1; } 71%, 78% { opacity: .2; } 79% { opacity: 1; } }
+.frame .rail { stroke: var(--muted); stroke-width: 1; opacity: .55; }
+.frame .screw { fill: var(--card2); stroke: var(--muted); stroke-width: .8; }
+.frame .glow { stroke: var(--accent); stroke-width: 2; opacity: .45; animation: fr-pulse 3.5s ease-in-out infinite; }
+@keyframes fr-pulse { 50% { opacity: .15; } }
+.frame .bus { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 2 7; opacity: .7; animation: fr-flow 1.4s linear infinite; }
+@keyframes fr-flow { to { stroke-dashoffset: -18; } }
+.frame .chipc { fill: var(--card2); stroke: var(--accent); stroke-width: 1; }
+.frame .hz-a { fill: #f5c400; } .frame .hz-b { fill: #1d1d1d; }
+.frame .rivet { fill: var(--muted); opacity: .8; }
+.frame .clean { stroke: var(--accent); stroke-width: .9; opacity: .4; }
+.frame .guard { fill: none; stroke: #7fb8ff; stroke-width: 1.6; opacity: .75; }
+:root[data-theme="light"] .frame .guard { stroke: #2563eb; }
+.frame .orbit { stroke: var(--warn); stroke-width: 1.2; stroke-dasharray: 1 6; stroke-linecap: round; opacity: .8; animation: fr-flow 6s linear infinite; }
+.frame .solar rect { fill: #1e3a8a; stroke: #93c5fd; stroke-width: .8; } .frame .solar path { stroke: #93c5fd; stroke-width: .6; fill: none; }
+.frame .echo { stroke: var(--accent); stroke-width: 1; opacity: .18; }
+.frame .glare { stroke: #ffd23f; stroke-width: 2; opacity: .7; filter: drop-shadow(0 0 3px #ffd23f); }
+:root[data-theme="light"] .frame .glare { stroke: #c08a00; filter: none; }
+.frame .sparkle { fill: #fff3b0; animation: fr-pulse 2.8s ease-in-out infinite; }
+:root[data-theme="light"] .frame .sparkle { fill: #d49a00; }
+.frame .lens { fill: none; stroke: var(--accent); stroke-width: 1; opacity: .55; }
+.frame .stardot { fill: var(--fg); opacity: .55; }
+/* misaligned: the frames crackle */
+body.w-misaligned .frame .fr { animation: fr-crackle 4s steps(1) infinite; }
+@keyframes fr-crackle { 0%, 91% { transform: none; filter: none; } 92% { transform: translate(1px, -1px); filter: hue-rotate(140deg); } 94% { transform: translate(-1px, 1px); } 96% { transform: none; filter: none; } }
+body.calm .frame .led, body.calm .frame .glow, body.calm .frame .bus, body.calm .frame .orbit, body.calm .frame .sparkle, body.calm.w-misaligned .frame .fr { animation: none; }
+/* the ticker's chrome (frames.js tickerLook): only the label and the bottom edge change; the headline never does */
+.ticker { position: relative; }
+.ticker::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+.ticker.tk-paper .tk-label { background: #eedfa8; color: #3b2f12; rotate: -1.5deg; border-radius: 2px; box-shadow: 1px 1px 0 rgba(0,0,0,.25); }
+.ticker.tk-led .tk-label { background: #050806; color: var(--accent); text-shadow: 0 0 6px var(--accent); letter-spacing: .12em; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.ticker.tk-led::after { background: radial-gradient(circle, var(--accent) 0 1px, transparent 1.4px) 0 0 / 6px 2px; opacity: .6; }
+.ticker.tk-holo .tk-label { background: linear-gradient(100deg, #67e8f9, #a78bfa, #f472b6, #67e8f9) 0 0 / 300% 100%; color: #0b1020; animation: tk-holo 6s linear infinite; }
+.ticker.tk-holo::after { background: linear-gradient(90deg, transparent, #67e8f9, #a78bfa, #f472b6, transparent); opacity: .5; }
+@keyframes tk-holo { to { background-position: 300% 0; } }
+.ticker.tk-laser .tk-label { background: transparent; color: var(--accent); border: 1px solid var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); }
+.ticker.tk-laser::after { height: 1px; background: linear-gradient(90deg, transparent 0 40%, var(--accent) 50%, transparent 60% 100%) 0 0 / 200% 100%; animation: tk-laser 3s linear infinite; }
+@keyframes tk-laser { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.ticker.tk-star .tk-label { background: radial-gradient(circle at 20% 30%, #fff 0 .6px, transparent 1px), radial-gradient(circle at 75% 65%, #fff 0 .5px, transparent 1px), #0b0b1a; color: #ffd23f; border: 1px solid #ffd23f55; }
+.ticker.tk-star::after { background: linear-gradient(90deg, transparent, #ffd23f, transparent); opacity: .45; }
+body.calm .ticker.tk-holo .tk-label, body.calm .ticker.tk-laser::after { animation: none; }
 .frame.flash { animation: frame-flash 1.6s ease-out; }
 @keyframes frame-flash { 0% { filter: drop-shadow(0 0 0 var(--accent)); } 25% { filter: drop-shadow(0 0 8px var(--accent)) brightness(1.6); } 100% { filter: none; } }
 /* a reset, at the chip: distilling squeezes it into a smaller, brighter model; The Singularity flashes white */
@@ -335,3 +378,19 @@ body.scene-big .core { z-index: 61; }
 .decree { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 8px 12px; font-size: 13.5px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .decree span { flex: 1 1 260px; }
 .decree[hidden] { display: none; }
+
+/* the chip's surroundings in the later ages (ui/art.js AURA) */
+.chip .aura-orbit { stroke: var(--muted); stroke-width: 2.5; fill: var(--muted); }
+.chip .aura-orbit .sat-orbit ellipse { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 3 7; opacity: .7; }
+.chip .aura-orbit .sat { fill: var(--warn); stroke: none; }
+.chip .sat-orbit { transform-origin: 180px 150px; animation: chip-orbit 14s linear infinite; }
+@keyframes chip-orbit { to { transform: rotate(360deg); } }
+.chip .aura-echo { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .22; animation: chip-echo 3s ease-in-out infinite; }
+.chip .aura-echo.e2 { opacity: .1; animation-delay: .4s; }
+@keyframes chip-echo { 50% { transform: translate(-6px, 6px); } }
+.chip .aura-star .corona { fill: #ffd23f; opacity: .12; animation: chip-corona 4s ease-in-out infinite; }
+.chip .aura-star path { stroke: #ffd23f; stroke-width: 2; opacity: .25; }
+@keyframes chip-corona { 50% { opacity: .22; } }
+.chip .aura-galaxy { transform-origin: 180px 150px; animation: chip-orbit 60s linear infinite; }
+.chip .aura-galaxy path { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: .16; stroke-dasharray: 1 9; }
+body.calm .chip .sat-orbit, body.calm .chip .aura-echo, body.calm .chip .aura-star .corona, body.calm .chip .aura-galaxy { animation: none; }

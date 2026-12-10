@@ -38,8 +38,8 @@ export function facts(s) {
   return f;
 }
 
-let forced = null;   // for checking the art: setWorld('II.c') pins the stage, null follows the game
-export const setWorld = (id) => { forced = id == null ? null : Math.max(0, stageIndex(id)); };
+let forced = null, forcedMood = null;   // for checking the art: setWorld('II.c') or setWorld('III.b:misaligned') pins the stage (and mood); null follows the game
+export const setWorld = (id) => { const [st, m] = String(id ?? '').split(':'); forced = id == null ? null : Math.max(0, stageIndex(st)); forcedMood = m || null; };
 
 // the world: the highest stage reached, the mood, and the facts
 export function world(s) {
@@ -52,7 +52,7 @@ export function world(s) {
   if (forced != null) stage = forced;
   const [id, age] = LADDER[stage];
   const align = s.age >= 3 ? s.align : 50;
-  const mood = align < MISALIGNED ? 'misaligned' : align >= ALIGNED ? 'aligned' : (s.trust < 30 ? 'regulated' : 'calm');
+  const mood = forcedMood ?? (align < MISALIGNED ? 'misaligned' : align >= ALIGNED ? 'aligned' : (s.trust < 30 ? 'regulated' : 'calm'));
   const p = s.prestige ?? {};
   return {
     stage, id, age, mood, facts: f,
@@ -60,6 +60,7 @@ export function world(s) {
     seeds: Math.min(24, Math.ceil(Math.log2(1 + (p.knowledgeAll ?? 0)) * 2)),
     shards: Math.min(36, Math.ceil(Math.log2(1 + (p.shardsAll ?? 0)) * 3)),
     distills: p.distills ?? 0, sings: p.sings ?? 0,
+    worlds: [...(s.settled ?? [])], bh: (p.bh ?? 0) > 0,
   };
 }
 // a stage window: 0 before `from`, 1 from `from` until `to`, 0 after (stage ids or indexes)

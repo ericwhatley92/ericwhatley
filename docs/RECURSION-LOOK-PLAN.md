@@ -123,16 +123,30 @@ Headlines keep the same font and contrast.
    - The dev override `?world=II.c` (or `recursion.setWorld('II.c')`) for checking.
    - Built as `ui/world.js`, `ui/life.js` and `ui/frames.js`. Gutters need a screen wider than about
      1460 px; on narrower screens the chip, frames and scene carry the world.
-2. **W2, Age I:**
-   - Chip stages a–d.
-   - Tape, then ties, then rails on frames and dividers.
-   - Circuit traces growing in the gutters, with clickable packets.
-   - The ticker's paper strip, then its LED marquee.
-3. **W3, Ages II–III:** neurons, agents, robots and drones, alignment and misalignment stages, the
-   collapse at a Singularity.
-4. **W4, Ages IV–V:** the gutters open onto orbit, satellites, debris, planets as you settle them,
-   ships.
-5. **W5, Ages VI–VII:** Dyson assembly, flares, probes, the black hole, the galaxy, and the hidden egg.
+2. **W2–W5, every age** (done, 2026-12-09). Built in `ui/life.js` (SPECIES, SCENERY), `ui/frames.js`
+   (FRAMES, the ticker) and `ui/art.js` (AURA):
+   - **Gutter life, by stage:**
+     - **Age I:** dust and a stray cursor; circuit traces from the first laptop; packets along them from
+       the first rack (clickable); neurons from the first data center.
+     - **Age II:** agents hopping between nodes (clickable); robot arms and drones from the first
+       factory (drones clickable); clouds of minds.
+     - **Age III:** self-rewriting glyphs; overseer eyes from the first Oversight Lab, watching the
+       nearest glitch or agent; glitches when misaligned (click to patch).
+     - **Age IV:** satellites; mass-driver launches; debris from the Ring (clickable).
+     - **Age V:** your settled worlds as planets with city lights; colony ships between them
+       (clickable).
+     - **Age VI:** the sun with the swarm's panels orbiting it; flares to catch.
+     - **Age VII:** stars and probes hopping between them; the black hole with its accretion disk
+       (click to feed); the galaxy at VII.c, with the "It Was Always You" figure at its core.
+   - **Frames, by stage:** pencil → tape → cable ties and an LED → rack rails and screws → a data glow →
+     dotted data buses → hazard stripes and rivets → clean self-designed lines → blue guard rails →
+     an orbit line → solar-panel corners → the turning ring → a light-lag echo → sun glare and
+     sparkles → starry edges → lensing at the corners. Misaligned, the frames crackle.
+   - **The ticker's label and bottom edge:** paper strip → LED marquee → holographic band → laser link →
+     starlight. The headline never changes.
+   - **The chip's surroundings:** an antenna and a satellite in orbit (IV), a light-lag echo (V), a
+     corona (VI), galaxy arms (VII), on top of its existing five stages.
+   - Rewards are small: one click's worth, or five for debris, flares and the black hole.
 6. **W6, polish:**
    - Sound cues for clickable life.
    - Achievements for discoveries.

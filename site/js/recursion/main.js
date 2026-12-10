@@ -10,7 +10,7 @@ import { TROPHIES } from './content/achievements.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
 import * as R from './ui/render.js';
-import { chipSVG } from './ui/art.js';
+import { chipSVG, auraFor } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
 import { startDiorama } from './ui/diorama.js';
 import { updateLook } from './ui/look.js';
@@ -65,6 +65,7 @@ async function boot() {
   // the world beside the game (ui/world.js): ?world=II.c, or recursion.setWorld('II.c'), pins a stage for checking
   { const q = new URLSearchParams(location.search).get('world'); if (q) setWorld(q); }
   window.recursion.setWorld = (id) => { setWorld(id); dirty = true; };
+  window.recursion.peekWorld = () => lifeCtl?.peek();
   curWorld = world(s);
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   setInterval(persist, 30000);
@@ -159,11 +160,16 @@ function patchKids(to, from) {
 function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); morph(el, html); shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
 // ── the world beside the game: life in the gutters, the cards' frames, and the moments of a reset
 let bgCtl = null, lifeCtl = null, curWorld = null, resetsOf = null, resets = null;
-function pokeLife(kind) {
-  if (kind === 'cursor') { const v = S.click(s); pulseChip(v); sfx.click(); dirty = true; return `+${flop(v)}`; }
+function pokeLife(kind, reward) {
   if (kind === 'shard') openTerm('shards');
   if (kind === 'seed') openTerm('knowledge');
-  return null;
+  if (reward === 'egg') { toast('It was always you.', 'good', 6000); return null; }
+  const n = { click: 1, patch: 1, click5: 5 }[reward];
+  if (!n) return null;
+  let v = 0; for (let i = 0; i < n; i++) v += S.click(s);
+  pulseChip(v); sfx.click(); dirty = true;
+  if (reward === 'patch') toast('Patched. One less glitch loose in the system.', '', 2500);
+  return `+${flop(v)}`;
 }
 function resetMoment(kind) {
   lifeCtl?.moment(kind); bgCtl?.collapse(); flashFrames();
@@ -186,8 +192,9 @@ function drawPanels() {
   $('#era').textContent = siify(`Year ${S.year(s)} · ${AGES[s.age].name}`, siFrac(s));
   // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
   const stage = R.chipStage(s);
-  const bling = `${stage}|${s.cos?.chip ?? []}`;
-  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? []); }
+  const aura = auraFor(curWorld?.age ?? s.age);
+  const bling = `${stage}|${s.cos?.chip ?? []}|${aura}`;
+  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? [], aura); }
   document.body.dataset.age = String(s.age);
   updateLook(s, COSMETICS[s.cos?.skin]?.color ?? null);   // the age's colors, blended by how far through it you are; a shop skin replaces the accent
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
