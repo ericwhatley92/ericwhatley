@@ -342,6 +342,12 @@ const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the 
 // minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
 const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];
 const FAC = { cols: 15, cw: 52, ch: 50, y0: BAND + 16 };   // the machines stand below the scene's backdrop (ui/scenes.js)
+// where machine i of a place stands (its cell), when `shown` are drawn: a few get big cells, so one old laptop
+// isn't a speck; the dev discovery takes the cell after the last machine
+const facCell = (shown, i) => {
+  const big = shown <= 3, cols = big ? 3 : FAC.cols, cw = big ? 170 : FAC.cw, ch = big ? 160 : FAC.ch, x0 = (W - (big ? Math.max(1, shown) : cols) * cw) / 2;
+  return { x: x0 + (i % cols) * cw, y: FAC.y0 + Math.floor(i / cols) * ch, cw, ch };
+};
 const babelPage = (seed) => { const R = rng(hash(seed, 'babel')), A = 'abcdefghijklmnopqrstuvwxyz    ,.'; return Array.from({ length: 3 }, () => Array.from({ length: 38 }, () => A[Math.floor(R() * A.length)]).join('')).join(' / '); };
 export function discoveries(s, lv, away = 0) {
   const out = [], d = (id, x, y, r, glyph, more = {}) => out.push({ key: id, disc: id, x, y, r, glyph, label: ACHIEVEMENTS[id].name, info: ACHIEVEMENTS[id].desc, ...more });
@@ -350,8 +356,8 @@ export function discoveries(s, lv, away = 0) {
     d('m_hello', k.x + 16, k.y + 18, 9, '🖥', { minZ: 1.6, extra: '> HELLO, WORLD_' });
   }
   if (lv.kind === 'facility' && lv.id === DEV_IN[hash(s.seed, 'dev') % DEV_IN.length] && (s.b[lv.id] ?? 0) > 0) {
-    const i = Math.min(s.b[lv.id], 119), x0 = (W - FAC.cols * FAC.cw) / 2;
-    d('m_dev', x0 + (i % FAC.cols) * FAC.cw + FAC.cw / 2, FAC.y0 + Math.floor(i / FAC.cols) * FAC.ch + FAC.ch / 2 - 4, 18, '🗄',
+    const i = Math.min(s.b[lv.id], 119), k = facCell(Math.min(s.b[lv.id], 120), i);
+    d('m_dev', k.x + k.cw / 2, k.y + k.ch / 2 - 4, 18, '🗄',
       { extra: 'README.md: “RECURSION. Step 1: build a computer. Step 2: have it build a better one. Step 3: see step 1.” // TODO(grandma): stop letting it order hardware.' });
   }
   if (lv.kind === 'earth' && away >= 600) d('m_observer', PX + PR * 0.95, PY - PR * 0.92, 12, '👁', { extra: `It says you were gone ${dur(away)}. It doesn’t say what it did.` });
@@ -731,10 +737,15 @@ function drawPlot(g, s, th, col, t) {
 // on row; the color is the hardware generation
 function drawFacility(g, s, lv, t, col) {
   const B = BUILDINGS[lv.id], n = s.b[lv.id] ?? 0, shown = Math.min(n, 120), per = n / Math.max(1, shown);
-  const where = drawScene(g, s, lv.id, t, W, H), { cols, cw, ch, y0 } = FAC, x0 = (W - cols * cw) / 2;
+  const where = drawScene(g, s, lv.id, t, W, H);
   const GEN = ['#5d6b7e', '#4fb3ff', '#3fcf7a', '#ffb454', '#c38bff', '#ff6b78', '#ffe36b', '#ffffff'];
   for (let i = 0; i < shown; i++) {
-    const c = i % cols, r = Math.floor(i / cols), x = x0 + c * cw, y = y0 + r * ch, gen = generation(Math.floor(i * per)), cx = x + cw / 2, cy = y + ch / 2 - 4;
+    const { x, y, cw, ch } = facCell(shown, i), gen = generation(Math.floor(i * per)), cx = x + cw / 2, cy = y + ch / 2 - 4;
+    // the building's painting, with its hardware generation as a colored bar under it (a module in space drifts)
+    const dy = where === 'space' ? Math.sin(t / 900 + i) * 2 : 0, size = Math.min(cw, ch) * 1.08;
+    const base = cy + size * 0.3 + dy;   // where the painting's object stands
+    if (where !== 'space') { g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx, base, size * 0.4, Math.max(4, size * 0.07), 0, 0, 7); g.fill(); }
+    if (drawIcon(g, lv.id, cx, cy - size * 0.04 + dy, size)) { g.fillStyle = GEN[gen]; g.fillRect(cx - size * 0.15, base + Math.max(5, size * 0.09), size * 0.3, 3); continue; }
     if (where === 'space') {   // a module with two panel wings, drifting a little
       const dy = Math.sin(t / 900 + i) * 2;
       g.fillStyle = GEN[gen]; g.globalAlpha = 0.85; g.fillRect(x + 3, cy - 4 + dy, 13, 8); g.fillRect(x + cw - 16, cy - 4 + dy, 13, 8); g.globalAlpha = 1;
@@ -742,7 +753,6 @@ function drawFacility(g, s, lv, t, col) {
       g.fillStyle = (Math.floor(t / 300) + i) % 5 ? GEN[gen] : '#ffffff'; g.fillRect(cx - 2, cy - 2 + dy, 4, 4);
       continue;
     }
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx, y + ch - 7, cw / 2 - 4, 4, 0, 0, 7); g.fill();
     if (B.kind === 'power') { g.fillStyle = GEN[gen]; g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); continue; }
     g.fillStyle = col.dark ? '#1c2430' : '#ffffff'; g.fillRect(x + 6, y + 2, cw - 12, ch - 10);
     g.strokeStyle = GEN[gen]; g.lineWidth = 2; g.strokeRect(x + 6, y + 2, cw - 12, ch - 10);
@@ -760,7 +770,6 @@ export function startMap(dlg, getState, opts = {}) {
   const colors = () => { const cs = getComputedStyle(document.body), v = (k) => cs.getPropertyValue(k).trim(); return { bg: v('--bg') || '#0d1117', fg: v('--fg') || '#e6ebf2', accent: v('--accent') || '#4fb3ff', ink: v('--accent-ink') || '#04121f', dark: document.documentElement.dataset.theme !== 'light' }; };
   const fit = () => Math.min(cv.width / W, cv.height / H);
   const toWorld = (sx, sy) => { const f = fit() * cam.z; return { x: (sx - cv.width / 2) / f + cam.x, y: (sy - cv.height / 2) / f + cam.y }; };
-  // zoomed out, the level sits in the middle; zoomed in, you can pan to its edges but not past them
   const clampCam = () => {
     cam.z = Math.max(0.5, Math.min(ZMAX, cam.z));
     // zoomed out past the fit, the level sits in the middle; zoomed in, the middle of the view stays on the level
