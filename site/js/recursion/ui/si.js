@@ -13,7 +13,10 @@ function hash(str) {
 // a quoted “AI” is the word itself (the decree's own headlines: “AI” will now be called “SI”), so it stays
 const OPEN = '“"‘\'', CLOSE = '”"’\'';
 const quoted = (str, off) => OPEN.includes(str[off - 1]) && CLOSE.includes(str[off + 2]);
+// lines whose joke is the old word (the achievement for turning the order down) keep it too
+const KEEP = ['Nah, it’s AI'];
+const kept = (str, off) => KEEP.some((k) => str.startsWith(k, off - k.indexOf('AI')));
 export function siify(text, f) {
   if (!(f > 0) || !text) return text;
-  return text.replace(/\bAI\b/g, (m, off, str) => (quoted(str, off) ? m : f >= 1 || hash(str.slice(Math.max(0, off - 24), off)) < f ? 'SI' : m));
+  return text.replace(/\bAI\b/g, (m, off, str) => (quoted(str, off) || kept(str, off) ? m : f >= 1 || hash(str.slice(Math.max(0, off - 24), off)) < f ? 'SI' : m));
 }
