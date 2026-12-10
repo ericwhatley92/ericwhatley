@@ -65,6 +65,18 @@ interface no longer uses it.
   -6 px, using `border-image` or a mask, with `pointer-events: none`. Each frame part has stages chosen
   from `world(s)`. Never under text, and the same in both themes.
 
+## Resets are moments, and leave traces (Eric: "distilling should have a type of effect on the UI too. and the shard thing")
+
+The world follows the current run, as the scene does: distilling sends you back to 2027, and the world
+replays from the spare room as you rebuild. What stays are the traces of resets, drawn from the prestige
+counters (log-scaled, capped):
+- **Distilling** condenses the world. Gutter life rushes to the chip; the chip squeezes into a smaller,
+  brighter model; the frames flash; the background tree collapses to its root and regrows a level at a
+  time. A new **Knowledge seed** sprouts at the foot of a gutter, and the seeds stay for good.
+- **The Singularity** (and The Great Migration) pulls everything into one point. The chip shrinks to a
+  white-hot dot and the gutters flare. **Intelligence Shard crystals** fall into the gutters and stay.
+- Seeds and crystals are clickable: each opens its glossary card.
+
 ## The story, age by age
 
 Every stage below is triggered by something you did (in brackets). The age makes the stages
@@ -102,10 +114,15 @@ Headlines keep the same font and contrast.
 
 ## Chunks
 
-1. **W1, the engine:**
+1. **W1, the engine** (done):
    - `world(s)` and its tests.
    - Born/ease/expire and hit areas for free-space life.
-   - The frame layer (one SVG frame on the HUD card) and the dev override `?world=…` for checking.
+   - The frame layer on all three cards (pencil, then tape at I.b), crossfading between stages.
+   - Reset moments, Knowledge seeds and Shard crystals.
+   - Dust motes and a stray cursor (click it: it clicks for you) as the first life.
+   - The dev override `?world=II.c` (or `recursion.setWorld('II.c')`) for checking.
+   - Built as `ui/world.js`, `ui/life.js` and `ui/frames.js`. Gutters need a screen wider than about
+     1460 px; on narrower screens the chip, frames and scene carry the world.
 2. **W2, Age I:**
    - Chip stages a–d.
    - Tape, then ties, then rails on frames and dividers.

@@ -14,6 +14,9 @@ import { chipSVG } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
 import { startDiorama } from './ui/diorama.js';
 import { updateLook } from './ui/look.js';
+import { world, setWorld } from './ui/world.js';
+import { startLife } from './ui/life.js';
+import { updateFrames, flashFrames } from './ui/frames.js';
 import { drawReport, reportCaption, GAME_URL } from './ui/report.js';
 import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
@@ -58,7 +61,12 @@ async function boot() {
   requestAnimationFrame(frame);
   { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
   startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? s.playT - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, s.playT + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
-  startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
+  bgCtl = startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
+  // the world beside the game (ui/world.js): ?world=II.c, or recursion.setWorld('II.c'), pins a stage for checking
+  { const q = new URLSearchParams(location.search).get('world'); if (q) setWorld(q); }
+  window.recursion.setWorld = (id) => { setWorld(id); dirty = true; };
+  curWorld = world(s);
+  lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   setInterval(persist, 30000);
 }
 
@@ -149,8 +157,32 @@ function patchKids(to, from) {
   for (let i = a.length - 1; i >= b.length; i--) a[i].remove();
 }
 function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); morph(el, html); shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
+// ── the world beside the game: life in the gutters, the cards' frames, and the moments of a reset
+let bgCtl = null, lifeCtl = null, curWorld = null, resetsOf = null, resets = null;
+function pokeLife(kind) {
+  if (kind === 'cursor') { const v = S.click(s); pulseChip(v); sfx.click(); dirty = true; return `+${flop(v)}`; }
+  if (kind === 'shard') openTerm('shards');
+  if (kind === 'seed') openTerm('knowledge');
+  return null;
+}
+function resetMoment(kind) {
+  lifeCtl?.moment(kind); bgCtl?.collapse(); flashFrames();
+  if (reducedMotion()) return;
+  const chip = $('#chip'), cls = kind === 'distill' ? 'm-distill' : 'm-sing';
+  chip.classList.remove('m-distill', 'm-sing'); void chip.offsetWidth; chip.classList.add(cls);
+  setTimeout(() => chip.classList.remove(cls), 2400);
+}
+function drawWorld() {
+  curWorld = world(s);
+  updateFrames(curWorld);
+  // a reset happened (by hand or by automation) when its counter goes up; loading a save is not one
+  const now = [s.prestige.distills, s.prestige.sings, s.prestige.migrations];
+  if (resetsOf === s && resets) { if (now[1] > resets[1] || now[2] > resets[2]) resetMoment('sing'); else if (now[0] > resets[0]) resetMoment('distill'); }
+  resetsOf = s; resets = now;
+}
 function drawPanels() {
   const r = S.rates(s);
+  drawWorld();
   $('#era').textContent = siify(`Year ${S.year(s)} · ${AGES[s.age].name}`, siFrac(s));
   // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
   const stage = R.chipStage(s);
@@ -383,7 +415,7 @@ function wire() {
     else { toast('Bold. Noted. The style guides are coming for you anyway, one word at a time.', '', 5000); egg('nahai'); }
     $('#decree').hidden = true; for (const k in shown) delete shown[k]; dirty = true;
   });
-  const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').textContent = on ? '✕ Close' : '⤢ Expand'; };
+  const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); document.body.classList.toggle('scene-big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').textContent = on ? '✕ Close' : '⤢ Expand'; };
   $('#dexpand').addEventListener('click', () => expand(!$('.diorama-wrap').classList.contains('big')));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.diorama-wrap').classList.contains('big')) expand(false); });
   $('#gvisit').addEventListener('click', takeCookie);

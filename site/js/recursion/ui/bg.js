@@ -4,6 +4,7 @@
 // Paused when the tab is hidden (requestAnimationFrame stops) and drawn still under reduced motion.
 // It grows only in the empty space beside the game (two trees, one per side gutter, clipped there), never
 // under the cards; on a screen with no room beside the game it draws nothing.
+// A reset (distilling, The Singularity) collapses it to its root, and it regrows a level at a time.
 const MAX_DEPTH = 10, MIN_GUTTER = 90;
 
 function build(d) {
@@ -125,6 +126,7 @@ export function startBackground(canvas, read) {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  return { collapse: () => { shown = 0; pulses = []; } };
 }
 // how deep the tree is: a level per age, and one per four orders of magnitude of compute
 export const treeDepth = (age, rate) => Math.min(MAX_DEPTH, 2 + age + Math.floor(Math.log10(1 + rate) / 4));

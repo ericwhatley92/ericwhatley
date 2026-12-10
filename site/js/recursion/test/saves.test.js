@@ -18,6 +18,9 @@ import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
+import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
+import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
+import { SPECIES } from '../ui/life.js';
 import { termCard, glossaryList, resources } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
@@ -651,6 +654,50 @@ test('every readout name explains itself, in every age', () => {
     for (const id of TERM_IDS) { const c = termCard(s, id); ok(c.includes(GLOSSARY[id].name) && !/undefined|NaN/.test(c), `${id}'s card in age ${age}: ${c.slice(0, 120)}`); }
   }
   ok(!glossaryList(S.newState(1)).includes('Alignment'), 'the glossary spoils later ages');
+});
+
+test('the world: stages follow what you build, a distill starts them over, and its traces stay', () => {
+  const s = S.newState(11);
+  ok(world(s).id === 'I.a', `a new game starts at ${world(s).id}`);
+  s.b.laptop = 1; ok(world(s).id === 'I.b', `a gaming laptop: ${world(s).id}`);
+  s.b.rack = 1; ok(world(s).id === 'I.c', `a server rack: ${world(s).id}`);
+  s.b.datacenter = 1; ok(world(s).id === 'I.d', `a data center: ${world(s).id}`);
+  s.age = 2; ok(world(s).id === 'II.a', `the AGI Age: ${world(s).id}`);
+  s.b.factory = 1; ok(world(s).id === 'II.c', `a robotic factory: ${world(s).id}`);
+  // every age's start is reached by reaching the age, and the ladder is in age order
+  for (let a = 1; a <= 7; a++) { const t = S.newState(a); t.age = a; ok(world(t).age === a, `age ${a} starts at ${world(t).id}`); }
+  LADDER.forEach(([id, age], i) => ok(i === 0 || age >= LADDER[i - 1][1], `${id} is out of order`));
+  // a distill: the world replays from the start, and leaves a Knowledge seed
+  const d = S.newState(12); d.b.rack = 1; d.prestige.knowledgeAll = 5; d.prestige.distills = 1;
+  const w = world(d); d.b = {}; ok(world(d).id === 'I.a', 'after a distill the world starts over');
+  ok(w.seeds > 0 && world(d).seeds === w.seeds, 'Knowledge seeds stay');
+  d.prestige.shardsAll = 3; ok(world(d).shards > 0, 'Shards leave crystals');
+  // creatures' windows are real stages
+  for (const [id, sp] of Object.entries(SPECIES)) ok(stageIndex(sp.from) >= 0 && stageIndex(sp.to) > stageIndex(sp.from), `${id}'s window`);
+  for (const f of FRAMES) ok(stageIndex(f.from) >= 0, `the ${f.name} frame's stage`);
+});
+
+test('the frames stay on the cards’ edges: never where text can be', () => {
+  // rendered for real, so the measured box is what the page would draw
+  const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-9999px;top:0'; document.body.append(host);
+  try {
+    for (const f of FRAMES) for (const [w, h] of [[360, 220], [700, 120], [330, 900]]) for (const which of ['tlr', 'lrb', 'tlrb']) {
+      host.innerHTML = frameSvg(f, w, h, which);
+      for (const el of host.querySelectorAll('path, g')) {
+        if (el.tagName === 'g' && el.querySelector('g')) continue;
+        const b = el.getBBox(), m = el.getCTM?.() ? el.getBBox() : b;
+        // corners of the box, in the svg's coordinates, through the element's own transform
+        const svg = host.querySelector('svg'), ctm = el.getCTM(), sc = svg.getCTM();
+        const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(sc.inverse().multiply(ctm)); return [p.x - OUT, p.y - OUT]; });
+        // inside the text area means more than IN px in from every edge the card shows, away from its 16 px corners
+        for (const [x, y] of pts) {
+          const inX = x > IN && x < w - IN, inY = y > IN && y < h - IN;
+          const nearCorner = (x < 16 || x > w - 16) && (y < 16 || y > h - 16);
+          ok(!(inX && inY) || nearCorner, `${f.name} frame (${w}×${h}, ${which}) reaches into the card at ${x.toFixed(1)}, ${y.toFixed(1)}`);
+        }
+      }
+    }
+  } finally { host.remove(); }
 });
 
 export async function run(report = () => {}) {

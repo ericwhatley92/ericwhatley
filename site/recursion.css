@@ -45,7 +45,26 @@ body[data-age="4"] .core, body[data-age="5"] .core, body[data-age="6"] .core, bo
 .node.legacy:not(.own) { border-color: #e0a54a; }
 @media (max-width: 520px) { .ringcard { grid-template-columns: auto 1fr; } .ringcard .btn { grid-column: 1 / -1; } }
 /* the self-rewriting tree behind everything (ui/bg.js) */
-#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+#bg, #life { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+/* the world (ui/life.js, ui/frames.js): decoration only, never under text, never taking clicks */
+body.life-hover { cursor: pointer; }
+.lifetip { position: fixed; z-index: 20; max-width: 240px; padding: 6px 9px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--fg); font-size: 12px; line-height: 1.35; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.side { position: relative; }
+.frame { position: absolute; inset: -6px; pointer-events: none; }
+.frame .fr { position: absolute; inset: 0; transition: opacity 2.5s ease; }
+.frame .fr.in, .frame .fr.out { opacity: 0; }
+.frame svg { position: absolute; inset: 0; overflow: visible; }
+.frame .pencil { fill: none; stroke: var(--muted); stroke-width: 1.1; stroke-linecap: round; opacity: .55; }
+.frame .tape { fill: rgba(238, 222, 170, .62); stroke: rgba(180, 160, 110, .35); stroke-width: .6; }
+:root[data-theme="light"] .frame .tape { fill: rgba(232, 208, 140, .7); }
+.frame.flash { animation: frame-flash 1.6s ease-out; }
+@keyframes frame-flash { 0% { filter: drop-shadow(0 0 0 var(--accent)); } 25% { filter: drop-shadow(0 0 8px var(--accent)) brightness(1.6); } 100% { filter: none; } }
+/* a reset, at the chip: distilling squeezes it into a smaller, brighter model; The Singularity flashes white */
+.chip.m-distill { animation: chip-distill 1.6s ease-in-out; }
+@keyframes chip-distill { 0% { transform: none; } 35% { transform: scale(.82); filter: drop-shadow(0 0 18px var(--accent)) brightness(1.5); } 100% { transform: none; filter: none; } }
+.chip.m-sing { animation: chip-sing 2.2s ease-in-out; }
+@keyframes chip-sing { 0% { transform: none; } 40% { transform: scale(.4); filter: drop-shadow(0 0 30px #fff) brightness(3); } 55% { transform: scale(.4); } 100% { transform: none; filter: none; } }
+body.calm .frame .fr { transition: none; } body.calm .frame.flash, body.calm .chip.m-distill, body.calm .chip.m-sing { animation: none; }
 .won-photo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: center 62%; border-radius: 10px; margin: 0 0 12px; }
 .credits a { color: inherit; }
 :root[data-theme="light"] body[data-age="2"] { --accent: #0f8f7a; --accent-ink: #fff; --cell: #a9e3d8; }
@@ -307,6 +326,9 @@ dialog ul { padding-left: 18px; } dialog li { margin-bottom: 6px; }
 .clickcard > .shelf { grid-column: 1 / -1; margin: 4px 0 0; }
 /* the scene, expanded: same picture, bigger (ui/diorama.js scales it to the box) */
 .dexpand { flex: none; }
+/* the lab card is lifted while its scene is expanded, so nothing on the cards (the pinned HUD, the panels, any frame art
+   that makes a card its own layer) can paint over the scene */
+body.scene-big .core { z-index: 61; }
 .diorama-wrap.big { position: fixed; left: 2vw; right: 2vw; top: 12vh; z-index: 60; padding: 8px 14px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6); }
 .diorama-wrap.big .diorama { height: max(calc((96vw - 30px) / 6.3), min(230px, 45vh)); max-height: 70vh; }
 .diorama-wrap.big .dtip { font-size: 14px; }
