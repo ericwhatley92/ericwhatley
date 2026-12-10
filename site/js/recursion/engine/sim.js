@@ -350,6 +350,29 @@ export function grandmaCookie(s) {
   return { kind, gain };
 }
 
+// ── Grandma's daily batch (Eric: a reason to come back tomorrow, without paying for time away). Once a
+// calendar day, ten minutes or more into the save, she brings a plate and you pick one treat: a spark's
+// reward at twice the size. `today` is the player's local date, from the page (the engine stays
+// deterministic). Optional stats: `daily` (the last day taken), `dailies` (how many days).
+export const DAILY_AFTER = 600;
+export const DAILY = {
+  tray: { name: 'A whole tray', sub: '+30 min of compute', icon: '🍪' },
+  oven: { name: 'Fresh from the oven', sub: 'compute ×7 for 2½ min', icon: '🔥' },
+  notebook: { name: 'Her recipe notebook', sub: '+20 min of research', icon: '📖' },
+};
+export const dailyReady = (s, today) => s.playT >= DAILY_AFTER && typeof today === 'string' && s.stats.daily !== today;
+export function dailyBatch(s, kind, today) {
+  if (!dailyReady(s, today)) return 'She’ll be back tomorrow.';
+  if (!Object.hasOwn(DAILY, kind)) return 'Unknown treat.';
+  s.stats.daily = today; s.stats.dailies = (s.stats.dailies ?? 0) + 1;
+  const r = rates(s);
+  let gain = 0;
+  if (kind === 'tray') { gain = Math.min(s.res.compute * 0.3, r.compute * 1800) + 13; addCompute(s, gain); }
+  else if (kind === 'oven') s.mods.push({ key: 'compute', mul: 7, until: s.t + 154 });
+  else { gain = r.research * 1200 + 10; s.res.research += gain; }
+  return { kind, gain };
+}
+
 // ── news
 function queueNews(s, id) {
   const N = s.news;

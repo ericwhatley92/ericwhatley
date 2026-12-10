@@ -340,9 +340,25 @@ function clickChip() {
 let atHome = false, visitAt = null, visitNext = null;
 const GRANDMA_SAYS = ['“Eat something, dear.”', '“I made extra.”', '“You look thin.”', '“Same recipe as always.”', '“Don’t work too late.”'];
 function grandmaTick() {
+  dailyTick();
   visitNext ??= s.playT + 360 + Math.random() * 240;
   if (visitAt == null && s.playT >= visitNext && !document.hidden) { visitAt = s.playT; $('#gvisit').hidden = false; }
   else if (visitAt != null && s.playT - visitAt > 45) endVisit();
+}
+// her daily batch: a card with three treats, once a calendar day (see S.dailyBatch)
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function dailyTick() {
+  const el = $('#gdaily'), ready = S.dailyReady(s, localDay());
+  if (ready && el.hidden && !document.hidden) {
+    el.innerHTML = `<p>👵 <b>Grandma’s here with today’s batch.</b> “I saved you the best ones. Pick one, dear.”</p><div class="gd-row">${Object.entries(S.DAILY).map(([k, d]) => `<button type="button" class="btn" data-daily="${k}"><span>${d.icon}</span> <b>${d.name}</b><span class="small muted">${d.sub}</span></button>`).join('')}</div><p class="small muted">She comes by once a day.</p>`;
+    el.hidden = false;
+  } else if (!ready && !el.hidden) el.hidden = true;
+}
+function takeDaily(kind) {
+  const res = S.dailyBatch(s, kind, localDay()); dirty = true;
+  if (typeof res === 'string') toast(res, 'bad', 2200);
+  else { toast(`🍪 ${S.DAILY[kind].name}: ${kind === 'tray' ? `+${flop(res.gain)}` : kind === 'notebook' ? `+${num(res.gain)} research` : 'compute ×7 for 2½ minutes'}. “Same time tomorrow?”`, 'good', 5000); sfx.upgrade(); persist(); }
+  $('#gdaily').hidden = true;
 }
 function endVisit() { visitAt = null; visitNext = s.playT + 600 + Math.random() * 600; $('#gvisit').hidden = true; }
 function takeCookie() {
@@ -500,6 +516,7 @@ function wire() {
   $('#dexpand').addEventListener('click', () => expand(!$('.diorama-wrap').classList.contains('big')));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.diorama-wrap').classList.contains('big')) expand(false); });
   $('#gvisit').addEventListener('click', takeCookie);
+  $('#gdaily').addEventListener('click', (e) => { const b = e.target.closest('[data-daily]'); if (b) takeDaily(b.dataset.daily); });
   let themeFlips = [];
   $('#theme').addEventListener('click', () => { const now = Date.now(); themeFlips = themeFlips.filter((t) => now - t < 8000); themeFlips.push(now); if (themeFlips.length >= 5) egg('lights'); });
   // typed words and the old code, anywhere outside a text field

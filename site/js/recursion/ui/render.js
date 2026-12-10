@@ -7,7 +7,7 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { CURS } from './treeview.js';
-import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
+import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
@@ -389,7 +389,7 @@ export function paneDistill(s) {
     <div class="autos">${AUTOMATION.map((a) => {
       const open = S.autoOpen(s, a.key);
       const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
-        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt"> <b><u>×</u></b> Knowledge earned</label>`
+        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt"> <b><u>×</u></b> Knowledge earned</label><span class="small muted">Next auto-distill at <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned).</span>`
         : a.key === 'power' && open ? `<label class="small">keep <input type="number" min="0" max="50" step="5" value="${S.autoNum(s, 'powerSpare')}" data-auto-num="powerSpare">% spare</label> <label class="small">spend up to <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'powerBudget')}" data-auto-num="powerBudget">% of capital a second on it</label>`
         : a.key === 'train' && open ? `<label class="small">when a run costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'trainAt')}" data-auto-num="trainAt">% of compute</label>`
         : a.key === 'upgrades' && open ? `<label class="small">when one costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'upAt')}" data-auto-num="upAt">% of compute</label>` : '';

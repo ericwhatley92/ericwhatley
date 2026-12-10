@@ -184,6 +184,8 @@ export function validateState(s) {
   if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id)))))) return 'cosmetics';
   if (st.treeV !== undefined && st.treeV !== 2) return 'stats';
   if (st.knowEver !== undefined && !(Number.isInteger(st.knowEver) && st.knowEver >= 0)) return 'stats';
+  if (st.daily !== undefined && !(typeof st.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(st.daily))) return 'stats';
+  if (st.dailies !== undefined && !(Number.isInteger(st.dailies) && st.dailies >= 0)) return 'stats';
   if (st.cookies !== undefined && !(Number.isInteger(st.cookies) && st.cookies >= 0)) return 'stats';
   if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
   const P = s.prestige;

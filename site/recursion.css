@@ -599,3 +599,11 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
   .toast { padding: 6px 10px; font-size: 12px; }
   .toast:nth-last-child(n+3) { display: none; }
 }
+/* Grandma's daily batch: three treats, once a day */
+.gdaily { margin: 10px 0 0; padding: 9px 12px 8px; border: 1px solid #ff9cb6; border-radius: 10px; background: color-mix(in srgb, #ffb4c8 14%, var(--card2)); font-size: 13.5px; animation: gvisit 1.6s ease-in-out infinite alternate; }
+.gdaily p { margin: 0 0 7px; } .gdaily p.small { margin: 6px 0 0; } .gdaily b { color: #ff9cb6; }
+.gd-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gd-row .btn { display: grid; justify-items: center; gap: 2px; padding: 7px 6px; text-align: center; white-space: normal; }
+.gd-row .btn > span:first-child { font-size: 20px; } .gd-row .btn b { font-size: 12.5px; color: var(--fg); }
+@media (max-width: 420px) { .gd-row { grid-template-columns: 1fr; } .gd-row .btn { grid-template-columns: auto 1fr; justify-items: start; text-align: left; } .gd-row .btn > .small { grid-column: 2; } .gd-row .btn > span:first-child { grid-row: 1 / 3; } }
+@media (prefers-reduced-motion: reduce) { .gdaily { animation: none; } }

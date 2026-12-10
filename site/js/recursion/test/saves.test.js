@@ -223,6 +223,19 @@ test('automation unlocks with Knowledge earned, not with how often you distill',
   ok(old.stats.knowEver >= 80 && S.autoOpen(old, 'distill'), 'and keep it after their next distillation');
   ok(!Save.validateState(old), Save.validateState(old));
 });
+test('Grandma’s daily batch: once a calendar day, ten minutes in, and it saves', () => {
+  const s = S.newState(5);
+  ok(typeof S.dailyBatch(s, 'tray', '2026-12-10') === 'string', 'not in the first ten minutes');
+  S.advance(s, S.DAILY_AFTER + 5, 1);
+  ok(S.dailyReady(s, '2026-12-10'), 'ready after ten minutes');
+  ok(typeof S.dailyBatch(s, 'cake', '2026-12-10') === 'string', 'an unknown treat is refused');
+  const c = s.res.compute, got = S.dailyBatch(s, 'tray', '2026-12-10');
+  ok(got.gain > 0 && s.res.compute > c, 'the tray adds compute');
+  ok(typeof S.dailyBatch(s, 'oven', '2026-12-10') === 'string', 'once a day');
+  ok(!S.dailyBatch(s, 'oven', '2026-12-11').error && s.stats.dailies === 2, 'and again the next day');
+  ok(!Save.validateState(s), 'valid after');
+  const bad = clone(s); bad.stats.daily = 'tomorrow'; ok(Save.validateState(bad), 'a bad date is caught');
+});
 test('the decree: AI becomes SI word by word, when the AGI Age ends', async () => {
   const { siFrac, siify, SI_SPAN } = await import('../ui/si.js');
   const s = S.newState(4);

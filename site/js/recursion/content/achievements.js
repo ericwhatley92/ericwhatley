@@ -171,6 +171,7 @@ export const ACHIEVEMENTS = {
   bulb: { hidden: true, egg: true, name: 'Lights out', desc: 'Pop the bulb in the first room.' },
   homevisit: { egg: true, name: 'Home for dinner', desc: 'Visit Grandma’s house.' },
   cookie1: { name: 'Thank you, Grandma', desc: 'Take a cookie when Grandma stops by.', check: (s) => (s.stats.cookies ?? 0) >= 1 },
+  sundays: { name: 'Sunday dinners', desc: 'Take Grandma’s daily batch on 7 different days.', check: (s) => (s.stats.dailies ?? 0) >= 7 },
   regular: { hidden: true, name: 'Her favorite', desc: 'Take 25 of Grandma’s cookies.', check: (s) => (s.stats.cookies ?? 0) >= 25,
     news: 'Grandma reports that the lab “finally eats properly.” The lab declines to comment with its mouth full.' },
   cuckoo: { hidden: true, egg: true, name: 'Cookie o’clock', desc: 'Wind Grandma’s kitchen clock all the way round.' },
