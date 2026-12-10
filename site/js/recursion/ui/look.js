@@ -1,12 +1,10 @@
-// look.js: the age's colors, shifting as you go. UI only; nothing here is saved in the game state.
-// Each age has a look at its start and a different one at its end. The page blends between them by how
-// far through the age's goal you are, and every change (a check ticking, a new age) eases in over about
-// half a minute instead of snapping. Blending is done in OKLab, so hues pass through each other instead of
-// through grey. How far you've come is remembered as the furthest point this age reached (distilling knocks
-// the goal's counters back, but the look never goes backwards).
+// look.js: the scene's sky through each age. UI only; nothing here is saved in the game state.
+// The page itself keeps one consistent color scheme (recursion.css: an accent per age; a shop skin can
+// replace it). Only the artwork shifts: each age's sky has a start and an end, blended by how far through
+// the age's goal you are (the furthest point reached, so it never goes backwards), in OKLab, easing in over
+// about half a minute. The diorama paints with look().
 import { ageProgress } from './render.js';
 import { store } from '../../utils.js';
-import { applyStages } from './stages.js';
 
 // [start, end] per age. accent: the highlight; la: the light theme's, where the dark one's can't be darkened
 // into something distinct; tint: the hue of the page; top/bot: the scene's sky.
@@ -62,8 +60,7 @@ function target(age, p, light, skin) {
   return out;
 }
 
-const VARS = { bg: '--bg', card: '--card', card2: '--card2', line: '--line', accent: '--accent', ink: '--accent-ink', cell: '--cell' };
-let era = null, eraOverride = null, cur = null, mode = '', last = 0, shown = {}, high = store.get('recursion-look', { age: 0, p: 0 }), saved = '';
+let eraOverride = null, cur = null, mode = '', last = 0, shown = {}, high = store.get('recursion-look', { age: 0, p: 0 }), saved = '';
 const out = { top: '#04060b', bot: '#101a2c', glow: '#58a6ff', p: 0 };
 // what the scene paints with, already blended
 export const look = () => out;
@@ -83,14 +80,10 @@ export function updateLook(s, skin = null) {
   const m = `${light}|${skin}`;
   if (!cur || m !== mode || ov) cur = want;   // first paint, a theme switch or a new skin: no slow fade from the wrong colors
   else { const k = 1 - Math.exp(-Math.min(1, now - last) / TAU); for (const key in cur) cur[key] = mix(cur[key], want[key], k); }
-  // the era: how far the story has got, eased the same way, driving everything that isn't a color
-  const eWant = eraOverride ?? s.age - 1 + high.p;
-  if (era == null || eraOverride != null) era = eWant;
-  else era += (eWant - era) * (1 - Math.exp(-Math.min(1, now - last) / TAU));
-  applyStages(era);
   mode = m; last = now;
   const st = document.body.style;
-  for (const [key, v] of Object.entries(VARS)) { const h = hex(cur[key]); if (shown[key] !== h) { st.setProperty(v, h); shown[key] = h; } }
+  // the page keeps one color scheme (recursion.css, an accent per age); only a shop skin replaces the accent
+  if (shown.skin !== skin) { if (skin) { st.setProperty('--accent', skin); st.setProperty('--accent-ink', '#14110d'); } else { st.removeProperty('--accent'); st.removeProperty('--accent-ink'); } shown.skin = skin; }
   out.top = hex(cur.top); out.bot = hex(cur.bot); out.glow = hex(cur.glow); out.p = high.p;
 }
 // the colors at any point in any age, as hex (for tests and for checking the look)

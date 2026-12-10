@@ -29,13 +29,11 @@
 <script src="/js/mode.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/recursion.css">
-<link rel="stylesheet" href="/recursion-eras.css">
 <script type="module" src="/js/recursion/main.js"></script>
 </head>
 <body>
-<div id="atmos" aria-hidden="true"><i class="a-paper"></i><i class="a-peg"></i><i class="a-rack"></i><i class="a-mesh"></i><i class="a-dash"></i><i class="a-blue"></i><i class="a-scan"></i></div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <header class="top">
   <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/games">games</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">recursion</span></nav>
@@ -58,7 +56,7 @@
 <nav class="agetrack" id="agetrack" aria-label="Ages: where you are"></nav>
 
 <main class="game" id="game" aria-busy="true">
-  <section class="hud" aria-label="Your numbers"><i class="skin" aria-hidden="true"><b class="k-paper"></b><b class="k-peg"></b><b class="k-metal"></b><b class="k-glass"></b><b class="k-dash"></b><b class="k-blue"></b></i>
+  <section class="hud" aria-label="Your numbers">
     <div class="head">
       <div>
         <div class="era" id="era"></div>
@@ -69,8 +67,7 @@
     </div>
     <div class="res" id="res" aria-label="Resources"></div>
   </section>
-  <section class="core" aria-label="Your lab"><i class="skin" aria-hidden="true"><b class="k-paper"></b><b class="k-peg"></b><b class="k-metal"></b><b class="k-glass"></b><b class="k-dash"></b><b class="k-blue"></b></i>
-    <span class="deco-note" aria-hidden="true">only a hobby!<br>bed by 11 &mdash; G ♥</span>
+  <section class="core" aria-label="Your lab">
     <button type="button" class="chip" id="chip" aria-label="Generate compute"></button>
     <button type="button" class="spark" id="spark" aria-label="A spark of insight. Catch it for a bonus." hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></button>
     <button type="button" class="genbtn" id="gen"></button>
@@ -81,7 +78,7 @@
     <h3>Your lab</h3>
     <div class="scene" id="scene" aria-hidden="true"></div>
   </section>
-  <section class="side" aria-label="Panels"><i class="skin" aria-hidden="true"><b class="k-paper"></b><b class="k-peg"></b><b class="k-metal"></b><b class="k-glass"></b><b class="k-dash"></b><b class="k-blue"></b></i>
+  <section class="side" aria-label="Panels">
     <div class="tabs" role="tablist" aria-label="Panels" id="tabs">
       <button class="tab" role="tab" type="button" data-tab="build" aria-selected="true">Build</button>
       <button class="tab" role="tab" type="button" data-tab="power" aria-selected="false">Power</button>
