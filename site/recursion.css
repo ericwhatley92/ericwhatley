@@ -394,3 +394,64 @@ body.scene-big .core { z-index: 61; }
 .chip .aura-galaxy { transform-origin: 180px 150px; animation: chip-orbit 60s linear infinite; }
 .chip .aura-galaxy path { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: .16; stroke-dasharray: 1 9; }
 body.calm .chip .sat-orbit, body.calm .chip .aura-echo, body.calm .chip .aura-star .corona, body.calm .chip .aura-galaxy { animation: none; }
+
+/* ── Lab: the tab counts first-time finds; the research map and the model lineage (ui/render.js paneLab) */
+.tab[data-count]::after { content: attr(data-count); position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 10px; line-height: 15px; font-weight: 700; text-align: center; }
+.lineage { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; margin: 10px 0 2px; }
+.lineage .small { align-self: center; margin-right: 2px; }
+.mgen { display: grid; place-items: center; border-radius: 5px; border: 1.5px solid var(--line); background: var(--card2); }
+.mgen i { width: 45%; height: 45%; border-radius: 2px; background: var(--muted); opacity: .55; }
+.mgen.cur { border-color: var(--accent); }
+.mgen.cur i { background: var(--accent); opacity: 1; }
+.mgen.new { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.tmap { display: grid; gap: 7px; padding: 10px 12px; border-radius: 10px; background: var(--card2); }
+.tmap-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; }
+.tmap-age { color: var(--muted); font-size: 12px; }
+.tmap-dots { display: flex; flex-wrap: wrap; gap: 6px; position: relative; }
+.tnode { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); padding: 0; cursor: pointer; position: relative; }
+.tnode.done { background: var(--accent); border-color: var(--accent); }
+.tnode.next { background: conic-gradient(var(--accent) var(--p, 0%), var(--card) 0); border-color: var(--accent); }
+.tnode.new::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--good); animation: tnew 1.6s ease-in-out infinite; }
+.tnode.on { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tnode:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@keyframes tnew { 50% { opacity: .25; transform: scale(1.15); } }
+body.calm .tnode.new::after { animation: none; }
+.tcard { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+.tcard p { margin: 6px 0 0; }
+.tag-new { display: inline-block; padding: 0 5px; border-radius: 4px; background: var(--good); color: var(--accent-ink); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.labpick summary { cursor: pointer; color: var(--muted); margin: 4px 0 8px; }
+
+/* ── Society: a hundred people, the meters, the last half hour (ui/render.js paneSociety) */
+.soc-viz { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px; border-radius: 10px; background: var(--card2); margin-bottom: 12px; }
+@media (max-width: 700px) { .soc-viz { grid-template-columns: 1fr; } }
+.crowd, .hist { margin: 0; }
+.crowd svg { width: 100%; height: auto; display: block; }
+.crowd .p circle, .crowd .p path { transition: fill .6s, stroke .6s; stroke-width: 1.4; }
+.crowd .p-trust circle, .crowd .p-trust path { fill: var(--good); stroke: var(--good); }
+.crowd .p-doubt circle, .crowd .p-doubt path { fill: var(--muted); stroke: var(--muted); opacity: .7; }
+.crowd .p-idle path { fill: none; }
+.crowd .p-idle circle { fill: none; }
+.crowd figcaption { margin-top: 6px; }
+.key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 0; vertical-align: -1px; }
+.k-trust { background: var(--good); }
+.k-idle { border: 1.5px solid var(--muted); }
+.k-align { background: var(--accent); }
+.k-disp { background: var(--warn); }
+.meters { display: grid; gap: 12px; }
+.m-track { position: relative; height: 8px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); margin-top: 4px; }
+.m-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width .6s; }
+.m-trust .m-fill { background: var(--good); }
+.m-align .m-fill { background: var(--accent); }
+.m-disp .m-fill { background: var(--warn); }
+.m-mark { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: var(--fg); opacity: .45; }
+.m-tgt { position: absolute; top: -6px; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--fg); }
+.m-labels { position: relative; height: 14px; font-size: 10px; }
+.m-labels span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.hist { margin-bottom: 12px; }
+.hist svg { width: 100%; height: 84px; display: block; border-radius: 8px; background: var(--card2); }
+.hist path { fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.hist .h-grid { stroke: var(--line); stroke-dasharray: 3 3; stroke-width: 1; }
+.hist .h-trust { stroke: var(--good); }
+.hist .h-align { stroke: var(--accent); }
+.hist .h-disp { stroke: var(--warn); }
+.hist figcaption { margin-top: 4px; }

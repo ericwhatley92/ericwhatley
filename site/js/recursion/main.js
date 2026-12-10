@@ -3,7 +3,8 @@
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
 import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
-import { AGES, RING, WORLDS, LAYERS } from './content/ages.js';
+import { AGES, RING, WORLDS, LAYERS, modelName } from './content/ages.js';
+import { TECH } from './content/tech.js';
 import { BUILDINGS } from './content/buildings.js';
 import { VENTURES, COSMETICS } from './content/shop.js';
 import { TROPHIES } from './content/achievements.js';
@@ -151,7 +152,8 @@ function patchKids(to, from) {
     const owned = ['live', 'max'].find((k) => x.dataset[k] !== undefined);
     if (owned) { if (y.dataset[owned] === x.dataset[owned]) continue; x.replaceWith(y); continue; }
     const keepDisabled = x.hasAttribute('data-need') && y.hasAttribute('data-need');   // drawFast sets disabled from data-need
-    for (const { name } of [...x.attributes]) if (!y.hasAttribute(name) && !(keepDisabled && name === 'disabled')) x.removeAttribute(name);
+    // a <details> the player opened stays open
+    for (const { name } of [...x.attributes]) if (!y.hasAttribute(name) && !(keepDisabled && name === 'disabled') && !(name === 'open' && x.nodeName === 'DETAILS')) x.removeAttribute(name);
     for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value && !(keepDisabled && name === 'disabled')) x.setAttribute(name, value);
     patchKids(x, y);
   }
@@ -186,9 +188,36 @@ function drawWorld() {
   if (resetsOf === s && resets) { if (now[1] > resets[1] || now[2] > resets[2]) resetMoment('sing'); else if (now[0] > resets[0]) resetMoment('distill'); }
   resetsOf = s; resets = now;
 }
+// ── the Lab keeps working when it researches by itself: what it finds for the first time (in this browser)
+// gets a toast and a count on the Lab tab until you've looked. UI only, kept apart from the save.
+const LAB_KEY = 'recursion:lab';
+let lab = null, labPick = null, labWas = false;
+function labTrack() {
+  if (!lab) { const o = store.get(LAB_KEY); lab = { seen: new Set(Array.isArray(o?.seen) ? o.seen : s.tech), gen: Number.isFinite(o?.gen) ? o.gen : s.gen, toasted: new Set() }; }
+  for (const id of s.tech) if (!lab.seen.has(id) && !lab.toasted.has(id)) {
+    lab.toasted.add(id);
+    if (tab !== 'lab') { toast(`💡 Breakthrough: ${TECH[id].name}. ${TECH[id].desc}`, 'good', 6000); sfx.upgrade(); }
+  }
+  if (s.gen > lab.gen && tab !== 'lab' && s.gen > (lab.toastGen ?? lab.gen) && s.auto.train) { lab.toastGen = s.gen; toast(`🧠 New model: ${modelName(s.gen)}`, 'good', 3500); }
+  // leaving the Lab marks what was there as seen (the "new" marks stay while you're looking)
+  if (labWas && tab !== 'lab') labSeeAll();
+  labWas = tab === 'lab';
+  const fresh = s.tech.filter((id) => !lab.seen.has(id));
+  return { fresh: new Set(fresh), newModels: Math.max(0, s.gen - lab.gen), pick: labPick };
+}
+function labSeeAll() { for (const id of s.tech) lab.seen.add(id); lab.gen = Math.max(lab.gen, s.gen); store.set(LAB_KEY, { seen: [...lab.seen], gen: lab.gen }); }
+// ── Society: trust, alignment and displacement over the last half hour, sampled here (not saved)
+const HIST_N = 180, HIST_EVERY = 10;
+let hist = [], histT = -1, histOf = null;
+function histTrack(r) {
+  if (histOf !== s || s.t < histT) { hist = []; histT = -Infinity; histOf = s; }
+  if (s.t - histT >= HIST_EVERY) { hist.push({ t: s.t, trust: s.trust, align: s.align, disp: r.disp }); if (hist.length > HIST_N) hist.shift(); histT = s.t; }
+  return hist;
+}
 function drawPanels() {
   const r = S.rates(s);
   drawWorld();
+  const labInfo = labTrack(), histInfo = histTrack(r);
   $('#era').textContent = siify(`Year ${S.year(s)} · ${AGES[s.age].name}`, siFrac(s));
   // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
   const stage = R.chipStage(s);
@@ -216,8 +245,12 @@ function drawPanels() {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
     t.classList.toggle('dot', t.dataset.tab === 'distill' && S.knowledgePending(s) >= 1 && tab !== 'distill');
+    if (t.dataset.tab === 'lab') {
+      const n = tab === 'lab' ? 0 : labInfo.fresh.size + labInfo.newModels;
+      if (n) { t.dataset.count = n > 9 ? '9+' : String(n); t.setAttribute('aria-label', `Lab, ${n} new`); } else { delete t.dataset.count; t.removeAttribute('aria-label'); }
+    }
   }
-  const ctx = { settings, snaps, buyN: settings.buyN };
+  const ctx = { settings, snaps, buyN: settings.buyN, lab: labInfo, hist: histInfo };
   const view = { build: R.paneBuild, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, shop: R.paneShop, records: R.paneRecords }[tab];
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
@@ -376,6 +409,7 @@ function wire() {
     else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
     else if (d.research) act(S.research, d.research);
+    else if (d.techpick) { labPick = d.techpick; dirty = true; }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
     else if (d.venture) { if (!act(S.buyVenture, d.venture)) sfx.upgrade(); }

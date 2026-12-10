@@ -21,7 +21,7 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
-import { termCard, glossaryList, resources } from '../ui/render.js';
+import { termCard, glossaryList, resources, paneLab, paneSociety } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -654,6 +654,27 @@ test('every readout name explains itself, in every age', () => {
     for (const id of TERM_IDS) { const c = termCard(s, id); ok(c.includes(GLOSSARY[id].name) && !/undefined|NaN/.test(c), `${id}'s card in age ${age}: ${c.slice(0, 120)}`); }
   }
   ok(!glossaryList(S.newState(1)).includes('Alignment'), 'the glossary spoils later ages');
+});
+
+test('the Lab map and the Society pictures draw in every age, with or without history', () => {
+  for (const age of [1, 2, 3, 4, 5, 6, 7]) {
+    const s = S.newState(age); s.age = age; s.gen = 12; s.trust = 64; s.res.research = 1e9;
+    s.tech = TECH_IDS.filter((id) => TECH[id].age < age);
+    const r = S.rates(s);
+    const hist = [0, 10, 20, 30].map((t) => ({ t, trust: 50 + t / 2, align: 40, disp: t }));
+    for (const ctx of [undefined, { lab: { fresh: new Set(s.tech.slice(-2)), newModels: 1, pick: null }, hist }]) {
+      const lab = paneLab(s, r, ctx), soc = paneSociety(s, r, ctx);
+      for (const [name, html] of [['lab', lab], ['society', soc]]) ok(!/undefined|NaN|null/.test(html), `${name} in age ${age}: ${html.match(/.{60}(undefined|NaN|null).{20}/)?.[0]}`);
+      const dots = [...lab.matchAll(/data-techpick="(\w+)"/g)].map((m) => m[1]);
+      ok(dots.length && dots.every((id) => TECH[id]), `age ${age}: the map shows no breakthroughs`);
+      ok((soc.match(/class="p /g) ?? []).length === 100, 'a hundred people');
+      ok((soc.match(/class="p p-trust/g) ?? []).length === 64, 'trust 64 shows 64 people who trust you');
+    }
+  }
+  // the lineage grows: the newest model is the biggest chip
+  const s = S.newState(1); s.gen = 5;
+  const px = [...paneLab(s, S.rates(s)).matchAll(/class="mgen[^"]*"[^>]*width:(\d+)px/g)].map((m) => +m[1]);
+  ok(px.length === 5 && px.every((v, i) => !i || v > px[i - 1]), `lineage sizes ${px}`);
 });
 
 test('the world: stages follow what you build, a distill starts them over, and its traces stay', () => {

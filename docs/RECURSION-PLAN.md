@@ -280,12 +280,16 @@ a minute makes the early game about 1.5× slower. Balance targets are still read
 casual numbers are a guide to how long a relaxed player takes.
 
 ## Todo (Eric, 2026-12-09)
-- **The Lab tab after automation.** Once research is automated there's no reason to open the Lab tab,
-  and you miss its breakthroughs and their writing. Ideas to choose from: an unread count on the tab;
-  a short card for each breakthrough as it lands; the world reacting to research (the look plan already
-  ties art to breakthroughs); and the Lab turning into a growing journal or graph of discoveries.
-- **Visualizations for the Society tab:** for example, trust, displacement and alignment over time,
-  and where the work and unrest are.
+- **The Lab tab after automation (done).** A breakthrough researched for the first time in this browser
+  gets a toast with its card, and the Lab tab counts first-time breakthroughs and record models until you
+  look (UI only, `recursion:lab` in localStorage, apart from the save). The Lab opens on a research map
+  (a dot per breakthrough by age: done, new, next with its progress) with the picked one's card, and a
+  lineage of the run's models; with auto-research on, the buy list folds under "Pick one yourself".
+  Not done: the world reacting to particular breakthroughs.
+- **Visualizations for the Society tab (done).** A hundred people (how many trust you, how many are out
+  of work, the same people as the numbers move); meters for trust, alignment and displacement with
+  their thresholds and where they're drifting; and the last half hour of all three (sampled by the page
+  every 10 s, not saved).
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):

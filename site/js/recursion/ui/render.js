@@ -214,32 +214,107 @@ export function panePower(s, r, ctx) {
 }
 
 // ── Lab: models and breakthroughs
-export function paneLab(s, r) {
-  const cost = S.trainCost(s), g = s.gen + 1;
+// the breakthrough auto-research takes next (the cheapest one open; see automate() in engine/sim.js)
+const autoNext = (s) => TECH_IDS.filter((id) => TECH[id].age <= Math.min(s.age, MAX_AGE_V1) && !s.tech.includes(id) && !techNeed(s, id)).sort((a, b) => TECH[a].cost - TECH[b].cost)[0];
+// every model you've trained this run, as chips that grow with each generation (the last ten)
+function lineage(s, fresh) {
+  if (!s.gen) return '';
+  const from = Math.max(1, s.gen - 9), out = [];
+  for (let g = from; g <= s.gen; g++) {
+    const k = (g - from + 1) / (s.gen - from + 1), px = Math.round(14 + 20 * k);
+    out.push(`<span class="mgen${g === s.gen ? ' cur' : ''}${fresh && g > s.gen - fresh ? ' new' : ''}" title="${esc(modelName(g))}" style="width:${px}px;height:${px}px"><i></i></span>`);
+  }
+  return `<div class="lineage" aria-label="Models trained this run">${from > 1 ? `<span class="small muted">+${from - 1} earlier</span>` : ''}${out.join('')}</div>`;
+}
+// what the lab has found, by age: tap a dot to read it (the cards are the jokes; the lab shouldn't hide them)
+function techMap(s, L) {
+  const top = Math.min(s.age, MAX_AGE_V1), next = autoNext(s);
+  const ids = s.tech.length ? s.tech : [];
+  const pick = L?.pick && TECH[L.pick] && TECH[L.pick].age <= top ? L.pick : [...(L?.fresh ?? [])].pop() ?? ids[ids.length - 1] ?? next;
+  const rows = [];
+  for (let a = 1; a <= top; a++) {
+    const inAge = TECH_IDS.filter((id) => TECH[id].age === a);
+    if (!inAge.length) continue;
+    const n = inAge.filter((id) => s.tech.includes(id)).length;
+    rows.push(`<div class="tmap-row"><span class="tmap-age mono" title="${esc(AGES[a].name)}">${ROMAN[a]}</span><div class="tmap-dots">${inAge.map((id) => {
+      const done = s.tech.includes(id), cls = `tnode${done ? ' done' : ''}${L?.fresh?.has(id) ? ' new' : ''}${id === next ? ' next' : ''}${id === pick ? ' on' : ''}`;
+      const p = id === next ? ` style="--p:${Math.min(100, (100 * s.res.research) / TECH[id].cost).toFixed(0)}%"` : '';
+      return `<button type="button" class="${cls}" data-techpick="${id}"${p} title="${esc(TECH[id].name)}" aria-label="${esc(TECH[id].name)}${done ? ', researched' : ''}" aria-pressed="${id === pick}"></button>`;
+    }).join('')}</div><span class="small muted mono">${n}/${inAge.length}</span></div>`);
+  }
+  const T = pick && TECH[pick];
+  const state = !T ? '' : s.tech.includes(pick) ? (L?.fresh?.has(pick) ? '<span class="tag-new">new</span> researched' : 'researched') : pick === next ? `next · ${pct(Math.min(1, s.res.research / T.cost))} of ${num(T.cost)} research` : `${num(T.cost)} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
+  return `<div class="tmap">${rows.join('')}</div>
+    ${T ? `<div class="tcard"><div class="row between"><b>${esc(T.name)}</b><span class="small muted">Age ${ROMAN[T.age]} · ${state}</span></div><p class="small">${esc(T.desc)}</p></div>` : ''}`;
+}
+export function paneLab(s, r, ctx) {
+  const cost = S.trainCost(s), g = s.gen + 1, L = ctx?.lab;
   const nextCap = MODEL_CAPITAL(g) * S.M(s, 'capital'), nextRes = MODEL_RESEARCH(g) * S.M(s, 'research');
   const open = TECH_IDS.filter((id) => TECH[id].age <= Math.min(s.age, MAX_AGE_V1) && !s.tech.includes(id));
-  const done = s.tech.map((id) => TECH[id].name);
-  return `<h3>Models</h3>
-    <div class="model"><div>${icon('model')}<b>${esc(modelName(s.gen))}</b><span class="small muted">${s.gen ? `earns ${money(r.capital)}/s and ${num(MODEL_RESEARCH(s.gen) * S.M(s, 'research'))} research/s` : 'No model yet. Train one to earn capital and research.'}</span></div>
-      <button type="button" class="btn primary" data-train ${need('compute', cost)}>Train ${esc(modelName(g))} · <span class="mono">${flop(cost)}</span></button>
-      <span class="small muted">${s.tech.includes('scaling') || s.gen < 2 ? `Next: about ${money(nextCap)}/s and ${num(nextRes)} research/s.` : 'Research Scaling laws to predict the next model.'}</span></div>
-    <h3>Breakthroughs</h3>
-    <div class="list">${open.map((id) => {
+  const autoRes = s.auto.research && S.autoOpen(s, 'research'), autoTrain = s.auto.train && S.autoOpen(s, 'train');
+  const next = autoNext(s);
+  const list = `<div class="list">${open.map((id) => {
       const T = TECH[id], why = techNeed(s, id);
       const price = `${num(T.cost)} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
       return `<button type="button" class="item tech" data-research="${id}" ${why ? 'disabled' : `${need('research', T.cost)}${T.capital ? ` data-need2="capital ${T.capital}"` : ''}`}>${icon('bulb')}<div><b>${esc(T.name)}</b>
         <span class="small">${esc(T.desc)}</span><span class="small ${why ? 'warn' : 'muted'}">${esc(why ?? price)}</span></div></button>`;
-    }).join('') || '<p class="small muted">Nothing left to research in this age.</p>'}</div>
-    ${done.length ? `<p class="small muted">Done: ${esc(done.join(' · '))}</p>` : ''}`;
+    }).join('') || '<p class="small muted">Nothing left to research in this age.</p>'}</div>`;
+  return `<h3>Models</h3>
+    <div class="model"><div>${icon('model')}<b>${esc(modelName(s.gen))}</b><span class="small muted">${s.gen ? `earns ${money(r.capital)}/s and ${num(MODEL_RESEARCH(s.gen) * S.M(s, 'research'))} research/s` : 'No model yet. Train one to earn capital and research.'}</span></div>
+      <button type="button" class="btn primary" data-train ${need('compute', cost)}>Train ${esc(modelName(g))} · <span class="mono">${flop(cost)}</span></button>
+      <span class="small muted">${autoTrain ? 'Your lab trains the next model by itself as soon as it can. ' : ''}${s.tech.includes('scaling') || s.gen < 2 ? `Next: about ${money(nextCap)}/s and ${num(nextRes)} research/s.` : 'Research Scaling laws to predict the next model.'}</span></div>
+    ${lineage(s, L?.newModels)}
+    <h3>Research map</h3>
+    ${techMap(s, L)}
+    <h3>Breakthroughs</h3>
+    ${autoRes ? `<p class="small">Your lab researches by itself, cheapest first.${next ? ` Next: <b>${esc(TECH[next].name)}</b>.` : ''} Tap a dot on the map to read any of them.</p>
+      <details class="labpick"><summary class="small">Pick one yourself</summary>${list}</details>` : list}`;
 }
 
 // ── Society: trust, displacement, policies, past events
-export function paneSociety(s, r) {
+// a 0–100 meter: where it is, where it's drifting, and the lines that change things
+function meter(term, label, v, target, marks, tone) {
+  const at = Math.round(v), to = Math.round(target);
+  const dir = to > at ? `↗ ${to}` : to < at ? `↘ ${to}` : 'steady';
+  return `<div class="meter m-${tone}"><div class="row between"><button type="button" class="term" data-term="${term}">${label}</button><span class="small"><b class="mono">${at}</b> <span class="muted mono">${dir}</span></span></div>
+    <div class="m-track" aria-hidden="true"><i class="m-fill" style="width:${at}%"></i>${marks.map((m) => `<i class="m-mark" style="left:${m.at}%"></i>`).join('')}${to !== at ? `<i class="m-tgt" style="left:${to}%"></i>` : ''}</div>
+    <div class="m-labels small muted" aria-hidden="true">${marks.map((m) => `<span style="left:${m.at}%">${esc(m.label)}</span>`).join('')}</div></div>`;
+}
+// a hundred people: how many trust you, and how many the machines put out of work. The order is fixed, so
+// the same people change as the numbers move.
+const CROWD = (() => { const a = [...Array(100).keys()]; let x = 7; for (let i = 99; i > 0; i--) { x = (x * 1103515245 + 12345) % 2147483648; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
+const CROWD2 = [...CROWD].reverse();
+function crowd(s, r) {
+  const T = Math.round(s.trust), D = s.age >= 2 ? Math.round(r.disp) : 0, out = [];
+  for (let i = 0; i < 100; i++) {
+    const x = (i % 20) * 15 + 7.5, y = Math.floor(i / 20) * 22 + 8;
+    const trusts = CROWD[i] < T, idle = CROWD2[i] < D;
+    out.push(`<g class="p ${trusts ? 'p-trust' : 'p-doubt'}${idle ? ' p-idle' : ''}"><circle cx="${x}" cy="${y}" r="3"/><path d="M${x - 4.5} ${y + 12.5}v-3a4.5 4.5 0 0 1 9 0v3z"/></g>`);
+  }
+  return `<figure class="crowd"><svg viewBox="0 0 300 110" role="img" aria-label="Of a hundred people, ${T} trust you${D ? ` and ${D} are out of work` : ''}.">${out.join('')}</svg>
+    <figcaption class="small muted"><span class="key k-trust"></span>${T} of 100 trust you${s.age >= 2 ? ` · <span class="key k-idle"></span>${D} out of work` : ''}${r.unrest ? ' · <b class="bad">unrest</b>' : ''}${r.regulated ? ' · <b class="bad">regulated</b>' : ''}</figcaption></figure>`;
+}
+// the last half hour (sampled by the page every 10 seconds; starts fresh when you load)
+function history(s, h) {
+  if (!h || h.length < 3) return '<p class="small muted">The chart fills in as you play: a point every 10 seconds, the last half hour.</p>';
+  const t0 = h[0].t, span = Math.max(1, h[h.length - 1].t - t0);
+  const line = (k) => h.map((p, i) => `${i ? 'L' : 'M'}${((300 * (p.t - t0)) / span).toFixed(1)} ${(80 - 0.8 * p[k]).toFixed(1)}`).join('');
+  const keys = [['trust', 'Trust'], ...(s.age >= 3 ? [['align', 'Alignment']] : []), ...(s.age >= 2 ? [['disp', 'Displacement']] : [])];
+  return `<figure class="hist"><svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="Trust${s.age >= 3 ? ', alignment' : ''}${s.age >= 2 ? ' and displacement' : ''} over the last ${dur(span)}.">
+    <path class="h-grid" d="M0 56H300M0 32H300"/>${keys.map(([k]) => `<path class="h-${k}" d="${line(k)}"/>`).join('')}</svg>
+    <figcaption class="small muted">${keys.map(([k, n]) => `<span class="key k-${k}"></span>${n}`).join(' · ')} · the last ${dur(span)} · lines at 30 and 60</figcaption></figure>`;
+}
+export function paneSociety(s, r, ctx) {
   const trustNotes = [];
   if (s.trust >= 60) trustNotes.push(`High trust: capital ×${(1 + (s.trust - 60) / 100).toFixed(2)}.`);
   if (r.regulated) trustNotes.push('<b class="bad">Regulated:</b> trust is below 30, compute −25% until it recovers.');
   if (r.unrest) trustNotes.push('<b class="bad">Unrest:</b> high displacement with low trust, capital ×0.7.');
-  return `<p>Trust drifts toward <b class="mono" data-live="trustTarget"></b>. Events, policies, breakthroughs and your power choices move that target.</p>
+  const meters = [meter('trust', 'Public trust', s.trust, r.trustTarget, [{ at: 30, label: 'regulated' }, { at: 60, label: 'bonus' }], 'trust')];
+  if (s.age >= 3) meters.push(meter('align', 'Alignment', s.align, r.alignTarget, [{ at: 30, label: 'misaligned' }, { at: 60, label: 'SI' }, { at: 70, label: '' }], 'align'));
+  if (s.age >= 2) meters.push(meter('disp', 'Displacement', r.disp, r.disp, [{ at: 10, label: 'crisis' }, { at: 38, label: 'crisis' }, { at: 60, label: 'crisis' }].map((m) => ({ ...m, label: `${m.at}%` })), 'disp'));
+  return `<div class="soc-viz">${crowd(s, r)}<div class="meters">${meters.join('')}</div></div>
+    ${history(s, ctx?.hist)}
+    <p>Trust drifts toward <b class="mono" data-live="trustTarget"></b>. Events, policies, breakthroughs and your power choices move that target.</p>
     ${trustNotes.length ? `<p class="small">${trustNotes.join(' ')}</p>` : ''}
     ${s.age >= 3 ? `<p class="small">Alignment drifts toward <b class="mono" data-live="alignTarget"></b>. Oversight Labs pull it up; Self-Improving Clusters, Foundries and Arcologies pull it down. At 70 or more, research ×1.5. Under 30 the model is <b>misaligned</b>: compute ×0.6 and trust falls. Superintelligence needs 60.</p>` : ''}
     ${s.age >= 2 ? `<p class="small">Displacement grows with Autonomous Labs, factories, AGI Cloud, fabs and robots. It lowers trust unless a policy answers it, and it triggers crises at 10%, 38% and 60%.</p>` : '<p class="small muted">In the AGI Age, the machines start doing people’s jobs. That changes everything here.</p>'}
