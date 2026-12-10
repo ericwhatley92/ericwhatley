@@ -55,7 +55,7 @@ Same style block, but replace its first line with: *"Game asset, a single natura
 | lm-lavafield.png | A black lava field, cracks glowing |
 | lm-storm.png | A cloud-top storm vortex, seen from above (a gas giant) |
 
-## Pack 3: facility backdrops (14 images, opaque, wide)
+## Pack 3: facility backdrops (14 images, opaque, wide) (done, 2026-12-10)
 
 These sit behind the machines, in a band about 4.3 times wider than tall, so ask for wide images and keep
 the interest in the middle third of the height. Style block for this pack:
@@ -86,7 +86,12 @@ the interest in the middle third of the height. Style block for this pack:
 
 ## Pack 4: discoveries (12 images, transparent, small)
 
-The sprite style block, then one per file:
+Copy everything in this box into ChatGPT, then ask for one image per line:
+
+> Game asset, a single object on a transparent background, isometric 3/4 view from the front-left,
+> clean flat illustration with soft shading, limited palette, slightly toy-like proportions, no text,
+> no logos, no people, no ground beyond a small shadow. Square 512 × 512 PNG, the object centered and
+> touching the bottom third. Same style as the rest of the set.
 
 | file | prompt |
 |---|---|
