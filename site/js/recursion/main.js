@@ -76,7 +76,9 @@ async function boot() {
   // the map: reads the state, never writes it (ui/map.js)
   treeCtl = startTreeView($('#trees'), () => s);
   mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
-    discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); } } });
+    discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); } },
+    // the fog of exploration: regions you've walked into stay mapped (cosmetic; stats.seen)
+    visit: (k) => { const a = (s.stats.seen ??= []); if (!a.includes(k) && a.length < 400) { a.push(k); dirty = true; persist(); } } });
   $('#dmap').addEventListener('click', () => mapCtl.open());
   setInterval(persist, 30000);
 }

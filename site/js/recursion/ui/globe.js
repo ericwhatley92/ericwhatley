@@ -146,3 +146,14 @@ export function earthRegions(seed, n = 24) {
   pts.sort((a, b) => a.k - b.k);
   return pts.slice(0, n).map(({ p }, i) => ({ i, lat: (p[0] * Math.PI) / 180, lon: (p[1] * Math.PI) / 180 }));
 }
+
+// the color of a texture at a place, averaged over a small patch (what a region's ground looks like)
+export function texAt(tex, lat, lon) {
+  const c = [0, 0, 0];
+  let n = 0;
+  for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) {
+    const x = ((Math.floor((lon / (Math.PI * 2) + 0.5) * TW) + dx) % TW + TW) % TW, y = Math.max(0, Math.min(TH - 1, Math.floor((0.5 - lat / Math.PI) * TH) + dy)), k = (y * TW + x) * 4;
+    c[0] += tex[k]; c[1] += tex[k + 1]; c[2] += tex[k + 2]; n++;
+  }
+  return c.map((v) => Math.round(v / n));
+}

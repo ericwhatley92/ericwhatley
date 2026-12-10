@@ -9,8 +9,8 @@ import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY } from '../content/ages.js';
 import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
-import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions } from './globe.js';
-import { lookOf, regionsOf } from './cosmos.js';
+import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
+import { lookOf, regionsOf, nameOf } from './cosmos.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
 const ZIN = 3.2, ZOUT = 0.8, ZMAX = 4;   // zoom past ZIN into a place to enter it; under ZOUT to leave
@@ -77,6 +77,60 @@ const totalBuilt = (s) => Object.values(s.b).reduce((a, n) => a + (n ?? 0), 0);
 export const litRegions = (s) => Math.min(24, 1 + Math.floor(Math.log2(1 + totalBuilt(s)) * 1.4));
 const generation = (i) => TIERS.filter((t) => i + 1 >= t).length;   // the 25th machine is the second generation…
 
+// ── regions (MV3): every region opens. Your buildings spread across the regions you've lit: home keeps
+// Grandma's house and some of every kind, the rest go to regions picked by a seeded rule (the same counts
+// always land the same way). Every region has seeded landmarks, and its ground is the globe's color there.
+// Where you've been is remembered (stats.seen, optional; cosmetic, written by main.js, never by the map).
+export const regionKey = (w, i) => `${w ?? 'e'}${i ?? 0}`;
+const seenOf = (s) => s.stats?.seen ?? [];
+export const WORLD_REGIONS = 8;
+const worldIds = (s, w) => COMPUTE_IDS.filter((id) => BUILDINGS[id].world === w && (s.b[id] ?? 0) > 0);
+export const litWorldRegions = (s, w) => Math.min(WORLD_REGIONS, 1 + Math.floor(Math.log2(1 + worldIds(s, w).reduce((a, id) => a + s.b[id], 0)) * 0.8));
+export function spread(s, ids, lit, salt) {
+  const out = Array.from({ length: lit }, () => []);
+  for (const id of ids) {
+    const n = s.b[id] ?? 0;
+    if (n <= 0) continue;
+    const k = Math.min(lit - 1, Math.floor(Math.log2(n))), each = Math.floor(n / (k + 1));
+    const others = Array.from({ length: lit - 1 }, (_, j) => j + 1).sort((a, b) => hash(s.seed, salt, id, a) - hash(s.seed, salt, id, b)).slice(0, k);
+    for (const r of others) out[r].push({ id, n: each });
+    out[0].push({ id, n: n - each * k });
+  }
+  return out;
+}
+// region names, made unique on each planet (a clash rolls again)
+const nameLists = new Map();
+function regionNames(seed, w) {
+  const key = `${seed}|${w}`;
+  if (nameLists.has(key)) return nameLists.get(key);
+  const used = new Set(), out = [];
+  for (let i = 0; i < 24; i++) { let n, k = 0; do n = nameOf(seed, 'region', w, i, k++ || undefined); while (used.has(n) && k < 20); used.add(n); out.push(n); }
+  if (nameLists.size > 20) nameLists.clear();
+  nameLists.set(key, out);
+  return out;
+}
+const regionName = (s, w, i) => (i ? regionNames(s.seed, w ?? 'earth')[i] : w ? `${WORLDS[w].name} colony` : 'Home region');
+const litOf = (s, w) => (w ? litWorldRegions(s, w) : litRegions(s));
+// what the ground is like there: the globe's color at that spot, and a kind for its landmarks
+function biomeOf(s, w, i) {
+  const p = w ? regionsOf(s.seed, w)[i] : earthRegions(s.seed)[i];
+  if (w) return { c: texAt(makeTex(lookOf(s.seed, w)), p.lat, p.lon), kind: { europa: 'ice', titan: 'haze', mars: 'red' }[w] ?? 'grey' };
+  const E = earthTex();
+  let c = E ? texAt(E.day, p.lat, p.lon) : [70, 110, 70];
+  if (c[2] > c[1] && c[2] > c[0]) c = [70, 110, 70];   // a coast sampled as sea: call it green
+  const kind = Math.abs(p.lat) > 1.1 || Math.min(...c) > 185 ? 'ice' : c[0] > c[1] * 1.05 && c[0] > 110 ? 'desert' : 'green';
+  return { c, kind };
+}
+const LANDMARKS = {
+  green: [['town', 'A town', 'People live here. Some of them work for you.'], ['lake', 'A lake', 'Cooling water, if you ever need it.'], ['forest', 'A forest', 'Old trees. Nobody has priced them yet.'], ['ruins', 'Old ruins', 'Somebody built here before you did.'], ['hills', 'Hills', 'Good for wind.']],
+  desert: [['town', 'An oasis town', 'A well, a market and a cell tower.'], ['dunes', 'Dunes', 'Sand, and sun all day: good for solar.'], ['ruins', 'Ruins in the sand', 'A city the desert took back.'], ['mesa', 'A mesa', 'Flat on top. Someone has put an antenna on it.']],
+  ice: [['station', 'A research station', 'Six people and a weather balloon.'], ['glacier', 'A glacier', 'Moving, slowly.'], ['crater', 'A crater under the ice', 'Something hit here a long time ago.']],
+  red: [['crater', 'A crater', 'Older than anything on Earth.'], ['mesa', 'A mesa', 'Layered rock, a billion years a stripe.'], ['ruins', 'An old lander', 'One of the first. Its solar panels are still dusty.'], ['dunes', 'Red dunes', 'They move a meter a year.']],
+  grey: [['crater', 'A crater', 'Older than anything on Earth.'], ['mesa', 'A scarp', 'The planet shrank as it cooled, and cracked.'], ['crater', 'A double crater', 'Two rocks, one afternoon.']],
+  ice2: [], haze: [['lake', 'A methane lake', 'Liquid at −180 °C.'], ['dunes', 'Dunes', 'Made of plastic-like grains, not sand.'], ['crater', 'A crater', 'Soft-edged under the haze.']],
+};
+LANDMARKS.ice2 = LANDMARKS.ice;
+
 // ── turning planets (MV2): how far each globe has turned, kept while the page is open (not saved). A planet
 // first faces its home region (Earth) or its first colony (the other worlds).
 const spins = new Map();
@@ -90,27 +144,41 @@ export function spinOf(lv, seed) {
 const FRONT = 0.08;   // a place this far round the edge (or behind) isn't drawn or picked
 
 // ── the things on each level: where they are, what they say, and where zooming into them goes
+// a region's marker on its globe
+function regionThing(s, w, i, lit, shares, x, y) {
+  const on = i < lit, seen = on || seenOf(s).includes(regionKey(w, i)), here = on ? shares[i].reduce((a, b) => a + b.n, 0) : 0;
+  return { key: i ? (on ? `reg${i}` : `wild${i}`) : w ? 'colony' : 'home', x, y, r: i ? (on ? 9 : 7) : 14, wild: !on, seen,
+    label: seen ? regionName(s, w, i) : 'Unexplored region', child: w ? (i ? { kind: 'wregion', w, i } : { kind: 'wregion', w }) : i ? { kind: 'region', i } : { kind: 'region' },
+    info: !i ? (w ? `${WORLDS[w].trait} Its output reaches Earth ${dur(S.lagOf(s, w))} late.` : 'Where it started: Grandma’s house, and some of everything you’ve built on the ground since.')
+      : on ? `Lit as you grow: ${lit} of ${w ? WORLD_REGIONS : 24} regions. ${num(here)} of your buildings are here.` : seen ? 'Wild country. You’ve been here.' : 'Wild country nobody has mapped. Zoom in to look around.' };
+}
 function thingsOf(s, lv, r) {
   if (lv.kind === 'earth') {
-    const spots = earthRegions(s.seed), lit = litRegions(s), out = [], rot = spinOf(lv, s.seed).rot;
-    spots.slice(0, lit).forEach((p, i) => { const v = project(p.lat, p.lon, rot, spinOf(lv, s.seed).tilt); if (v.z < FRONT) return; out.push({
-      key: i ? `reg${i}` : 'home', x: PX + v.x * PR, y: PY + v.y * PR, r: i ? 9 : 14,
-      label: i ? `Region ${i + 1}` : 'Home region',
-      child: i ? null : { kind: 'region' },
-      info: i ? `Lit as your lab grows: ${lit} of 24 regions. Its buildings are counted in your home region for now.` : 'Where it started: Grandma’s house, and everything you’ve built on the ground since.',
-    }); });
+    const spots = earthRegions(s.seed), lit = litRegions(s), out = [], sp = spinOf(lv, s.seed), shares = spread(s, groundIds(s), lit, 'e');
+    spots.forEach((p, i) => { const v = project(p.lat, p.lon, sp.rot, sp.tilt); if (v.z < FRONT) return; out.push(regionThing(s, null, i, lit, shares, PX + v.x * PR, PY + v.y * PR)); });
     if (s.age >= 4 || orbitalIds(s).length) out.push({ key: 'orbit', x: PX + PR * 1.18, y: PY - PR * 0.42, r: 18, label: 'Orbit',
       info: orbitalIds(s).map((id) => `${BUILDINGS[id].name}: ${num(s.b[id])}`).join(' · ') || 'Nothing in orbit yet.',
       extra: s.prestige.ring ? `The Orbital Ring: ${s.prestige.ring} of ${RING.length} segments.` : '' });
     return out;
   }
-  if (lv.kind === 'region') {
-    const order = plotOrder(s.seed), ids = groundIds(s), out = [{ key: 'grandma', ...cellRect({ c: 3, r: 2 }), label: 'Grandma’s house', info: 'Where it started. The old laptop is still on the kitchen table.' }];
-    ids.slice(0, order.length).forEach((id, i) => {
-      const B = BUILDINGS[id], n = s.b[id];
-      out.push({ key: id, id, ...cellRect(order[i]), label: B.name, child: { kind: 'facility', id },
-        info: B.kind === 'power' ? `${num(n)} owned · ${num(n * B.cap)} MW of capacity` : `${num(n)} owned · ${r.per[id] ? `making ${flop(r.per[id])}/s` : 'not making compute'}${B.draw ? ` · draws ${num(n * B.draw * S.M(s, 'draw'), 1)} MW` : ''}` });
+  if (lv.kind === 'region' || lv.kind === 'wregion') {
+    const w = lv.w ?? null, i = lv.i ?? 0, lit = litOf(s, w), here = i < lit ? spread(s, w ? worldIds(s, w) : groundIds(s), lit, w ?? 'e')[i] : [];
+    const order = plotOrder(w ? hash(s.seed, w, i || '') : i ? hash(s.seed, 'plots', i) : s.seed), out = [], R = rng(hash(s.seed, 'landmarks', regionKey(w, i)));
+    if (!i) out.push(w ? { key: 'landing', ...cellRect({ c: 3, r: 2 }), label: 'Landing site', info: 'Where the first colony ship came down.' } : { key: 'grandma', ...cellRect({ c: 3, r: 2 }), label: 'Grandma’s house', info: 'Where it started. The old laptop is still on the kitchen table.' });
+    const plots = here.slice(0, order.length - 3);
+    plots.forEach(({ id, n }, j) => {
+      const B = BUILDINGS[id], all = s.b[id], part = n < all ? ` (${num(n)} of your ${num(all)} are here)` : '', f = n / all;
+      out.push({ key: id, id, n, ...cellRect(order[j]), label: B.name, child: { kind: 'facility', id, ...(i ? { i } : {}) },
+        info: w ? `${num(n)} built here${part} · ${num(s.lagN?.[id] ?? 0, 1)} of yours have reached Earth (light-lag)${r.per[id] ? ` · making ${flop(r.per[id] * f)}/s` : ''}`
+          : B.kind === 'power' ? `${num(n)} here${part} · ${num(n * B.cap)} MW of capacity` : `${num(n)} here${part} · ${r.per[id] ? `making ${flop(r.per[id] * f)}/s` : 'not making compute'}${B.draw ? ` · draws ${num(n * B.draw * S.M(s, 'draw'), 1)} MW` : ''}` });
     });
+    // landmarks: in the cells nobody has built on, farthest first (and the middle, away from home)
+    const free = [...(i ? [{ c: 3, r: 2 }] : []), ...order.slice(plots.length).reverse()], list = LANDMARKS[biomeOf(s, w, i).kind];
+    const k = Math.min(free.length, (i < lit ? 1 : 3) + Math.floor(R() * 3));
+    for (let j = 0; j < k; j++) {
+      const [lm, name, info] = list[Math.floor(R() * list.length)], town = lm === 'town' ? ` ${nameOf(s.seed, 'region', regionKey(w, i), 'town', j)}` : '';
+      out.push({ key: `lm${j}`, lm, ...cellRect(free[j]), label: town ? `${name.replace(/^An? /, '')}:${town}` : name, info, seedK: R() });
+    }
     return out;
   }
   if (lv.kind === 'system') {
@@ -125,15 +193,8 @@ function thingsOf(s, lv, r) {
     return out;
   }
   if (lv.kind === 'world') {
-    const p = regionsOf(s.seed, lv.w)[0], v = project(p.lat, p.lon, spinOf(lv, s.seed).rot, spinOf(lv, s.seed).tilt);
-    if (v.z < FRONT) return [];
-    return [{ key: 'colony', x: PX + v.x * PR * 0.8, y: PY + v.y * PR * 0.8, r: 14, label: `${WORLDS[lv.w].name} colony`, child: { kind: 'wregion', w: lv.w }, info: `${WORLDS[lv.w].trait} Its output reaches Earth ${dur(S.lagOf(s, lv.w))} late.` }];
-  }
-  if (lv.kind === 'wregion') {
-    const order = plotOrder(hash(s.seed, lv.w)), ids = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === lv.w && (s.b[id] ?? 0) > 0);
-    const out = [{ key: 'landing', ...cellRect({ c: 3, r: 2 }), label: 'Landing site', info: 'Where the first colony ship came down.' }];
-    ids.forEach((id, i) => out.push({ key: id, id, ...cellRect(order[i]), label: BUILDINGS[id].name, child: { kind: 'facility', id },
-      info: `${num(s.b[id])} built · ${num(s.lagN?.[id] ?? 0, 1)} of them have reached Earth (light-lag)${r.per[id] ? ` · making ${flop(r.per[id])}/s` : ''}` }));
+    const lit = litWorldRegions(s, lv.w), sp = spinOf(lv, s.seed), shares = spread(s, worldIds(s, lv.w), lit, lv.w), out = [];
+    regionsOf(s.seed, lv.w).slice(0, WORLD_REGIONS).forEach((p, i) => { const v = project(p.lat, p.lon, sp.rot, sp.tilt); if (v.z < FRONT) return; out.push(regionThing(s, lv.w, i, lit, shares, PX + v.x * PR * 0.8, PY + v.y * PR * 0.8)); });
     return out;
   }
   if (lv.kind === 'galaxy') {
@@ -169,7 +230,7 @@ const nestSeed = (s) => hash(s.seed, 'nest');
 export const systemOpen = (s) => s.age >= 4, galaxyOpen = (s) => s.age >= 7;
 export function parentOf(lv, s) {
   switch (lv.kind) {
-    case 'facility': return BUILDINGS[lv.id]?.world ? { kind: 'wregion', w: BUILDINGS[lv.id].world } : { kind: 'region' };
+    case 'facility': { const w = BUILDINGS[lv.id]?.world, i = lv.i ? { i: lv.i } : {}; return w ? { kind: 'wregion', w, ...i } : { kind: 'region', ...i }; }
     case 'region': return { kind: 'earth' };
     case 'wregion': return { kind: 'world', w: lv.w };
     case 'world': return { kind: 'system' };
@@ -179,7 +240,7 @@ export function parentOf(lv, s) {
     default: return null;
   }
 }
-const crumbName = (lv) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', region: 'Home region', world: WORLDS[lv.w]?.name, wregion: `${WORLDS[lv.w]?.name} colony` })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
 const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'galaxy' ? 'Past the edge of the galaxy: other universes, yours among them. That opens with Universal Recursion, which isn’t built yet.' : '');
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
@@ -189,7 +250,7 @@ const FAC = { cols: 15, cw: 52, ch: 62, y0: 70 };
 const babelPage = (seed) => { const R = rng(hash(seed, 'babel')), A = 'abcdefghijklmnopqrstuvwxyz    ,.'; return Array.from({ length: 3 }, () => Array.from({ length: 38 }, () => A[Math.floor(R() * A.length)]).join('')).join(' / '); };
 export function discoveries(s, lv, away = 0) {
   const out = [], d = (id, x, y, r, glyph, more = {}) => out.push({ key: id, disc: id, x, y, r, glyph, label: ACHIEVEMENTS[id].name, info: ACHIEVEMENTS[id].desc, ...more });
-  if (lv.kind === 'region') {
+  if (lv.kind === 'region' && !lv.i) {
     const corners = [{ c: 0, r: 0 }, { c: 6, r: 0 }, { c: 0, r: 4 }, { c: 6, r: 4 }], k = cellRect(corners[hash(s.seed, 'hello') % 4]);
     d('m_hello', k.x + 16, k.y + 18, 9, '🖥', { minZ: 1.6, extra: '> HELLO, WORLD_' });
   }
@@ -225,10 +286,10 @@ function drawDiscs(g, s, things, t, col, sel) {
 }
 const LEVEL_TEXT = {
   earth: (s) => `Your Earth, drawn from your seed. ${litRegions(s)} of 24 regions lit by what you’ve built.`,
-  region: () => 'Your buildings, one plot per kind. Zoom into one to see inside.',
+  region: (s, lv) => (!lv.i ? 'Grandma’s house and some of every kind you’ve built, one plot per kind. Zoom into one to see inside.' : lv.i < litRegions(s) ? 'Some of your buildings, spread out from home. Zoom into one to see inside.' : 'Wild country: nobody has built here yet.'),
   system: (s) => `Sol. ${s.settled.length} of ${WORLD_IDS.length} worlds settled.`,
   world: (s, lv) => `${WORLDS[lv.w].name}, drawn from your seed.`,
-  wregion: () => 'Your colonies here, one plot per kind.',
+  wregion: (s, lv) => (!lv.i ? 'Your colony, one plot per kind.' : lv.i < litWorldRegions(s, lv.w) ? 'More of your colony, spread out from the landing site.' : 'Wild country: nobody has built here yet.'),
   nest: (s, lv) => ({ galaxy: 'A universe in a box, running its own history. It has its own seed.', star: 'Their Sun.', earth: 'Their Earth, at night.', city: 'A city that doesn’t know it’s simulated.', house: 'Somebody’s kitchen.', desk: 'A laptop on the kitchen table.' })[lv.step],
   galaxy: (s) => `You hold ${num(s.prestige.systems ?? 0)} star systems: ${galShare(s.prestige.systems ?? 0)} of the galaxy.`,
 };
@@ -281,11 +342,18 @@ function drawEarth(g, s, things, t, col, sel) {
   }
   for (const th of things) {
     if (th.key === 'orbit') { ring(g, th, col.accent, th === sel); label(g, th.label, th.x, th.y + th.r + 16, col); continue; }
-    const home = th.key === 'home', pulse = 0.6 + 0.4 * Math.sin(t / 600 + th.x);
-    g.fillStyle = home ? col.accent : `rgba(255,214,120,${0.55 + 0.35 * pulse})`;
-    g.beginPath(); g.arc(th.x, th.y, home ? 7 : 4, 0, 7); g.fill();
-    if (home || th === sel) { ring(g, th, home ? col.accent : '#ffd678', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col); }
+    if (regionMark(g, th, t, col, sel)) continue;
   }
+}
+// a region on a globe: home bright, lit ones warm, wild ones a faint ring (brighter once you've been)
+function regionMark(g, th, t, col, sel) {
+  const home = th.key === 'home' || th.key === 'colony', pulse = 0.6 + 0.4 * Math.sin(t / 600 + th.x);
+  if (th.wild) {
+    g.strokeStyle = th.seen ? 'rgba(255,255,255,0.75)' : 'rgba(200,210,225,0.4)'; g.lineWidth = 1.5; g.setLineDash(th.seen ? [] : [2, 3]);
+    g.beginPath(); g.arc(th.x, th.y, 4, 0, 7); g.stroke(); g.setLineDash([]);
+  } else { g.fillStyle = home ? col.accent : `rgba(255,214,120,${0.55 + 0.35 * pulse})`; g.beginPath(); g.arc(th.x, th.y, home ? 7 : 4, 0, 7); g.fill(); }
+  if (home || th === sel) { ring(g, th, home ? col.accent : '#ffd678', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col); }
+  return true;
 }
 // how many pixels across to draw a globe: what it covers on screen, within limits (rounded, so the cached
 // frame is reused while the zoom barely moves)
@@ -333,14 +401,9 @@ function drawSystem(g, s, things, t, col, sel) {
 function drawWorld(g, s, lv, things, t, col, sel) {
   stars(g, hash(s.seed, lv.w), col);
   const sp = spinOf(lv, s.seed), cols = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === lv.w && (s.b[id] ?? 0) > 0).length;
-  const lights = regionsOf(s.seed, lv.w).slice(0, 1 + cols).map((p) => ({ ...p, k: 1 }));
+  const lights = regionsOf(s.seed, lv.w).slice(0, litWorldRegions(s, lv.w)).map((p) => ({ ...p, k: cols ? 1 : 0.5 }));
   g.drawImage(globeImage(`w:${lv.w}`, globeN(g, PR * 0.8), sp.rot, { tex: makeTex(lookOf(s.seed, lv.w)), lights, tilt: sp.tilt }), PX - PR * 0.8, PY - PR * 0.8, PR * 1.6, PR * 1.6);
-  for (const th of things) {
-    g.fillStyle = col.accent; g.beginPath(); g.arc(th.x, th.y, 6, 0, 7); g.fill();
-    const glow = 0.5 + 0.5 * Math.sin(t / 500);
-    g.fillStyle = `rgba(255,214,120,${0.3 + 0.4 * glow})`; g.beginPath(); g.arc(th.x, th.y, 10, 0, 7); g.fill();
-    ring(g, th, col.accent, th === sel); label(g, th.label, th.x, th.y - th.r - 10, col);
-  }
+  for (const th of things) regionMark(g, th, t, col, sel);
 }
 function drawGalaxy(g, s, things, t, col, sel) {
   const G = galaxy(s.seed), lit = litStars(s.prestige.systems ?? 0);
@@ -437,18 +500,21 @@ function label(g, text, x, y, col, size = 15) {
   g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 4; g.strokeStyle = col.bg; g.strokeText(text, x, y); g.fillStyle = col.fg; g.fillText(text, x, y);
 }
-function drawRegion(g, s, things, t, col, sel, w = null) {
-  const n = noise2(hash(s.seed, w ?? 'ground')), base = w ? SURF[w][0] : null;
+function drawRegion(g, s, lv, things, t, col, sel) {
+  const w = lv.w ?? null, i = lv.i ?? 0, base = biomeOf(s, w, i).c, n = noise2(hash(s.seed, 'ground', regionKey(w, i)));
   for (let y = 0; y < H; y += 20) for (let x = 0; x < W; x += 20) {
-    const v = n(x / 160, y / 160);
-    g.fillStyle = base ? `rgb(${base.map((c) => Math.round(c * (col.dark ? 0.28 + v * 0.14 : 0.75 + v * 0.2))).join(',')})` : col.dark ? `rgb(${24 + v * 18},${38 + v * 26},${30 + v * 14})` : `rgb(${196 + v * 30},${214 + v * 22},${186 + v * 20})`;
+    const v = n(x / 160, y / 160), k = col.dark ? 0.5 + v * 0.3 : 1.05 + v * 0.3;
+    g.fillStyle = `rgb(${base.map((c) => Math.min(255, Math.round(c * k))).join(',')})`;
     g.fillRect(x, y, 20, 20);
   }
-  // roads between the plots
-  g.strokeStyle = col.dark ? '#3a4452' : '#a9b3bf'; g.lineWidth = 6;
-  for (let c = 0; c <= GRID.cols; c++) { const x = GRID.x0 + c * GRID.cw - 7; g.beginPath(); g.moveTo(x, GRID.y0 - 20); g.lineTo(x, GRID.y0 + GRID.rows * GRID.ch + 6); g.stroke(); }
-  for (let r = 0; r <= GRID.rows; r++) { const y = GRID.y0 + r * GRID.ch - 7; g.beginPath(); g.moveTo(GRID.x0 - 20, y); g.lineTo(GRID.x0 + GRID.cols * GRID.cw + 6, y); g.stroke(); }
+  // roads between the plots, where you've built
+  if (i < litOf(s, w)) {
+    g.strokeStyle = col.dark ? '#3a4452' : '#a9b3bf'; g.lineWidth = 6;
+    for (let c = 0; c <= GRID.cols; c++) { const x = GRID.x0 + c * GRID.cw - 7; g.beginPath(); g.moveTo(x, GRID.y0 - 20); g.lineTo(x, GRID.y0 + GRID.rows * GRID.ch + 6); g.stroke(); }
+    for (let r = 0; r <= GRID.rows; r++) { const y = GRID.y0 + r * GRID.ch - 7; g.beginPath(); g.moveTo(GRID.x0 - 20, y); g.lineTo(GRID.x0 + GRID.cols * GRID.cw + 6, y); g.stroke(); }
+  }
   for (const th of things) {
+    if (th.lm) { drawLandmark(g, th, t, col); if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 2, th.y - 2, th.w + 4, th.h + 4); } label(g, th.label.length > 22 ? th.label.slice(0, 21) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12); continue; }
     g.fillStyle = col.dark ? 'rgba(10,14,20,0.55)' : 'rgba(255,255,255,0.6)';
     g.fillRect(th.x, th.y, th.w, th.h);
     if (th.key === 'grandma') drawHouse(g, th, col, t);
@@ -456,6 +522,27 @@ function drawRegion(g, s, things, t, col, sel, w = null) {
     else drawPlot(g, s, th, col, t);
     if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 2, th.y - 2, th.w + 4, th.h + 4); }
     label(g, th.label.length > 20 ? th.label.slice(0, 19) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12);
+  }
+}
+// a landmark, drawn simply in its cell
+function drawLandmark(g, th, t, col) {
+  const cx = th.x + th.w / 2, cy = th.y + th.h / 2 - 8, R = rng(hash(th.key, Math.floor(th.seedK * 1e6)));
+  switch (th.lm) {
+    case 'town': case 'station':
+      for (let k = 0; k < (th.lm === 'town' ? 7 : 3); k++) { const x = cx - 40 + R() * 70, y = cy - 18 + R() * 30, h = 8 + R() * 12; g.fillStyle = '#9a8f84'; g.fillRect(x, y - h, 12, h); g.fillStyle = `rgba(255,214,120,${0.6 + 0.4 * Math.sin(t / 900 + k)})`; g.fillRect(x + 4, y - h + 3, 4, 3); }
+      break;
+    case 'lake': g.fillStyle = th.label.includes('methane') ? '#5a3a1c' : '#2f6fa8'; g.beginPath(); g.ellipse(cx, cy, 46, 22, R() - 0.5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx - 6, cy - 4, 18, 5, 0, 0, 7); g.stroke(); break;
+    case 'forest': for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? '#24502e' : '#2f6a3a'; g.beginPath(); g.arc(cx - 44 + R() * 88, cy - 18 + R() * 36, 8 + R() * 5, 0, 7); g.fill(); } break;
+    case 'ruins': g.fillStyle = '#8a8378'; for (let k = 0; k < 6; k++) { const x = cx - 40 + k * 14, h = 6 + R() * 22; g.fillRect(x, cy + 12 - h, 9, h); } break;
+    case 'hills': case 'dunes': case 'mesa': {
+      const c = th.lm === 'dunes' ? 'rgba(240,200,130,0.55)' : th.lm === 'mesa' ? 'rgba(150,90,60,0.7)' : 'rgba(60,110,60,0.6)';
+      g.fillStyle = c;
+      if (th.lm === 'mesa') { g.beginPath(); g.moveTo(cx - 50, cy + 16); g.lineTo(cx - 30, cy - 16); g.lineTo(cx + 30, cy - 16); g.lineTo(cx + 50, cy + 16); g.fill(); }
+      else for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(cx - 30 + k * 30, cy + 10, 30, 16 + R() * 8, 0, Math.PI, 0); g.fill(); }
+      break;
+    }
+    case 'crater': g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(cx, cy, 28, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 28, Math.PI * 0.9, Math.PI * 1.9); g.stroke(); break;
+    case 'glacier': g.fillStyle = 'rgba(235,245,255,0.85)'; g.beginPath(); g.moveTo(cx - 50, cy + 14); g.lineTo(cx - 20, cy - 20); g.lineTo(cx + 10, cy - 6); g.lineTo(cx + 50, cy - 22); g.lineTo(cx + 46, cy + 14); g.fill(); break;
   }
 }
 function drawDome(g, th, t) {
@@ -474,7 +561,7 @@ function drawHouse(g, th, col, t) {
 }
 // a plot: one little building per few you own (up to 12), taller for the bigger kinds; power is drawn as plants
 function drawPlot(g, s, th, col, t) {
-  const B = BUILDINGS[th.id], n = s.b[th.id], k = Math.min(12, Math.ceil(Math.log2(1 + n) * 2)), R = rng(hash(s.seed, th.id));
+  const B = BUILDINGS[th.id], n = th.n ?? s.b[th.id], k = Math.min(12, Math.ceil(Math.log2(1 + n) * 2)), R = rng(hash(s.seed, th.id));
   const tall = 10 + Math.min(40, Math.log10(B.cost) * 3.4), cols = Math.min(4, k), rows = Math.ceil(k / cols);
   const bw = (th.w - 20) / cols, bh = (th.h - 34) / rows;
   for (let i = 0; i < k; i++) {
@@ -531,6 +618,7 @@ export function startMap(dlg, getState, opts = {}) {
     // crossfade from a snapshot of what was on screen (cut instead with reduced motion)
     if (!still() && cv.width > 1) { const snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d').drawImage(cv, 0, 0); fade = { snap, t0: performance.now(), into: !from }; }
     lv = next; sel = null; fly = null;
+    if ((next.kind === 'region' || next.kind === 'wregion') && next.i) opts.visit?.(regionKey(next.w, next.i));
     if (from) { const c = centerOf(from); cam = { x: c.x, y: c.y, z: ZIN * 0.75 }; } else cam = { x: W / 2, y: H / 2, z: 1 };
     refresh(true);
   }
@@ -539,6 +627,7 @@ export function startMap(dlg, getState, opts = {}) {
   function out() {
     const s = getState(), p = parentOf(lv, s);
     if (!p) { const n = lockNote(lv, s); if (n && note !== n) { note = n; noteT = performance.now(); refresh(true); } return false; }
+    if ((lv.kind === 'region' || lv.kind === 'wregion') && spinOf(p, s.seed)) { const q = lv.w ? regionsOf(s.seed, lv.w)[lv.i ?? 0] : earthRegions(s.seed)[lv.i ?? 0]; Object.assign(spinOf(p, s.seed), { rot: q.lon, tilt: Math.max(-1.2, Math.min(1.2, -q.lat)), v: 0 }); }
     const back = thingsOf(s, p, S.rates(s)).find((th) => th.child && JSON.stringify(th.child) === JSON.stringify(lv));
     go(p, back ?? { x: W / 2, y: H / 2 });
     return true;
@@ -552,14 +641,14 @@ export function startMap(dlg, getState, opts = {}) {
     if (sel) sel = things.find((t) => t.key === sel.key) ?? null;
     const path = pathOf(lv, s);
     if (note && performance.now() - noteT > 5000) { note = ''; force = true; }
-    const ch = path.map((p, i) => i === path.length - 1 ? `<b aria-current="location">${esc(crumbName(p))}</b>` : `<button type="button" class="linkish" data-map-crumb="${i}">${esc(crumbName(p))}</button>`).join(' <span class="muted">›</span> ');
+    const ch = path.map((p, i) => i === path.length - 1 ? `<b aria-current="location">${esc(crumbName(p, s))}</b>` : `<button type="button" class="linkish" data-map-crumb="${i}">${esc(crumbName(p, s))}</button>`).join(' <span class="muted">›</span> ');
     if (crumbs.innerHTML !== ch) crumbs.innerHTML = ch;
     const now = performance.now();
     if (!force && now - sideT < 1000) return;
     sideT = now;
-    const pickable = things.filter((t) => t.key !== 'floor' && !/^reg\d/.test(t.key) && !(t.disc && !s.ach.includes(t.disc)));   // the other lit regions are scenery; discoveries list once found
+    const pickable = things.filter((t) => t.key !== 'floor' && !/^wild\d/.test(t.key) && !t.lm && !(t.disc && !s.ach.includes(t.disc)));   // wild regions and landmarks are for finding on the map; discoveries list once found
     const html = `${sel ? `<h3>${esc(sel.label)}</h3><p class="small">${esc(sel.info)}</p>${sel.extra ? `<p class="small">${esc(sel.extra)}</p>` : ''}${sel.child ? `<button type="button" class="btn btn-sm primary" data-map-in="${esc(sel.key)}">Zoom in ⤵</button>` : ''}`
-      : `<h3>${esc(crumbName(lv))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
+      : `<h3>${esc(crumbName(lv, s))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
       ${note ? `<p class="small warn">${esc(note)}</p>` : ''}
       ${opts.actions?.(s, sel?.key ?? (lv.kind === 'facility' ? lv.id : null)) ?? ''}
       ${pickable.length ? `<h4 class="small muted">Here</h4><div class="map-list">${pickable.map((t) => `<button type="button" class="map-item${t === sel ? ' on' : ''}" data-map-sel="${esc(t.key)}" aria-pressed="${t === sel}">${esc(t.label)}</button>`).join('')}</div>` : ''}
@@ -587,8 +676,7 @@ export function startMap(dlg, getState, opts = {}) {
     const t = still() ? 0 : now;
     const base = things.filter((x) => !x.disc);   // the level's own things; discoveries draw on top
     if (lv.kind === 'earth') drawEarth(g, s, base, t, col, sel);
-    else if (lv.kind === 'region') drawRegion(g, s, base, t, col, sel);
-    else if (lv.kind === 'wregion') drawRegion(g, s, base, t, col, sel, lv.w);
+    else if (lv.kind === 'region' || lv.kind === 'wregion') drawRegion(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'world') drawWorld(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'system') drawSystem(g, s, base, t, col, sel);
     else if (lv.kind === 'galaxy') drawGalaxy(g, s, base, t, col, sel);

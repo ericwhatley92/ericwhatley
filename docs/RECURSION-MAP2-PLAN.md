@@ -81,7 +81,12 @@ drifts slowly when left alone (still under reduced motion). Clouds, terminator, 
 side where you've built, the Ring and orbital hardware in front of and behind the globe. Regions become
 patches by latitude and longitude, clickable on the visible side.
 
-### MV3: regions you can explore
+### MV3: regions you can explore (done)
+Shipped: all 24 Earth regions and 8 per settled world open. Lit ones hold a share of your buildings
+(map.js `spread`: home keeps some of every kind, the rest goes to up to log2(n) seeded regions); wild ones
+have seeded landmarks by biome; the ground is the globe's color at that spot. Regions you've walked into
+stay named (`stats.seen`, optional, validated). Not done: regions are still one screen, not larger than it.
+The planned spec:
 Every region on every planet opens, not only home. Its terrain comes from the globe's biome at that spot
 (desert regions are sandy, polar ones icy, Martian ones red). A region is larger than the screen: pan
 around it. Your home region holds Grandma's house and your plots as now; lit regions on Earth show your

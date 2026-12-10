@@ -985,6 +985,36 @@ test('globes (map v2): planets turn, places on them follow, and the far side hid
   ok(tex[(256 * 1024 + 512) * 4] > tex[(256 * 1024 + 512) * 4 + 2], 'Mars is red');
 });
 
+test('regions (map v2): buildings spread across lit regions, every region opens, and exploring is remembered', async () => {
+  const M = await import('../ui/map.js');
+  const s = S.newState(21); s.age = 4;
+  Object.assign(s.b, { laptop: 40, rack: 300, datacenter: 9, grid: 50, solar: 1 });
+  const lit = M.litRegions(s), parts = M.spread(s, ['laptop', 'rack', 'datacenter', 'grid', 'solar'], lit, 'e');
+  for (const id of ['laptop', 'rack', 'datacenter', 'grid', 'solar']) {
+    eq(parts.reduce((a, r) => a + (r.find((x) => x.id === id)?.n ?? 0), 0), s.b[id], `${id}: the regions' shares add up`);
+    ok(parts[0].some((x) => x.id === id), `${id}: home keeps some of every kind`);
+  }
+  ok(parts.slice(1).some((r) => r.length), 'some buildings are out in other regions');
+  eq(JSON.stringify(M.spread(s, ['rack'], lit, 'e')), JSON.stringify(M.spread(s, ['rack'], lit, 'e')), 'the same counts land the same way');
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = '<nav data-map-crumbs></nav><canvas width="400" height="300"></canvas><aside data-map-side></aside>';
+  document.body.append(dlg);
+  try {
+    const before = S.fingerprint(s), map = startMap(dlg, () => s);
+    const shared = parts.findIndex((r, i) => i && r.length);
+    ok(map.show({ kind: 'region', i: shared }).some((k) => parts[shared].some((x) => x.id === k)), 'a lit region shows its share');
+    const wild = map.show({ kind: 'region', i: 23 });
+    ok(wild.length > 0 && wild.every((k) => /^lm\d/.test(k)), `a wild region has only landmarks: ${wild}`);
+    eq(parentOf({ kind: 'facility', id: 'rack', i: shared }, s), { kind: 'region', i: shared }, 'a facility backs out to its own region');
+    ok(map.show({ kind: 'wregion', w: 'mars', i: 5 }).length > 0, 'a wild Martian region opens');
+    eq(S.fingerprint(s), before, 'looking changed the state');
+  } finally { dlg.remove(); }
+  // the remembered fog: an optional list of region keys, checked on load
+  const t = S.newState(3); t.stats.seen = ['e3', 'mars5'];
+  const back = await Save.importFile(new File([await Save.exportBlob(t)], 'seen.gz'));
+  eq(back.stats?.seen ?? back.state?.stats?.seen, ['e3', 'mars5'], 'explored regions survive a save');
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
