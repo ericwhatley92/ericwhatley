@@ -736,6 +736,31 @@ test('the map discoveries: each one can be found, and finding them pays nothing'
   } finally { dlg.remove(); }
 });
 
+test('every headline with a place opens the map on that place, and places change nothing', () => {
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = '<nav data-map-crumbs></nav><canvas width="400" height="300"></canvas><aside data-map-side></aside>';
+  document.body.append(dlg);
+  try {
+    const s = S.newState(808); s.age = 7; s.settled = ['mars', 'mercury', 'europa', 'titan'];
+    Object.assign(s.b, { oldlaptop: 5, workstation: 5, rack: 5, grid: 5, orbitaldc: 3 });
+    Object.assign(s.prestige, { systems: 1e6, bh: 6, ring: 2 });
+    const before = S.fingerprint(s), map = startMap(dlg, () => s);
+    const placed = Object.values(NEWS).filter((n) => n.where);
+    ok(placed.length >= 20, `only ${placed.length} headlines have places`);
+    for (const n of placed) {
+      const key = n.where.split(':')[1];
+      map.openAt(n.where);
+      ok(map.pick(key), `${n.id}: ${n.where} isn't a place on the map`);
+      map.close();
+    }
+    eq(S.fingerprint(s), before, 'opening places changed the game');
+    // the lost probe's headline leads to The Great Filter, and going there finds it
+    const found = startMap(dlg, () => s, { discover: (id) => S.egg(s, id) });
+    found.openAt(NEWS.a7_lost.where); found.close();
+    ok(s.ach.includes('m_filter'), 'the lost probe doesn’t lead to The Great Filter');
+  } finally { dlg.remove(); }
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');

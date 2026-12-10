@@ -72,14 +72,14 @@ async function boot() {
   curWorld = world(s);
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   // the map: reads the state, never writes it (ui/map.js)
-  const mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
+  mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
     discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); } } });
   $('#dmap').addEventListener('click', () => mapCtl.open());
   setInterval(persist, 30000);
 }
 
 // offline progress: only with the Temporal tree, at its rate and cap, and reported exactly
-let awayFor = 0;   // how long the page was closed before this visit (the map's Observer knows)
+let awayFor = 0, mapCtl = null;   // how long the page was closed before this visit (the map's Observer knows)
 async function catchUpOffline(away) {
   awayFor = away > 0 ? away : 0;
   if (!(away > 60)) return;
@@ -282,6 +282,7 @@ function drawTicker() {
   tickerId = key;
   const el = $('#tk-text');
   el.textContent = siify(S.newsText(cur?.id), siFrac(s));
+  $('#tk-place').hidden = !NEWS[cur?.id]?.where;
   if (cur && +(/^sim:(\d+):/.exec(cur.id)?.[1] ?? -1) === SIM_RECURSION) egg('turtles');   // a simulation playing this game
   el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
 }
@@ -425,6 +426,7 @@ function wire() {
     else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
     else if (d.research) act(S.research, d.research);
+    else if (d.mapgo) { $('#archive').close(); mapCtl.openAt(d.mapgo); }
     else if (d.techpick) { labPick = d.techpick; dirty = true; }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
@@ -461,7 +463,10 @@ function wire() {
   });
   $('#b-help').addEventListener('click', openHelp);
   let tickerClicks = 0;
-  const openTicker = () => { if (++tickerClicks >= 10) egg('ticker'); openArchive(); };
+  // the ticker goes to where its headline happened, if it has a place; else (and the ☰ button) the archive
+  const openTicker = () => { if (++tickerClicks >= 10) egg('ticker'); const w = NEWS[s.news.cur?.id]?.where; if (w) mapCtl.openAt(w); else openArchive(); };
+  $('#tk-arch').addEventListener('click', (e) => { e.stopPropagation(); openArchive(); });
+  $('#tk-arch').addEventListener('keydown', (e) => e.stopPropagation());
   $('#ticker').addEventListener('click', openTicker);
   $('#ticker').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTicker(); } });
   $('#credit').addEventListener('click', () => egg('credit'));
@@ -530,7 +535,7 @@ let termOpen = null;
 function openTerm(id) { termOpen = id; $('#term-body').innerHTML = siify(R.termCard(s, id), siFrac(s)); if (!$('#term').open) $('#term').showModal(); }
 function openArchive() {
   const ids = s.news.seen.filter((id) => NEWS[id]);
-  $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}</li>`).join('') || '<li>Nothing yet.</li>';
+  $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}${NEWS[id].where ? ` <button type="button" class="btn btn-sm archive-map" data-mapgo="${NEWS[id].where}">Show on map</button>` : ''}</li>`).join('') || '<li>Nothing yet.</li>';
   $('#archive').showModal();
 }
 function toast(msg, kind = '', ms = 3500) {

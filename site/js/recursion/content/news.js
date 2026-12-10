@@ -245,7 +245,23 @@ const LIST = [
   m('g_bh', (s) => S7.hawking(s) >= 10, 'Grandma, shown the black hole: “Don’t feed it after midnight.” Engineers check. There is no midnight in space. They feed it anyway.'),
   m('g_last', (s) => s.prestige.migrations >= 1, 'As the era ends, Grandma sets out a fresh plate. “Last time,” she says, “this took me a lot longer.”'),
   a('g_vanilla', (s) => s.prestige.migrations >= 1, 'Archivists conclude the universe has been restarted before. The last one smelled faintly of vanilla.'),
+  // ── headlines written to have a place on the map (and something to find there)
+  a('a4_teapot', (s) => s.age >= 4, 'Amateur astronomer insists there is a china teapot in orbit between Earth and Mars. Nobody has been able to prove her wrong.'),
+  a('a5_knit', (s) => s.age >= 5, 'A colony at the edge of the system sends back its shipment of robots. Enclosed: a hand-knitted scarf and a note, “No thank you.”'),
+  a('a7_lost', (s) => s.age >= 7 && (s.prestige.systems ?? 0) >= 1e4, 'A probe stopped responding in an uncharted system. Its last transmission was a photograph of ruins.'),
 ];
+
+// where a headline happened, as a place on the map (ui/map.js openAt): clicking the ticker goes there.
+// Cosmetic only (Eric): a place changes nothing in the game.
+const WHERE = {
+  start: 'region:grandma', first_old: 'region:grandma', old10: 'region:grandma', u_grandma: 'region:grandma', g_tin: 'region:grandma',
+  first_ws: 'region:workstation', first_rack: 'region:rack', first_power: 'region:grid',
+  a4_grandma: 'earth:orbit', a4_teapot: 'system:m_teapot',
+  r_mars: 'system:mars', a5_torch: 'system:mars', g_mars: 'system:mars', a5_mercury: 'system:mercury', a5_europa: 'system:europa', a5_knit: 'system:m_lasthuman',
+  a6_stellar: 'system:sun', a6_swarm: 'system:sun', a6_shade: 'system:sun', a6_lifter: 'system:sun', a6_half: 'system:sun', a6_layer: 'system:sun', g_star: 'system:sun', g_shell: 'system:sun',
+  a7_cosmic: 'galaxy:sol', g_probe: 'galaxy:sol', g_bh: 'galaxy:bh', a7_lost: 'galaxy:m_filter',
+};
+for (const n of LIST) if (WHERE[n.id]) n.where = WHERE[n.id];
 
 export const NEWS = Object.fromEntries(LIST.map((n) => [n.id, n]));
 export const MILESTONES = LIST.filter((n) => n.kind === 'm');

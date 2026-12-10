@@ -87,6 +87,10 @@ body.w-misaligned .frame .fr { animation: fr-crackle 4s steps(1) infinite; }
 body.calm .frame .led, body.calm .frame .glow, body.calm .frame .bus, body.calm .frame .orbit, body.calm .frame .sparkle, body.calm.w-misaligned .frame .fr { animation: none; }
 /* the ticker's chrome (frames.js tickerLook): only the label and the bottom edge change; the headline never does */
 .ticker { position: relative; }
+.tk-place { flex: none; margin-left: auto; color: var(--muted); white-space: nowrap; }
+.tk-arch { flex: none; margin-left: 8px; font: inherit; font-size: 14px; line-height: 1; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); color: var(--fg); cursor: pointer; }
+.archive-map { margin-left: 6px; }
+.tk-place[hidden] + .tk-arch { margin-left: auto; }
 .ticker::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
 .ticker.tk-paper .tk-label { background: #eedfa8; color: #3b2f12; rotate: -1.5deg; border-radius: 2px; box-shadow: 1px 1px 0 rgba(0,0,0,.25); }
 .ticker.tk-led .tk-label { background: #050806; color: var(--accent); text-shadow: 0 0 6px var(--accent); letter-spacing: .12em; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }

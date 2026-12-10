@@ -579,6 +579,19 @@ export function startMap(dlg, getState, opts = {}) {
   });
   return {
     open() { col = colors(); lv = { kind: 'earth' }; cam = { x: W / 2, y: H / 2, z: 1 }; sel = null; fade = fly = null; lastSide = ''; if (!dlg.open) dlg.showModal(); refresh(true); if (!raf) raf = requestAnimationFrame(loop); },
+    // open at a headline's place, 'level:key' (content/news.js): the level if it's open (else Earth, with a
+    // note), centered on the thing and picked, zoomed in far enough to see it
+    openAt(where) {
+      this.open();
+      const [kind, key] = String(where).split(':'), s = getState();
+      const want = { region: { kind: 'region' }, earth: { kind: 'earth' }, system: { kind: 'system' }, galaxy: { kind: 'galaxy' } }[kind];
+      if (!want) return;
+      if ((kind === 'system' && !systemOpen(s)) || (kind === 'galaxy' && !galaxyOpen(s))) { note = lockNote(kind === 'galaxy' && systemOpen(s) ? { kind: 'system' } : { kind: 'earth' }, s); noteT = performance.now(); refresh(true); return; }
+      lv = want; sel = null; cam = { x: W / 2, y: H / 2, z: 1 };
+      const th = key && (thingsOf(s, lv, S.rates(s)).find((x) => x.key === key) ?? discoveries(s, lv, opts.away?.() ?? 0).find((x) => x.key === key));
+      if (th) { cam.z = Math.max(th.minZ ?? 1.6, 1.6); Object.assign(cam, centerOf(th)); if (th.maxZ) cam.z = th.maxZ - 0.05; clampCam(); refresh(true); select(things.find((x) => x.key === key) ?? null); }
+      else refresh(true);
+    },
     close() { if (dlg.open) dlg.close(); },
     // for tests: go to a level and draw it once
     // for tests: pick what's visible here by key, as a click on it would (null if it isn't visible)

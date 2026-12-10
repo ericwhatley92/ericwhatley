@@ -130,7 +130,13 @@ They pay nothing (see the rule above): they're kept in `s.ach` with a `map: true
 bonus, trophy counts and the "x of y" achievement total skip. A "Discoveries" row in Records shows found / ???
 without saying where.
 
-### M5: headlines tied to places
+### M5: headlines tied to places (done)
+Built: `WHERE` in content/news.js tags 28 headlines with a place (`level:key`); clicking the ticker while
+one shows opens the map there (`openAt`: the level if it's open, centered and zoomed in on the thing,
+picked), and a 📍 says so. The ☰ button at the ticker's right end opens the archive, where placed
+headlines get "Show on map". Three new headlines lead to discoveries: the teapot, the knitting colony
+(The Last Human) and the lost probe (The Great Filter). A test opens every placed headline and checks
+it lands on a real place and changes nothing.
 - Headlines get an optional `where` (a map path). Clicking the ticker while it shows one opens the map
   there; a small button beside the ticker opens the archive, and each placed headline in it gets "Show on map".
 - Existing headlines tagged (Europa, Mercury, Mars, the Sun, the galaxy, Grandma's house), plus new
