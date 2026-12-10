@@ -9,6 +9,11 @@ import { UPGRADES } from '../content/upgrades.js';
 export const REASONABLE = { cps: 3, power: true, gas: true, research: true, train: true, pickEvent: 'best', sparks: true, upgrades: true };
 export const NEGLECT_POWER = { ...REASONABLE, power: false };
 export const IDLE = { ...REASONABLE, cps: 0, sparks: false };
+// closer to people than REASONABLE's nonstop 3 clicks a second and instant buying:
+// ENGAGED clicks hard for 15 minutes, then now and then (one every 2 s), and acts every 5 s;
+// CASUAL clicks for 5 minutes, then leaves it running and checks in once a minute, missing sparks
+export const ENGAGED = { ...REASONABLE, cps: (t) => (t < 900 ? 3 : 0.5), every: 5 };
+export const CASUAL = { ...REASONABLE, cps: (t) => (t < 300 ? 3 : 0), every: 60, sparks: false };
 // a player who distills when the gain at least matches what they have, and fills the trees in order
 export const TREE_ORDER = ['c1', 'i1', 'n1', 'h1', 't1', 'c2', 'i2', 'n2', 'h2', 'c3', 'i3', 't2', 'n3', 'h3', 'c4', 'i4', 'n4', 'h4', 't3', 't4'];
 export const PRESTIGE = { ...REASONABLE, distillWhen: (s, k) => k >= Math.max(3, s.prestige.knowledgeAll * 0.5), tree: [...TREE_ORDER, 'c5', 'n5', 'i5', 'h5'],
@@ -45,8 +50,13 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
   const t0 = plan.t0 ?? s.playT;
   for (let sec = 0; sec < seconds; sec++) {
     for (let i = 0; i < 10; i++) S.step(s, S.STEP);
-    for (let c = 0; c < (plan.cps ?? 0); c++) S.click(s);
+    // clicks per second: a number, or a function of the seconds played (people click hard at first, then
+    // mostly wait); a fraction is a chance per second
+    const el = Math.round(s.playT - t0), cps = typeof plan.cps === 'function' ? plan.cps(el) : plan.cps ?? 0;
+    for (let c = 0; c < Math.floor(cps) + (Math.random() < cps % 1 ? 1 : 0); c++) S.click(s);
     if (plan.sparks && S.sparkActive(s)) S.catchSpark(s);
+    // a person checks in now and then: every N seconds they buy, research and decide (between, it all waits)
+    if (plan.every > 1 && el % plan.every) { for (const [k, f] of Object.entries(MARKS)) if (!(k in at) && f(s)) at[k] = el; continue; }
     if (s.events.active && plan.decide !== false) { const i = pickChoice(s, plan); if (i !== undefined) { log.push(`${Math.round(s.t)}s event ${s.events.active} → ${i}`); S.choose(s, i); } }
     if (plan.research) {
       const open = TECH_IDS.filter((id) => !techNeed(s, id) && s.res.research >= TECH[id].cost && s.res.capital >= (TECH[id].capital ?? 0));
@@ -89,7 +99,7 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     for (const [k, f] of Object.entries(MARKS)) if (!(k in at) && f(s)) at[k] = Math.round(s.playT - t0);
   }
   const m = (x) => (x == null ? '—' : `${Math.floor(x / 60)}m${String(x % 60).padStart(2, '0')}`);
-  const text = `seed ${seed}, ${seconds}s, cps ${plan.cps}\n` + Object.keys(MARKS).map((k) => `${k.padEnd(7)} ${m(at[k])}`).join('\n')
+  const text = `seed ${seed}, ${seconds}s, cps ${typeof plan.cps === 'function' ? 'varies' : plan.cps}${plan.every > 1 ? `, acts every ${plan.every}s` : ''}\n` + Object.keys(MARKS).map((k) => `${k.padEnd(7)} ${m(at[k])}`).join('\n')
     + `\nend: legacy ${s.prestige.legacyAll} age ${s.age} gen ${s.gen} trust ${s.trust.toFixed(0)} align ${s.align.toFixed(0)} disp ${s.disp.toFixed(0)}% knowledge ${S.knowledgeTotal(s)} shards ${s.prestige.shardsAll} up ${s.up.length} rate ${S.rates(s).compute.toExponential(2)} research ${S.rates(s).research.toExponential(2)}\n` + log.join('\n');
   return { s, at, text };
 }

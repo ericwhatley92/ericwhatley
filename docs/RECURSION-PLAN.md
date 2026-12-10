@@ -262,6 +262,31 @@ Numbers are plain doubles. Each prestige layer resets the run, so by design a si
 - A **bot** (`test/bot.js`) plays greedily with the same commands as the UI, at a few strategies, and reports when each milestone happens. Tests assert the pacing stays in bands, so a content change that breaks the curve fails a test.
 - Power, trust and displacement are where the decisions are. The bot checks that ignoring power stalls you and that gas-only power drags trust into regulation.
 
+### Players who don't click nonstop (2026-12-09)
+Eric asked whether the length bot clicks continuously. It did: `REASONABLE` clicks 3 times a second
+for the whole run and acts every second. `test/bot.js` now also has `ENGAGED` (clicks hard for 15
+minutes, then once every 2 s; acts every 5 s) and `CASUAL` (clicks for 5 minutes, then only checks in
+once a minute, missing sparks). Over 4 hours, seeds 1 and 2:
+
+| Player | First rack | First Knowledge | Age II | 10 Knowledge |
+|---|---|---|---|---|
+| nonstop (REASONABLE) | 8–9 min | 11–16 min | 34–39 min | 83–88 min |
+| engaged | 9–10 min | 14–16 min | 31–34 min | 89–91 min |
+| casual | 13 min | 21 min | 55–56 min | 121–124 min |
+
+Clicking only matters in the first minutes: after that, buildings make nearly all compute, and
+engaged players keep pace with the nonstop bot. How often you check in matters more: checking once
+a minute makes the early game about 1.5× slower. Balance targets are still read from `REASONABLE`; the
+casual numbers are a guide to how long a relaxed player takes.
+
+## Todo (Eric, 2026-12-09)
+- **The Lab tab after automation.** Once research is automated there's no reason to open the Lab tab,
+  and you miss its breakthroughs and their writing. Ideas to choose from: an unread count on the tab;
+  a short card for each breakthrough as it lands; the world reacting to research (the look plan already
+  ties art to breakthroughs); and the Lab turning into a growing journal or graph of discoveries.
+- **Visualizations for the Society tab:** for example, trust, displacement and alignment over time,
+  and where the work and unrest are.
+
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):
 - **Storage:** IndexedDB (`recursion` database), one main slot plus 5 recovery points spaced ≥10 minutes apart. Autosave every 30 seconds, on tab hide, and after prestige.
