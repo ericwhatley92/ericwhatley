@@ -11,6 +11,7 @@ import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
 import { lookOf, regionsOf, nameOf } from './cosmos.js';
+import { drawSprite } from './sprites.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
 const ZIN = 3.2, ZOUT = 0.8, ZMAX = 4;   // zoom past ZIN into a place to enter it; under ZOUT to leave
@@ -559,23 +560,10 @@ function drawHouse(g, th, col, t) {
   g.fillStyle = `rgba(255,214,120,${0.75 + 0.25 * Math.sin(t / 900)})`; g.fillRect(cx - 20, by - 26, 13, 12); g.fillRect(cx + 7, by - 26, 13, 12);
   g.fillStyle = '#5b3a26'; g.fillRect(cx - 5, by - 18, 10, 18);
 }
-// a plot: one little building per few you own (up to 12), taller for the bigger kinds; power is drawn as plants
+// a plot: the kind's own picture (ui/sprites.js), bigger and doubled up as the count there grows
 function drawPlot(g, s, th, col, t) {
-  const B = BUILDINGS[th.id], n = th.n ?? s.b[th.id], k = Math.min(12, Math.ceil(Math.log2(1 + n) * 2)), R = rng(hash(s.seed, th.id));
-  const tall = 10 + Math.min(40, Math.log10(B.cost) * 3.4), cols = Math.min(4, k), rows = Math.ceil(k / cols);
-  const bw = (th.w - 20) / cols, bh = (th.h - 34) / rows;
-  for (let i = 0; i < k; i++) {
-    const c = i % cols, rr = Math.floor(i / cols), x = th.x + 10 + c * bw, base = th.y + 10 + (rr + 1) * bh;
-    const h = Math.min(bh - 4, tall * (0.6 + 0.4 * R()));
-    if (B.kind === 'power') {
-      if (th.id === 'solar' || th.id === 'robosolar') { g.fillStyle = '#2b4f86'; g.fillRect(x + 2, base - 9, bw - 6, 7); g.fillStyle = '#7fb0ff'; g.fillRect(x + 3, base - 8, bw - 8, 1); }
-      else { g.fillStyle = col.dark ? '#7d8796' : '#8e98a6'; g.fillRect(x + bw / 2 - 6, base - h, 12, h); g.fillStyle = 'rgba(220,230,240,0.5)'; g.beginPath(); g.arc(x + bw / 2 + 2, base - h - 6 - (t / 90 + i * 13) % 10, 5, 0, 7); g.fill(); }
-    } else {
-      g.fillStyle = col.dark ? '#5d6b7e' : '#7b8897'; g.fillRect(x + 2, base - h, bw - 6, h);
-      g.fillStyle = (Math.floor(t / 400 + i * 7) % 5) ? col.accent : '#3fcf7a';
-      for (let ly = base - h + 4; ly < base - 3; ly += 6) g.fillRect(x + 5, ly, 3, 2);
-    }
-  }
+  const n = th.n ?? s.b[th.id];
+  drawSprite(g, th.id, th, n, t);
   // the count badge
   const txt = num(n);
   g.font = '700 12px system-ui, sans-serif';

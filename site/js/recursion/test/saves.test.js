@@ -1015,6 +1015,13 @@ test('regions (map v2): buildings spread across lit regions, every region opens,
   eq(back.stats?.seen ?? back.state?.stats?.seen, ['e3', 'mars5'], 'explored regions survive a save');
 });
 
+test('sprites (map v2): every building and power kind has its own picture', async () => {
+  const SP = await import('../ui/sprites.js');
+  for (const id of BUILDING_IDS) ok(SP.SPRITE_IDS.includes(id), `${id} has no sprite`);
+  const cv = document.createElement('canvas'); cv.width = 130; cv.height = 120;
+  for (const id of BUILDING_IDS) SP.drawSprite(cv.getContext('2d'), id, { x: 7, y: 7, w: 116, h: 106 }, 500, 0);
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
