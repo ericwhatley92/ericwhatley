@@ -153,7 +153,7 @@ export function nodeState(s, id) {
   return /^Needs/.test(why) ? 'locked' : own ? 'own' : 'open';
 }
 // what the counts count: a keystone whose pair-mate you own can't be bought, so it's left out
-const buyable = (s, ids) => ids.filter((id) => nodeState(s, id) !== 'shut');
+export const buyable = (s, ids) => ids.filter((id) => nodeState(s, id) !== 'shut');
 const STATE_WORD = (st) => (st.includes('own') ? 'Owned' : st === 'shut' ? 'Locked by your other choice' : st === 'locked' ? 'Not reachable yet' : st.includes('can') ? 'Can buy' : 'Not enough to buy');
 
 export function startTreeView(dlg, getState) {

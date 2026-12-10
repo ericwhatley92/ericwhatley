@@ -6,7 +6,7 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.j
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
-import { CURS } from './treeview.js';
+import { CURS, buyable } from './treeview.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
@@ -380,7 +380,7 @@ export function paneDistill(s) {
     ${S.respecRefund(s) ? `<p class="small">Want a different build? <button type="button" class="btn btn-sm" data-act="respec">↺ Redistribute Knowledge (${num(S.respecRefund(s))})</button> <span class="muted">${s.t < 60 ? 'Free now: this run has only just started.' : 'Restarts this run.'}</span></p>` : ''}
     <p class="small">Each tree is a graph: nodes need the ones before them, some need one of two, and keystones come in pairs (one or the other; take back to switch).</p>
     <div class="tree-sum">${CURS.filter((c) => c.open(s)).map((c) => {
-      const ids = NODE_IDS.filter((id) => (NODES[id].cur ?? 'knowledge') === c.cur && !TREES[NODES[id].tree]?.later), own = ids.filter((id) => P.tree.includes(id)).length;
+      const ids = buyable(s, NODE_IDS.filter((id) => (NODES[id].cur ?? 'knowledge') === c.cur && !TREES[NODES[id].tree]?.later)), own = ids.filter((id) => P.tree.includes(id)).length;
       const can = ids.filter((id) => !S.nodeNeed(s, id)).length;
       return `<button type="button" class="tree-card" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${can ? 'good' : 'muted'}">${can ? `${can} to buy →` : 'Open →'}</span></span></button>`;
     }).join('') || '<p class="small muted">Your first distillation opens the Knowledge tree.</p>'}</div>
