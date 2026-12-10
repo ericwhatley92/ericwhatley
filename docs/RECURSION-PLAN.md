@@ -363,6 +363,7 @@ casual numbers are a guide to how long a relaxed player takes.
   against the pacing goal (days to months overall): Shards earned per Singularity vs the total cost of
   the Shard shop, the cost curve, and whether later layers need more Shard sinks. The balance sims
   (`XBUILD` cycles) are the place to measure it.
+  Planned with the Knowledge spiral and the next layer in RECURSION-BALANCE2-PLAN.md (2026-12-10).
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):

@@ -1,0 +1,112 @@
+# RECURSION: late-game balance and what comes after Age VII (plan, 2026-12-10)
+
+Eric reached the end: "the last bit has spiraled quite hard where I'm creating a ton of Knowledge",
+"after just 2 singularities I bought all of the stuff with shards", and the Knowledge tree read
+61/66 owned with 80,982 Knowledge to spend, +183,035 Knowledge for the next distill.
+
+Nothing here is built yet. Chunks B1–B4 are balance and come first; N1–N4 are the next layer.
+Five questions for Eric are at the end.
+
+## What's wrong, in numbers
+
+**Every tree is priced for the first cycle.** All 66 Knowledge nodes cost 3,186 together; the 24
+Shard nodes, 245; the 20 Legacy nodes, 164. One of Eric's late distills pays about 57 times the
+whole Knowledge tree. The repeatable nodes (5 Knowledge, 1 Shard, 2 Legacy) grow 1.5–2.2× a level, so
+a pile of 80,000 Knowledge buys about 15 levels of each at once and then sits unspent.
+
+**Payouts grow without limit, and they feed themselves.**
+- A distill pays ∛(compute this cycle ÷ 5×10⁶) × the Knowledge multipliers. Compute grows
+  exponentially through the late ages, so even a cube root grows exponentially.
+- The multipliers stack: Echoes ×1.5, Deep time ×2, Deep roots ×1.5, and *Remembered universes*,
+  ×2 per level at a Legacy price of 15 × 2.2ⁿ. That last one is exponential at a cost that Legacy
+  keeps up with.
+- Every Knowledge point ever earned gives +2% compute (linear: a million Knowledge is compute
+  ×20,000) and pushes the data wall out by (1 + Knowledge)^k. More compute means more Knowledge.
+- A Singularity pays √(Knowledge ever ÷ 10) Shards. At a million Knowledge that's about 300 Shards,
+  more than the whole Shard tree, which is what Eric saw: two Singularities bought it all.
+
+**Ages VI–VII were never balanced with the new trees.** The bot's runs (RECURSION-PLAN.md, "Later
+cycles") stopped at 40–72 hours, and no build reached Age VI. Everything past the first Migration
+is unmeasured.
+
+## Balance: the fix, in four chunks
+
+The goal: each currency always has something worth buying, and no pile grows faster than its
+uses. The pacing targets stay (resets every 30–60 minutes early, days to months overall).
+
+### B1. Measure first (no gameplay change)
+Extend the bot to play past the first Migration into Ages VI–VII: 150-hour runs, seeds 1–2, the
+greedy and baseline builds. Record, per cycle: Knowledge, Shards and Legacy earned; what's unspent
+when each reset comes; hours to each age. Save a late fixture near Eric's state (Age VII, tens of
+thousands of Knowledge) so every fix below can be replayed from it. This gives the before numbers
+and turns "spiraled" into a test that fails.
+
+### B2. Make the self-feeding loops sublinear
+- **Knowledge's compute bonus** goes from +2% per point (linear) to a curve that bends after a
+  few thousand points, for example 1 + 0.02·K up to 1,000, then growing as K^0.5. Early play is
+  unchanged.
+- **Remembered universes** (f_depth) stops multiplying: +50% Knowledge a level, added, not ×2.
+- **Shards per Singularity** read this cycle's Knowledge, not all-time Knowledge, so the payout
+  follows how well this cycle went instead of growing every time.
+Each of these is one line in sim.js or tree.js, measured with B1 before and after.
+
+### B3. Give every currency a sink that grows with it
+- **Prices that grow with the cycle.** The repeatable nodes' base price rises with the count of the
+  layer's resets (for Knowledge, distillations; for Shards, Singularities). A level bought in the
+  tenth cycle costs more than in the first, so late piles still buy a few levels, not fifteen.
+- **One open-ended node per region** (about 9 in all) where today there are 5: each a small,
+  always-useful bonus with a steep curve (3× a level). Then there's always something to buy, but
+  never a whole tree.
+- **Overflow:** Knowledge left unspent at a Singularity becomes a sliver of Shards (√ of it), so a
+  big pile isn't wasted. That's a reason not to hoard.
+
+### B4. Re-measure and set bands
+Run B1 again. Targets to write into the tests: no reset leaves more than about 5× the cheapest
+available node unspent; the Shard tree takes at least 6 Singularities to fill; Age VII takes about
+100–150 hours with the greedy build. Adjust the numbers in B2–B3 until the bands hold.
+
+## What comes next: Universal Recursion
+
+The roadmap already names the layer after Age VII: **Universal Recursion**, prestige layer 4,
+paying **Universal Knowledge**, where "the old universe keeps running (multiverse)". The game
+points at it today (the ∞ on the age track, "Universal Recursion is coming"). This is the design
+for it, and it is also the biggest Knowledge sink, so it fixes part of the balance problem for good.
+
+### The idea
+When the Galactic Mind wakes up, you can **fold the universe**: everything resets to 2027 in a
+new universe, and the old one doesn't stop. It keeps running in the background as a **universe
+you own**, making a trickle of Universal Knowledge, forever. Each universe has a seed (the map's
+Universe view already draws a few hundred galaxies from one) and one **focus** you set: compute,
+research, materials or Knowledge. Later universes run faster for having been folded from a better
+one.
+
+### Chunks
+- **N1. Folding.** The reset itself: what it keeps (Legacy trees? the map's discoveries? the
+  trophies) and what it clears; a new seed; the first universe card. Save version 7 with a migration.
+- **N2. The multiverse.** A Multiverse panel: each folded universe as a small card (its seed, its
+  age when folded, its focus, what it makes). Offline progress applies to them too.
+- **N3. Universal Knowledge and its tree.** A small, slow tree (about 15 nodes) that changes the
+  rules rather than the numbers: start each universe at a chosen age, keep one tree's nodes, let a
+  universe's focus feed the next. Priced so a fold every few days is the rhythm.
+- **N4. The map and the story.** The Universe view shows your folded universes as bright galaxies
+  you can visit (their own seeded Earths, frozen at their last age); headlines and events for the
+  layer; the ending text.
+
+### Or another age first
+If you'd rather the main game keep going before a new layer: **Age VIII, the Intergalactic Age**
+(neighbor galaxies as the next "worlds", travel time measured in millions of years, the Local
+Group as the ceiling). It reuses the Age V and VII patterns, so it's about one session of work,
+but it doesn't fix the balance by itself, and the number of ages already makes each cycle long.
+
+My recommendation: **B1–B4 first, then Universal Recursion (N1–N4).** It's the layer the game
+promises, it gives Knowledge a place to go, and it's what makes the game last months.
+
+## Questions for Eric
+1. How long did your run take to reach the end (hours played, about), and how many
+   distillations, Singularities and Migrations? That sets the B4 targets.
+2. Should balance changes apply to your current save, or only to new cycles? (B2 changes the
+   payout formulas, so a mid-game save would feel the change at its next reset.)
+3. Universal Recursion next, or Age VIII first?
+4. When the universe folds, what should survive: the Legacy tree, the map's discoveries, the
+   Specialization trees' keystone picks?
+5. Is a fold every few days the right rhythm, or should it be closer to a Migration (hours)?
