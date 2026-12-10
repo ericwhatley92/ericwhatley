@@ -72,13 +72,16 @@ async function boot() {
   curWorld = world(s);
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   // the map: reads the state, never writes it (ui/map.js)
-  const mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN) });
+  const mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
+    discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); } } });
   $('#dmap').addEventListener('click', () => mapCtl.open());
   setInterval(persist, 30000);
 }
 
 // offline progress: only with the Temporal tree, at its rate and cap, and reported exactly
+let awayFor = 0;   // how long the page was closed before this visit (the map's Observer knows)
 async function catchUpOffline(away) {
+  awayFor = away > 0 ? away : 0;
   if (!(away > 60)) return;
   const rule = S.offlineRule(s);
   if (!rule) {
@@ -260,7 +263,14 @@ function drawPanels() {
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
-  while (lastAch < s.ach.length) { const a = ACHIEVEMENTS[s.ach[lastAch++]]; toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach(); const T = TROPHIES.find((x) => x.at === lastAch); if (T) toast(`🏅 Trophy shelf (${T.at} achievements): ${T.desc}, for good.`, 'good', 5000); }
+  // toasts for new achievements (and the map's discoveries, which aren't counted toward the shelf)
+  while (lastAch < s.ach.length) {
+    const a = ACHIEVEMENTS[s.ach[lastAch++]];
+    if (a.map) { toast(`🔭 Discovery: ${a.name}. ${a.desc}`, 'good', 6000); sfx.ach(); continue; }
+    toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach();
+    const n = s.ach.slice(0, lastAch).filter((id) => !ACHIEVEMENTS[id]?.map).length, T = TROPHIES.find((x) => x.at === n);
+    if (T) toast(`🏅 Trophy shelf (${T.at} achievements): ${T.desc}, for good.`, 'good', 5000);
+  }
   if (s.won && !s.flags.wonSeen) { S.ackWon(s); $('#won').showModal(); persist(); }
   drawFast();
 }

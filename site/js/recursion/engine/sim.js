@@ -9,7 +9,7 @@ import { NEWS, MILESTONES, AMBIENT, SIM_NEWS } from '../content/news.js';
 import { NODES, OLD_COSTS, KNOW_DIV, KNOW_BONUS, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE } from '../content/ages.js';
-import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
+import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount } from '../content/achievements.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 
 export const VERSION = 6;              // save format
@@ -105,7 +105,8 @@ function mulOf(s, key) {
   for (const id of s.prestige.tree) { const v = NODES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= NODES[id].repeat ? v ** (s.prestige.lv[id] ?? 0) : v; }
   for (const x of s.mods) if (x.key === key) m *= x.mul;
   for (const id in s.ven ?? {}) { const v = VENTURES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v ** s.ven[id]; }
-  for (const T of TROPHIES) if (s.ach.length >= T.at) { const v = T.fx.mul?.[key]; if (v !== undefined) m *= v; }
+  const nAch = achCount(s);
+  for (const T of TROPHIES) if (nAch >= T.at) { const v = T.fx.mul?.[key]; if (v !== undefined) m *= v; }
   return m;
 }
 function addOf(s, key) {
@@ -115,13 +116,14 @@ function addOf(s, key) {
   for (const id of s.up) a += UPGRADES[id]?.fx?.add?.[key] ?? 0;
   for (const id of s.prestige.tree) a += (NODES[id]?.fx?.add?.[key] ?? 0) * (NODES[id]?.repeat ? s.prestige.lv[id] ?? 0 : 1);
   for (const id in s.ven ?? {}) a += (VENTURES[id]?.fx?.add?.[key] ?? 0) * s.ven[id];
-  for (const T of TROPHIES) if (s.ach.length >= T.at) a += T.fx.add?.[key] ?? 0;
+  const nAch = achCount(s);
+  for (const T of TROPHIES) if (nAch >= T.at) a += T.fx.add?.[key] ?? 0;
   return a;
 }
 export const tierMul = (n) => 2 ** TIERS.filter((x) => n >= x).length;
 export const knowledgeMul = (s) => 1 + KNOW_BONUS * s.prestige.knowledgeAll;
 export const shardMul = (s) => 1 + SHARD_COMPUTE * s.prestige.shardsAll;
-export const achMul = (s) => 1 + ACH_BONUS * s.ach.length;
+export const achMul = (s) => 1 + ACH_BONUS * achCount(s);   // discoveries (the map's) pay nothing
 export const dataWall = (s) => WALL_BASE * (1 + s.prestige.knowledgeAll) ** WALL_K * (1 + s.prestige.shardsAll) ** WALL_K * M(s, 'wall');
 const age3Tech = (s) => s.tech.filter((id) => TECH[id].age === 3).length;
 // Age IV: launch windows (game time since the age began) and radiation in orbit

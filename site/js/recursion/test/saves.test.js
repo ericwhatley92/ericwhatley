@@ -14,7 +14,7 @@ import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, TREES } from '../content/tree.js';
 import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN } from '../content/ages.js';
-import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
+import { ACHIEVEMENTS, ACH_IDS, DISC_IDS, achCount } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
@@ -703,6 +703,37 @@ test('every map action is the same command, cost and check as its Build- or Powe
     }
     ok(n >= 3, `age ${age}: the map offered only ${n} actions`);
   }
+});
+
+test('the map discoveries: each one can be found, and finding them pays nothing', async () => {
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = '<nav data-map-crumbs></nav><canvas width="400" height="300"></canvas><aside data-map-side></aside>';
+  document.body.append(dlg);
+  try {
+    const s = S.newState(4242); s.age = 7; s.settled = ['mars'];
+    Object.assign(s.b, { rack: 40, datacenter: 40, campus: 40, workstation: 40, oldlaptop: 10 });
+    Object.assign(s.prestige, { systems: 1e6 });
+    for (const id of ACH_IDS.slice(0, 12)) s.ach.push(id);   // some real achievements, so the shelf and bonus are live
+    const r0 = S.rates(s), mul0 = S.achMul(s);
+    const map = startMap(dlg, () => s, { away: () => 7200, discover: (id) => S.egg(s, id) });
+    const where = { m_hello: [{ kind: 'region' }, 2], m_teapot: [{ kind: 'system' }, 3], m_lasthuman: [{ kind: 'system' }, 2.5], m_observer: [{ kind: 'earth' }, 1],
+      m_fermi: [{ kind: 'galaxy' }, 0.8], m_answer: [{ kind: 'galaxy' }, 3], m_paperclip: [{ kind: 'galaxy' }, 3], m_filter: [{ kind: 'galaxy' }, 3], m_babel: [{ kind: 'galaxy' }, 3], m_cookie: [{ kind: 'galaxy' }, 3] };
+    const dev = ['rack', 'datacenter', 'campus', 'workstation'].map((id) => ({ kind: 'facility', id }));
+    for (const id of DISC_IDS) {
+      if (id === 'm_dev') { ok(dev.some((lv) => { map.show(lv); return map.pick('m_dev'); }), 'The Developer is in no facility'); continue; }
+      const [lv, z] = where[id]; ok(lv, `${id} has no place in the test`);
+      map.show(lv); map.zoom(1);
+      if (z > 1) ok(!map.pick(id), `${id} shows without zooming in`);
+      map.zoom(z);
+      ok(map.pick(id), `${id} can't be found at zoom ${z}`);
+    }
+    ok(DISC_IDS.every((id) => s.ach.includes(id)), `not all found: ${DISC_IDS.filter((id) => !s.ach.includes(id))}`);
+    const r1 = S.rates(s);
+    for (const k of ['compute', 'capital', 'research', 'materials', 'trustTarget', 'wall']) eq(r1[k], r0[k], `finding discoveries changed ${k}`);
+    eq(S.achMul(s), mul0, 'discoveries changed the achievement bonus');
+    eq(achCount(s), 12, 'discoveries counted as achievements');
+    ok(DISC_IDS.every((id) => !ACH_IDS.includes(id)), 'a discovery is in the achievements list');
+  } finally { dlg.remove(); }
 });
 
 test('looking at the map changes nothing in the game', async () => {

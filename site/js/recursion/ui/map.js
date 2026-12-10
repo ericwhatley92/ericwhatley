@@ -8,6 +8,7 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.j
 import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY } from '../content/ages.js';
 import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
+import { ACHIEVEMENTS } from '../content/achievements.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
 const ZIN = 3.2, ZOUT = 0.8, ZMAX = 4;   // zoom past ZIN into a place to enter it; under ZOUT to leave
@@ -151,6 +152,47 @@ export function parentOf(lv, s) {
 const crumbName = (lv) => ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', region: 'Home region', world: WORLDS[lv.w]?.name, wregion: `${WORLDS[lv.w]?.name} colony` })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
 const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : '');
+// ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
+// minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
+const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];
+const FAC = { cols: 15, cw: 52, ch: 62, y0: 70 };
+const babelPage = (seed) => { const R = rng(hash(seed, 'babel')), A = 'abcdefghijklmnopqrstuvwxyz    ,.'; return Array.from({ length: 3 }, () => Array.from({ length: 38 }, () => A[Math.floor(R() * A.length)]).join('')).join(' / '); };
+export function discoveries(s, lv, away = 0) {
+  const out = [], d = (id, x, y, r, glyph, more = {}) => out.push({ key: id, disc: id, x, y, r, glyph, label: ACHIEVEMENTS[id].name, info: ACHIEVEMENTS[id].desc, ...more });
+  if (lv.kind === 'region') {
+    const corners = [{ c: 0, r: 0 }, { c: 6, r: 0 }, { c: 0, r: 4 }, { c: 6, r: 4 }], k = cellRect(corners[hash(s.seed, 'hello') % 4]);
+    d('m_hello', k.x + 16, k.y + 18, 9, '🖥', { minZ: 1.6, extra: '> HELLO, WORLD_' });
+  }
+  if (lv.kind === 'facility' && lv.id === DEV_IN[hash(s.seed, 'dev') % DEV_IN.length] && (s.b[lv.id] ?? 0) > 0) {
+    const i = Math.min(s.b[lv.id], 119), x0 = (W - FAC.cols * FAC.cw) / 2;
+    d('m_dev', x0 + (i % FAC.cols) * FAC.cw + FAC.cw / 2, FAC.y0 + Math.floor(i / FAC.cols) * FAC.ch + FAC.ch / 2 - 4, 18, '🗄',
+      { extra: 'README.md: “RECURSION. Step 1: build a computer. Step 2: have it build a better one. Step 3: see step 1.” // TODO(grandma): stop letting it order hardware.' });
+  }
+  if (lv.kind === 'earth' && away >= 600) d('m_observer', PX + PR * 0.95, PY - PR * 0.92, 12, '👁', { extra: `It says you were gone ${dur(away)}. It doesn’t say what it did.` });
+  if (lv.kind === 'system') {
+    const P = planets(s.seed), e = P.find((p) => p.id === 'earth'), m = P.find((p) => p.id === 'mars');
+    if (s.age >= 4) d('m_teapot', (e.x + m.x) / 2 + (m.y - e.y) * 0.04, (e.y + m.y) / 2 - (m.x - e.x) * 0.04, 4, '🫖', { minZ: 2.6 });
+    if (s.age >= 5) { const a = (hash(s.seed, 'last') % 360) * Math.PI / 180; d('m_lasthuman', W / 2 + Math.cos(a) * 420, H / 2 + Math.sin(a) * 420 * 0.55, 6, '🏕', { minZ: 2 }); }
+  }
+  if (lv.kind === 'galaxy' && s.age >= 7) {
+    const G = galaxy(s.seed), at = (id) => G.stars[hash(s.seed, id) % G.stars.length];
+    for (const [id, glyph, extra] of [['m_answer', '📡', 'The signal repeats one number: 42. The question is still being computed.'], ['m_paperclip', '📎'], ['m_filter', '🏚'], ['m_babel', '📚', `One page: “${babelPage(s.seed)}”`], ['m_cookie', '🍪', 'It has made 10^40 cookies. Grandma says it overbakes them.']]) { const st = at(id); d(id, st.x, st.y, 5, glyph, { minZ: 2.2, extra }); }
+    const a = (hash(s.seed, 'fermi') % 360) * Math.PI / 180;
+    d('m_fermi', W / 2 + Math.cos(a) * 470, H / 2 + Math.sin(a) * 330, 12, '📶', { maxZ: 0.85, extra: 'Decoded, it reads: “Is anyone else awake?”' });
+  }
+  return out;
+}
+function drawDiscs(g, s, things, t, col, sel) {
+  for (const th of things) {
+    if (!th.disc) continue;
+    const found = s.ach.includes(th.disc), k = 0.5 + 0.5 * Math.sin(t / 400 + th.x);
+    g.strokeStyle = found ? col.accent : `rgba(255,214,120,${0.35 + 0.5 * k})`; g.lineWidth = Math.max(0.6, th.r / 6);
+    g.beginPath(); g.arc(th.x, th.y, th.r * (1.2 + 0.2 * k), 0, 7); g.stroke();
+    g.font = `${th.r * 1.6}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(th.glyph, th.x, th.y + th.r * 0.1);
+    if (th.disc === 'm_answer') label(g, '42', th.x, th.y + th.r * 2.4, col, th.r * 1.4);
+    if (th === sel || found) label(g, found ? th.label : '???', th.x, th.y - th.r * 2.4, col, Math.max(4, th.r * 1.2));
+  }
+}
 const LEVEL_TEXT = {
   earth: (s) => `Your Earth, drawn from your seed. ${litRegions(s)} of 24 regions lit by what you’ve built.`,
   region: () => 'Your buildings, one plot per kind. Zoom into one to see inside.',
@@ -427,11 +469,11 @@ export function startMap(dlg, getState, opts = {}) {
     return true;
   }
   const flyTo = (th) => { if (!th?.child) return; if (still()) { enter(th); return; } const c = centerOf(th); fly = { th, from: { ...cam }, to: { x: c.x, y: c.y, z: ZIN + 0.05 }, t0: performance.now() }; };
-  function select(th) { sel = th; refresh(true); }
+  function select(th) { sel = th; if (th?.disc) opts.discover?.(th.disc); refresh(true); }
 
   function refresh(force) {
     const s = getState(), r = S.rates(s);
-    things = thingsOf(s, lv, r);
+    things = [...thingsOf(s, lv, r), ...discoveries(s, lv, opts.away?.() ?? 0).filter((t) => (!t.minZ || cam.z >= t.minZ) && (!t.maxZ || cam.z <= t.maxZ))];
     if (sel) sel = things.find((t) => t.key === sel.key) ?? null;
     const path = pathOf(lv, s);
     if (note && performance.now() - noteT > 5000) { note = ''; force = true; }
@@ -440,7 +482,7 @@ export function startMap(dlg, getState, opts = {}) {
     const now = performance.now();
     if (!force && now - sideT < 1000) return;
     sideT = now;
-    const pickable = things.filter((t) => t.key !== 'floor' && !/^reg\d/.test(t.key));   // the other lit regions are scenery
+    const pickable = things.filter((t) => t.key !== 'floor' && !/^reg\d/.test(t.key) && !(t.disc && !s.ach.includes(t.disc)));   // the other lit regions are scenery; discoveries list once found
     const html = `${sel ? `<h3>${esc(sel.label)}</h3><p class="small">${esc(sel.info)}</p>${sel.extra ? `<p class="small">${esc(sel.extra)}</p>` : ''}${sel.child ? `<button type="button" class="btn btn-sm primary" data-map-in="${esc(sel.key)}">Zoom in ⤵</button>` : ''}`
       : `<h3>${esc(crumbName(lv))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
       ${note ? `<p class="small warn">${esc(note)}</p>` : ''}
@@ -464,13 +506,15 @@ export function startMap(dlg, getState, opts = {}) {
     const f = fit() * cam.z;
     g.setTransform(f, 0, 0, f, cv.width / 2 - cam.x * f, cv.height / 2 - cam.y * f);
     const t = still() ? 0 : now;
-    if (lv.kind === 'earth') drawEarth(g, s, things, t, col, sel);
-    else if (lv.kind === 'region') drawRegion(g, s, things, t, col, sel);
-    else if (lv.kind === 'wregion') drawRegion(g, s, things, t, col, sel, lv.w);
-    else if (lv.kind === 'world') drawWorld(g, s, lv, things, t, col, sel);
-    else if (lv.kind === 'system') drawSystem(g, s, things, t, col, sel);
-    else if (lv.kind === 'galaxy') drawGalaxy(g, s, things, t, col, sel);
+    const base = things.filter((x) => !x.disc);   // the level's own things; discoveries draw on top
+    if (lv.kind === 'earth') drawEarth(g, s, base, t, col, sel);
+    else if (lv.kind === 'region') drawRegion(g, s, base, t, col, sel);
+    else if (lv.kind === 'wregion') drawRegion(g, s, base, t, col, sel, lv.w);
+    else if (lv.kind === 'world') drawWorld(g, s, lv, base, t, col, sel);
+    else if (lv.kind === 'system') drawSystem(g, s, base, t, col, sel);
+    else if (lv.kind === 'galaxy') drawGalaxy(g, s, base, t, col, sel);
     else drawFacility(g, s, lv, t, col);
+    drawDiscs(g, s, things, t, col, sel);
     if (fade) {
       const k = Math.min(1, (now - fade.t0) / 380);
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1 - k;
@@ -537,6 +581,9 @@ export function startMap(dlg, getState, opts = {}) {
     open() { col = colors(); lv = { kind: 'earth' }; cam = { x: W / 2, y: H / 2, z: 1 }; sel = null; fade = fly = null; lastSide = ''; if (!dlg.open) dlg.showModal(); refresh(true); if (!raf) raf = requestAnimationFrame(loop); },
     close() { if (dlg.open) dlg.close(); },
     // for tests: go to a level and draw it once
+    // for tests: pick what's visible here by key, as a click on it would (null if it isn't visible)
+    pick(key) { refresh(true); const th = things.find((x) => x.key === key) ?? null; if (th) select(th); return th ? th.info + (th.extra ? ' ' + th.extra : '') : null; },
+    zoom(z, at) { cam.z = z; if (at) { const th = things.find((x) => x.key === at) ?? discoveries(getState(), lv).find((x) => x.key === at); if (th) Object.assign(cam, centerOf(th)); } clampCam(); refresh(true); },
     show(level) { col = colors(); lv = level; sel = null; refresh(true); draw(performance.now()); return things.map((t) => t.key); },
   };
 }

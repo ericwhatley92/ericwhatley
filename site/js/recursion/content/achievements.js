@@ -152,7 +152,7 @@ export const ACHIEVEMENTS = {
   venture1: { name: 'Seed round', desc: 'Buy a venture with capital.', check: (s) => Object.keys(s.ven ?? {}).length >= 1 },
   venture25: { name: 'Portfolio', desc: 'Own 25 venture levels in one run.', check: (s) => Object.values(s.ven ?? {}).reduce((a, n) => a + n, 0) >= 25 },
   style: { name: 'Interior design', desc: 'Buy something purely for the look of it.', check: (s) => (s.cos?.own.length ?? 0) >= 1 },
-  ach50: { name: 'Trophy cabinet', desc: 'Earn 50 achievements.', check: (s) => s.ach.length >= 50 },
+  ach50: { name: 'Trophy cabinet', desc: 'Earn 50 achievements.', check: (s) => achCount(s) >= 50 },
   // hidden ones: play strangely
   minimal: { hidden: true, name: 'Minimalist', desc: 'Reach model generation 8 with 20 or fewer machines.', check: (s) => s.gen >= 8 && ALL(s) <= 20 },
   speedrun: { hidden: true, name: 'Speedrunner', desc: 'Distill for 3+ Knowledge within 15 minutes of a run starting.', check: (s) => s.stats.runs.some((r) => r.t < 900 && r.gain >= 3) },
@@ -172,5 +172,22 @@ export const ACHIEVEMENTS = {
   bsod: { hidden: true, egg: true, name: 'Fatal exception', desc: 'Crash three of Grandma’s laptops in a row.' },
   liftoff: { hidden: true, egg: true, name: 'Ground control', desc: 'Launch five rockets at the Moon.' },
   respec: { hidden: true, egg: true, name: 'Second thoughts', desc: 'Redistribute your Knowledge.' },
+  // ── discoveries: found only by exploring the map (ui/map.js), placed by your seed. They pay nothing: no
+  // compute bonus, no trophy shelf, not in the achievements total, and nothing waits on them (the map rule).
+  m_answer: { map: true, hidden: true, egg: true, name: 'The Answer', desc: 'A signal from system 42. It says what you think it says.' },
+  m_paperclip: { map: true, hidden: true, egg: true, name: 'The Paperclip Planet', desc: 'A whole world turned into paperclip factories. Someone else’s AI, someone else’s instructions.' },
+  m_hello: { map: true, hidden: true, egg: true, name: 'Hello, World', desc: 'An abandoned computer in a corner plot, still printing its first line.' },
+  m_filter: { map: true, hidden: true, egg: true, name: 'The Great Filter', desc: 'The ruins of a civilization that reached superintelligence. The rest is a crater.' },
+  m_lasthuman: { map: true, hidden: true, egg: true, name: 'The Last Human', desc: 'A colony at the edge of the system that refuses all automation. They knit.' },
+  m_babel: { map: true, hidden: true, egg: true, name: 'The Library of Babel', desc: 'Every text of a certain length, somewhere on its shelves. You read one page.' },
+  m_fermi: { map: true, hidden: true, egg: true, name: 'The Fermi Signal', desc: 'A transmission from past the galaxy’s edge. It is a question.' },
+  m_teapot: { map: true, hidden: true, egg: true, name: 'The Teapot', desc: 'A small china teapot in orbit between Earth and Mars. Russell was right.' },
+  m_dev: { map: true, hidden: true, egg: true, name: 'The Developer', desc: 'A server on no invoice, with this game’s “source” on it.' },
+  m_cookie: { map: true, hidden: true, egg: true, name: 'Cookie Protocol', desc: 'An ancient intelligence that only makes cookies. Grandma has notes.' },
+  m_observer: { map: true, hidden: true, egg: true, name: 'The Observer', desc: 'Something that watched while you were away, and knows for how long.' },
 };
-export const ACH_IDS = Object.keys(ACHIEVEMENTS);
+// ACH_IDS: the achievements (the map's discoveries are listed apart, in DISC_IDS)
+export const ACH_IDS = Object.keys(ACHIEVEMENTS).filter((id) => !ACHIEVEMENTS[id].map);
+export const DISC_IDS = Object.keys(ACHIEVEMENTS).filter((id) => ACHIEVEMENTS[id].map);
+// achievements earned, not counting discoveries: what the bonus, the trophy shelf and the totals use
+export const achCount = (s) => s.ach.reduce((n, id) => n + (ACHIEVEMENTS[id]?.map ? 0 : 1), 0);

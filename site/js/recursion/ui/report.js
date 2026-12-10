@@ -4,7 +4,7 @@
 // system and its settled worlds (V).
 import * as S from '../engine/sim.js';
 import { AGES, RING } from '../content/ages.js';
-import { ACH_IDS } from '../content/achievements.js';
+import { ACH_IDS, achCount } from '../content/achievements.js';
 import { flop, dur, num } from '../engine/num.js';
 const galPct = (n) => { const p = (n / 1e11) * 100; return `${p < 0.1 ? p.toPrecision(2) : p.toFixed(1)}%`; };
 import { siFrac, siify } from './si.js';
@@ -122,7 +122,7 @@ export const GAME_URL = 'https://ericwhatley.com/recursion';
 export function reportCaption(s) {
   const P = s.prestige, f = siFrac(s);
   const how = s.age >= 7 ? `${num(P.systems, 0)} star systems${P.bh > 0 ? ', a black hole at Hawking ×' + num(S.hawking(s), 0) : ''}` : s.age >= 6 ? `${Math.round(S.sunlight(s) * 100)}% of the Sun’s light captured, ${P.layers} of 4 Matrioshka layers` : s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
-  return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${s.ach.length} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
+  return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${achCount(s)} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
 }
 export function reportStats(s) {
   const P = s.prestige, rows = [
@@ -132,7 +132,7 @@ export function reportStats(s) {
     ['Time played', dur(s.playT)],
     ['Resets', [`${P.distills} distillation${P.distills === 1 ? '' : 's'}`, P.sings ? `${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}` : '', P.migrations ? `${P.migrations} Migration${P.migrations === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')],
     s.age >= 7 ? ['Star systems', `${num(s.prestige.systems, 0)} · ${galPct(s.prestige.systems)} of the galaxy`] : s.age >= 6 ? ['Sunlight captured', `${Math.round(S.sunlight(s) * 100)}% · ${s.prestige.layers} of 4 layers`] : s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
-    ['Achievements', `${s.ach.length} of ${ACH_IDS.length}`],
+    ['Achievements', `${achCount(s)} of ${ACH_IDS.length}`],
     ['Headlines seen', String(s.news.seen.length)],
   ];
   return rows;

@@ -99,7 +99,15 @@ with the same command and price.
 - Nothing is map-only: every action stays on the Build tab. A test checks each map action is the
   same command as its Build-tab button.
 
-### M4: discoveries (map-only eggs)
+### M4: discoveries (map-only eggs) (done)
+Built: eleven discoveries (all but The Original Universe, which waits for M7), each placed by the seed and
+most visible only zoomed in (Hello, World in a corner plot; The Developer behind the last machine of one
+facility; The Teapot between Earth and Mars; The Last Human at the system's edge; five in the Galaxy);
+The Fermi Signal shows only zoomed all the way out of the Galaxy, and The Observer only after the page
+was closed for 10+ minutes. Picking one finds it. They're `map: true` eggs in `s.ach`, but `ACH_IDS`
+leaves them out and `achCount()` (the bonus, the trophy shelf, "Trophy cabinet", totals, the report)
+skips them. Records lists them as Discoveries; they appear in the map's list only once found. A test
+finds every one and checks no rate moved.
 Hidden achievements that are in no research tree and found only by looking. Placed by seed, so their
 spot differs per player. Ids are new (`m_…`), since `paperclip` and `hello` are already typed eggs.
 

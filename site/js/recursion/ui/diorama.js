@@ -9,6 +9,7 @@
 // house sends hearts, with a little line (opts.say runs it past AI→SI). Click the bulb enough and it pops.
 // Nothing is bought from here and nothing in the game changes.
 import { look } from './look.js';
+import { achCount } from '../content/achievements.js';
 const HEIGHT = 120, FPS = 24;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
@@ -230,7 +231,7 @@ export function startDiorama(canvas, read, opts = {}) {
     if (top >= 3) { const rx = cx0 + cw - 34; box(rx, ct - 12, 18, 9, '#7a5a3a'); for (let k = 0; k < 4; k++) box(rx + 2 + k * 3, ct - 10, 1.5, 5, '#3a2a1c'); dot(rx + 14, ct - 7.5, 1.6, '#e8d8b0'); c.strokeStyle = '#9aa0a8'; c.beginPath(); c.moveTo(rx + 15, ct - 12); c.lineTo(rx + 20, ct - 22); c.stroke(); hit('radio', rx - 1, ct - 22, 22, 20); }
     if (cos.includes('jar')) { const jx = cx0 + cw - 12; box(jx, ct - 12, 9, 12, 'rgba(190,220,235,.4)'); box(jx - 1, ct - 14, 11, 3, '#8a6a4a'); dot(jx + 4.5, ct - 5, 2, '#b07a3c'); hit('jar', jx - 2, ct - 15, 13, 15); }
     const sy = 32; box(cx0, sy, cw, 2, '#6b5544');
-    const cups = Math.min(10, Math.floor(s.ach.length / 10));
+    const cups = Math.min(10, Math.floor(achCount(s) / 10));
     for (let k = 0; k < cups; k++) { const x = cx0 + 4 + k * 8; box(x, sy - 5, 5, 4, '#ffd24a'); box(x + 1.5, sy - 1, 2, 1, '#ffd24a'); }
     hit('kshelf', cx0, sy - 8, cw * 0.7, 10);
     if (top >= 6) { const jx = cx0 + cw - 12; const g = c.createRadialGradient(jx + 4, sy - 6, 0, jx + 4, sy - 6, 14); g.addColorStop(0, 'rgba(255,214,90,.6)'); g.addColorStop(1, 'rgba(255,214,90,0)'); c.fillStyle = g; c.fillRect(jx - 12, sy - 22, 32, 32); box(jx, sy - 11, 8, 11, 'rgba(255,230,140,.8)'); box(jx - 1, sy - 13, 10, 2, '#8a6a4a'); hit('sunjar', jx - 3, sy - 15, 14, 16); }

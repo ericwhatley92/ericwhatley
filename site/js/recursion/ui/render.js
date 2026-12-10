@@ -9,7 +9,7 @@ import { NEWS } from '../content/news.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
-import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
+import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
@@ -421,7 +421,7 @@ export function chipStage(s) { return s.age >= 3 ? 4 : s.age >= 2 ? 3 : s.gen >=
 // ── Records: stats, achievements, saves, settings
 // the trophy shelf: what achievements have paid out so far, and what the next ones will
 function trophyShelf(s) {
-  const n = s.ach.length;
+  const n = achCount(s);
   return `<p class="small">Every few achievements also put something on the shelf, kept forever:</p>
     <div class="trophies">${TROPHIES.map((T) => `<span class="trophy ${n >= T.at ? 'own' : ''}" title="${n >= T.at ? 'Earned' : `${T.at - n} more to go`}"><b class="mono">${T.at}</b> ${esc(T.desc)}</span>`).join('')}</div>`;
 }
@@ -454,7 +454,7 @@ export function paneShop(s) {
     <h3>Looks</h3><div class="coslist">${C}</div>`;
 }
 export function paneRecords(s, ctx) {
-  const got = s.ach.length, total = ACH_IDS.length;
+  const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
   return `<h3>Achievements · ${got}/${total} <span class="muted small">(+${ACH_BONUS * 100}% compute each: ×${S.achMul(s).toFixed(2)})</span></h3>
     ${trophyShelf(s)}
@@ -462,6 +462,8 @@ export function paneRecords(s, ctx) {
       const A = ACHIEVEMENTS[id], own = s.ach.includes(id), secret = A.hidden && !own;
       return `<div class="ach ${own ? 'own' : ''} ${A.egg ? 'egg' : ''}" title="${esc(secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc)}"><b>${esc(secret ? '???' : A.name)}</b><span>${esc(secret ? (A.egg ? 'Easter egg' : 'Hidden') : A.desc)}</span></div>`;
     }).join('')}</div>
+    ${`<h3>Discoveries · ${found.length}/${DISC_IDS.length} <span class="muted small">(found on the map; they pay nothing, they’re just there)</span></h3>
+    <div class="achs">${DISC_IDS.map((id) => { const A = ACHIEVEMENTS[id], own = found.includes(id); return `<div class="ach disc ${own ? 'own' : ''}" title="${esc(own ? A.desc : 'Somewhere on the map.')}"><b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : 'Not found yet')}</span></div>`; }).join('')}</div>`}
     <h3>Statistics</h3>
     <dl class="stats">
       <dt>Compute this run</dt><dd class="mono" data-live="computeRun"></dd>
