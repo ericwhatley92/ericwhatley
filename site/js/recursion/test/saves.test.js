@@ -785,7 +785,7 @@ test('It Was Always You: one simulation opens, all the way down to a desk, and t
   const steps = ['galaxy', 'star', 'earth', 'city', 'house', 'desk'];
   let lv = { kind: 'nest', step: 'desk' }; const up = [];
   while (lv) { up.push(lv.kind === 'nest' ? lv.step : lv.kind); lv = parentOf(lv, s); }
-  eq(up, [...steps].reverse().concat('galaxy'), 'the way back up from the desk');
+  eq(up, [...steps].reverse().concat('galaxy', ...(s.age >= 7 ? ['universe'] : [])), 'the way back up from the desk (to the Universe)');
 });
 
 test('auto-power: covers a shortfall with any capital, but spends only its budget on spare capacity', () => {
@@ -1027,6 +1027,30 @@ test('scenes (map v2): every building kind has a place to stand', async () => {
   for (const id of BUILDING_IDS) ok(SC.SCENE[id], `${id} has no scene`);
   const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 700;
   for (const id of BUILDING_IDS) SC.drawScene(cv.getContext('2d'), S.newState(2), id, 0, 1000, 700);
+});
+
+test('everything else (map v2): generated stars, planets, regions and galaxies open, and the Universe holds them', async () => {
+  const M = await import('../ui/map.js');
+  const s = S.newState(9); s.age = 7; s.prestige.systems = 1e6;
+  eq(parentOf({ kind: 'galaxy' }, s), { kind: 'universe' }, 'the Galaxy sits in the Universe');
+  eq(parentOf({ kind: 'gregion', gi: 0, si: 40, pi: 0, i: 3 }, s), { kind: 'gplanet', gi: 0, si: 40, pi: 0 }, 'a region backs out to its planet');
+  eq(parentOf({ kind: 'gplanet', gi: 3, si: 40, pi: 0 }, s), { kind: 'star', gi: 3, si: 40 }, 'a planet backs out to its star');
+  eq(parentOf({ kind: 'star', gi: 3, si: 40 }, s), { kind: 'ogalaxy', gi: 3 }, 'a star backs out to its galaxy');
+  ok(!parentOf({ kind: 'universe' }, s), 'nothing above the Universe yet');
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = '<nav data-map-crumbs></nav><canvas width="400" height="300"></canvas><aside data-map-side></aside>';
+  document.body.append(dlg);
+  try {
+    const before = S.fingerprint(s), map = startMap(dlg, () => s);
+    const u = map.show({ kind: 'universe' });
+    ok(u.includes('milkyway') && u.length > 300, `the Universe has ${u.length} galaxies`);
+    ok(map.show({ kind: 'star', gi: 0, si: 40 }).includes('p0'), 'a generated star has planets');
+    ok(map.show({ kind: 'gplanet', gi: 0, si: 40, pi: 0 }).length > 0, 'a generated planet shows regions');
+    ok(map.show({ kind: 'gregion', gi: 0, si: 40, pi: 0, i: 0 }).every((k) => /^lm\d/.test(k)), 'a generated region is wild');
+    ok(map.show({ kind: 'ogalaxy', gi: 5 }).join() === 'core', 'another galaxy’s stars wait until you zoom in');
+    map.zoom(2); ok(map.show({ kind: 'ogalaxy', gi: 5 }).length > 100, 'zoomed in, its stars are there');
+    eq(S.fingerprint(s), before, 'looking changed the state');
+  } finally { dlg.remove(); }
 });
 
 test('looking at the map changes nothing in the game', async () => {

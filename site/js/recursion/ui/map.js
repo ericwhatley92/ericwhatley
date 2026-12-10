@@ -10,7 +10,7 @@ import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
-import { lookOf, regionsOf, nameOf } from './cosmos.js';
+import { lookOf, regionsOf, nameOf, systemOf, starOf, universeOf, galaxyShape } from './cosmos.js';
 import { drawSprite } from './sprites.js';
 import { drawScene, BAND } from './scenes.js';
 
@@ -132,15 +132,71 @@ const LANDMARKS = {
   ice2: [], haze: [['lake', 'A methane lake', 'Liquid at −180 °C.'], ['dunes', 'Dunes', 'Made of plastic-like grains, not sand.'], ['crater', 'A crater', 'Soft-edged under the haze.']],
 };
 LANDMARKS.ice2 = LANDMARKS.ice;
+LANDMARKS.lava = [['crater', 'A caldera', 'Still warm.'], ['mesa', 'A lava field', 'Black glass, cooling.'], ['dunes', 'Ash dunes', 'Grey, and soft underfoot.']];
+LANDMARKS.gas = [['storm', 'A storm', 'Wider than Earth, and centuries old.'], ['storm', 'A cloud band', 'Winds at 500 km/h.'], ['lake', 'A clear patch', 'You can see a thousand kilometers down.']];
+
+// ── everything else (MV6): generated stars in every galaxy, their planets (each turns, with 8 wild regions),
+// and the Universe: a few hundred seeded galaxies. Made on demand from the seed (ui/cosmos.js); never saved.
+const G_REGIONS = 8;
+const gKey = (lv) => `${lv.gi}|${lv.si}|${lv.pi}`;
+const gPlanet = (s, lv) => systemOf(s.seed, lv.gi, lv.si).planets[lv.pi];
+const GKIND = { rocky: 'grey', desert: 'desert', ocean: 'green', ice: 'ice', lava: 'lava', gas: 'gas', icegiant: 'gas', haze: 'haze' };
+// a region anywhere: its ground color, its landmark kind, whether you've built there, and a key
+function placeOf(s, lv) {
+  if (lv.kind === 'gregion') { const P = gPlanet(s, lv), q = regionsOf(s.seed, gKey(lv), G_REGIONS)[lv.i]; return { c: texAt(makeTex(P.look), q.lat, q.lon), kind: GKIND[P.kind] ?? 'grey', lit: false, key: `${gKey(lv)}|${lv.i}` }; }
+  const w = lv.w ?? null, i = lv.i ?? 0; return { ...biomeOf(s, w, i), lit: i < litOf(s, w), key: regionKey(w, i) };
+}
+// the stars of a galaxy: yours is galaxy() below; the others are drawn from their shape
+const ogCache = new Map();
+export function galaxyStars(seed, gi) {
+  if (!gi) return galaxy(seed);
+  const key = `${seed}|${gi}`;
+  if (ogCache.has(key)) return ogCache.get(key);
+  const sh = galaxyShape(seed, gi), R = rng(hash(seed, 'ogal', gi)), stars = [];
+  for (let i = 0; i < 700; i++) {
+    let x, y;
+    if (sh.type === 'elliptical') { const a = R() * 7, rr = 150 * Math.sqrt(-Math.log(1 - R() * 0.98)); x = Math.cos(a) * rr; y = Math.sin(a) * rr * 0.75; }
+    else if (sh.type === 'irregular') { const cr = rng(hash(seed, 'clump', gi, Math.floor(R() * 5))); x = (cr() - 0.5) * 520 + (R() - 0.5) * 130; y = (cr() - 0.5) * 320 + (R() - 0.5) * 100; }
+    else { const arm = i % sh.arms, f = R() ** 0.65, a = (arm / sh.arms) * Math.PI * 2 + f * sh.twist + (R() - 0.5) * 0.5, rr = 20 + f * 310; x = Math.cos(a) * rr + (R() - 0.5) * 18; y = Math.sin(a) * rr + (R() - 0.5) * 18; if (sh.bar && f < sh.bar) { x = (R() - 0.5) * 220; y = (R() - 0.5) * 34; } }
+    stars.push({ x: W / 2 + x, y: H / 2 + y * sh.tilt, m: R() });
+  }
+  const out = { stars, shape: sh };
+  if (ogCache.size > 8) ogCache.clear();
+  ogCache.set(key, out);
+  return out;
+}
+// which of your galaxy's stars your probes hold: the nearest to Sol, as many as the lit count
+function heldStar(s, si) {
+  const G = galaxy(s.seed);
+  G.rank ??= new Map(G.byNear.map((st, k) => [st, k]));
+  return G.rank.get(G.stars[si]) < litStars(s.prestige.systems ?? 0);
+}
+// a galaxy's stars as places (seen once you zoom in a little); cached, as they don't change
+const starThings = new Map();
+function starsAsThings(s, gi) {
+  const key = `${s.seed}|${gi}|${litStars(s.prestige.systems ?? 0)}`;
+  if (starThings.has(key)) return starThings.get(key);
+  const G = galaxyStars(s.seed, gi), out = [];
+  G.stars.forEach((st, si) => {
+    if (!gi && st === G.sol) return;
+    const S1 = starOf(s.seed, gi, si), held = !gi && heldStar(s, si);
+    out.push({ key: `st${si}`, x: st.x, y: st.y, r: 3, minZ: 1.8, star: true, held, label: S1.name, child: { kind: 'star', gi, si },
+      info: `A ${S1.type}-type star. ${held ? 'Your probes hold it.' : 'Wild: no probe of yours has reached it.'}` });
+  });
+  if (starThings.size > 6) starThings.clear();
+  starThings.set(key, out);
+  return out;
+}
+const galaxyAt = (u) => ({ x: W / 2 + (u.x - 0.5) * 820, y: H / 2 + (u.y - 0.5) * 560 });
 
 // ── turning planets (MV2): how far each globe has turned, kept while the page is open (not saved). A planet
 // first faces its home region (Earth) or its first colony (the other worlds).
 const spins = new Map();
-const globeOf = (lv) => (lv.kind === 'earth' ? 'earth' : lv.kind === 'world' ? `w:${lv.w}` : null);
+const globeOf = (lv) => (lv.kind === 'earth' ? 'earth' : lv.kind === 'world' ? `w:${lv.w}` : lv.kind === 'gplanet' ? `g:${gKey(lv)}` : null);
 export function spinOf(lv, seed) {
   const k = globeOf(lv);
   if (!k) return null;
-  if (!spins.has(k)) { const h = lv.kind === 'earth' ? earthRegions(seed)[0] : regionsOf(seed, lv.w)[0]; spins.set(k, { rot: h.lon, tilt: Math.max(-1.2, Math.min(1.2, -h.lat)), v: 0 }); }
+  if (!spins.has(k)) { const h = lv.kind === 'earth' ? earthRegions(seed)[0] : lv.kind === 'gplanet' ? regionsOf(seed, gKey(lv), G_REGIONS)[0] : regionsOf(seed, lv.w)[0]; spins.set(k, { rot: h.lon, tilt: Math.max(-1.2, Math.min(1.2, -h.lat)), v: 0 }); }
   return spins.get(k);
 }
 const FRONT = 0.08;   // a place this far round the edge (or behind) isn't drawn or picked
@@ -163,9 +219,9 @@ function thingsOf(s, lv, r) {
       extra: s.prestige.ring ? `The Orbital Ring: ${s.prestige.ring} of ${RING.length} segments.` : '' });
     return out;
   }
-  if (lv.kind === 'region' || lv.kind === 'wregion') {
-    const w = lv.w ?? null, i = lv.i ?? 0, lit = litOf(s, w), here = i < lit ? spread(s, w ? worldIds(s, w) : groundIds(s), lit, w ?? 'e')[i] : [];
-    const order = plotOrder(w ? hash(s.seed, w, i || '') : i ? hash(s.seed, 'plots', i) : s.seed), out = [], R = rng(hash(s.seed, 'landmarks', regionKey(w, i)));
+  if (lv.kind === 'region' || lv.kind === 'wregion' || lv.kind === 'gregion') {
+    const gen = lv.kind === 'gregion', P = placeOf(s, lv), w = gen ? null : lv.w ?? null, i = gen ? 1 : lv.i ?? 0, lit = gen ? 0 : litOf(s, w), here = i < lit ? spread(s, w ? worldIds(s, w) : groundIds(s), lit, w ?? 'e')[i] : [];
+    const order = plotOrder(gen ? hash(s.seed, 'plots', P.key) : w ? hash(s.seed, w, i || '') : i ? hash(s.seed, 'plots', i) : s.seed), out = [], R = rng(hash(s.seed, 'landmarks', P.key));
     if (!i) out.push(w ? { key: 'landing', ...cellRect({ c: 3, r: 2 }), label: 'Landing site', info: 'Where the first colony ship came down.' } : { key: 'grandma', ...cellRect({ c: 3, r: 2 }), label: 'Grandma’s house', info: 'Where it started. The old laptop is still on the kitchen table.' });
     const plots = here.slice(0, order.length - 3);
     plots.forEach(({ id, n }, j) => {
@@ -175,13 +231,35 @@ function thingsOf(s, lv, r) {
           : B.kind === 'power' ? `${num(n)} here${part} · ${num(n * B.cap)} MW of capacity` : `${num(n)} here${part} · ${r.per[id] ? `making ${flop(r.per[id] * f)}/s` : 'not making compute'}${B.draw ? ` · draws ${num(n * B.draw * S.M(s, 'draw'), 1)} MW` : ''}` });
     });
     // landmarks: in the cells nobody has built on, farthest first (and the middle, away from home)
-    const free = [...(i ? [{ c: 3, r: 2 }] : []), ...order.slice(plots.length).reverse()], list = LANDMARKS[biomeOf(s, w, i).kind];
+    const free = [...(i ? [{ c: 3, r: 2 }] : []), ...order.slice(plots.length).reverse()], list = LANDMARKS[P.kind] ?? LANDMARKS.grey;
     const k = Math.min(free.length, (i < lit ? 1 : 3) + Math.floor(R() * 3));
     for (let j = 0; j < k; j++) {
-      const [lm, name, info] = list[Math.floor(R() * list.length)], town = lm === 'town' ? ` ${nameOf(s.seed, 'region', regionKey(w, i), 'town', j)}` : '';
+      const [lm, name, info] = list[Math.floor(R() * list.length)], town = lm === 'town' ? ` ${nameOf(s.seed, 'region', P.key, 'town', j)}` : '';
       out.push({ key: `lm${j}`, lm, ...cellRect(free[j]), label: town ? `${name.replace(/^An? /, '')}:${town}` : name, info, seedK: R() });
     }
     return out;
+  }
+  if (lv.kind === 'star') {
+    const sys = systemOf(s.seed, lv.gi, lv.si), R = rng(hash(s.seed, 'star-orbits', lv.gi, lv.si)), max = Math.max(...sys.planets.map((q) => q.orbit));
+    const held = !lv.gi && heldStar(s, lv.si);
+    return [{ key: 'sun', x: W / 2, y: H / 2, r: 26, label: sys.star.name, info: `A ${sys.star.type}-type star with ${sys.planets.length} planet${sys.planets.length === 1 ? '' : 's'}. ${held ? 'Your probes hold this system: it counts in your total, though it has no buildings to show.' : 'Wild: no probe of yours has reached it.'}` },
+      ...sys.planets.map((q, pi) => { const a = R() * Math.PI * 2, rr = 70 + 360 * Math.log(1 + q.orbit) / Math.log(1 + max);
+        return { key: `p${pi}`, x: W / 2 + Math.cos(a) * rr, y: H / 2 + Math.sin(a) * rr * 0.55, rr, r: 6 + Math.min(12, q.size * 1.4), label: q.name, child: { kind: 'gplanet', gi: lv.gi, si: lv.si, pi },
+          info: `${({ rocky: 'A rocky world', desert: 'A desert world', ocean: 'An ocean world', ice: 'An ice world', lava: 'A lava world', gas: 'A gas giant', icegiant: 'An ice giant' })[q.kind] ?? 'A world'}${q.moons?.length ? `, ${q.moons.length} moon${q.moons.length === 1 ? '' : 's'}` : ''}${q.rings ? ', ringed' : ''}. Nobody lives here.` }; })];
+  }
+  if (lv.kind === 'gplanet') {
+    const sp = spinOf(lv, s.seed), out = [];
+    regionsOf(s.seed, gKey(lv), G_REGIONS).forEach((q, i) => { const v = project(q.lat, q.lon, sp.rot, sp.tilt); if (v.z < FRONT) return;
+      out.push({ key: `wild${i}`, x: PX + v.x * PR * 0.8, y: PY + v.y * PR * 0.8, r: 7, wild: true, seen: true, label: regionNames(s.seed, gKey(lv))[i], child: { kind: 'gregion', gi: lv.gi, si: lv.si, pi: lv.pi, i }, info: 'Wild country. Zoom in to look around.' }); });
+    return out;
+  }
+  if (lv.kind === 'universe') {
+    return universeOf(s.seed).map((u) => { const at = galaxyAt(u);
+      return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: u.name, child: { kind: 'galaxy' }, info: `Yours. You hold ${num(s.prestige.systems ?? 0)} of its star systems.` }
+        : { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, child: { kind: 'ogalaxy', gi: u.gi }, info: `${({ spiral: 'A spiral', barred: 'A barred spiral', elliptical: 'An elliptical', irregular: 'An irregular' })[u.shape.type]} galaxy. Not yours: every star in it is wild.` }; });
+  }
+  if (lv.kind === 'ogalaxy') {
+    return [{ key: 'core', x: W / 2, y: H / 2, r: 22, label: 'The core', info: 'Billions of stars. Zoom in to see them one by one.' }, ...starsAsThings(s, lv.gi)];
   }
   if (lv.kind === 'system') {
     const P = s.prestige, out = [{ key: 'sun', x: W / 2, y: H / 2, r: 34, label: 'The Sun',
@@ -207,6 +285,7 @@ function thingsOf(s, lv, r) {
     if ((s.b.simciv ?? 0) > 0) out.push({ key: 'sims', x: W / 2 + 70, y: H / 2 - 52, r: 16, label: 'Simulated Civilizations', child: nestOpen(s) ? { kind: 'nest', step: 'galaxy' } : null,
       info: `${num(s.b.simciv)} universe${s.b.simciv === 1 ? '' : 's'} in a box, each running its own history.${nestOpen(s) ? ' One of them looks familiar.' : ' Too small to see into, for now.'}` });
     if ((s.b.starhive ?? 0) > 0) out.push({ key: 'hives', x: G.hive.x, y: G.hive.y, r: 18, label: 'Stellar Hives', info: `${num(s.b.starhive)} hives building probes in every system they reach.` });
+    out.push(...starsAsThings(s, 0));
     return out;
   }
   if (lv.kind === 'nest') {
@@ -238,13 +317,27 @@ export function parentOf(lv, s) {
     case 'world': return { kind: 'system' };
     case 'earth': return systemOpen(s) ? { kind: 'system' } : null;
     case 'system': return galaxyOpen(s) ? { kind: 'galaxy' } : null;
+    case 'galaxy': return galaxyOpen(s) ? { kind: 'universe' } : null;
+    case 'ogalaxy': return { kind: 'universe' };
+    case 'star': return lv.gi ? { kind: 'ogalaxy', gi: lv.gi } : { kind: 'galaxy' };
+    case 'gplanet': return { kind: 'star', gi: lv.gi, si: lv.si };
+    case 'gregion': return { kind: 'gplanet', gi: lv.gi, si: lv.si, pi: lv.pi };
     case 'nest': return lv.step === 'galaxy' ? { kind: 'galaxy' } : { kind: 'nest', step: NEST[NEST.indexOf(lv.step) - 1] };
     default: return null;
   }
 }
-const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? genName(lv, s) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name, universe: 'Universe' })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+function genName(lv, s) {
+  switch (lv.kind) {
+    case 'ogalaxy': return universeOf(s.seed)[lv.gi]?.name;
+    case 'star': return starOf(s.seed, lv.gi, lv.si).name;
+    case 'gplanet': return gPlanet(s, lv)?.name;
+    case 'gregion': return regionNames(s.seed, gKey(lv))[lv.i];
+    default: return null;
+  }
+}
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
-const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'galaxy' ? 'Past the edge of the galaxy: other universes, yours among them. That opens with Universal Recursion, which isn’t built yet.' : '');
+const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'universe' ? 'Past the edge of the universe: other universes, yours among them. That opens with Universal Recursion, which isn’t built yet.' : '');
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
 // minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
 const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];
@@ -293,6 +386,11 @@ const LEVEL_TEXT = {
   world: (s, lv) => `${WORLDS[lv.w].name}, drawn from your seed.`,
   wregion: (s, lv) => (!lv.i ? 'Your colony, one plot per kind.' : lv.i < litWorldRegions(s, lv.w) ? 'More of your colony, spread out from the landing site.' : 'Wild country: nobody has built here yet.'),
   nest: (s, lv) => ({ galaxy: 'A universe in a box, running its own history. It has its own seed.', star: 'Their Sun.', earth: 'Their Earth, at night.', city: 'A city that doesn’t know it’s simulated.', house: 'Somebody’s kitchen.', desk: 'A laptop on the kitchen table.' })[lv.step],
+  star: (s, lv) => `${starOf(s.seed, lv.gi, lv.si).name}: a star of your seed's making. Zoom into a planet to land.`,
+  gplanet: (s, lv) => `${gPlanet(s, lv).name}. Drag to turn it; every region is wild.`,
+  gregion: () => 'Wild country: nobody has built here, and nobody may ever.',
+  universe: () => 'The Universe: a few hundred galaxies near yours, in clusters, all from your seed. Yours is in the middle.',
+  ogalaxy: (s, lv) => `${universeOf(s.seed)[lv.gi].name}. Zoom in to see its stars one by one; any of them opens.`,
   galaxy: (s) => `You hold ${num(s.prestige.systems ?? 0)} star systems: ${galShare(s.prestige.systems ?? 0)} of the galaxy.`,
 };
 const hitThing = (t, x, y) => (t.w ? x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h : (x - t.x) ** 2 + (y - t.y) ** 2 <= (t.r + 8) ** 2);
@@ -436,6 +534,7 @@ function drawGalaxy(g, s, things, t, col, sel) {
     }
     if (th.key === 'sims') { const n = Math.min(12, s.b.simciv); for (let i = 0; i < n; i++) { const x = th.x - 14 + (i % 4) * 9, y = th.y - 8 + Math.floor(i / 4) * 9, k = 0.5 + 0.5 * Math.sin(t / 500 + i); g.fillStyle = `rgba(160,220,255,${0.5 + 0.4 * k})`; g.fillRect(x, y, 6, 6); } }
     if (th.key === 'hives') { const R = rng(hash(s.seed, 'hives')), n = Math.min(14, 2 + Math.ceil(Math.log2(1 + s.b.starhive))); g.fillStyle = '#ffb454'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(th.x + (R() - 0.5) * 34, th.y + (R() - 0.5) * 22, 2.4, 0, 7); g.fill(); } }
+    if (th.star) { if (th === sel) { ring(g, { ...th, r: 6 }, col.accent, true); label(g, th.label, th.x, th.y - 14, col, 12); } continue; }
     if (th.key === 'sol') { g.fillStyle = col.accent; g.beginPath(); g.arc(th.x, th.y, 4, 0, 7); g.fill(); }
     if (th.key !== 'core' || th === sel) { ring(g, th, th.key === 'sol' ? col.accent : 'rgba(255,214,120,0.8)', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col, 13); }
   }
@@ -497,20 +596,70 @@ function drawNest(g, s, lv, things, t, col, sel) {
   if (th && th.key !== 'screen') { ring(g, th, col.accent, th === sel); label(g, th.label, th.x, th.y - th.r - 12, col, 13); }
   else if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 3, th.y - 3, th.w + 6, th.h + 6); }
 }
+// a generated star system: the star, orbits, each planet a small globe
+function drawStar(g, s, lv, things, t, col, sel) {
+  stars(g, hash(s.seed, 'sys', lv.gi, lv.si), col, 220);
+  const sys = systemOf(s.seed, lv.gi, lv.si), st = sys.star, cx = W / 2, cy = H / 2, sr = 20 + 14 * Math.min(2, st.size);
+  g.strokeStyle = col.dark ? 'rgba(150,170,200,0.18)' : 'rgba(60,80,110,0.25)'; g.lineWidth = 1;
+  for (const th of things) if (th.rr) { g.beginPath(); g.ellipse(cx, cy, th.rr, th.rr * 0.55, 0, 0, 7); g.stroke(); }
+  const glow = g.createRadialGradient(cx, cy, 2, cx, cy, sr * 2.2); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.35, st.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, sr * 2.2, 0, 7); g.fill();
+  for (const th of things) {
+    if (th.key === 'sun') { if (th === sel) ring(g, th, col.accent, true); label(g, th.label, cx, cy + sr * 2.2 + 8, col, 13); continue; }
+    const q = sys.planets[+th.key.slice(1)];
+    if (q.rings) { g.strokeStyle = 'rgba(230,210,170,0.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(th.x, th.y, th.r * 1.9, th.r * 0.5, -0.3, 0, 7); g.stroke(); }
+    g.drawImage(globeImage(`gp:${lv.gi}|${lv.si}|${th.key}`, 96, 0.6, { tex: makeTex(q.look), tilt: -0.3 }), th.x - th.r, th.y - th.r, th.r * 2, th.r * 2);
+    if (th === sel) ring(g, { ...th, r: th.r + 4 }, col.accent, true);
+    label(g, th.label, th.x, th.y - th.r - 10, col, 12);
+  }
+}
+// a generated planet: a globe you can turn, rings if it has them, its regions all wild
+function drawGPlanet(g, s, lv, things, t, col, sel) {
+  stars(g, hash(s.seed, 'gp', gKey(lv)), col);
+  const q = gPlanet(s, lv), sp = spinOf(lv, s.seed), R0 = PR * 0.8;
+  const rings = (front) => { if (!q.rings) return; g.save(); if (front) { g.beginPath(); g.rect(PX - R0 * 2, PY, R0 * 4, R0 * 2); g.clip(); } g.strokeStyle = 'rgba(230,210,170,0.55)'; g.lineWidth = 16; g.beginPath(); g.ellipse(PX, PY, R0 * 1.7, R0 * 0.35, -0.2, 0, 7); g.stroke(); g.restore(); };
+  rings(false);
+  g.drawImage(globeImage(`g:${gKey(lv)}`, globeN(g, R0), sp.rot, { tex: makeTex(q.look), tilt: sp.tilt, clouds: q.look.clouds > 0.15 ? cloudTex(hash(s.seed, gKey(lv)), q.look.clouds) : null, cloudRot: sp.rot + t * 0.00001 }), PX - R0, PY - R0, R0 * 2, R0 * 2);
+  rings(true);
+  for (const th of things) regionMark(g, th, t, col, sel);
+}
+// another galaxy: its shape, its stars (pickable once you zoom in)
+function drawOGalaxy(g, s, lv, things, t, col, sel) {
+  const G = galaxyStars(s.seed, lv.gi), sh = G.shape;
+  const core = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, 110); core.addColorStop(0, `hsla(${sh.hue - 170},80%,90%,0.9)`); core.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = core; g.beginPath(); g.ellipse(W / 2, H / 2, 110, 110 * sh.tilt + 20, 0, 0, 7); g.fill();
+  for (const st of G.stars) { g.fillStyle = `hsl(${sh.hue + (st.m - 0.5) * 60},60%,${60 + st.m * 30}%)`; g.globalAlpha = 0.3 + st.m * 0.5; g.fillRect(st.x - 0.8, st.y - 0.8, 1.6, 1.6); }
+  g.globalAlpha = 1;
+  for (const th of things) if (th === sel) { ring(g, { ...th, r: th.star ? 6 : th.r }, col.accent, true); label(g, th.label, th.x, th.y - 14, col, 12); }
+}
+// the Universe: galaxies in clusters; yours in the middle
+function drawUniverse(g, s, things, t, col, sel) {
+  stars(g, hash(s.seed, 'uni-sky'), col, 80);
+  const U = universeOf(s.seed);
+  for (const th of things) {
+    const u = U[th.key === 'milkyway' ? 0 : +th.key.slice(2)], sh = u.shape, r = th.r;
+    g.save(); g.translate(th.x, th.y); g.rotate((hash(s.seed, 'urot', u.gi) % 628) / 100);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.6); gr.addColorStop(0, `hsla(${sh.hue - 170},80%,92%,0.95)`); gr.addColorStop(0.4, `hsla(${sh.hue},60%,70%,0.5)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r * 1.6, r * 1.6 * (sh.type === 'elliptical' ? 0.7 : sh.tilt), 0, 0, 7); g.fill();
+    if ((sh.type === 'spiral' || sh.type === 'barred') && r > 6) { g.strokeStyle = `hsla(${sh.hue},70%,80%,0.35)`; g.lineWidth = 1; for (let a = 0; a < sh.arms; a++) { g.beginPath(); for (let f = 0; f <= 1; f += 0.1) { const ang = (a / sh.arms) * 6.28 + f * sh.twist, rr = f * r * 1.5; g.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr * sh.tilt); } g.stroke(); } }
+    g.restore();
+    if (th.key === 'milkyway' || th === sel) { ring(g, { ...th, r: r * 1.8 }, th.key === 'milkyway' ? col.accent : 'rgba(255,214,120,0.8)', th === sel); label(g, th.label, th.x, th.y - r * 1.8 - 10, col, 12); }
+  }
+}
 function ring(g, th, color, on) { g.strokeStyle = color; g.lineWidth = on ? 3 : 1.5; g.beginPath(); g.arc(th.x, th.y, th.r, 0, 7); g.stroke(); }
 function label(g, text, x, y, col, size = 15) {
   g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 4; g.strokeStyle = col.bg; g.strokeText(text, x, y); g.fillStyle = col.fg; g.fillText(text, x, y);
 }
 function drawRegion(g, s, lv, things, t, col, sel) {
-  const w = lv.w ?? null, i = lv.i ?? 0, base = biomeOf(s, w, i).c, n = noise2(hash(s.seed, 'ground', regionKey(w, i)));
+  const P = placeOf(s, lv), base = P.c, n = noise2(hash(s.seed, 'ground', P.key));
   for (let y = 0; y < H; y += 20) for (let x = 0; x < W; x += 20) {
     const v = n(x / 160, y / 160), k = col.dark ? 0.5 + v * 0.3 : 1.05 + v * 0.3;
     g.fillStyle = `rgb(${base.map((c) => Math.min(255, Math.round(c * k))).join(',')})`;
     g.fillRect(x, y, 20, 20);
   }
   // roads between the plots, where you've built
-  if (i < litOf(s, w)) {
+  if (P.lit) {
     g.strokeStyle = col.dark ? '#3a4452' : '#a9b3bf'; g.lineWidth = 6;
     for (let c = 0; c <= GRID.cols; c++) { const x = GRID.x0 + c * GRID.cw - 7; g.beginPath(); g.moveTo(x, GRID.y0 - 20); g.lineTo(x, GRID.y0 + GRID.rows * GRID.ch + 6); g.stroke(); }
     for (let r = 0; r <= GRID.rows; r++) { const y = GRID.y0 + r * GRID.ch - 7; g.beginPath(); g.moveTo(GRID.x0 - 20, y); g.lineTo(GRID.x0 + GRID.cols * GRID.cw + 6, y); g.stroke(); }
@@ -543,6 +692,7 @@ function drawLandmark(g, th, t, col) {
       else for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(cx - 30 + k * 30, cy + 10, 30, 16 + R() * 8, 0, Math.PI, 0); g.fill(); }
       break;
     }
+    case 'storm': for (let k = 3; k > 0; k--) { g.strokeStyle = `rgba(255,255,255,${0.15 * k})`; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, 14 * k, 7 * k, (t / 4000) * k, 0, 5); g.stroke(); } break;
     case 'crater': g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(cx, cy, 28, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 28, Math.PI * 0.9, Math.PI * 1.9); g.stroke(); break;
     case 'glacier': g.fillStyle = 'rgba(235,245,255,0.85)'; g.beginPath(); g.moveTo(cx - 50, cy + 14); g.lineTo(cx - 20, cy - 20); g.lineTo(cx + 10, cy - 6); g.lineTo(cx + 50, cy - 22); g.lineTo(cx + 46, cy + 14); g.fill(); break;
   }
@@ -622,7 +772,7 @@ export function startMap(dlg, getState, opts = {}) {
   function out() {
     const s = getState(), p = parentOf(lv, s);
     if (!p) { const n = lockNote(lv, s); if (n && note !== n) { note = n; noteT = performance.now(); refresh(true); } return false; }
-    if ((lv.kind === 'region' || lv.kind === 'wregion') && spinOf(p, s.seed)) { const q = lv.w ? regionsOf(s.seed, lv.w)[lv.i ?? 0] : earthRegions(s.seed)[lv.i ?? 0]; Object.assign(spinOf(p, s.seed), { rot: q.lon, tilt: Math.max(-1.2, Math.min(1.2, -q.lat)), v: 0 }); }
+    if ((lv.kind === 'region' || lv.kind === 'wregion' || lv.kind === 'gregion') && spinOf(p, s.seed)) { const q = lv.kind === 'gregion' ? regionsOf(s.seed, gKey(lv), G_REGIONS)[lv.i] : lv.w ? regionsOf(s.seed, lv.w)[lv.i ?? 0] : earthRegions(s.seed)[lv.i ?? 0]; Object.assign(spinOf(p, s.seed), { rot: q.lon, tilt: Math.max(-1.2, Math.min(1.2, -q.lat)), v: 0 }); }
     const back = thingsOf(s, p, S.rates(s)).find((th) => th.child && JSON.stringify(th.child) === JSON.stringify(lv));
     go(p, back ?? { x: W / 2, y: H / 2 });
     return true;
@@ -632,7 +782,7 @@ export function startMap(dlg, getState, opts = {}) {
 
   function refresh(force) {
     const s = getState(), r = S.rates(s);
-    things = [...thingsOf(s, lv, r), ...discoveries(s, lv, opts.away?.() ?? 0).filter((t) => (!t.minZ || cam.z >= t.minZ) && (!t.maxZ || cam.z <= t.maxZ))];
+    things = [...thingsOf(s, lv, r), ...discoveries(s, lv, opts.away?.() ?? 0)].filter((t) => (!t.minZ || cam.z >= t.minZ) && (!t.maxZ || cam.z <= t.maxZ));
     if (sel) sel = things.find((t) => t.key === sel.key) ?? null;
     const path = pathOf(lv, s);
     if (note && performance.now() - noteT > 5000) { note = ''; force = true; }
@@ -641,7 +791,7 @@ export function startMap(dlg, getState, opts = {}) {
     const now = performance.now();
     if (!force && now - sideT < 1000) return;
     sideT = now;
-    const pickable = things.filter((t) => t.key !== 'floor' && !/^wild\d/.test(t.key) && !t.lm && !(t.disc && !s.ach.includes(t.disc)));   // wild regions and landmarks are for finding on the map; discoveries list once found
+    const pickable = things.filter((t) => t.key !== 'floor' && !/^(wild|st|gx)\d/.test(t.key) && !t.lm && !(t.disc && !s.ach.includes(t.disc)));   // wild regions and landmarks are for finding on the map; discoveries list once found
     const html = `${sel ? `<h3>${esc(sel.label)}</h3><p class="small">${esc(sel.info)}</p>${sel.extra ? `<p class="small">${esc(sel.extra)}</p>` : ''}${sel.child ? `<button type="button" class="btn btn-sm primary" data-map-in="${esc(sel.key)}">Zoom in ⤵</button>` : ''}`
       : `<h3>${esc(crumbName(lv, s))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
       ${note ? `<p class="small warn">${esc(note)}</p>` : ''}
@@ -675,6 +825,11 @@ export function startMap(dlg, getState, opts = {}) {
     else if (lv.kind === 'world') drawWorld(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'system') drawSystem(g, s, base, t, col, sel);
     else if (lv.kind === 'galaxy') drawGalaxy(g, s, base, t, col, sel);
+    else if (lv.kind === 'ogalaxy') drawOGalaxy(g, s, lv, base, t, col, sel);
+    else if (lv.kind === 'universe') drawUniverse(g, s, base, t, col, sel);
+    else if (lv.kind === 'star') drawStar(g, s, lv, base, t, col, sel);
+    else if (lv.kind === 'gplanet') drawGPlanet(g, s, lv, base, t, col, sel);
+    else if (lv.kind === 'gregion') drawRegion(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'nest') drawNest(g, s, lv, base, t, col, sel);
     else drawFacility(g, s, lv, t, col);
     drawDiscs(g, s, things, t, col, sel);
@@ -712,9 +867,9 @@ export function startMap(dlg, getState, opts = {}) {
       const p = local(e), f = fit() * cam.z; if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 6) drag.moved = true;
       const sp = spinOf(lv, getState().seed);
       if (sp) {   // on a planet, sideways turns it (with a flick, it keeps going); up and down pans when zoomed in
-        const now = performance.now(), dr = -(p.x - (drag.last ?? drag.start).x) / f / (PR * (lv.kind === 'world' ? 0.8 : 1));
+        const now = performance.now(), dr = -(p.x - (drag.last ?? drag.start).x) / f / (PR * (lv.kind === 'earth' ? 1 : 0.8));
         if (drag.moved) { sp.rot += dr; sp.v = dr / Math.max(8, now - (drag.lastT ?? now - 16)); sp.v = Math.max(-0.01, Math.min(0.01, sp.v)); }
-        if (drag.moved) sp.tilt = Math.max(-1.3, Math.min(1.3, sp.tilt - (p.y - (drag.last ?? drag.start).y) / f / (PR * (lv.kind === 'world' ? 0.8 : 1))));
+        if (drag.moved) sp.tilt = Math.max(-1.3, Math.min(1.3, sp.tilt - (p.y - (drag.last ?? drag.start).y) / f / (PR * (lv.kind === 'earth' ? 1 : 0.8))));
         drag.last = p; drag.lastT = now;
       } else { cam.x = drag.cam.x - (p.x - drag.start.x) / f; cam.y = drag.cam.y - (p.y - drag.start.y) / f; clampCam(); }
     }
@@ -740,6 +895,7 @@ export function startMap(dlg, getState, opts = {}) {
     else if (d.mapCrumb) { while (pathOf(lv, getState()).length - 1 > +d.mapCrumb && out()); select(null); }
     else if (d.mapZoom) { zoomAt(cv.width / 2, cv.height / 2, d.mapZoom === 'in' ? 1.5 : 1 / 1.5); }
     else if ('mapClose' in d) dlg.close();
+    else if ('mapHome' in d) { const s = getState(), h = earthRegions(s.seed)[0]; go({ kind: 'earth' }); Object.assign(spinOf({ kind: 'earth' }, s.seed), { rot: h.lon, tilt: Math.max(-1.2, Math.min(1.2, -h.lat)), v: 0 }); }
   });
   // Esc backs out a level before it closes the map; Backspace backs out; + and − zoom
   dlg.addEventListener('cancel', (e) => { if (parentOf(lv, getState())) { e.preventDefault(); out(); } });

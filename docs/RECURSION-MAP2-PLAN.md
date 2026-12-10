@@ -118,7 +118,11 @@ self-hosted under `site/assets/recursion/` (the CSP allows only our own images) 
 How to play. Illustrated where no photo fits (data centers, fabs and the far-future buildings), in the
 MV4 style. Budget: under ~2 MB of images in all, loaded only when the map opens.
 
-### MV6: zooming out to everything
+### MV6: zooming out to everything (done)
+Shipped: every star in the Galaxy opens (seen once you zoom in a little) to its generated system; every
+planet there turns and has 8 wild regions with landmarks; the Universe sits above the Galaxy (360 seeded
+galaxies in clusters, opening with the Galaxy), and each other galaxy opens to its own stars. A 🏠 button
+flies home. Held systems say so but show no buildings. The planned spec:
 One continuous zoom from facility to universe: zooming out past a level shows its parent with where you
 came from marked; any child zooms in. Generated star systems in the galaxy open (their star, planets,
 moons; every planet turns and has regions, all wild unless your probes hold the system). A Universe
