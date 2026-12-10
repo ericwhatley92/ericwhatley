@@ -50,6 +50,7 @@ async function boot() {
   if (loaded) {
     s = loaded.state; savedAt = loaded.savedAt;
     await catchUpOffline((Date.now() - savedAt) / 1000);
+    S.welcomeBack(s, awayFor);   // after the catch-up, so the window starts now
   } else {
     s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]);
     openHelp();

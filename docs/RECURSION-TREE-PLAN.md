@@ -65,7 +65,7 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
 
 - **T1** (done: [RECURSION-TREE-NODES.md](RECURSION-TREE-NODES.md)) the full node list as a table (id, region, kind, cost, effect, needs) for Eric to read before
   anything is built. Nothing in the game changes.
-- **T2** the engine: graph prerequisites (`after`/`any`), exclusive groups, respec, and the new effect
+- **T2** (done: content/tree.js documents the fields; engine/sim.js runs them; tested on a made-up tree) the engine: graph prerequisites (`after`/`any`), exclusive groups, respec, and the new effect
   kinds, tested on a small fake tree. Today's content still works unchanged.
 - **T3** the tree view: a pannable graph with a details panel, keyboard reachable, readable on a phone
   (it can share the map's camera code from the map plan's M1).

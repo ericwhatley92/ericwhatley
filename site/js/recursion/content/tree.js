@@ -70,3 +70,24 @@ Object.assign(NODES, {
   f5: { tree: 'fundamental', cur: 'legacy', name: 'Recursion', cost: 8, repeat: 2, after: 'f4', fx: { mul: { compute: 3 } }, desc: 'Compute ×3 per level.' },
 });
 export const NODE_IDS = Object.keys(NODES);
+
+// ── the shape of a tree (T2 of docs/RECURSION-TREE-PLAN.md)
+// Prerequisites: `after` is one id or a list (all of them); `any` is a list (one of them is enough).
+// `group`: nodes sharing a group are exclusive (the keystone pairs): owning one locks the others.
+// Effects beyond fx.mul / fx.add, read by engine/sim.js:
+//   when: 'trust' (trust above N.over), 'spare' (power headroom at least N.spare), 'sprint' (the first
+//         N.mins minutes of a run, plus fx.add.sprintMin from other nodes), 'back' (after time away):
+//         the node's fx count only while it holds. A condition reads only unconditional effects.
+//   syn: [{ on: key, per: building id | 'tech' | 'gen', x }]: the key ×(1 + x × how many)
+//   ramp: { on: key, perMin, max }: the key ×(1 + perMin × minutes into the run, up to max)
+//   noClick, noOffline: true. carry and start effects go through fx.add (keepRing, keepLayers, startSwarm).
+// Keys only the trees use: clickCrit (chance of ×10), combo (per fast click, to +200%), clickResearch
+// (seconds of research per click), tierPay (added to a milestone's ×2), tierAt (milestone thresholds ×),
+// eventGap, autoAt:<key> (that automation's Knowledge threshold ×), smartResearch, tech (breakthrough
+// cost ×), eureka (chance the next breakthrough is free), bulk (×cost when buying 10 or more),
+// cost:<building> (its price ×), bhDecay, shardGain, legacyGain, layercost, matcost (everything bought
+// with materials), trustDrift (trust lost a minute).
+export const needsOf = (N) => [].concat(N.after ?? []);
+export const prereqOk = (N, owned) => needsOf(N).every((id) => owned.includes(id)) && (!N.any || N.any.some((id) => owned.includes(id)));
+// the owned node that locks this one out (its exclusive group), if any
+export const lockedBy = (id, owned) => (NODES[id]?.group ? owned.find((o) => o !== id && NODES[o]?.group === NODES[id].group) ?? null : null);

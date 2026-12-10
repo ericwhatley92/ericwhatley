@@ -791,6 +791,75 @@ test('auto-power: covers a shortfall with any capital, but spends only its budge
   eq(Save.validateState(s), null, "the save no longer validates");
 });
 
+test('the tree engine (T2): graph prerequisites, exclusive pairs, respec per currency, and the new effects', () => {
+  // a small made-up tree, added for this test and taken out after
+  const FAKE = {
+    za: { tree: 'computational', name: 'A', cost: 1, fx: { add: { clickCrit: 1 } } },
+    zb: { tree: 'computational', name: 'B', cost: 1, fx: { add: { combo: 0.5 } } },
+    zboth: { tree: 'computational', name: 'Both', cost: 1, after: ['za', 'zb'], syn: [{ on: 'b:rack', per: 'datacenter', x: 0.1 }] },
+    zany: { tree: 'computational', name: 'Any', cost: 1, any: ['za', 'zq'], ramp: { on: 'research', perMin: 0.5, max: 1 } },
+    zk1: { tree: 'computational', name: 'Left', cost: 1, group: 'zk', fx: { add: { tierPay: 1 }, mul: { tierAt: 0.8 } } },
+    zk2: { tree: 'computational', name: 'Right', cost: 1, group: 'zk', noClick: true },
+    zt: { tree: 'computational', name: 'Trusted', cost: 1, when: 'trust', over: 80, fx: { mul: { capital: 3 } } },
+    zs: { tree: 'computational', name: 'Sprint', cost: 1, when: 'sprint', mins: 10, fx: { mul: { compute: 2 } } },
+    zs2: { tree: 'computational', name: 'Long sprint', cost: 1, fx: { add: { sprintMin: 10 } } },
+    zbk: { tree: 'computational', name: 'Back', cost: 1, when: 'back', fx: { mul: { compute: 5 } } },
+    zx: { tree: 'expansionist', cur: 'shards', name: 'Shardy', cost: 2, fx: { add: { keepRing: 2 }, mul: { bulk: 0.5, tech: 0.5, 'autoAt:power': 0.2 } } },
+    zq: { tree: 'temporal', name: 'Asleep', cost: 1, noOffline: true },
+  };
+  Object.assign(NODES, FAKE);
+  try {
+    const s = S.newState(7); s.prestige.knowledge = 100; s.prestige.knowledgeAll = 100; s.prestige.shards = 10; s.prestige.shardsAll = 10; s.prestige.sings = 1;
+    const P = s.prestige;
+    // all of / one of
+    ok(/A and B/.test(S.nodeNeed(s, 'zboth')), 'all-of prerequisites not asked for');
+    ok(/A or Asleep/.test(S.nodeNeed(s, 'zany')), 'one-of prerequisites not asked for');
+    eq(S.treeBuy(s, 'za'), null); eq(S.nodeNeed(s, 'zany'), null, 'one of two wasn’t enough');
+    ok(S.nodeNeed(s, 'zboth'), 'one of an all-of was enough');
+    eq(S.treeBuy(s, 'zb'), null); eq(S.treeBuy(s, 'zboth'), null);
+    // exclusive pair
+    eq(S.treeBuy(s, 'zk1'), null);
+    ok(/Left/.test(S.nodeNeed(s, 'zk2')), 'both of an exclusive pair could be owned');
+    eq(Save.validateState(s), null, 'a valid graph tree doesn’t validate');
+    P.tree.push('zk2'); ok(Save.validateState(s), 'a save with both of a pair validated'); P.tree.pop();
+    // synergy: racks +10% per data center
+    s.b.rack = 1; const r0 = S.M(s, 'b:rack'); s.b.datacenter = 5; s.t += 0.001;
+    ok(Math.abs(S.M(s, 'b:rack') / r0 - 1.5) < 1e-9, `synergy: ${S.M(s, 'b:rack') / r0}`);
+    // milestones: ×3 each, and 25 → 20
+    eq(S.tierMul(20, s), 3, 'milestones: tierAt and tierPay');
+    // clicks: always critical (chance 1), combo stacks, then noClick is the other keystone
+    const base = S.rates(s).click, v1 = S.click(s), v2 = S.click(s);
+    ok(Math.abs(v1 / base - 10) < 1e-6, `critical click ×${v1 / base}`);
+    ok(Math.abs(v2 / base - 15) < 1e-6, `combo click ×${v2 / base}`);
+    // conditions: trust, sprint (10 + 10 minutes), back
+    eq(S.treeBuy(s, 'zt'), null); s.trust = 90; s.t += 0.001; const c90 = S.M(s, 'capital'); s.trust = 50; s.t += 0.001;
+    ok(Math.abs(c90 / S.M(s, 'capital') - 3) < 1e-9, 'trust condition');
+    s.t = 60; const sp = S.M(s, 'compute'); eq(S.treeBuy(s, 'zs'), null); s.t = 60.001; ok(Math.abs(S.M(s, 'compute') / sp - 2) < 1e-9, 'sprint');
+    eq(S.treeBuy(s, 'zs2'), null); s.t = 15 * 60; ok(Math.abs(S.M(s, 'compute') / sp - 2) < 1e-9, 'longer sprint');
+    s.t = 25 * 60; ok(Math.abs(S.M(s, 'compute') / sp - 1) < 1e-9, 'sprint over');
+    eq(S.treeBuy(s, 'zbk'), null); S.welcomeBack(s, 600); s.t += 1; ok(Math.abs(S.M(s, 'compute') / sp - 5) < 1e-9, 'welcome back');
+    s.t += 700; ok(Math.abs(S.M(s, 'compute') / sp - 1) < 1e-9, 'welcome back over');
+    // ramp: research +50% a minute, up to +100%
+    eq(S.treeBuy(s, 'zany'), null); s.t = 60; ok(Math.abs(S.M(s, 'research') - 1.5) < 1e-9, `ramp ${S.M(s, 'research')}`);
+    // Shards node: bulk, tech price, automation threshold, carry
+    eq(S.treeBuy(s, 'zx'), null);
+    s.t += 1; ok(Math.abs(S.bulkCost(s, 'laptop', 10) / (S.buildingCost(s, 'laptop') * (1.15 ** 10 - 1) / 0.15) - 0.5) < 1e-9, 'bulk discount');
+    ok(Math.abs(S.techCost(s, 'optim') - TECH.optim.cost * 0.5) < 1e-6, 'breakthrough price');
+    s.stats.knowEver = 6; ok(S.autoOpen(s, 'power'), 'auto-power didn’t unlock sooner');
+    // respec by currency: Shards come back, Knowledge nodes stay
+    const sh = P.shards; eq(S.respec(s, 'shards'), null); eq(P.shards, sh + 2); ok(P.tree.includes('za') && !P.tree.includes('zx'), 'respec took the wrong tree');
+    // the other keystone: no clicking; noOffline
+    eq(S.respec(s), null); eq(S.treeBuy(s, 'zk2'), null); eq(S.click(s), 0, 'clicked with no clicking');
+    P.knowledge += 1; eq(S.treeBuy(s, 'zq'), null); eq(S.offlineRule(s), null, 'offline ran with noOffline');
+  } finally { for (const id in FAKE) delete NODES[id]; }
+});
+
+test('the tree engine keeps today’s trees: each old node still needs the one before it, and costs the same', () => {
+  const s = S.newState(9); s.prestige.knowledge = 1e6; s.prestige.knowledgeAll = 1e6;
+  for (const id of NODE_IDS) { const N = NODES[id]; if (!N.cur && N.after) { ok(S.nodeNeed(s, id), `${id} bought without ${N.after}`); } }
+  eq(S.tierMul(25), 2); eq(S.tierMul(25, s), 2); eq(S.techCost(s, 'optim'), TECH.optim.cost);
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');

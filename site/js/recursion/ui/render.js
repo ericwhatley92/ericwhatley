@@ -258,12 +258,12 @@ function techMap(s, L) {
     const n = inAge.filter((id) => s.tech.includes(id)).length;
     rows.push(`<div class="tmap-row"><span class="tmap-age mono" title="${esc(AGES[a].name)}">${ROMAN[a]}</span><div class="tmap-dots">${inAge.map((id) => {
       const done = s.tech.includes(id), cls = `tnode${done ? ' done' : ''}${L?.fresh?.has(id) ? ' new' : ''}${id === next ? ' next' : ''}${id === pick ? ' on' : ''}`;
-      const p = id === next ? ` style="--p:${Math.min(100, (100 * s.res.research) / TECH[id].cost).toFixed(0)}%"` : '';
+      const p = id === next ? ` style="--p:${Math.min(100, (100 * s.res.research) / Math.max(1e-9, S.techCost(s, id))).toFixed(0)}%"` : '';
       return `<button type="button" class="${cls}" data-techpick="${id}"${p} title="${esc(TECH[id].name)}" aria-label="${esc(TECH[id].name)}${done ? ', researched' : ''}" aria-pressed="${id === pick}"></button>`;
     }).join('')}</div><span class="small muted mono">${n}/${inAge.length}</span></div>`);
   }
   const T = pick && TECH[pick];
-  const state = !T ? '' : s.tech.includes(pick) ? (L?.fresh?.has(pick) ? '<span class="tag-new">new</span> researched' : 'researched') : pick === next ? `next · ${pct(Math.min(1, s.res.research / T.cost))} of ${num(T.cost)} research` : `${num(T.cost)} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
+  const state = !T ? '' : s.tech.includes(pick) ? (L?.fresh?.has(pick) ? '<span class="tag-new">new</span> researched' : 'researched') : pick === next ? `next · ${pct(Math.min(1, s.res.research / Math.max(1e-9, S.techCost(s, pick))))} of ${num(S.techCost(s, pick))} research` : `${num(S.techCost(s, pick))} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
   return `<div class="tmap">${rows.join('')}</div>
     ${T ? `<div class="tcard"><div class="row between"><b>${esc(T.name)}</b><span class="small muted">Age ${ROMAN[T.age]} · ${state}</span></div><p class="small">${esc(T.desc)}</p></div>` : ''}`;
 }
@@ -275,8 +275,8 @@ export function paneLab(s, r, ctx) {
   const next = autoNext(s);
   const list = `<div class="list">${open.map((id) => {
       const T = TECH[id], why = techNeed(s, id);
-      const price = `${num(T.cost)} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
-      return `<button type="button" class="item tech" data-research="${id}" ${why ? 'disabled' : `${need('research', T.cost)}${T.capital ? ` data-need2="capital ${T.capital}"` : ''}`}>${icon('bulb')}<div><b>${esc(T.name)}</b>
+      const tc = S.techCost(s, id), price = `${tc ? num(tc) : 'free'} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
+      return `<button type="button" class="item tech" data-research="${id}" ${why ? 'disabled' : `${need('research', tc)}${T.capital ? ` data-need2="capital ${T.capital}"` : ''}`}>${icon('bulb')}<div><b>${esc(T.name)}</b>
         <span class="small">${esc(T.desc)}</span><span class="small ${why ? 'warn' : 'muted'}">${esc(why ?? price)}</span></div></button>`;
     }).join('') || '<p class="small muted">Nothing left to research in this age.</p>'}</div>`;
   return `<h3>Models</h3>

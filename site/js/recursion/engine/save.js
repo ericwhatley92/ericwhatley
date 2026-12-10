@@ -8,7 +8,7 @@ import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS, SIM_NEWS } from '../content/news.js';
-import { NODES } from '../content/tree.js';
+import { NODES, prereqOk, lockedBy } from '../content/tree.js';
 import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
@@ -188,7 +188,8 @@ export function validateState(s) {
   if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
   const P = s.prestige;
   if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !Number.isInteger(P.knowledge) || !Number.isInteger(P.knowledgeAll) || P.knowledge < 0 || P.knowledge > P.knowledgeAll) return 'prestige';
-  if (!idsOf(P.tree, NODES) || P.tree.some((id) => NODES[id].after && !P.tree.includes(NODES[id].after))) return 'specialization tree';
+  // every node's prerequisites are owned, unless an owned node grants it; and one per exclusive group
+  if (!idsOf(P.tree, NODES) || P.tree.some((id) => !prereqOk(NODES[id], P.tree) && !P.tree.some((o) => NODES[o].grant?.includes(id))) || P.tree.some((id) => lockedBy(id, P.tree))) return 'specialization tree';
   const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= 1000);
   if (!levels(P.lv, P.tree)) return 'tree levels';
   if (![P.migrations, P.legacy, P.legacyAll].every((x) => Number.isInteger(x) && x >= 0) || P.legacy > P.legacyAll) return 'migration';

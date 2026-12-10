@@ -71,7 +71,7 @@ Two branches: **goodwill** (trust and capital) and **the news** (events).
 | h5 | Public mandate | depth ×1.5 | 100 | Capital ×1.3 and +1 trust per level. | h4 | now |
 | h_ubi | Basic income | notable | 30 | Displacement costs half as much trust. | h3 | now |
 | h_good | Public goodwill | notable | 40 | Capital ×1.5 while trust is above 80. | h2 | conditional |
-| h_press | Good press | notable | 4 | Good events 25% more likely. | h1 | events |
+| h_press | Good press | notable | 4 | Events come 20% more often (events aren't marked good or bad, so "better odds" isn't possible; T4 may rework this). | h1 | events |
 | h_busy | Busy calendar | minor | 12 | Events come 25% more often. | h_press | events |
 | h_third | Third way | notable | 50 | Eight of the hard events get a third, gentler answer. | h_busy | events (+ content) |
 | h_k1 | **Popular mandate** | keystone (C) | 150 | Trust can't fall below 60; capital ×0.7. | h_good | now |
