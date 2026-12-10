@@ -29,7 +29,7 @@ Paste the style block from docs/RECURSION-SPRITES.md first, then:
 | house.png | Grandma's small cottage: red roof, warm lit windows, a little garden, a satellite dish added later |
 | landing.png | A first Mars landing site: a glass habitat dome, a lander on legs, a small flag, red ground |
 
-## Pack 2: landmarks (18 images, transparent)
+## Pack 2: landmarks (18 images, transparent) (done, 2026-12-10)
 
 Same style block, but replace its first line with: *"Game asset, a single natural or abandoned landmark
 (no buildings of ours) on a transparent background, isometric 3/4 view…"*

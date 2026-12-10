@@ -235,7 +235,7 @@ function thingsOf(s, lv, r) {
     const k = Math.min(free.length, (i < lit ? 1 : 3) + Math.floor(R() * 3));
     for (let j = 0; j < k; j++) {
       const [lm, name, info] = list[Math.floor(R() * list.length)], town = lm === 'town' ? ` ${nameOf(s.seed, 'region', P.key, 'town', j)}` : '';
-      out.push({ key: `lm${j}`, lm, ...cellRect(free[j]), label: town ? `${name.replace(/^An? /, '')}:${town}` : name, info, seedK: R() });
+      out.push({ key: `lm${j}`, lm, name, ...cellRect(free[j]), label: town ? `${name.replace(/^An? /, '')}:${town}` : name, info, seedK: R() });
     }
     return out;
   }
@@ -675,8 +675,13 @@ function drawRegion(g, s, lv, things, t, col, sel) {
     label(g, th.label.length > 20 ? th.label.slice(0, 19) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12);
   }
 }
-// a landmark, drawn simply in its cell
+// a landmark's painted picture (docs/RECURSION-ART-RUN.md, pack 2), by its kind and name
+const LM_ART = { town: 'town', 'An oasis town': 'oasis', lake: 'lake', 'A methane lake': 'methane', 'A clear patch': 'storm', forest: 'forest', ruins: 'ruins', 'Ruins in the sand': 'sandruins', 'An old lander': 'lander',
+  hills: 'hills', dunes: 'dunes', 'Red dunes': 'reddunes', mesa: 'mesa', 'A lava field': 'lavafield', station: 'station', glacier: 'glacier', crater: 'crater', 'A caldera': 'caldera', storm: 'storm' };
+const lmArt = (th) => `lm-${LM_ART[th.name] ?? LM_ART[th.lm] ?? 'hills'}`;
+// a landmark, painted once its picture has loaded; drawn simply until then
 function drawLandmark(g, th, t, col) {
+  if (drawPiece(g, lmArt(th), th)) return;
   const cx = th.x + th.w / 2, cy = th.y + th.h / 2 - 8, R = rng(hash(th.key, Math.floor(th.seedK * 1e6)));
   switch (th.lm) {
     case 'town': case 'station':
