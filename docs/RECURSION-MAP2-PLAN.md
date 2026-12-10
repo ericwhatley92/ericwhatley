@@ -115,7 +115,7 @@ teaser it is now.
 - Tests per chunk: determinism by seed, no state change from the map, every map action still on the
   Build tab.
 
-## Questions for Eric before building
+## Questions for Eric before building (answered below, under Decided)
 1. **Images.** One illustrated style everywhere (consistent, all ours), photos where they fit (NASA for
    space and planets, mixed with illustrations elsewhere), or photos wherever any free one exists
    (Wikimedia, with credits; looks will vary)? *Recommended: illustrated plots, NASA photos as
@@ -127,6 +127,20 @@ teaser it is now.
    named), which needs a small optional field in the save, or forget it all as now?
 4. **Your buildings across Earth.** Keep everything in the home region and only light the others, or
    spread your buildings across the lit regions?
+
+## Decided (Eric, 2026-12-10)
+1. **Images:** illustrations for the plots and facilities, NASA photos as backdrops for space and
+   planet scenes. "Let's see how it looks": judge it on the first scenes built (MV2/MV5), not up front.
+2. **Earth:** real continents, from NASA's public-domain Blue Marble, the same for everyone; the seed
+   changes clouds, where your regions sit and everything beyond Earth. "Let's see what it looks like":
+   try it in MV2 and compare with the seeded coastlines. Needs a downloaded image (asked before
+   downloading: file, source, size), self-hosted and kept small (an equirectangular JPEG around 2048 ×
+   1024, a few hundred KB).
+3. **Exploring is remembered:** a fog that lifts where you've been, in a small optional save field (no
+   save version change: missing means nothing explored). Cosmetic, like discoveries.
+4. **Your buildings spread** across the regions you've lit, so the other regions are worth a look: the
+   home region keeps Grandma's house and the first of each kind; the rest are shared out by a seeded,
+   stable rule (the same region holds the same buildings every time you open it).
 
 ## Order
 MV1 → MV2 → MV3 → MV4 → MV5 → MV6, each shippable alone; MV7 waits for Universal Recursion. MV4 and MV5
