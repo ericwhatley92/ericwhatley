@@ -174,8 +174,16 @@ N1–N3 are in, and N4's story; N4's map visits are not.
   map's edge-of-the-universe note point at it; the page text says it's playable.
 - **Pacing guess:** a first fold right after The Local Mind pays about 8–10 UK, enough for 2–4 nodes;
   a universe on the UK focus adds 2–5 a day. Not measured with the bot yet.
-- **Not yet:** visiting folded universes on the map (N4), the keystone you keep, and Legacy prices
-  growing with folds (B3's last item).
+- **Added in save v9 / content r9.0:**
+  - **Keystones kept:** at a fold, every keystone you own in a Knowledge tree (one per tree, since
+    the pairs are exclusive) is kept, free and without its path, unless you untick it in the fold
+    panel. It stays through distillations, Singularities and Migrations, isn't refunded, and keeps
+    its pair locked; the next fold can keep it again or let it go (`multi.keys`).
+  - **Legacy prices:** the Fundamental tree's repeatable nodes cost +50% per fold.
+  - **The map (N4):** zoom out past the Universe (after a fold) to the Multiverse: your universe in
+    the middle and each folded one around it, colored by its seed. Each opens to its own seeded
+    universe, and its Milky Way to their Earth at night, frozen as it was (lights by age, the Ring
+    if it got that far).
 
 ### Or another age first
 If you'd rather the main game keep going before a new layer: **Age VIII, the Intergalactic Age**

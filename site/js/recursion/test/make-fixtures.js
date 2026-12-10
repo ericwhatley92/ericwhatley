@@ -29,6 +29,7 @@ export function summary(s) {
     ...(s.v >= 6 ? { probes: s.prestige.probes, systems: Number(s.prestige.systems.toPrecision(9)), bh: Number(s.prestige.bh.toPrecision(9)) } : {}),
     ...(s.v >= 7 ? { reached: [...s.prestige.reached].sort(), ships: s.prestige.ships.map((x) => x.g).sort() } : {}),
     ...(s.v >= 8 ? { folds: s.multi.folds, uk: Number(s.multi.uk.toPrecision(9)), utree: [...s.multi.tree].sort(), worlds: s.multi.worlds.map((w) => `${w.seed}:${w.age}:${w.gal}:${w.focus}`) } : {}),
+    ...(s.v >= 9 ? { keys: [...s.multi.keys] } : {}),
   };
 }
 
@@ -113,6 +114,8 @@ function scenarios() {
   for (const id of ['sails', 'dilation', 'darkcompute', 'glink']) S.research(folded, id);
   folded.prestige.reached = ['sagittarius', 'canis', 'lmc', 'smc', 'draco', 'sculptor', 'fornax', 'leo1', 'barnard', 'ic10']; folded.prestige.ships = [];
   folded.b.relay = 20; S.research(folded, 'localmind');
+  // v9: with a keystone owned, so the fold keeps it
+  for (const id of ['c1', 'c2', 'c3', 'c4', 'c_k2']) if (!folded.prestige.tree.includes(id)) folded.prestige.tree.push(id);
   S.fold(folded, 'uk'); S.uBuy(folded, 'u_know');
   S.advance(folded, 600, 1);
   out.push(['after-fold', folded]);

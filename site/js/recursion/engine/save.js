@@ -148,6 +148,11 @@ export const migrations = {
     s.multi = { folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [] };
     return s;
   },
+  8: (s) => {
+    s.v = 9; s.content = 'r9.0';
+    s.multi.keys = [];   // keystones kept through a fold
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -185,7 +190,8 @@ export function validateState(s) {
   if (!U || typeof U !== 'object' || !Number.isInteger(U.folds) || U.folds < 0 || !fin(U.uk) || U.uk < 0 || !fin(U.ukAll) || U.ukAll < U.uk - 1e-6
     || !idsOf(U.tree, UNODES) || !U.lv || typeof U.lv !== 'object' || Object.entries(U.lv).some(([id, n]) => !UNODES[id]?.repeat || !Number.isInteger(n) || n < 0 || !U.tree.includes(id))
     || !Array.isArray(U.worlds) || U.worlds.length > MAX_WORLDS || U.worlds.length > U.folds
-    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 8 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus])) return 'multiverse';
+    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 8 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus])
+    || !idsOf(U.keys, NODES) || U.keys.some((id) => !NODES[id].group || NODES[id].cur || !s.prestige.tree.includes(id))) return 'multiverse';
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';
@@ -214,7 +220,7 @@ export function validateState(s) {
   const P = s.prestige;
   if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !Number.isInteger(P.knowledge) || !Number.isInteger(P.knowledgeAll) || P.knowledge < 0 || P.knowledge > P.knowledgeAll) return 'prestige';
   // every node's prerequisites are owned, unless an owned node grants it; and one per exclusive group
-  if (!idsOf(P.tree, NODES) || P.tree.some((id) => !prereqOk(NODES[id], P.tree) && !P.tree.some((o) => NODES[o].grant?.includes(id))) || P.tree.some((id) => lockedBy(id, P.tree))) return 'specialization tree';
+  if (!idsOf(P.tree, NODES) || P.tree.some((id) => !prereqOk(NODES[id], P.tree) && !P.tree.some((o) => NODES[o].grant?.includes(id)) && !s.multi?.keys?.includes(id)) || P.tree.some((id) => lockedBy(id, P.tree))) return 'specialization tree';
   const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= 1000);
   if (!levels(P.lv, P.tree)) return 'tree levels';
   if (![P.migrations, P.legacy, P.legacyAll].every((x) => Number.isInteger(x) && x >= 0) || P.legacy > P.legacyAll) return 'migration';

@@ -14,6 +14,10 @@ export const PLANS = {
   baseline: () => treePlan('old'),
   leftopen: () => ({ ...treePlan('greedy'), cps: (t, s) => (s.t < 600 ? 3 : 0), every: 30, sparks: false, mig: false,
     singWhen: (s, g) => s.age < 7 && g >= Math.max(1, s.prestige.shardsAll * 3) }),
+  // V4 (Age VIII's pace): greedy, but it never Migrates and stops Singularities once in Age V, so it
+  // pushes on through the ages the way Eric did, and the hours from Age VIII to The Local Mind show
+  push: () => ({ ...treePlan('greedy'), mig: false,
+    singWhen: (s, g) => s.age < 5 && s.prestige.ring < 5 && g >= Math.max(1, s.prestige.shardsAll * 0.5) }),
 };
 
 export function snapshot(s, hour) {
@@ -22,7 +26,8 @@ export function snapshot(s, hour) {
     know: P.knowledge, knowAll: P.knowledgeAll, knowPending: S.knowledgePending(s),
     shards: P.shards, shardsAll: P.shardsAll, shardPending: S.shardGain(s),
     legacy: P.legacy, legacyAll: P.legacyAll, nodes: P.tree.length,
-    compute: S.rates(s).compute, wall: S.dataWall(s), systems: P.systems ?? 0 };
+    compute: S.rates(s).compute, wall: S.dataWall(s), systems: P.systems ?? 0,
+    reached: P.reached?.length ?? 0, ships: P.ships?.length ?? 0, relays: s.b.relay ?? 0, localmind: s.tech.includes('localmind'), materials: s.res.materials };
 }
 
 self.onmessage = ({ data }) => {

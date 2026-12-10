@@ -441,20 +441,24 @@ function migrationBox(s) {
 }
 
 // Universal Recursion: fold the universe, the Multiverse's cards, and the Universal Knowledge tree
+// keystones the player unticked for the next fold (UI only; every owned one is kept unless unticked)
+export const foldDrop = new Set();
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
   const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}</span>
       <span class="small">${esc(FOCUS[w.focus].desc)} ${w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} an hour.` : `${esc(FOCUS[w.focus].name)} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}.`}</span>
       <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
+  const keys = S.keystoneChoices(s).map((id) => `<label class="small"><input type="checkbox" data-keepkey="${id}" ${foldDrop.has(id) ? '' : 'checked'}> ${esc(NODES[id].icon)} ${esc(NODES[id].name)} <span class="muted">(${esc(TREES[NODES[id].tree].name)})</span></label>`).join(' ');
   const nodes = UNODE_IDS.map((id) => {
     const N = UNODES[id], lv = S.uLevel(s, id), why = S.uNeed(s, id), owned = !N.repeat && lv > 0;
     return `<button type="button" class="item" data-ubuy="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? N.desc)}"><span class="ic">${esc(N.icon)}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div><span class="mono small">${owned ? '✓' : `${S.uCost(s, id)} UK`}</span></button>`;
   }).join('');
   return `<div class="prestige fold">
       <p class="kicker">Prestige · layer 4 of 5</p><h2>Universal Recursion</h2>
-      <p class="small">Fold the universe: start over in 2027 in a new one, with a new seed, and keep the old one running in your Multiverse. A fold resets everything a Great Migration does, and also Legacy to spend, the Local Group and every age. It keeps your achievements and discoveries, the Fundamental tree, the Multiverse and its tree, and your settings and looks. Automation is all open from the first minute.</p>
+      <p class="small">Fold the universe: start over in 2027 in a new one, with a new seed, and keep the old one running in your Multiverse. A fold resets everything a Great Migration does, and also Legacy to spend, the Local Group and every age. It keeps your achievements and discoveries, the Fundamental tree, the Multiverse and its tree, your settings and looks, and the keystones you choose (one per Knowledge tree, free in the next universe). Automation is all open from the first minute. Each fold makes the Fundamental tree’s repeatable nodes +50% dearer.</p>
       <p>Universal Knowledge: <b class="mono">${num(Math.floor(U.uk), 0)}</b> to spend · <b class="mono">${num(Math.floor(U.ukAll), 0)}</b> earned · ${U.folds} fold${U.folds === 1 ? '' : 's'}${rate ? ` · +${num(rate, 2)} an hour from your universes` : ''}</p>
+      ${ready ? `<p class="small">Keystones to keep (untick to let one go): ${keys || '<span class="muted">none owned (buy one in a Knowledge tree to keep it)</span>'}</p>` : ''}
       <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
       <div class="choices-row">${focusBtns}</div>
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>

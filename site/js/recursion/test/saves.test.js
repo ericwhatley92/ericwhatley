@@ -459,6 +459,34 @@ test('Universal Recursion: a fold starts a new universe, keeps the right things,
   s.age = 8; s.tech.push('localmind'); s.prestige.tree.push('x_mat'); s.prestige.shards = 5; s.prestige.shardsAll = 50;
   eq(S.fold(s, 'research'), null); ok(s.prestige.tree.includes('x_mat') && s.prestige.shardsAll === 50, 'Kept charts keeps the Expansionist tree and Shards');
 });
+test('a fold keeps the keystones you pick, Legacy levels cost more with folds, and the map shows the Multiverse', async () => {
+  const { parentOf } = await import('../ui/map.js');
+  const s = S.newState(31);
+  s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc'];
+  s.prestige.tree.push('c1', 'c2', 'c3', 'c4', 'c_k2', 'n1', 'n2', 'n3', 'n4', 'n_k1', 'f1', 'f2', 'f3', 'f4', 'f5');
+  eq(S.keystoneChoices(s), ['c_k2', 'n_k1']);
+  const f5 = S.nodeCost(s, 'f5');
+  eq(parentOf({ kind: 'universe' }, s), null, 'no Multiverse before a fold');
+  eq(S.fold(s, 'uk', ['c_k2']), null);
+  ok(s.prestige.tree.includes('c_k2') && !s.prestige.tree.includes('n_k1') && !s.prestige.tree.includes('c4'), 'the picked keystone stays, without its path; the other goes');
+  eq(s.multi.keys, ['c_k2']); ok(!Save.validateState(s), Save.validateState(s));
+  const { lockedBy } = await import('../content/tree.js'); eq(lockedBy('c_k1', s.prestige.tree), 'c_k2', 'its pair stays locked while it is kept');
+  eq(S.respecRefund(s), 0, 'redistributing doesn’t give back the free keystone'); eq(S.respec(s), 'No Knowledge spent to take back.');
+  s.tech.push('asi'); s.prestige.knowledgeAll = 1e6; eq(S.singularity(s), null); ok(s.prestige.tree.includes('c_k2'), 'a Singularity keeps it too');
+  eq(S.nodeCost(s, 'f5'), Math.ceil(f5 * 1.5), 'one fold: Fundamental repeatables +50%');
+  eq(parentOf({ kind: 'universe' }, s), { kind: 'multiverse' }, 'past the edge: the Multiverse');
+  eq(parentOf({ kind: 'fearth', i: 0 }, s), { kind: 'funi', i: 0 });
+  const bad = structuredClone(s); bad.multi.keys = ['c4']; ok(Save.validateState(bad), 'only keystones can be kept');
+  s.age = 8; s.tech.push('localmind'); eq(S.fold(s, 'uk', []), null); ok(!s.prestige.tree.includes('c_k2') && !s.multi.keys.length, 'the next fold can let it go');
+  ok(!Save.validateState(s), Save.validateState(s));
+  const dlg = document.createElement('dialog'); dlg.innerHTML = '<nav data-map-crumbs></nav><canvas width="500" height="350"></canvas><aside data-map-side></aside>'; document.body.append(dlg); dlg.show();
+  try {
+    const { startMap } = await import('../ui/map.js'), map = startMap(dlg, () => s, { still: () => true });
+    eq(map.show({ kind: 'multiverse' }), ['home', 'fu0', 'fu1']);
+    ok(map.show({ kind: 'funi', i: 1 }).includes('milkyway'), 'a folded universe, from its own seed');
+    eq(map.show({ kind: 'fearth', i: 1 }), ['fplanet']); eq(map.show({ kind: 'funi', i: 9 }), [], 'one that isn’t there: nothing');
+  } finally { dlg.remove(); }
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;

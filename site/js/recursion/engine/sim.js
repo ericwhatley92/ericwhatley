@@ -13,8 +13,8 @@ import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount } from '../content
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, uneeds } from '../content/multiverse.js';
 
-export const VERSION = 8;              // save format
-export const CONTENT_VERSION = 'r8.0'; // content set (buildings, tech, events, …)
+export const VERSION = 9;              // save format
+export const CONTENT_VERSION = 'r9.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -44,7 +44,10 @@ export function newState(seed) {
   resetRun(s);
   return s;
 }
-export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [] });
+export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [], keys: [] });
+// a keystone of a Knowledge tree (one of an exclusive pair): one per tree can be kept through a fold (r9.0)
+export const isKeystone = (id) => !!NODES[id]?.group && !NODES[id].cur;
+export const keystoneChoices = (s) => s.prestige.tree.filter(isKeystone);
 // everything a distillation wipes: the run
 function resetRun(s) {
   s.age = 1; s.ageT = 0; s.t = 0; s.acc = 0;
@@ -707,10 +710,11 @@ export function singularity(s) {
   if (g < 1) return 'Not enough Knowledge earned yet.';
   const P = s.prestige;
   P.shards += g; P.shardsAll += g; P.sings++;
-  P.memory = P.tree.filter((id) => !kept(id));
-  P.memLv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !kept(id)));
-  P.tree = P.tree.filter(kept);
-  P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => kept(id)));
+  const stay = (id) => kept(id) || s.multi.keys.includes(id);   // and keystones kept from a fold
+  P.memory = P.tree.filter((id) => !stay(id));
+  P.memLv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !stay(id)));
+  P.tree = P.tree.filter(stay);
+  P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => stay(id)));
   grant(s);
   P.knowledge = 0; P.knowledgeAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; s.settled = [];
   keepThrough(s);
@@ -735,10 +739,11 @@ export function greatMigration(s) {
   if (g < 1) return 'Not enough Shards earned yet.';
   const P = s.prestige;
   P.legacy += g; P.legacyAll += g; P.migrations++;
-  P.memory = P.tree.filter((id) => !keptMig(id));
-  P.memLv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !keptMig(id)));
-  P.tree = P.tree.filter(keptMig);
-  P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => keptMig(id)));
+  const stay = (id) => keptMig(id) || s.multi.keys.includes(id);
+  P.memory = P.tree.filter((id) => !stay(id));
+  P.memLv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !stay(id)));
+  P.tree = P.tree.filter(stay);
+  P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => stay(id)));
   grant(s);
   P.knowledge = 0; P.knowledgeAll = 0; P.shards = 0; P.shardsAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; s.settled = [];
   keepThrough(s);
@@ -751,13 +756,15 @@ export function greatMigration(s) {
 // the Legacy tree (and the Expansionist tree with Kept charts) and the Multiverse; everything else resets.
 export const foldGain = (s) => (has(s, 'localmind') ? Math.floor((FOLD.base + FOLD.perGalaxy * s.prestige.reached.length + FOLD.perLegacyDecade * Math.log10(1 + s.prestige.legacyAll)) * M(s, 'ukGain')) : 0);
 const RESET_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT']);
-export function fold(s, focus = 'uk') {
+// keys: the keystones to keep (default: every one owned); at most one per tree, since a pair is exclusive
+export function fold(s, focus = 'uk', keys = keystoneChoices(s)) {
   if (!has(s, 'localmind')) return 'Needs The Local Mind first.';
   if (!FOCUS[focus]) return 'Unknown focus.';
   const g = foldGain(s);
   if (g < 1) return 'Not enough yet.';
   const U = s.multi, P = s.prestige, keepX = U.tree.includes('u_keepx');
-  const keep = (id) => NODES[id]?.cur === 'legacy' || (keepX && NODES[id]?.tree === 'expansionist');
+  U.keys = keystoneChoices(s).filter((id) => keys.includes(id));
+  const keep = (id) => NODES[id]?.cur === 'legacy' || (keepX && NODES[id]?.tree === 'expansionist') || U.keys.includes(id);
   if (U.worlds.length >= MAX_WORLDS) U.worlds.shift();
   U.worlds.push({ seed: s.seed, age: s.age, gal: P.reached.length, focus });
   U.folds++; U.uk += g; U.ukAll += g;
@@ -806,8 +813,8 @@ function grant(s) {
 }
 export const nodeLevel = (s, id) => (NODES[id]?.repeat ? s.prestige.lv[id] ?? 0 : s.prestige.tree.includes(id) ? 1 : 0);
 // a repeatable's price also grows with its layer's resets (r7.0, B3): Knowledge levels with each Singularity,
-// Shard levels with each Migration, so a late pile still buys a few levels, not fifteen
-export const resetPrice = (s, id) => { const N = NODES[id]; return !N.repeat ? 1 : N.cur === 'legacy' ? 1 : N.cur === 'shards' ? 1 + RESET_PRICE.shards * s.prestige.migrations : 1 + RESET_PRICE.knowledge * s.prestige.sings; };
+// Shard levels with each Migration, Legacy levels with each fold (r9.0), so a late pile still buys a few levels, not fifteen
+export const resetPrice = (s, id) => { const N = NODES[id]; return !N.repeat ? 1 : N.cur === 'legacy' ? 1 + RESET_PRICE.legacy * s.multi.folds : N.cur === 'shards' ? 1 + RESET_PRICE.shards * s.prestige.migrations : 1 + RESET_PRICE.knowledge * s.prestige.sings; };
 export const nodeCost = (s, id) => Math.ceil(NODES[id].cost * (NODES[id].repeat ? NODES[id].repeat ** nodeLevel(s, id) * resetPrice(s, id) : 1));
 export function nodeNeed(s, id) {
   const n = NODES[id];
@@ -835,7 +842,7 @@ export function treeBuy(s, id) {
 // over (so it's free right after a distillation, and costs a run's progress later). Nodes owned through
 // a Shard or Legacy node's grant were never paid for and stay; the Temporal tree stays (kept through a
 // Singularity, so its Knowledge may come from an earlier cycle).
-const granted = (s, id) => s.prestige.tree.some((o) => NODES[o]?.grant?.includes(id));
+const granted = (s, id) => s.multi.keys.includes(id) || s.prestige.tree.some((o) => NODES[o]?.grant?.includes(id));   // kept keystones were free too
 const refundable = (s, id, cur = 'knowledge') => !granted(s, id) && (cur === 'knowledge' ? !kept(id) : NODES[id].cur === cur);
 const paid = (id, lv) => { const N = NODES[id]; if (!N.repeat) return N.cost; let t = 0; for (let l = 0; l < lv; l++) t += Math.ceil(N.cost * N.repeat ** l); return t; };
 export const respecRefund = (s, cur = 'knowledge') => s.prestige.tree.filter((id) => refundable(s, id, cur)).reduce((a, id) => a + paid(id, s.prestige.lv[id] ?? 0), 0);

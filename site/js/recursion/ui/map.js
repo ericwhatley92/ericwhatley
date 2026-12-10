@@ -5,7 +5,8 @@
 // is the same every time. Where you are on the map is not saved.
 import * as S from '../engine/sim.js';
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.js';
-import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY, GALAXIES, GALAXY_IDS } from '../content/ages.js';
+import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY, GALAXIES, GALAXY_IDS, AGES } from '../content/ages.js';
+import { FOCUS } from '../content/multiverse.js';
 import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
@@ -271,6 +272,26 @@ function thingsOf(s, lv, r) {
       return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: u.name, child: { kind: 'galaxy' }, info: `Yours. You hold ${num(s.prestige.systems ?? 0)} of its star systems.` }
         : lgThing(s, u, at) ?? { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, child: { kind: 'ogalaxy', gi: u.gi }, info: `${({ spiral: 'A spiral', barred: 'A barred spiral', elliptical: 'An elliptical', irregular: 'An irregular' })[u.shape.type]} galaxy. Not yours: every star in it is wild.` }; });
   }
+  // N4: past the edge, the Multiverse: yours in the middle, the folded ones in a ring around it, each a
+  // universe of its own seed you can look into (frozen as it was when you folded it)
+  if (lv.kind === 'multiverse') {
+    const Wn = s.multi.worlds, out = [{ key: 'home', x: W / 2, y: H / 2, r: 36, label: 'This universe', child: { kind: 'universe' }, info: `Yours, now. ${num(s.multi.folds)} fold${s.multi.folds === 1 ? '' : 's'} behind it.` }];
+    Wn.forEach((w, i) => { const a = (i / Math.max(1, Wn.length)) * 6.283 - 1.57 + (hash(s.seed, 'mv') % 100) / 300, d = Wn.length > 12 ? 190 + (i % 2) * 70 : 230;
+      out.push({ key: `fu${i}`, x: W / 2 + Math.cos(a) * d * 1.45, y: H / 2 + Math.sin(a) * d, r: 16 + Math.min(14, w.gal * 1.4), label: `Universe #${i + 1}`, child: { kind: 'funi', i },
+        info: `Folded in ${(AGES[w.age]?.name ?? 'the last age').replace(/^The /, 'the ')}, ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached. It's still running, focused on ${FOCUS[w.focus]?.name ?? '?'}. Seed ${w.seed}.` }); });
+    return out;
+  }
+  if (lv.kind === 'funi') {
+    const w = s.multi.worlds[lv.i];
+    if (!w) return [];
+    return universeOf(w.seed).map((u) => { const at = galaxyAt(u);
+      return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: 'Their Milky Way', child: { kind: 'fearth', i: lv.i }, info: `Where Universe #${lv.i + 1}'s mind began. Zoom in to see its Earth.` }
+        : { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, info: 'A galaxy in a universe you left. Nothing here changes any more.' }; });
+  }
+  if (lv.kind === 'fearth') {
+    const w = s.multi.worlds[lv.i];
+    return w ? [{ key: 'fplanet', x: PX, y: PY, r: PR, label: 'Their Earth', info: `Frozen in ${(AGES[w.age]?.name ?? 'the last age').replace(/^The /, 'the ')}, the year its mind folded the universe. The lights are still on.` }] : [];
+  }
   if (lv.kind === 'ogalaxy') {
     return [{ key: 'core', x: W / 2, y: H / 2, r: 22, label: 'The core', info: 'Billions of stars. Zoom in to see them one by one.' }, ...starsAsThings(s, lv.gi)];
   }
@@ -332,6 +353,9 @@ export function parentOf(lv, s) {
     case 'system': return galaxyOpen(s) ? { kind: 'galaxy' } : null;
     case 'galaxy': return galaxyOpen(s) ? { kind: 'universe' } : null;
     case 'ogalaxy': return { kind: 'universe' };
+    case 'universe': return s.multi.folds ? { kind: 'multiverse' } : null;
+    case 'funi': return { kind: 'multiverse' };
+    case 'fearth': return { kind: 'funi', i: lv.i };
     case 'star': return lv.gi ? { kind: 'ogalaxy', gi: lv.gi } : { kind: 'galaxy' };
     case 'gplanet': return { kind: 'star', gi: lv.gi, si: lv.si };
     case 'gregion': return { kind: 'gplanet', gi: lv.gi, si: lv.si, pi: lv.pi };
@@ -339,7 +363,7 @@ export function parentOf(lv, s) {
     default: return null;
   }
 }
-const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? genName(lv, s) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name, universe: 'Universe' })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? genName(lv, s) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name, universe: 'Universe', multiverse: 'Multiverse', funi: `Universe #${(lv.i ?? 0) + 1}`, fearth: 'Their Earth' })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 function genName(lv, s) {
   switch (lv.kind) {
     case 'ogalaxy': { const id = lgShown(s) && localGroup(s.seed).get(lv.gi); return id ? GALAXIES[id].name : universeOf(s.seed)[lv.gi]?.name; }
@@ -350,7 +374,7 @@ function genName(lv, s) {
   }
 }
 const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
-const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'universe' ? (s.multi.folds ? `Past the edge of the universe: your Multiverse, ${s.multi.worlds.length} folded universe${s.multi.worlds.length === 1 ? '' : 's'} still running. Their cards are in the Distill tab.` : 'Past the edge of the universe: other universes. Fold this one (Universal Recursion, after The Local Mind) and it keeps running there.') : '');
+const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : lv.kind === 'universe' && !s.multi.folds ? ('Past the edge of the universe: other universes. Fold this one (Universal Recursion, after The Local Mind) and it keeps running there.') : '');
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
 // minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
 const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];
@@ -408,6 +432,9 @@ const LEVEL_TEXT = {
   star: (s, lv) => `${starOf(s.seed, lv.gi, lv.si).name}: a star of your seed's making. Zoom into a planet to land.`,
   gplanet: (s, lv) => `${gPlanet(s, lv).name}. Drag to turn it; every region is wild.`,
   gregion: () => 'Wild country: nobody has built here, and nobody may ever.',
+  multiverse: (s) => `The Multiverse: this universe and ${s.multi.worlds.length} folded one${s.multi.worlds.length === 1 ? '' : 's'}, still running. Their focus is set in the Distill tab.`,
+  funi: (s, lv) => `Universe #${lv.i + 1}, drawn from its own seed (${s.multi.worlds[lv.i]?.seed}). Its galaxies are different from yours.`,
+  fearth: () => 'Their Earth, at night, as it was when they folded.',
   universe: () => 'The Universe: a few hundred galaxies near yours, in clusters, all from your seed. Yours is in the middle.',
   ogalaxy: (s, lv) => { const id = lgShown(s) && localGroup(s.seed).get(lv.gi); return `${id ? `${GALAXIES[id].name}, in the Local Group${s.prestige.reached.includes(id) ? ': your seed ship got here' : ''}` : universeOf(s.seed)[lv.gi].name}. Zoom in to see its stars one by one; any of them opens.`; },
   galaxy: (s) => `You hold ${num(s.prestige.systems ?? 0)} star systems: ${galShare(s.prestige.systems ?? 0)} of the galaxy.`,
@@ -660,6 +687,32 @@ function lgThing(s, u, at) {
     info: `${num(G.stars, 0)} stars. ${G.trait} ${on ? 'Reached: your seed ship arrived.' : sh ? `A seed ship is on its way: it arrives in ${dur(Math.max(0, sh.at - s.playT))}.` : s.age >= 8 ? 'Send a seed ship from the Build tab.' : 'Seed ships come in the Intergalactic Age.'}` };
 }
 // the Universe: galaxies in clusters; yours in the middle
+// N4: bubbles of universes; each folded one glows in its own seed's hue, brighter the more it reached
+function drawMultiverse(g, s, things, t, col, sel) {
+  stars(g, hash(s.seed, 'multi-sky'), col, 40);
+  const home = things[0];
+  for (const th of things) {
+    const w = th.key === 'home' ? null : s.multi.worlds[+th.key.slice(2)], hue = w ? hash(w.seed, 'hue') % 360 : 205;
+    if (w) { g.strokeStyle = 'rgba(160,180,255,0.15)'; g.lineWidth = 1; g.beginPath(); g.moveTo(home.x, home.y); g.lineTo(th.x, th.y); g.stroke(); }
+    const pulse = 1 + 0.06 * Math.sin(t / 700 + th.x), r = th.r * pulse;
+    const gr = g.createRadialGradient(th.x - r * 0.3, th.y - r * 0.3, 1, th.x, th.y, r * 1.5);
+    gr.addColorStop(0, `hsla(${hue},80%,90%,0.95)`); gr.addColorStop(0.5, `hsla(${hue},60%,60%,0.45)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(th.x, th.y, r * 1.5, 0, 7); g.fill();
+    g.strokeStyle = `hsla(${hue},70%,80%,0.6)`; g.lineWidth = 1.2; g.beginPath(); g.arc(th.x, th.y, r, 0, 7); g.stroke();
+    if (th === sel || !w) ring(g, { ...th, r: r * 1.6 }, col.accent, th === sel);
+    label(g, th.label, th.x, th.y - r * 1.6 - 10, col, w ? 14 : 16);
+  }
+}
+function drawFEarth(g, s, lv, things, t, col) {
+  const w = s.multi.worlds[lv.i];
+  if (!w) return;
+  const R = rng(hash(w.seed, 'fearth'));
+  stars(g, w.seed, col);
+  g.drawImage(planetImage(w.seed, col), PX - PR, PY - PR, PR * 2, PR * 2);
+  g.fillStyle = 'rgba(0,0,20,0.4)'; g.beginPath(); g.arc(PX, PY, PR, 0, 7); g.fill();
+  for (let i = 0; i < 20 + w.age * 25; i++) { const a = R() * 7, d = Math.sqrt(R()) * PR * 0.9; g.fillStyle = `rgba(255,214,120,${0.3 + R() * 0.5})`; g.fillRect(PX + Math.cos(a) * d, PY + Math.sin(a) * d, 2, 2); }
+  if (w.age >= 4) { g.strokeStyle = 'rgba(255,214,120,0.5)'; g.lineWidth = 2; g.beginPath(); g.ellipse(PX, PY, PR * 1.25, PR * 0.3, -0.2, 0, 7); g.stroke(); }   // their Orbital Ring
+}
 function drawUniverse(g, s, things, t, col, sel) {
   stars(g, hash(s.seed, 'uni-sky'), col, 80);
   // seed ships: a line home, and the ship partway along it
@@ -888,6 +941,9 @@ export function startMap(dlg, getState, opts = {}) {
     else if (lv.kind === 'gplanet') drawGPlanet(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'gregion') drawRegion(g, s, lv, base, t, col, sel);
     else if (lv.kind === 'nest') drawNest(g, s, lv, base, t, col, sel);
+    else if (lv.kind === 'multiverse') drawMultiverse(g, s, base, t, col, sel);
+    else if (lv.kind === 'funi') { if (s.multi.worlds[lv.i]) drawUniverse(g, { seed: s.multi.worlds[lv.i].seed }, base, t, col, sel); }
+    else if (lv.kind === 'fearth') drawFEarth(g, s, lv, base, t, col);
     else drawFacility(g, s, lv, t, col);
     drawDiscs(g, s, things, t, col, sel);
     if (fade) {

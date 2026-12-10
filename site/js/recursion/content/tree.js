@@ -5,7 +5,7 @@ export const KNOW_DIV = 5e6;          // Knowledge (all-time) = floor(cbrt(all-t
 export const KNOW_BONUS = 0.02;       // each Knowledge ever earned: +2% compute
 export const KNOW_BEND = 1000;        // past this much, the bonus grows with the square root (docs/RECURSION-BALANCE2-PLAN.md, B2)
 export const DISTILL_MIN = 1;         // the smallest gain you can distill for
-export const RESET_PRICE = { knowledge: 0.1, shards: 0.25 };   // repeatables: +10% a Singularity (Knowledge), +25% a Migration (Shards)
+export const RESET_PRICE = { knowledge: 0.1, shards: 0.25, legacy: 0.5 };   // repeatables: +10% a Singularity (Knowledge), +25% a Migration (Shards), +50% a fold (Legacy, r9.0)
 export const OVERFLOW_DIV = 100;      // a Singularity turns unspent Knowledge into √(K ÷ this) more Shards
 // The data wall: compute per second above WALL_BASE × (1 + Knowledge earned)^WALL_K is softened to the
 // power WALL_EXP. Each run hits it; Knowledge moves it out. That's the reason to reset.
