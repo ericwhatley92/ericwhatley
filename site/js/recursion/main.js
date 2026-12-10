@@ -13,6 +13,7 @@ import * as R from './ui/render.js';
 import { chipSVG } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
 import { startDiorama } from './ui/diorama.js';
+import { updateLook } from './ui/look.js';
 import { drawReport, reportCaption, GAME_URL } from './ui/report.js';
 import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
@@ -156,8 +157,7 @@ function drawPanels() {
   const bling = `${stage}|${s.cos?.chip ?? []}`;
   if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? []); }
   document.body.dataset.age = String(s.age);
-  const skin = COSMETICS[s.cos?.skin]?.color;   // a look from the shop overrides the age's color
-  if (skin) { document.body.style.setProperty('--accent', skin); document.body.style.setProperty('--accent-ink', '#14110d'); } else { document.body.style.removeProperty('--accent'); document.body.style.removeProperty('--accent-ink'); }
+  updateLook(s, COSMETICS[s.cos?.skin]?.color ?? null);   // the age's colors, blended by how far through it you are; a shop skin replaces the accent
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
   lastRate = r.compute;
   document.body.classList.toggle('walled', r.walled);

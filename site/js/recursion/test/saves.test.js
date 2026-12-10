@@ -16,6 +16,7 @@ import { NODES, NODE_IDS, TREES } from '../content/tree.js';
 import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
+import { lookAt, updateLook, look } from '../ui/look.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -620,6 +621,34 @@ test('balance: resetting regularly reaches the AGI Age within three hours', () =
   ok(r.at.age2 && r.at.age2 < 3 * 3600, `AGI Age at ${r.at.age2}s`);
   ok(r.s.prestige.distills >= 2, `only ${r.s.prestige.distills} distillations`);
   ok(!r.s.won, 'the Age II goal should take longer than three hours');
+});
+
+test('the look: each age is its own, its end differs from its start, and changes ease in', () => {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+  for (const light of [false, true]) {
+    const pts = [];
+    for (let a = 1; a <= 7; a++) {
+      const s0 = lookAt(a, 0, light), s1 = lookAt(a, 1, light), mid = lookAt(a, 0.5, light);
+      ok(far(s0.accent, s1.accent) > 40 || far(s0.bg, s1.bg) > 12, `age ${a} ends looking like it starts (${light ? 'light' : 'dark'})`);
+      ok(far(s0.bot, s1.bot) > 25, `age ${a}'s sky doesn't change`);
+      ok(far(mid.accent, s0.accent) > 3 && far(mid.accent, s1.accent) > 3, `age ${a} jumps instead of blending`);
+      pts.push(s0, s1);
+    }
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if ((i >> 1) !== (j >> 1)) ok(far(pts[i].accent, pts[j].accent) > 30 || far(pts[i].bg, pts[j].bg) > 10, `two ages look alike: ${i} and ${j}`);
+  }
+  // a new age fades in instead of snapping (the page's own look memory is put back afterwards)
+  const keep = localStorage.getItem('ew:recursion-look'), style = document.body.getAttribute('style');
+  try {
+    const s = S.newState(7);
+    updateLook(s); const before = look().bot;
+    s.age = 4; updateLook(s);
+    ok(far(look().bot, before) < 5, 'the sky snapped to the new age');
+    ok(JSON.parse(localStorage.getItem('ew:recursion-look')).age === 4, 'the look memory follows the age');
+  } finally {
+    if (keep == null) localStorage.removeItem('ew:recursion-look'); else localStorage.setItem('ew:recursion-look', keep);
+    if (style == null) document.body.removeAttribute('style'); else document.body.setAttribute('style', style);
+  }
 });
 
 export async function run(report = () => {}) {

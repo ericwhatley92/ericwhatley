@@ -8,6 +8,7 @@
 // react: a laptop blue-screens, racks strobe, power plants zap, rockets launch for the Moon, Grandma's
 // house sends hearts, with a little line (opts.say runs it past AI→SI). Click the bulb enough and it pops.
 // Nothing is bought from here and nothing in the game changes.
+import { look } from './look.js';
 const HEIGHT = 120, FPS = 24;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
@@ -270,9 +271,12 @@ export function startDiorama(canvas, read, opts = {}) {
   }
   // ── outside: the skyline
   function sky(s, t) {
-    const g = c.createLinearGradient(0, 0, 0, HEIGHT);
-    g.addColorStop(0, '#04060b'); g.addColorStop(1, s.age >= 4 ? '#14203a' : '#101a2c');
+    const L = look(), g = c.createLinearGradient(0, 0, 0, HEIGHT);   // the sky shifts through the age with the page's colors
+    g.addColorStop(0, L.top); g.addColorStop(1, L.bot);
     c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT);
+    const h = c.createLinearGradient(0, HEIGHT * 0.45, 0, HEIGHT);   // a horizon glow that grows as the age goes on
+    h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(1, L.glow);
+    c.globalAlpha = 0.06 + 0.16 * L.p; c.fillStyle = h; c.fillRect(0, HEIGHT * 0.45, W, HEIGHT * 0.55); c.globalAlpha = 1;
     for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);
     const b = s.b;
     if (s.age >= 4 || b.lunarfab) {   // the Moon, with factory lights as you build them
@@ -440,7 +444,7 @@ export function startDiorama(canvas, read, opts = {}) {
       clock = now / 1000;
       if (st.still) {   // reduced motion: no movement; a poke only shows its line, the popped bulb only goes dark
         const live = pokes.length || clock - bulbOut < BULB_DARK + 0.1;
-        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${st.s.prestige.probes}|${Math.round(Math.log10(1 + st.s.prestige.systems))}|${st.s.prestige.bh > 0}|${home}|${visit != null}|${accent}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
+        const key = `${JSON.stringify(st.s.b)}|${st.s.cos?.own.length}|${st.s.age}|${st.s.settled}|${st.s.prestige.swarm}|${st.s.prestige.layers}|${st.s.prestige.probes}|${Math.round(Math.log10(1 + st.s.prestige.systems))}|${st.s.prestige.bh > 0}|${home}|${visit != null}|${accent}|${look().top}|${W}|${pokes.length}|${live ? Math.floor(clock * 4) : ''}`;
         if (key !== stillKey) { draw(st.s, live ? clock : 0, true); stillKey = key; }
       } else if (now - lastDraw > 1000 / FPS) { draw(st.s, clock); lastDraw = now; stillKey = ''; }
     } else if (st.on && canvas.clientWidth) resize();
