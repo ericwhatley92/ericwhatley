@@ -72,7 +72,7 @@ async function boot() {
   curWorld = world(s);
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   // the map: reads the state, never writes it (ui/map.js)
-  const mapCtl = startMap($('#map'), () => s, { still: reducedMotion });
+  const mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN) });
   $('#dmap').addEventListener('click', () => mapCtl.open());
   setInterval(persist, 30000);
 }

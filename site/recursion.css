@@ -475,3 +475,5 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 @media (max-width: 760px) { .map-body { grid-template-columns: 1fr; grid-template-rows: 1fr 38%; } .map-side { border-left: 0; border-top: 1px solid var(--line); } }
 .cf-seed { display: grid; gap: 4px; margin: 0 0 12px; }
 .cf-seed input { font: inherit; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--card2); color: var(--fg); }
+.map-acts { display: grid; gap: 6px; margin-top: 10px; }
+.map-acts .btn { justify-content: center; }

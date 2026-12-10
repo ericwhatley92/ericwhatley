@@ -164,6 +164,25 @@ function worldsCard(s) {
         : `<button type="button" class="btn primary btn-sm" data-settle="${w}" ${need('materials', S.settleCost(s, w))}>Settle · <span class="mono">${num(S.settleCost(s, w))}</span> materials</button>`}</div></div>`;
   }).join('')}</div>`;
 }
+// the map's side panel offers what the Build tab offers for the place you picked: the same buttons (the same
+// data-* commands, costs and checks, buy-N honored), never anything the Build tab doesn't have
+export function mapActions(s, key, buyN) {
+  const P = s.prestige, btn = (attr, needs, text) => `<button type="button" class="btn primary btn-sm" ${attr} ${needs}>${text}</button>`;
+  const out = [];
+  if (BUILDINGS[key] && S.buildingOpen(s, key)) {
+    const cur = S.currencyOf(key);
+    out.push(btn(`data-buy="${key}"`, needFor(s, key, buyN), buyN === 'max' ? `Buy · <span data-max="${key}"></span>` : `Buy${buyN > 1 ? ` ×${buyN}` : ''} · <span class="mono">${fmtCost(cur, S.bulkCost(s, key, buyN))}</span>`));
+  }
+  if (key === 'orbit' && s.age >= 4 && P.ring < RING.length) out.push(btn('data-ring', need('materials', S.ringCost(s)), `Build ${esc(RING[P.ring].name)} · <span class="mono">${num(S.ringCost(s))}</span> materials`));
+  if (WORLDS[key] && s.age >= 5 && !s.settled.includes(key)) out.push(btn(`data-settle="${key}"`, need('materials', S.settleCost(s, key)), `Settle · <span class="mono">${num(S.settleCost(s, key))}</span> materials`));
+  if (key === 'sun' && s.age >= 6) {
+    out.push(btn('data-swarm', need('materials', S.swarmCost(s)), `Launch a collector · <span class="mono">${num(S.swarmCost(s))}</span> materials`));
+    if (P.layers < LAYERS.length) out.push(btn('data-layer', need('materials', S.layerCost(s)), `Build ${esc(LAYERS[P.layers].name)} · <span class="mono">${num(S.layerCost(s))}</span> materials`));
+  }
+  if (key === 'sol' && s.age >= 7) out.push(btn('data-probe', need('materials', S.probeCost(s)), `Launch a probe · <span class="mono">${num(S.probeCost(s))}</span> materials`));
+  if ((key === 'bh' || key === 'core') && s.age >= 7) out.push(P.bh > 0 ? btn('data-bhfeed', need('compute', S.feedCost(s)), `Feed the black hole · <span class="mono">${flop(S.feedCost(s))}</span>`) : btn('data-bhmake', need('materials', BH.make), `Make a black hole · <span class="mono">${num(BH.make)}</span> materials`));
+  return out.length ? `<div class="map-acts">${out.join('')}<p class="small muted">The same as on the Build tab.</p></div>` : '';
+}
 function upTile(s, id) {
   const U = UPGRADES[id], B = U.building ? BUILDINGS[U.building] : null;
   return `<button type="button" class="up" data-up="${id}" ${need('compute', U.cost)} title="${esc(`${U.name}: ${U.desc}`)}">${icon(B ? B.icon : 'cursor')}<b>${esc(U.name)}</b><span class="small muted">${esc(U.desc)}</span><span class="mono small">${flop(U.cost)}</span></button>`;

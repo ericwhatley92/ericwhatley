@@ -86,7 +86,13 @@ what's open says what opens it.
 - The 🗺 button and the outer levels stay locked with a line ("Reach the Orbital Age to see the Solar
   System") until reached.
 
-### M3: build from the map (optional, never required)
+### M3: build from the map (optional, never required) (done)
+Built: `mapActions()` in ui/render.js gives the side panel the Build and Power tabs' own buttons (same
+`data-*` commands, so main.js runs them through the same handler with the same costs, checks, sounds and
+toasts; buy-N honored). Plots and facilities buy more of their building; Orbit builds the next Ring
+segment; unsettled worlds settle; the Sun launches collectors and builds layers; Sol launches probes;
+the core or the black hole makes or feeds it. A test checks every map button is on the Build or Power tab
+with the same command and price.
 - The side panel gets the Build tab's actions for what you've selected: buy N of a building on its
   region plot, settle a world, launch a collector at the Sun, build the next layer, launch a probe, make
   or feed the black hole. Same costs and checks, same `sim.js` commands, buy-N honored.

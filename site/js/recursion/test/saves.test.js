@@ -23,7 +23,7 @@ import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
 import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars } from '../ui/map.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
-import { termCard, glossaryList, resources, paneLab, paneSociety } from '../ui/render.js';
+import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, panePower, mapActions } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -686,6 +686,23 @@ test('the map: seeded layouts are stable for a seed and differ between seeds', (
   for (const seed of [1, 2, 3, 0xdeadbeef]) { const land = landAt(seed); ok(regionSpots(seed).slice(0, 5).every((p) => land(p.x, p.y)), `seed ${seed}: home isn't on land`); }
   eq(parseSeed(seedCode(0x7f3a91c2)), 0x7f3a91c2, 'a seed code reads back as itself');
   ok(parseSeed('  ') === null && parseSeed('grandma') === parseSeed('grandma') && parseSeed('grandma') !== parseSeed('grandpa'), 'typed seeds hash');
+});
+
+test('every map action is the same command, cost and check as its Build- or Power-tab button', () => {
+  const cmd = /<button[^>]*? (data-(?:buy|ring|settle|swarm|layer|probe|bhmake|bhfeed)(?:="[^"]*")?)[^>]*?(data-need="[^"]*")/g;
+  for (const age of [1, 4, 5, 6, 7]) for (const buyN of [1, 10, 'max']) for (const bh of [0, 6]) {
+    const s = S.newState(3); s.age = age; s.settled = age >= 5 ? ['mars'] : [];
+    for (const id of ['oldlaptop', 'rack', 'datacenter', 'grid', ...(age >= 4 ? ['orbitaldc'] : []), ...(age >= 5 ? ['marsfab'] : [])]) s.b[id] = 12;
+    s.prestige.bh = age >= 7 ? bh : 0;
+    const build = paneBuild(s, S.rates(s), { buyN }) + panePower(s, S.rates(s), { buyN });   // power plants are on the Power tab
+    const keys = ['oldlaptop', 'rack', 'grid', 'orbitaldc', 'marsfab', 'orbit', 'sun', 'sol', 'bh', 'core', 'mercury', 'titan'];
+    let n = 0;
+    for (const key of keys) for (const m of mapActions(s, key, buyN).matchAll(cmd)) {
+      n++;
+      ok([...build.matchAll(/<button[^>]*>/g)].some(([tag]) => tag.includes(m[1]) && tag.includes(m[2])), `age ${age}, ×${buyN}: the map's ${m[1]} ${m[2]} isn't on the Build tab`);
+    }
+    ok(n >= 3, `age ${age}: the map offered only ${n} actions`);
+  }
 });
 
 test('looking at the map changes nothing in the game', async () => {

@@ -444,6 +444,7 @@ export function startMap(dlg, getState, opts = {}) {
     const html = `${sel ? `<h3>${esc(sel.label)}</h3><p class="small">${esc(sel.info)}</p>${sel.extra ? `<p class="small">${esc(sel.extra)}</p>` : ''}${sel.child ? `<button type="button" class="btn btn-sm primary" data-map-in="${esc(sel.key)}">Zoom in ⤵</button>` : ''}`
       : `<h3>${esc(crumbName(lv))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
       ${note ? `<p class="small warn">${esc(note)}</p>` : ''}
+      ${opts.actions?.(s, sel?.key ?? (lv.kind === 'facility' ? lv.id : null)) ?? ''}
       ${pickable.length ? `<h4 class="small muted">Here</h4><div class="map-list">${pickable.map((t) => `<button type="button" class="map-item${t === sel ? ' on' : ''}" data-map-sel="${esc(t.key)}" aria-pressed="${t === sel}">${esc(t.label)}</button>`).join('')}</div>` : ''}
       <p class="small muted map-help">${parentOf(lv, s) ? 'Esc or Backspace: back out. ' : ''}Everything here is also in the panels; the map is just a way to look.</p>`;
     if (html !== lastSide) { side.innerHTML = html; lastSide = html; }
@@ -517,7 +518,8 @@ export function startMap(dlg, getState, opts = {}) {
   dlg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.mapSel) select(things.find((t) => t.key === d.mapSel) ?? null);
+    if (b.matches('[data-buy],[data-ring],[data-settle],[data-swarm],[data-layer],[data-probe],[data-bhmake],[data-bhfeed]')) setTimeout(() => refresh(true), 60);   // main.js ran it; show the new price
+    else if (d.mapSel) select(things.find((t) => t.key === d.mapSel) ?? null);
     else if (d.mapIn) flyTo(things.find((t) => t.key === d.mapIn));
     else if (d.mapCrumb) { while (pathOf(lv, getState()).length - 1 > +d.mapCrumb && out()); select(null); }
     else if (d.mapZoom) { zoomAt(cv.width / 2, cv.height / 2, d.mapZoom === 'in' ? 1.5 : 1 / 1.5); }
