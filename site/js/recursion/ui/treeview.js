@@ -168,7 +168,7 @@ export function startTreeView(dlg, getState) {
     cam.x = ww <= vw ? Math.min(Math.max(cam.x, 0), vw - ww) : Math.min(m, Math.max(vw - ww - m, cam.x));
     cam.y = wh <= vh ? Math.min(Math.max(cam.y, 0), vh - wh) : Math.min(m, Math.max(vh - wh - m, cam.y));
     world.classList.toggle('glide', glide && !reduced());
-    world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`;
+    world.style.transform = `translate(${Math.round(cam.x)}px, ${Math.round(cam.y)}px) scale(${cam.z})`;   // whole pixels: crisp text
   }
   function fit() {
     const { vw, vh } = vsize();
