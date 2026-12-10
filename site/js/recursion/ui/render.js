@@ -7,7 +7,7 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { CURS, buyable } from './treeview.js';
-import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
+import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
@@ -415,14 +415,14 @@ export function paneDistill(s) {
 }
 
 function singularityBox(s) {
-  const P = s.prestige, g = S.shardGain(s), ready = s.tech.includes('asi');
+  const P = s.prestige, g = S.shardGain(s) + S.overflowShards(s), ready = s.tech.includes('asi');
   return `<div class="prestige sing">
       <p class="kicker">Prestige · layer 2 of 5</p><h2>The Singularity</h2>
       <p class="small">Fold everything this cycle learned into <b>Intelligence Shards</b>. A Singularity resets what a distillation does, and also Knowledge and the Computational, Intellectual, Industrial and Humanist trees, and the Temporal nodes that add compute. The rest of the Temporal tree, the Expansionist tree, automation and achievements stay.</p>
       <p class="small">Each Shard ever earned: compute +${SHARD_COMPUTE * 100}%, and the data wall moves out with (1 + Shards)^1.5, so the next cycle climbs faster and further. Spend Shards in the Expansionist tree.</p>
       <p>Shards: <b class="mono">${P.shards}</b> to spend · <b class="mono">${P.shardsAll}</b> earned · ${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}</p>
       <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="singBtn"></span>' : 'Needs Superintelligence this run'}</button>
-      <p class="small muted">Shards = √(Knowledge earned this cycle ÷ ${SHARD_DIV}), rounded down. You have ${P.knowledgeAll} Knowledge earned this cycle.</p>
+      <p class="small muted">Shards = √(Knowledge earned this cycle ÷ ${SHARD_DIV}), rounded down. You have ${P.knowledgeAll} Knowledge earned this cycle. Knowledge you haven’t spent isn’t lost: it adds √(unspent ÷ ${OVERFLOW_DIV}) more${S.overflowShards(s) ? ` (+${S.overflowShards(s)} now)` : ''}.</p>
     </div>`;
 }
 
@@ -536,7 +536,7 @@ export function live(s, r, extra) {
   const per = {};
   // what each building makes, updated in place (a rebuilt row under the pointer eats clicks)
   for (const id in r.per) per['per:' + id] = r.per[id] ? `making ${flop(r.per[id])}/s (${shareOf(r.per[id], r.compute)} of your compute)` : 'idle';
-  const k = S.knowledgePending(s), g = S.shardGain(s);
+  const k = S.knowledgePending(s), g = S.shardGain(s) + S.overflowShards(s);
   return {
     ...per,
     distillBtn: `Distill for +${k} Knowledge`,

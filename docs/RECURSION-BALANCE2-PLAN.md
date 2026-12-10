@@ -66,6 +66,13 @@ ran, and B2 went in with it; B3–B4 follow the measurements.
 - **Overflow:** Knowledge left unspent at a Singularity becomes a sliver of Shards (√ of it), so a
   big pile isn't wasted. That's a reason not to hoard.
 
+**Done (r7.0):** repeatables cost +10% per Singularity (Knowledge) and +25% per Migration (Shards);
+Legacy prices wait for Universal Recursion. Four new open-ended nodes, ×3 a level, so every Shard and
+Legacy lane has one: Deep mining (materials ×1.5), Star charts (star ceiling ×1.3), Echoes (Shards
+×1.25), Brighter skies (star ceiling ×1.5). The Knowledge lanes already had one each (c5, i5, n5, h5,
+t5). Overflow: a Singularity adds √(unspent Knowledge ÷ 100) Shards, at most about a third of a full
+payout, so hoarding never beats spending.
+
 ### B4. Re-measure and set bands
 Run B1 again. Targets to write into the tests: no reset leaves more than about 5× the cheapest
 available node unspent; the Shard tree takes at least 6 Singularities to fill; Age VII takes about

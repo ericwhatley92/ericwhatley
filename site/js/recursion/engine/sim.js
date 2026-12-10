@@ -6,7 +6,7 @@ import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT, SIM_NEWS } from '../content/news.js';
-import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
+import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, RESET_PRICE, OVERFLOW_DIV, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount } from '../content/achievements.js';
@@ -680,8 +680,10 @@ export function distill(s) {
 export const shardGain = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledgeAll / SHARD_DIV) * (1 + RING_SHARDS * s.prestige.ring) * legacyMul(s) * M(s, 'shardGain')) : 0);
 // Temporal nodes stay, except the ones marked resets (they add compute: kept, they'd boost every short run after a reset)
 const kept = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NODES[id].cur === 'shards' || NODES[id].cur === 'legacy';
+// unspent Knowledge at a Singularity isn't lost: √ of it, as Shards (r7.0, B3)
+export const overflowShards = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledge / OVERFLOW_DIV)) : 0);
 export function singularity(s) {
-  const g = shardGain(s);
+  const g = shardGain(s) + overflowShards(s);
   if (!has(s, 'asi')) return 'Needs Superintelligence first.';
   if (g < 1) return 'Not enough Knowledge earned yet.';
   const P = s.prestige;
@@ -731,7 +733,10 @@ function grant(s) {
   for (let more = true; more;) { more = false; for (const id of [...s.prestige.tree]) for (const g of NODES[id].grant ?? []) if (!s.prestige.tree.includes(g)) { s.prestige.tree.push(g); more = true; } }
 }
 export const nodeLevel = (s, id) => (NODES[id]?.repeat ? s.prestige.lv[id] ?? 0 : s.prestige.tree.includes(id) ? 1 : 0);
-export const nodeCost = (s, id) => Math.ceil(NODES[id].cost * (NODES[id].repeat ? NODES[id].repeat ** nodeLevel(s, id) : 1));
+// a repeatable's price also grows with its layer's resets (r7.0, B3): Knowledge levels with each Singularity,
+// Shard levels with each Migration, so a late pile still buys a few levels, not fifteen
+export const resetPrice = (s, id) => { const N = NODES[id]; return !N.repeat ? 1 : N.cur === 'legacy' ? 1 : N.cur === 'shards' ? 1 + RESET_PRICE.shards * s.prestige.migrations : 1 + RESET_PRICE.knowledge * s.prestige.sings; };
+export const nodeCost = (s, id) => Math.ceil(NODES[id].cost * (NODES[id].repeat ? NODES[id].repeat ** nodeLevel(s, id) * resetPrice(s, id) : 1));
 export function nodeNeed(s, id) {
   const n = NODES[id];
   if (!n) return 'Unknown.';

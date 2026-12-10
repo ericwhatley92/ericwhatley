@@ -5,6 +5,8 @@ export const KNOW_DIV = 5e6;          // Knowledge (all-time) = floor(cbrt(all-t
 export const KNOW_BONUS = 0.02;       // each Knowledge ever earned: +2% compute
 export const KNOW_BEND = 1000;        // past this much, the bonus grows with the square root (docs/RECURSION-BALANCE2-PLAN.md, B2)
 export const DISTILL_MIN = 1;         // the smallest gain you can distill for
+export const RESET_PRICE = { knowledge: 0.1, shards: 0.25 };   // repeatables: +10% a Singularity (Knowledge), +25% a Migration (Shards)
+export const OVERFLOW_DIV = 100;      // a Singularity turns unspent Knowledge into √(K ÷ this) more Shards
 // The data wall: compute per second above WALL_BASE × (1 + Knowledge earned)^WALL_K is softened to the
 // power WALL_EXP. Each run hits it; Knowledge moves it out. That's the reason to reset.
 export const WALL_BASE = 1e5, WALL_K = 1.5, WALL_EXP = 0.35;
@@ -32,12 +34,12 @@ export const LANES = {
   knowledge: ['computational', 'industrial', 'humanist', 'temporal', 'intellectual'].map((k) => ({ key: k, region: k })),
   shards: [
     { key: 'momentum', name: 'Momentum', icon: '🚀', desc: 'Faster cycles: more Knowledge, better starts.', ids: ['x1', 'x2', 'x3', 'x4', 'x5', 'x_inst2', 'x_kit', 'x_comp', 'x_gen5', 'x_k1'] },
-    { key: 'reach', name: 'Reach', icon: '🪐', desc: 'Orbit and the worlds (Ages IV–V).', ids: ['x_mat', 'x_fail', 'x_drone', 'x_settle', 'x_lag', 'x_ring', 'x_k2'] },
-    { key: 'ignition', name: 'Ignition', icon: '☀️', desc: 'Stars and beyond (Ages VI–VII).', ids: ['x_swarm', 'x_star', 'x_probe', 'x_bh', 'x_gal', 'x_hive', 'x_sim'] },
+    { key: 'reach', name: 'Reach', icon: '🪐', desc: 'Orbit and the worlds (Ages IV–V).', ids: ['x_mat', 'x_fail', 'x_drone', 'x_settle', 'x_lag', 'x_ring', 'x_k2', 'x_mine'] },
+    { key: 'ignition', name: 'Ignition', icon: '☀️', desc: 'Stars and beyond (Ages VI–VII).', ids: ['x_swarm', 'x_star', 'x_probe', 'x_bh', 'x_gal', 'x_hive', 'x_sim', 'x_charts'] },
   ],
   legacy: [
-    { key: 'memory', name: 'Memory', icon: '🎁', desc: 'What every era starts with.', ids: ['f1', 'f2', 'f_grant', 'f_shard', 'f_wall', 'f_k1', 'f_k2'] },
-    { key: 'stars', name: 'Stars', icon: '☀️', desc: 'Orbit, the Ring, the swarm and shells.', ids: ['f3', 'f_ring', 'f_layer', 'f_swarm', 'f_star', 'f_yards'] },
+    { key: 'memory', name: 'Memory', icon: '🎁', desc: 'What every era starts with.', ids: ['f1', 'f2', 'f_grant', 'f_shard', 'f_wall', 'f_k1', 'f_k2', 'f_echo'] },
+    { key: 'stars', name: 'Stars', icon: '☀️', desc: 'Orbit, the Ring, the swarm and shells.', ids: ['f3', 'f_ring', 'f_layer', 'f_swarm', 'f_star', 'f_yards', 'f_sky'] },
     { key: 'minds', name: 'Minds', icon: '🧠', desc: 'Light-lag, hives, black holes, simulations.', ids: ['f4', 'f5', 'f_hive', 'f_bh', 'f_sim', 'f_gal', 'f_depth'] },
   ],
 };
@@ -160,6 +162,9 @@ Object.assign(NODES, {
   x_hive: { tree: 'expansionist', cur: 'shards', name: 'Hive minds', icon: '🐝', short: 'Stellar Hives ×2', cost: 16, after: 'x_gal', fx: { mul: { 'b:starhive': 2 } }, desc: 'Stellar Hives ×2.' },
   x_sim: { tree: 'expansionist', cur: 'shards', name: 'Sandbox', icon: '🧩', short: 'Simulations −30%', cost: 18, after: 'x_gal', fx: { mul: { 'cost:simciv': 0.7 } }, desc: 'Simulated Civilizations cost 30% less.' },
   x_k1: { tree: 'expansionist', cur: 'shards', name: 'Deep roots', icon: '📚', short: 'Knowledge ×1.5, Shards ×0.6', cost: 25, after: 'x_comp', group: 'shard', fx: { mul: { know: 1.5, shardGain: 0.6 } }, desc: 'Keystone. Knowledge gain ×1.5; Shards from a Singularity ×0.6.' },
+  // open-ended (r7.0, B3): every lane has one, steep (×3 a level), so there's always a use for a pile but never a whole tree
+  x_mine: { tree: 'expansionist', cur: 'shards', name: 'Deep mining', icon: '⛏️', short: 'Materials ×1.5 a level', cost: 12, repeat: 3, after: 'x_ring', fx: { mul: { materials: 1.5 } }, desc: 'Materials ×1.5 per level.' },
+  x_charts: { tree: 'expansionist', cur: 'shards', name: 'Star charts', icon: '🔭', short: 'Star ceiling ×1.3 a level', cost: 15, repeat: 3, after: 'x_gal', fx: { mul: { star: 1.3 } }, desc: 'The star ceiling ×1.3 per level.' },
   x_k2: { tree: 'expansionist', cur: 'shards', name: 'Wide reach', icon: '⛏️', short: 'Materials buys ½, Knowledge ×0.7', cost: 25, after: 'x_ring', group: 'shard', fx: { mul: { matcost: 0.5, know: 0.7 } }, desc: 'Keystone. Everything bought with materials costs half; Knowledge gain ×0.7.' },
   f_grant: { tree: 'fundamental', cur: 'legacy', name: 'Instinct of ages', icon: '🎁', short: 'Keep 6 Shards nodes', cost: 3, after: 'f1', grant: ['x1', 'x2', 'x3', 'x_inst2', 'x_kit', 'x_comp'], desc: 'Also owns Second nature, Founding kit and Compound interest, through every Great Migration.' },
   f_shard: { tree: 'fundamental', cur: 'legacy', name: 'Shard memory', icon: '💎', short: 'Shards ×1.5', cost: 3, after: 'f2', fx: { mul: { shardGain: 1.5 } }, desc: 'Shards from a Singularity ×1.5.' },
@@ -175,6 +180,8 @@ Object.assign(NODES, {
   f_gal: { tree: 'fundamental', cur: 'legacy', name: 'Long charts', icon: '🌌', short: 'Galaxy ceiling ×2', cost: 12, after: 'f_sim', fx: { mul: { galaxy: 2 } }, desc: 'In Age VII, what the galaxy adds to the ceiling ×2.' },
   f_depth: { tree: 'fundamental', cur: 'legacy', name: 'Remembered universes', icon: '📚', short: 'Knowledge +50% a level', cost: 15, repeat: 2.2, any: ['f_gal', 'f_yards'], fx: { add: { knowDepth: 0.5 } }, desc: 'Knowledge gain +50% per level (added, not multiplied).' },
   f_k1: { tree: 'fundamental', cur: 'legacy', name: 'Long memory', icon: '♾️', short: 'Legacy ×2, Shards ×0.5', cost: 20, after: 'f_shard', group: 'legacy', fx: { mul: { legacyGain: 2, shardGain: 0.5 } }, desc: 'Keystone. Legacy from a Migration ×2; Shards ×0.5.' },
+  f_echo: { tree: 'fundamental', cur: 'legacy', name: 'Echoes', icon: '🔁', short: 'Shards ×1.25 a level', cost: 10, repeat: 3, after: 'f_wall', fx: { mul: { shardGain: 1.25 } }, desc: 'Shards from a Singularity ×1.25 per level.' },
+  f_sky: { tree: 'fundamental', cur: 'legacy', name: 'Brighter skies', icon: '✨', short: 'Star ceiling ×1.5 a level', cost: 12, repeat: 3, after: 'f_yards', fx: { mul: { star: 1.5 } }, desc: 'The star ceiling ×1.5 per level.' },
   f_k2: { tree: 'fundamental', cur: 'legacy', name: 'Short memory', icon: '💎', short: 'Shards ×2, Legacy ×0.6', cost: 20, after: 'f_shard', group: 'legacy', fx: { mul: { shardGain: 2, legacyGain: 0.6 } }, desc: 'Keystone. Shards from a Singularity ×2; Legacy ×0.6.' },
 });
 export const NODE_IDS = Object.keys(NODES);

@@ -414,6 +414,19 @@ test('balance r7.0 (B2): Knowledge’s compute bonus bends past 1,000, and Remem
   const g0 = S.knowGain(s); s.prestige.tree.push('f_depth'); s.prestige.lv.f_depth = 3;
   ok(Math.abs(S.knowGain(s) / g0 - 2.5) < 1e-9, `three levels: +150%, not ×8 (${S.knowGain(s) / g0})`);
 });
+test('balance r7.0 (B3): repeatables cost more each reset, every Shard and Legacy lane has one, unspent Knowledge overflows', async () => {
+  const { LANES } = await import('../content/tree.js');
+  const s = S.newState(14);
+  const c0 = S.nodeCost(s, 'c5'), x0 = S.nodeCost(s, 'x5'), f0 = S.nodeCost(s, 'f5');
+  s.prestige.sings = 10; s.prestige.migrations = 4;
+  eq([S.nodeCost(s, 'c5'), S.nodeCost(s, 'x5'), S.nodeCost(s, 'f5')], [c0 * 2, x0 * 2, f0], 'Knowledge ×2 after 10 Singularities, Shards ×2 after 4 Migrations, Legacy unchanged');
+  eq(S.nodeCost(s, 'c1'), NODES.c1.cost, 'one-time nodes keep their price');
+  for (const lane of [...LANES.shards, ...LANES.legacy]) ok(lane.ids.some((id) => NODES[id].repeat), `the ${lane.name} lane has an open-ended node`);
+  s.tech.push('asi'); Object.assign(s.prestige, { knowledgeAll: 1000, knowledge: 2500 });
+  eq(S.overflowShards(s), 5, '√(2500 ÷ 100)');
+  const before = s.prestige.shardsAll, g = S.shardGain(s);
+  eq(S.singularity(s), null); eq(s.prestige.shardsAll - before, g + 5, 'paid with the Singularity');
+});
 test('distilling resets the run, keeps the meta, and applies start bonuses', () => {
   const s = clone(sample());
   const k = S.knowledgePending(s), ach = s.ach.length;
