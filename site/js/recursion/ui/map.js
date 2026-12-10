@@ -761,7 +761,14 @@ export function startMap(dlg, getState, opts = {}) {
   const fit = () => Math.min(cv.width / W, cv.height / H);
   const toWorld = (sx, sy) => { const f = fit() * cam.z; return { x: (sx - cv.width / 2) / f + cam.x, y: (sy - cv.height / 2) / f + cam.y }; };
   // zoomed out, the level sits in the middle; zoomed in, you can pan to its edges but not past them
-  const clampCam = () => { cam.z = Math.max(0.5, Math.min(ZMAX, cam.z)); const hx = W / (2 * cam.z), hy = H / (2 * cam.z); cam.x = cam.z <= 1 ? W / 2 : Math.max(hx, Math.min(W - hx, cam.x)); cam.y = cam.z <= 1 ? H / 2 : Math.max(hy, Math.min(H - hy, cam.y)); };
+  const clampCam = () => {
+    cam.z = Math.max(0.5, Math.min(ZMAX, cam.z));
+    // zoomed out past the fit, the level sits in the middle; zoomed in, the middle of the view stays on the level
+    // (you can pan an edge to the middle of the screen). That's what lets a zoom keep the point under the
+    // pointer exactly: zooming in about a point on the level moves the view's middle toward that point.
+    if (cam.z < 1) { cam.x = W / 2; cam.y = H / 2; return; }
+    cam.x = Math.max(0, Math.min(W, cam.x)); cam.y = Math.max(0, Math.min(H, cam.y));
+  };
   const size = () => { const d = devicePixelRatio || 1, b = cv.getBoundingClientRect(); const w = Math.max(1, Math.round(b.width * d)), h = Math.max(1, Math.round(b.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
 
   function go(next, from) {
@@ -859,13 +866,23 @@ export function startMap(dlg, getState, opts = {}) {
     else if (cam.z <= ZOUT && !out()) cam.z = Math.max(cam.z, ZOUT);
   }
   const dist = (th, p) => { const c = centerOf(th); return Math.hypot(c.x - p.x, c.y - p.y); };
+  // what a click at screen (sx, sy) means: the thing under it, or the nearest small one within about 20 px,
+  // so a mark a few pixels across is still easy to hit
+  const hitAt = (sx, sy, ok = (t) => t.key !== 'floor') => {
+    const w = toWorld(sx, sy), here = things.filter(ok);
+    const on = here.find((t) => hitThing(t, w.x, w.y)); if (on) return on;
+    const reach = (20 * (devicePixelRatio || 1)) / (fit() * cam.z);
+    let best = null, bd = Infinity;
+    for (const t of here) { if (t.w) continue; const d = Math.hypot(t.x - w.x, t.y - w.y) - (t.r ?? 0); if (d < reach && d < bd) { best = t; bd = d; } }
+    return best;
+  };
   const local = (e) => { const b = cv.getBoundingClientRect(), d = devicePixelRatio || 1; return { x: (e.clientX - b.left) * d, y: (e.clientY - b.top) * d }; };
 
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = local(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   const ptrs = new Map(); let drag = null, pinch = null, lastTap = 0;
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, local(e)); if (ptrs.size === 1) drag = { start: local(e), cam: { ...cam }, moved: false }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; drag = null; } });
   cv.addEventListener('pointermove', (e) => {
-    if (!ptrs.has(e.pointerId)) { const p = toWorld(...Object.values(local(e))); cv.style.cursor = things.some((t) => t.key !== 'floor' && hitThing(t, p.x, p.y)) ? 'pointer' : 'grab'; return; }
+    if (!ptrs.has(e.pointerId)) { const q = local(e); cv.style.cursor = hitAt(q.x, q.y) ? 'pointer' : 'grab'; return; }
     ptrs.set(e.pointerId, local(e));
     if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch.d); pinch.d = d; return; }
     if (drag) {
@@ -883,14 +900,14 @@ export function startMap(dlg, getState, opts = {}) {
     const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
     if (ptrs.size < 2) pinch = null;
     if (drag && p && !drag.moved) {
-      const w = toWorld(p.x, p.y), th = things.find((t) => t.key !== 'floor' && hitThing(t, w.x, w.y)) ?? null, now = performance.now();
-      if (th && th === sel && now - lastTap < 400) flyTo(th); else select(th);
+      const th = hitAt(p.x, p.y), now = performance.now();
+      if (th && th.key === sel?.key && now - lastTap < 400) flyTo(th); else select(th);
       lastTap = now;
     }
     drag = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('dblclick', (e) => { const p = local(e), w = toWorld(p.x, p.y), th = things.find((t) => t.child && hitThing(t, w.x, w.y)); if (th) flyTo(th); else zoomAt(p.x, p.y, 1.6); });
+  cv.addEventListener('dblclick', (e) => { const p = local(e), th = hitAt(p.x, p.y, (t) => !!t.child); if (th) { if (!fly) flyTo(th); } else zoomAt(p.x, p.y, 1.6); });
   dlg.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
@@ -931,6 +948,11 @@ export function startMap(dlg, getState, opts = {}) {
     // for tests: go to a level and draw it once
     // for tests: pick what's visible here by key, as a click on it would (null if it isn't visible)
     pick(key) { refresh(true); const th = things.find((x) => x.key === key) ?? null; if (th) select(th); return th ? th.info + (th.extra ? ' ' + th.extra : '') : null; },
+    cam() { return { ...cam }; },
+    zoomAt(sx, sy, k) { zoomAt(sx, sy, k); },
+    toWorld(sx, sy) { return toWorld(sx, sy); },
+    level() { return { ...lv }; },
+    toScreen(key) { refresh(true); const th = things.find((x) => x.key === key); if (!th) return null; const c = centerOf(th), f = fit() * cam.z; return { x: (c.x - cam.x) * f + cv.width / 2, y: (c.y - cam.y) * f + cv.height / 2 }; },
     zoom(z, at) { cam.z = z; if (at) { const th = things.find((x) => x.key === at) ?? discoveries(getState(), lv).find((x) => x.key === at); if (th) Object.assign(cam, centerOf(th)); } clampCam(); refresh(true); },
     show(level) { col = colors(); lv = level; sel = null; refresh(true); draw(performance.now()); return things.map((t) => t.key); },
   };

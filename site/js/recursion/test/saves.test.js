@@ -1071,6 +1071,26 @@ test('the specialization trees: a keystone you can no longer buy isn’t counted
   } finally { dlg.remove(); }
 });
 
+test('the map: a zoom keeps the point under the pointer, and a double-click near a small mark goes in', async () => {
+  const { startMap } = await import('../ui/map.js');
+  const s = S.newState(9); s.age = 7; s.b.laptop = 30;
+  for (const [cw, ch] of [[563, 529], [500, 700], [1000, 500]]) {
+    const dlg = document.createElement('dialog'); dlg.innerHTML = `<nav data-map-crumbs></nav><canvas width="${cw}" height="${ch}"></canvas><aside data-map-side></aside>`; document.body.append(dlg); dlg.show();
+    try {
+      const map = startMap(dlg, () => s, { still: () => true });
+      for (const lv of [{ kind: 'region' }, { kind: 'galaxy' }]) for (const [sx, sy] of [[cw * 0.1, ch * 0.15], [cw * 0.85, ch * 0.8], [cw * 0.02, ch * 0.5]]) {
+        map.show(lv); map.zoom(1);
+        for (let k = 0; k < 7; k++) { const a = map.toWorld(sx, sy); map.zoomAt(sx, sy, 1.15); const b = map.toWorld(sx, sy); if (a.x >= 0 && a.x <= 1000 && a.y >= 0 && a.y <= 700) ok(Math.hypot(a.x - b.x, a.y - b.y) < 0.01, `${cw}×${ch} ${lv.kind}: the point under the pointer stays put`); }
+      }
+      const key = map.show({ kind: 'earth' }).find((k) => k === 'home' || /^reg\d/.test(k)); map.zoom(1);
+      const p = key && map.toScreen(key), cv = dlg.querySelector('canvas'), b = cv.getBoundingClientRect();
+      ok(p, 'a lit region faces us');
+      cv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: b.left + p.x + 9, clientY: b.top + p.y - 7 }));
+      eq(map.level().kind, 'region', `${cw}×${ch}: a double-click a few pixels off a region mark goes into it`);
+    } finally { dlg.remove(); }
+  }
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
