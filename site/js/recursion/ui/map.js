@@ -12,6 +12,7 @@ import { ACHIEVEMENTS } from '../content/achievements.js';
 import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
 import { lookOf, regionsOf, nameOf } from './cosmos.js';
 import { drawSprite } from './sprites.js';
+import { drawScene, BAND } from './scenes.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
 const ZIN = 3.2, ZOUT = 0.8, ZMAX = 4;   // zoom past ZIN into a place to enter it; under ZOUT to leave
@@ -247,7 +248,7 @@ const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the 
 // ── discoveries (M4): found only by looking, placed by your seed, and worth nothing but the finding.
 // minZ: you have to zoom in this far to see it; maxZ: out this far. Picking one finds it.
 const DEV_IN = ['rack', 'datacenter', 'campus', 'workstation'];
-const FAC = { cols: 15, cw: 52, ch: 62, y0: 70 };
+const FAC = { cols: 15, cw: 52, ch: 50, y0: BAND + 16 };   // the machines stand below the scene's backdrop (ui/scenes.js)
 const babelPage = (seed) => { const R = rng(hash(seed, 'babel')), A = 'abcdefghijklmnopqrstuvwxyz    ,.'; return Array.from({ length: 3 }, () => Array.from({ length: 38 }, () => A[Math.floor(R() * A.length)]).join('')).join(' / '); };
 export function discoveries(s, lv, away = 0) {
   const out = [], d = (id, x, y, r, glyph, more = {}) => out.push({ key: id, disc: id, x, y, r, glyph, label: ACHIEVEMENTS[id].name, info: ACHIEVEMENTS[id].desc, ...more });
@@ -571,22 +572,28 @@ function drawPlot(g, s, th, col, t) {
   g.fillStyle = col.accent; g.fillRect(th.x + th.w - w - 4, th.y + 4, w, 17);
   g.fillStyle = col.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, th.x + th.w - w / 2 - 4, th.y + 13);
 }
-// a facility: the machines inside, row on row; the color is the hardware generation
+// a facility (MV5): its scene (a kitchen, a server hall, an orbit, a Martian plain…), then the machines, row
+// on row; the color is the hardware generation
 function drawFacility(g, s, lv, t, col) {
   const B = BUILDINGS[lv.id], n = s.b[lv.id] ?? 0, shown = Math.min(n, 120), per = n / Math.max(1, shown);
-  g.fillStyle = col.dark ? '#11161d' : '#e4e9ef'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = col.dark ? '#1f2833' : '#cdd5df'; g.lineWidth = 1;
-  for (let x = 0; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-  const cols = 15, cw = 52, ch = 62, x0 = (W - cols * cw) / 2, y0 = 70;
+  const where = drawScene(g, s, lv.id, t, W, H), { cols, cw, ch, y0 } = FAC, x0 = (W - cols * cw) / 2;
   const GEN = ['#5d6b7e', '#4fb3ff', '#3fcf7a', '#ffb454', '#c38bff', '#ff6b78', '#ffe36b', '#ffffff'];
   for (let i = 0; i < shown; i++) {
-    const c = i % cols, r = Math.floor(i / cols), x = x0 + c * cw, y = y0 + r * ch, gen = generation(Math.floor(i * per));
-    if (B.kind === 'power') { g.fillStyle = GEN[gen]; g.beginPath(); g.arc(x + cw / 2, y + ch / 2 - 4, 16, 0, 7); g.fill(); g.fillStyle = col.dark ? '#0d1117' : '#f3f5f8'; g.beginPath(); g.arc(x + cw / 2, y + ch / 2 - 4, 7, 0, 7); g.fill(); continue; }
-    g.fillStyle = col.dark ? '#1c2430' : '#ffffff'; g.fillRect(x + 6, y + 4, cw - 12, ch - 14);
-    g.strokeStyle = GEN[gen]; g.lineWidth = 2; g.strokeRect(x + 6, y + 4, cw - 12, ch - 14);
-    for (let k = 0; k < 5; k++) { const on = (Math.floor(t / 250) + i * 3 + k * 7) % 9 > 1; g.fillStyle = on ? GEN[gen] : 'transparent'; g.fillRect(x + 11, y + 10 + k * 8, 4, 3); g.fillStyle = col.dark ? '#2a3442' : '#d5dce6'; g.fillRect(x + 18, y + 10 + k * 8, cw - 30, 3); }
+    const c = i % cols, r = Math.floor(i / cols), x = x0 + c * cw, y = y0 + r * ch, gen = generation(Math.floor(i * per)), cx = x + cw / 2, cy = y + ch / 2 - 4;
+    if (where === 'space') {   // a module with two panel wings, drifting a little
+      const dy = Math.sin(t / 900 + i) * 2;
+      g.fillStyle = GEN[gen]; g.globalAlpha = 0.85; g.fillRect(x + 3, cy - 4 + dy, 13, 8); g.fillRect(x + cw - 16, cy - 4 + dy, 13, 8); g.globalAlpha = 1;
+      g.fillStyle = '#c4ccd6'; g.fillRect(x + 17, cy - 8 + dy, cw - 34, 16);
+      g.fillStyle = (Math.floor(t / 300) + i) % 5 ? GEN[gen] : '#ffffff'; g.fillRect(cx - 2, cy - 2 + dy, 4, 4);
+      continue;
+    }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx, y + ch - 7, cw / 2 - 4, 4, 0, 0, 7); g.fill();
+    if (B.kind === 'power') { g.fillStyle = GEN[gen]; g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); continue; }
+    g.fillStyle = col.dark ? '#1c2430' : '#ffffff'; g.fillRect(x + 6, y + 2, cw - 12, ch - 10);
+    g.strokeStyle = GEN[gen]; g.lineWidth = 2; g.strokeRect(x + 6, y + 2, cw - 12, ch - 10);
+    for (let k = 0; k < 4; k++) { const on = (Math.floor(t / 250) + i * 3 + k * 7) % 9 > 1; g.fillStyle = on ? GEN[gen] : 'transparent'; g.fillRect(x + 11, y + 8 + k * 8, 4, 3); g.fillStyle = col.dark ? '#2a3442' : '#d5dce6'; g.fillRect(x + 18, y + 8 + k * 8, cw - 30, 3); }
   }
-  label(g, `${B.name}: ${num(n)}${per > 1.05 ? ` (each shape is about ${num(per)})` : ''}`, W / 2, 34, col, 16);
+  label(g, `${B.name}: ${num(n)}${per > 1.05 ? ` (each shape is about ${num(per)})` : ''}`, W / 2, BAND - 14, col, 16);
 }
 
 // ── the controller

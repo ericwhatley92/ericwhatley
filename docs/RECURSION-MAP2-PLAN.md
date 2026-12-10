@@ -105,7 +105,12 @@ reactor dome, a fusion torus, orbital stations, Lunar factories, asteroid miners
 sun-forges, Europa's under-ice engines, Titan's refineries. Size and detail grow with the count owned.
 Themed by world: the same kind looks Martian on Mars.
 
-### MV5: inside each building (the facilities)
+### MV5: inside each building (the facilities) (done)
+Shipped: ui/scenes.js, 18 scenes (kitchen, gaming room, server hall, clean room, works, city, orbit over the
+Blue Marble, asteroid belt, the Moon under the Orion Earthset photo, Mars, Mercury, Europa, Titan, the Sun,
+the black hole, the simulation void, the power field). Machines stand below the backdrop; in space they
+float. No new photos were downloaded: the ones already on the site are reused (more NASA photos for the
+planet skies would need a download, asked first). The planned spec:
 A scene per building kind, with its own background: a room, a hall, a site, an orbit, an ice cavern. The
 tier and count still show (racks fill up, generations change color). Photos where a free, fitting one
 exists: NASA images are public domain (Earth from orbit, the Moon, Mars, Mercury, Europa, Titan, the Sun),

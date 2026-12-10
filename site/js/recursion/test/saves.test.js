@@ -1022,6 +1022,13 @@ test('sprites (map v2): every building and power kind has its own picture', asyn
   for (const id of BUILDING_IDS) SP.drawSprite(cv.getContext('2d'), id, { x: 7, y: 7, w: 116, h: 106 }, 500, 0);
 });
 
+test('scenes (map v2): every building kind has a place to stand', async () => {
+  const SC = await import('../ui/scenes.js');
+  for (const id of BUILDING_IDS) ok(SC.SCENE[id], `${id} has no scene`);
+  const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 700;
+  for (const id of BUILDING_IDS) SC.drawScene(cv.getContext('2d'), S.newState(2), id, 0, 1000, 700);
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
