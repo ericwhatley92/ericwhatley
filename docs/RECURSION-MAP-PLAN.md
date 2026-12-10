@@ -71,7 +71,13 @@ Esc/Backspace back out a level, and the breadcrumb is clickable. The seed shows 
   seed" box, so a player can replay or share a universe. A typed seed is hashed to the same 32 bits. The
   seed stays the same through distillations, Singularities and Migrations.
 
-### M2: the Solar System and the Galaxy
+### M2: the Solar System and the Galaxy (done)
+Built: Sol (the Sun with its Matrioshka shells and swarm, the planets on seeded orbits, Europa by
+Jupiter and Titan by Saturn, dashed light-lag lines with packets heading to Earth); each settled world
+as its own planet, then its colony region (a landing dome and a plot per colony kind), then the
+facility. The Galaxy: a seeded spiral of 1,400 stars with your share lit on a log scale (the exact share
+is in the panels), probe routes from Sol, the black hole's disk, the Stellar Hives. Zooming out past
+what's open says what opens it.
 - Star system: the Sun with the swarm and Matrioshka layers, the planets on seeded orbits (Mercury,
   Earth, Mars, Europa at Jupiter, Titan at Saturn), settled worlds with their colonies, light-lag shown.
   Zoom into a settled world: its own planet and region levels (Mars Foundries, Mercury Sun-forges…).

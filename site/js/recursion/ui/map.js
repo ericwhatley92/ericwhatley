@@ -5,8 +5,8 @@
 // is the same every time. Where you are on the map is not saved.
 import * as S from '../engine/sim.js';
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.js';
-import { RING } from '../content/ages.js';
-import { num, flop } from '../engine/num.js';
+import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY } from '../content/ages.js';
+import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
@@ -42,6 +42,30 @@ export function plotOrder(seed) {
   // the nearest cells to the house first, shuffled within each ring, so your first buildings are by Grandma's
   return cells.sort((a, b) => Math.max(Math.abs(a.c - 3), Math.abs(a.r - 2)) - Math.max(Math.abs(b.c - 3), Math.abs(b.r - 2)));
 }
+// the Solar System: the planets on seeded orbits (Europa rides Jupiter, Titan rides Saturn)
+const ORBIT = { mercury: 80, earth: 140, mars: 200, europa: 280, titan: 350 };
+export function planets(seed) {
+  const R = rng(hash(seed, 'orbits'));
+  return ['mercury', 'earth', 'mars', 'europa', 'titan'].map((id) => { const a = R() * Math.PI * 2; return { id, a, x: W / 2 + Math.cos(a) * ORBIT[id], y: H / 2 + Math.sin(a) * ORBIT[id] * 0.55 }; });
+}
+// the Galaxy: a seeded spiral (2 to 4 arms) of 1400 stars, Sol among them, and where your black hole and hives sit
+let galCache = null;
+export function galaxy(seed) {
+  if (galCache?.seed === seed) return galCache;
+  const R = rng(hash(seed, 'galaxy')), arms = 2 + Math.floor(R() * 3), twist = 2.6 + R() * 1.4, stars = [];
+  for (let i = 0; i < 1400; i++) {
+    const arm = i % arms, f = R() ** 0.65, a = (arm / arms) * Math.PI * 2 + f * twist + (R() - 0.5) * 0.5, rr = 20 + f * 310;
+    stars.push({ x: W / 2 + Math.cos(a) * rr + (R() - 0.5) * 18, y: H / 2 + (Math.sin(a) * rr + (R() - 0.5) * 18) * 0.62, m: R() });
+  }
+  const sol = stars[Math.floor(stars.length * (0.55 + R() * 0.3))];
+  const byNear = [...stars].sort((a, b) => Math.hypot(a.x - sol.x, a.y - sol.y) - Math.hypot(b.x - sol.x, b.y - sol.y));
+  const at = (k) => byNear[Math.floor(k)];
+  galCache = { seed, stars, sol, byNear, arms, bh: at(380 + R() * 200), hive: at(150 + R() * 80) };
+  return galCache;
+}
+// how many of the 1400 drawn stars are lit: a log scale, so the first probes show (the real share is in the panels)
+export const litStars = (systems) => Math.round(1400 * Math.min(1, Math.log10(1 + systems) / Math.log10(GALAXY)));
+const galShare = (n) => { const p = (100 * n) / GALAXY; return p >= 1 ? `${num(p, 1)}%` : `${p.toPrecision(2)}%`; };
 const cellRect = ({ c, r }) => ({ x: GRID.x0 + c * GRID.cw, y: GRID.y0 + r * GRID.ch, w: GRID.cw - 14, h: GRID.ch - 14 });
 // what's on the ground in your home region (orbital and other-world buildings live on other levels)
 const groundIds = (s) => [...COMPUTE_IDS, ...POWER_IDS].filter((id) => (s.b[id] ?? 0) > 0 && !BUILDINGS[id].orbital && !BUILDINGS[id].world);
@@ -74,6 +98,36 @@ function thingsOf(s, lv, r) {
     });
     return out;
   }
+  if (lv.kind === 'system') {
+    const P = s.prestige, out = [{ key: 'sun', x: W / 2, y: H / 2, r: 34, label: 'The Sun',
+      info: `Dyson swarm: ${num(P.swarm ?? 0)} collector${P.swarm === 1 ? '' : 's'}, catching ${pct(S.sunlight(s))} of the light. Matrioshka shells: ${P.layers ?? 0} of ${LAYERS.length}.` }];
+    for (const p of planets(s.seed)) {
+      if (p.id === 'earth') { out.push({ key: 'earth', x: p.x, y: p.y, r: 13, label: 'Earth', child: { kind: 'earth' }, info: 'Home.' + (P.ring ? ` The Orbital Ring: ${P.ring} of ${RING.length} segments.` : '') }); continue; }
+      const Wd = WORLDS[p.id], on = s.settled.includes(p.id), cols = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === p.id && (s.b[id] ?? 0) > 0);
+      out.push({ key: p.id, x: p.x, y: p.y, r: 11, label: Wd.name, child: on ? { kind: 'world', w: p.id } : null,
+        info: on ? `Settled. ${Wd.trait} Light-lag ${dur(S.lagOf(s, p.id))}.${cols.length ? ' ' + cols.map((id) => `${BUILDINGS[id].name}: ${num(s.b[id])}`).join(' · ') : ''}` : `Not settled. ${Wd.trait} ${s.age >= 5 ? 'Settle it from the Build tab.' : 'Colony ships come in the Interplanetary Age.'}` });
+    }
+    return out;
+  }
+  if (lv.kind === 'world') {
+    const p = regionSpots(hash(s.seed, lv.w))[0];
+    return [{ key: 'colony', x: PX + p.x * PR * 0.8, y: PY + p.y * PR * 0.8, r: 14, label: `${WORLDS[lv.w].name} colony`, child: { kind: 'wregion', w: lv.w }, info: `${WORLDS[lv.w].trait} Its output reaches Earth ${dur(S.lagOf(s, lv.w))} late.` }];
+  }
+  if (lv.kind === 'wregion') {
+    const order = plotOrder(hash(s.seed, lv.w)), ids = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === lv.w && (s.b[id] ?? 0) > 0);
+    const out = [{ key: 'landing', ...cellRect({ c: 3, r: 2 }), label: 'Landing site', info: 'Where the first colony ship came down.' }];
+    ids.forEach((id, i) => out.push({ key: id, id, ...cellRect(order[i]), label: BUILDINGS[id].name, child: { kind: 'facility', id },
+      info: `${num(s.b[id])} built · ${num(s.lagN?.[id] ?? 0, 1)} of them have reached Earth (light-lag)${r.per[id] ? ` · making ${flop(r.per[id])}/s` : ''}` }));
+    return out;
+  }
+  if (lv.kind === 'galaxy') {
+    const G = galaxy(s.seed), P = s.prestige, out = [{ key: 'sol', x: G.sol.x, y: G.sol.y, r: 12, label: 'Sol', child: { kind: 'system' },
+      info: `Where you started. You hold ${num(P.systems ?? 0)} star systems: ${galShare(P.systems ?? 0)} of the galaxy.` }];
+    out.push({ key: 'core', x: W / 2, y: H / 2, r: 22, label: 'The core', info: 'A hundred billion stars, give or take. The bright ones are yours (lit on a log scale; the share is in the panels).' });
+    if (P.bh > 0) out.push({ key: 'bh', x: G.bh.x, y: G.bh.y, r: 16, label: 'Your black hole', info: `Mass ${num(P.bh, 2)}, Hawking ×${num(S.hawking(s), 1)}. Feed it from the Build tab.` });
+    if ((s.b.starhive ?? 0) > 0) out.push({ key: 'hives', x: G.hive.x, y: G.hive.y, r: 18, label: 'Stellar Hives', info: `${num(s.b.starhive)} hives building probes in every system they reach.` });
+    return out;
+  }
   if (lv.kind === 'facility') {
     const B = BUILDINGS[lv.id], n = s.b[lv.id] ?? 0, gen = generation(n - 1);
     return [{ key: 'floor', x: W / 2, y: H / 2, r: 0, label: B.name,
@@ -81,13 +135,54 @@ function thingsOf(s, lv, r) {
   }
   return [];
 }
-const parentOf = (lv) => (lv.kind === 'facility' ? { kind: 'region' } : lv.kind === 'region' ? { kind: 'earth' } : null);
-const crumbName = (lv) => (lv.kind === 'earth' ? 'Earth' : lv.kind === 'region' ? 'Home region' : BUILDINGS[lv.id]?.name ?? '?');
-const pathOf = (lv) => { const p = []; for (let x = lv; x; x = parentOf(x)) p.unshift(x); return p; };
+// the outer levels open with the ages: the Solar System in the Orbital Age, the Galaxy in the Cosmic Age
+export const systemOpen = (s) => s.age >= 4, galaxyOpen = (s) => s.age >= 7;
+export function parentOf(lv, s) {
+  switch (lv.kind) {
+    case 'facility': return BUILDINGS[lv.id]?.world ? { kind: 'wregion', w: BUILDINGS[lv.id].world } : { kind: 'region' };
+    case 'region': return { kind: 'earth' };
+    case 'wregion': return { kind: 'world', w: lv.w };
+    case 'world': return { kind: 'system' };
+    case 'earth': return systemOpen(s) ? { kind: 'system' } : null;
+    case 'system': return galaxyOpen(s) ? { kind: 'galaxy' } : null;
+    default: return null;
+  }
+}
+const crumbName = (lv) => ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', region: 'Home region', world: WORLDS[lv.w]?.name, wregion: `${WORLDS[lv.w]?.name} colony` })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+const pathOf = (lv, s) => { const p = []; for (let x = lv; x; x = parentOf(x, s)) p.unshift(x); return p; };
+const lockNote = (lv, s) => (lv.kind === 'earth' && !systemOpen(s) ? 'Reach the Orbital Age to see the Solar System from here.' : lv.kind === 'system' && !galaxyOpen(s) ? 'Reach the Cosmic Age to see the Galaxy.' : '');
+const LEVEL_TEXT = {
+  earth: (s) => `Your Earth, drawn from your seed. ${litRegions(s)} of 24 regions lit by what you’ve built.`,
+  region: () => 'Your buildings, one plot per kind. Zoom into one to see inside.',
+  system: (s) => `Sol. ${s.settled.length} of ${WORLD_IDS.length} worlds settled.`,
+  world: (s, lv) => `${WORLDS[lv.w].name}, drawn from your seed.`,
+  wregion: () => 'Your colonies here, one plot per kind.',
+  galaxy: (s) => `You hold ${num(s.prestige.systems ?? 0)} star systems: ${galShare(s.prestige.systems ?? 0)} of the galaxy.`,
+};
 const hitThing = (t, x, y) => (t.w ? x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h : (x - t.x) ** 2 + (y - t.y) ** 2 <= (t.r + 8) ** 2);
 const centerOf = (t) => (t.w ? { x: t.x + t.w / 2, y: t.y + t.h / 2 } : { x: t.x, y: t.y });
 
 // ── drawing
+// the other worlds' surfaces: [base, second, noise scale]
+const SURF = { mars: [[176, 82, 46], [120, 52, 32], 3], mercury: [[150, 146, 140], [96, 92, 88], 5], europa: [[222, 228, 236], [160, 118, 92], 6], titan: [[214, 150, 70], [170, 108, 46], 2] };
+const planetCaches = new Map();
+function worldImage(seed, w) {
+  const key = `${seed}|${w}`;
+  if (planetCaches.has(key)) return planetCaches.get(key);
+  const size = 300, img = document.createElement('canvas'); img.width = img.height = size;
+  const g = img.getContext('2d'), d = g.createImageData(size, size), n = noise2(hash(seed, w)), [a, b, sc] = SURF[w];
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const x = (px / size) * 2 - 1, y = (py / size) * 2 - 1, rr = x * x + y * y;
+    if (rr > 1) continue;
+    const z = Math.sqrt(1 - rr), light = 0.3 + 0.7 * Math.max(0, z * 0.8 - x * 0.25 - y * 0.3), v = n(x * sc + 5, y * sc + z), k = (py * size + px) * 4;
+    const m = w === 'europa' ? (Math.abs(v - 0.5) < 0.015 ? 1 : 0) : Math.min(1, Math.max(0, (v - 0.35) * 2.5));
+    for (let c = 0; c < 3; c++) d.data[k + c] = (a[c] * (1 - m) + b[c] * m) * light;
+    d.data[k + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
+  planetCaches.set(key, img);
+  return img;
+}
 let planetCache = null;
 function planetImage(seed, col) {
   const key = `${seed}|${col.dark}`;
@@ -109,10 +204,7 @@ function planetImage(seed, col) {
 }
 function drawEarth(g, s, things, t, col, sel) {
   // stars
-  const R = rng(hash(s.seed, 'sky'));
-  g.fillStyle = col.dark ? '#ffffff' : '#5d6878';
-  for (let i = 0; i < 140; i++) { g.globalAlpha = 0.2 + 0.5 * R(); g.fillRect(R() * W * 1.4 - W * 0.2, R() * H * 1.4 - H * 0.2, 1.4, 1.4); }
-  g.globalAlpha = 1;
+  stars(g, s.seed, col);
   // atmosphere, the planet, and its night lights
   const glow = g.createRadialGradient(PX, PY, PR * 0.9, PX, PY, PR * 1.12);
   glow.addColorStop(0, 'rgba(90,170,255,0.35)'); glow.addColorStop(1, 'rgba(90,170,255,0)');
@@ -141,16 +233,98 @@ function drawEarth(g, s, things, t, col, sel) {
     if (home || th === sel) { ring(g, th, home ? col.accent : '#ffd678', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col); }
   }
 }
+function stars(g, seed, col, n = 140) {
+  const R = rng(hash(seed, 'sky'));
+  g.fillStyle = col.dark ? '#ffffff' : '#5d6878';
+  for (let i = 0; i < n; i++) { g.globalAlpha = 0.2 + 0.5 * R(); g.fillRect(R() * W * 1.4 - W * 0.2, R() * H * 1.4 - H * 0.2, 1.4, 1.4); }
+  g.globalAlpha = 1;
+}
+function drawSystem(g, s, things, t, col, sel) {
+  stars(g, s.seed, col, 220);
+  const P = s.prestige, cx = W / 2, cy = H / 2;
+  g.strokeStyle = col.dark ? 'rgba(150,170,200,0.18)' : 'rgba(60,80,110,0.25)'; g.lineWidth = 1;
+  for (const r of Object.values(ORBIT)) { g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); g.stroke(); }
+  // the Sun, its Matrioshka shells and the swarm
+  const sun = g.createRadialGradient(cx, cy, 4, cx, cy, 60);
+  sun.addColorStop(0, '#fff6d0'); sun.addColorStop(0.45, '#ffc44d'); sun.addColorStop(1, 'rgba(255,170,40,0)');
+  g.fillStyle = sun; g.beginPath(); g.arc(cx, cy, 60, 0, 7); g.fill();
+  for (let i = 0; i < (P.layers ?? 0); i++) { g.strokeStyle = `rgba(255,214,120,${0.55 - i * 0.1})`; g.lineWidth = 2.5; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, 40 + i * 9, 0, 7); g.stroke(); }
+  g.setLineDash([]);
+  const sw = Math.min(160, Math.ceil(Math.sqrt(P.swarm ?? 0) * 6));
+  g.fillStyle = '#ffe9a8';
+  for (let i = 0; i < sw; i++) { const a = i * 2.399 + t * 0.0002 * (1 + (i % 5) * 0.1), r = 50 + (i % 7) * 3; g.fillRect(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r * 0.9 - 1, 2, 2); }
+  // light-lag: a packet on its way from each settled world to Earth
+  const earth = things.find((x) => x.key === 'earth');
+  for (const th of things) {
+    if (!WORLDS[th.key] || !s.settled.includes(th.key) || !earth) continue;
+    g.strokeStyle = 'rgba(120,200,255,0.35)'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(th.x, th.y); g.lineTo(earth.x, earth.y); g.stroke(); g.setLineDash([]);
+    const k = ((t / 1000) / Math.max(4, WORLDS[th.key].lag / 20)) % 1;
+    g.fillStyle = '#9fe3ff'; g.beginPath(); g.arc(th.x + (earth.x - th.x) * k, th.y + (earth.y - th.y) * k, 3, 0, 7); g.fill();
+  }
+  for (const th of things) {
+    if (th.key === 'sun') { if (th === sel) ring(g, th, col.accent, true); label(g, th.label, th.x, th.y + 54, col, 13); continue; }
+    const host = th.key === 'europa' ? '#c9a27a' : th.key === 'titan' ? '#dcc58e' : null;
+    if (host) { g.fillStyle = host; g.beginPath(); g.arc(th.x - 18, th.y, 14, 0, 7); g.fill(); if (th.key === 'titan') { g.strokeStyle = '#e8d8a8'; g.lineWidth = 2; g.beginPath(); g.ellipse(th.x - 18, th.y, 24, 6, -0.3, 0, 7); g.stroke(); } }
+    const settled = th.key === 'earth' || s.settled.includes(th.key);
+    g.fillStyle = th.key === 'earth' ? '#3d8bd9' : `rgb(${SURF[th.key][0].join(',')})`;
+    g.beginPath(); g.arc(th.x, th.y, th.key === 'earth' ? 9 : 6, 0, 7); g.fill();
+    if (th.key === 'earth' && P.ring) { g.strokeStyle = 'rgba(255,210,120,0.9)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(th.x, th.y, 14, 4, -0.2, 0, 7); g.stroke(); }
+    if (settled) ring(g, th, th.key === 'earth' ? col.accent : '#9fe3ff', th === sel); else if (th === sel) ring(g, th, col.accent, true);
+    g.globalAlpha = settled ? 1 : 0.6; label(g, th.label, th.x, th.y - th.r - 10, col, 13); g.globalAlpha = 1;
+  }
+}
+function drawWorld(g, s, lv, things, t, col, sel) {
+  stars(g, hash(s.seed, lv.w), col);
+  g.drawImage(worldImage(s.seed, lv.w), PX - PR * 0.8, PY - PR * 0.8, PR * 1.6, PR * 1.6);
+  for (const th of things) {
+    g.fillStyle = col.accent; g.beginPath(); g.arc(th.x, th.y, 6, 0, 7); g.fill();
+    const glow = 0.5 + 0.5 * Math.sin(t / 500);
+    g.fillStyle = `rgba(255,214,120,${0.3 + 0.4 * glow})`; g.beginPath(); g.arc(th.x, th.y, 10, 0, 7); g.fill();
+    ring(g, th, col.accent, th === sel); label(g, th.label, th.x, th.y - th.r - 10, col);
+  }
+}
+function drawGalaxy(g, s, things, t, col, sel) {
+  const G = galaxy(s.seed), lit = litStars(s.prestige.systems ?? 0);
+  const core = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, 120);
+  core.addColorStop(0, 'rgba(255,240,210,0.9)'); core.addColorStop(1, 'rgba(255,220,170,0)');
+  g.fillStyle = core; g.beginPath(); g.ellipse(W / 2, H / 2, 120, 80, 0, 0, 7); g.fill();
+  const litSet = new Set(G.byNear.slice(0, lit));
+  for (const st of G.stars) {
+    const on = litSet.has(st);
+    g.fillStyle = on ? '#ffd678' : col.dark ? '#9fb3cc' : '#56657a';
+    g.globalAlpha = on ? 0.95 : 0.25 + st.m * 0.35;
+    g.fillRect(st.x - (on ? 1.2 : 0.8), st.y - (on ? 1.2 : 0.8), on ? 2.4 : 1.6, on ? 2.4 : 1.6);
+  }
+  g.globalAlpha = 1;
+  // probe routes: from Sol to the edge of what you hold, probes running along them
+  if (lit > 1) {
+    const R = rng(hash(s.seed, 'routes')), ends = Array.from({ length: Math.min(9, lit) }, () => G.byNear[Math.floor(lit * (0.5 + 0.5 * R())) - 1]).filter(Boolean);
+    for (const e of ends) {
+      g.strokeStyle = 'rgba(255,214,120,0.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(G.sol.x, G.sol.y); g.lineTo(e.x, e.y); g.stroke();
+      const k = ((t / 4000) + e.m) % 1; g.fillStyle = '#fff2c0'; g.fillRect(G.sol.x + (e.x - G.sol.x) * k - 1, G.sol.y + (e.y - G.sol.y) * k - 1, 2.5, 2.5);
+    }
+  }
+  for (const th of things) {
+    if (th.key === 'bh') {
+      const m = Math.min(1, s.prestige.bh / 50), r0 = 5 + m * 8;
+      g.strokeStyle = 'rgba(255,160,80,0.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(th.x, th.y, r0 * 2.2, r0 * 0.7, (t / 3000) % 7, 0, 7); g.stroke();
+      g.fillStyle = '#000'; g.beginPath(); g.arc(th.x, th.y, r0, 0, 7); g.fill();
+    }
+    if (th.key === 'hives') { const R = rng(hash(s.seed, 'hives')), n = Math.min(14, 2 + Math.ceil(Math.log2(1 + s.b.starhive))); g.fillStyle = '#ffb454'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(th.x + (R() - 0.5) * 34, th.y + (R() - 0.5) * 22, 2.4, 0, 7); g.fill(); } }
+    if (th.key === 'sol') { g.fillStyle = col.accent; g.beginPath(); g.arc(th.x, th.y, 4, 0, 7); g.fill(); }
+    if (th.key !== 'core' || th === sel) { ring(g, th, th.key === 'sol' ? col.accent : 'rgba(255,214,120,0.8)', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col, 13); }
+  }
+}
 function ring(g, th, color, on) { g.strokeStyle = color; g.lineWidth = on ? 3 : 1.5; g.beginPath(); g.arc(th.x, th.y, th.r, 0, 7); g.stroke(); }
 function label(g, text, x, y, col, size = 15) {
   g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 4; g.strokeStyle = col.bg; g.strokeText(text, x, y); g.fillStyle = col.fg; g.fillText(text, x, y);
 }
-function drawRegion(g, s, things, t, col, sel) {
-  const n = noise2(hash(s.seed, 'ground'));
+function drawRegion(g, s, things, t, col, sel, w = null) {
+  const n = noise2(hash(s.seed, w ?? 'ground')), base = w ? SURF[w][0] : null;
   for (let y = 0; y < H; y += 20) for (let x = 0; x < W; x += 20) {
     const v = n(x / 160, y / 160);
-    g.fillStyle = col.dark ? `rgb(${24 + v * 18},${38 + v * 26},${30 + v * 14})` : `rgb(${196 + v * 30},${214 + v * 22},${186 + v * 20})`;
+    g.fillStyle = base ? `rgb(${base.map((c) => Math.round(c * (col.dark ? 0.28 + v * 0.14 : 0.75 + v * 0.2))).join(',')})` : col.dark ? `rgb(${24 + v * 18},${38 + v * 26},${30 + v * 14})` : `rgb(${196 + v * 30},${214 + v * 22},${186 + v * 20})`;
     g.fillRect(x, y, 20, 20);
   }
   // roads between the plots
@@ -161,10 +335,18 @@ function drawRegion(g, s, things, t, col, sel) {
     g.fillStyle = col.dark ? 'rgba(10,14,20,0.55)' : 'rgba(255,255,255,0.6)';
     g.fillRect(th.x, th.y, th.w, th.h);
     if (th.key === 'grandma') drawHouse(g, th, col, t);
+    else if (th.key === 'landing') drawDome(g, th, t);
     else drawPlot(g, s, th, col, t);
     if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 2, th.y - 2, th.w + 4, th.h + 4); }
     label(g, th.label.length > 20 ? th.label.slice(0, 19) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12);
   }
+}
+function drawDome(g, th, t) {
+  const cx = th.x + th.w / 2, by = th.y + th.h - 26;
+  g.fillStyle = 'rgba(170,220,255,0.35)'; g.strokeStyle = '#bfe6ff'; g.lineWidth = 2;
+  g.beginPath(); g.arc(cx, by, 36, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = `rgba(255,214,120,${0.7 + 0.3 * Math.sin(t / 700)})`; g.fillRect(cx - 8, by - 14, 16, 14);
+  g.fillStyle = '#d0d6de'; g.fillRect(cx + 40, by - 44, 3, 44); g.fillStyle = '#ff6b78'; g.fillRect(cx + 43, by - 44, 14, 9);
 }
 function drawHouse(g, th, col, t) {
   const cx = th.x + th.w / 2, by = th.y + th.h - 26;
@@ -224,7 +406,8 @@ export function startMap(dlg, getState, opts = {}) {
   const colors = () => { const cs = getComputedStyle(document.body), v = (k) => cs.getPropertyValue(k).trim(); return { bg: v('--bg') || '#0d1117', fg: v('--fg') || '#e6ebf2', accent: v('--accent') || '#4fb3ff', ink: v('--accent-ink') || '#04121f', dark: document.documentElement.dataset.theme !== 'light' }; };
   const fit = () => Math.min(cv.width / W, cv.height / H);
   const toWorld = (sx, sy) => { const f = fit() * cam.z; return { x: (sx - cv.width / 2) / f + cam.x, y: (sy - cv.height / 2) / f + cam.y }; };
-  const clampCam = () => { cam.z = Math.max(0.5, Math.min(ZMAX, cam.z)); cam.x = Math.max(0, Math.min(W, cam.x)); cam.y = Math.max(0, Math.min(H, cam.y)); };
+  // zoomed out, the level sits in the middle; zoomed in, you can pan to its edges but not past them
+  const clampCam = () => { cam.z = Math.max(0.5, Math.min(ZMAX, cam.z)); const hx = W / (2 * cam.z), hy = H / (2 * cam.z); cam.x = cam.z <= 1 ? W / 2 : Math.max(hx, Math.min(W - hx, cam.x)); cam.y = cam.z <= 1 ? H / 2 : Math.max(hy, Math.min(H - hy, cam.y)); };
   const size = () => { const d = devicePixelRatio || 1, b = cv.getBoundingClientRect(); const w = Math.max(1, Math.round(b.width * d)), h = Math.max(1, Math.round(b.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
 
   function go(next, from) {
@@ -235,9 +418,11 @@ export function startMap(dlg, getState, opts = {}) {
     refresh(true);
   }
   const enter = (th) => { if (th?.child) go(th.child); };
+  let note = '', noteT = 0;
   function out() {
-    const p = parentOf(lv); if (!p) return false;
-    const s = getState(), back = thingsOf(s, p, S.rates(s)).find((th) => th.child && JSON.stringify(th.child) === JSON.stringify(lv));
+    const s = getState(), p = parentOf(lv, s);
+    if (!p) { const n = lockNote(lv, s); if (n && note !== n) { note = n; noteT = performance.now(); refresh(true); } return false; }
+    const back = thingsOf(s, p, S.rates(s)).find((th) => th.child && JSON.stringify(th.child) === JSON.stringify(lv));
     go(p, back ?? { x: W / 2, y: H / 2 });
     return true;
   }
@@ -248,7 +433,8 @@ export function startMap(dlg, getState, opts = {}) {
     const s = getState(), r = S.rates(s);
     things = thingsOf(s, lv, r);
     if (sel) sel = things.find((t) => t.key === sel.key) ?? null;
-    const path = pathOf(lv);
+    const path = pathOf(lv, s);
+    if (note && performance.now() - noteT > 5000) { note = ''; force = true; }
     const ch = path.map((p, i) => i === path.length - 1 ? `<b aria-current="location">${esc(crumbName(p))}</b>` : `<button type="button" class="linkish" data-map-crumb="${i}">${esc(crumbName(p))}</button>`).join(' <span class="muted">›</span> ');
     if (crumbs.innerHTML !== ch) crumbs.innerHTML = ch;
     const now = performance.now();
@@ -256,9 +442,10 @@ export function startMap(dlg, getState, opts = {}) {
     sideT = now;
     const pickable = things.filter((t) => t.key !== 'floor' && !/^reg\d/.test(t.key));   // the other lit regions are scenery
     const html = `${sel ? `<h3>${esc(sel.label)}</h3><p class="small">${esc(sel.info)}</p>${sel.extra ? `<p class="small">${esc(sel.extra)}</p>` : ''}${sel.child ? `<button type="button" class="btn btn-sm primary" data-map-in="${esc(sel.key)}">Zoom in ⤵</button>` : ''}`
-      : `<h3>${esc(crumbName(lv))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? (lv.kind === 'earth' ? `Your Earth, drawn from your seed. ${litRegions(s)} of 24 regions lit by what you’ve built.` : 'Your buildings, one plot per kind. Zoom into one to see inside.'))}</p>`}
+      : `<h3>${esc(crumbName(lv))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
+      ${note ? `<p class="small warn">${esc(note)}</p>` : ''}
       ${pickable.length ? `<h4 class="small muted">Here</h4><div class="map-list">${pickable.map((t) => `<button type="button" class="map-item${t === sel ? ' on' : ''}" data-map-sel="${esc(t.key)}" aria-pressed="${t === sel}">${esc(t.label)}</button>`).join('')}</div>` : ''}
-      <p class="small muted map-help">${parentOf(lv) ? 'Esc or Backspace: back out. ' : ''}Everything here is also in the panels; the map is just a way to look.</p>`;
+      <p class="small muted map-help">${parentOf(lv, s) ? 'Esc or Backspace: back out. ' : ''}Everything here is also in the panels; the map is just a way to look.</p>`;
     if (html !== lastSide) { side.innerHTML = html; lastSide = html; }
   }
 
@@ -278,6 +465,10 @@ export function startMap(dlg, getState, opts = {}) {
     const t = still() ? 0 : now;
     if (lv.kind === 'earth') drawEarth(g, s, things, t, col, sel);
     else if (lv.kind === 'region') drawRegion(g, s, things, t, col, sel);
+    else if (lv.kind === 'wregion') drawRegion(g, s, things, t, col, sel, lv.w);
+    else if (lv.kind === 'world') drawWorld(g, s, lv, things, t, col, sel);
+    else if (lv.kind === 'system') drawSystem(g, s, things, t, col, sel);
+    else if (lv.kind === 'galaxy') drawGalaxy(g, s, things, t, col, sel);
     else drawFacility(g, s, lv, t, col);
     if (fade) {
       const k = Math.min(1, (now - fade.t0) / 380);
@@ -328,12 +519,12 @@ export function startMap(dlg, getState, opts = {}) {
     const d = b.dataset;
     if (d.mapSel) select(things.find((t) => t.key === d.mapSel) ?? null);
     else if (d.mapIn) flyTo(things.find((t) => t.key === d.mapIn));
-    else if (d.mapCrumb) { const p = pathOf(lv)[+d.mapCrumb]; while (pathOf(lv).length - 1 > +d.mapCrumb && out()); if (p) select(null); }
+    else if (d.mapCrumb) { while (pathOf(lv, getState()).length - 1 > +d.mapCrumb && out()); select(null); }
     else if (d.mapZoom) { zoomAt(cv.width / 2, cv.height / 2, d.mapZoom === 'in' ? 1.5 : 1 / 1.5); }
     else if ('mapClose' in d) dlg.close();
   });
   // Esc backs out a level before it closes the map; Backspace backs out; + and − zoom
-  dlg.addEventListener('cancel', (e) => { if (parentOf(lv)) { e.preventDefault(); out(); } });
+  dlg.addEventListener('cancel', (e) => { if (parentOf(lv, getState())) { e.preventDefault(); out(); } });
   dlg.addEventListener('keydown', (e) => {
     if (e.target.matches('input, textarea')) return;
     if (e.key === 'Backspace' && out()) e.preventDefault();

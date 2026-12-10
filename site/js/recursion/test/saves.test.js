@@ -21,7 +21,7 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
-import { startMap, regionSpots, plotOrder, landAt } from '../ui/map.js';
+import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars } from '../ui/map.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety } from '../ui/render.js';
 
@@ -705,6 +705,23 @@ test('looking at the map changes nothing in the game', async () => {
       map.show({ kind: 'facility', id: 'datacenter' });
       eq(S.fingerprint(s), before, `age ${age}: drawing the map changed the state`);
     }
+    // the outer levels: open with their ages, and every level draws (and still changes nothing)
+    ok(!parentOf({ kind: 'earth' }, S.newState(1)), 'the Solar System is open before the Orbital Age');
+    const s = S.newState(5); s.age = 7; s.settled = ['mars', 'titan'];
+    Object.assign(s.b, { marsfab: 12, titanlab: 3, starhive: 5, orbitaldc: 9 }); s.lagN = { marsfab: 10, titanlab: 1 };
+    Object.assign(s.prestige, { ring: 3, swarm: 25, layers: 1, systems: 1e6, bh: 6 });
+    const before = S.fingerprint(s), map = startMap(dlg, () => s);
+    eq(parentOf({ kind: 'earth' }, s), { kind: 'system' }, 'Earth sits in the Solar System');
+    eq(parentOf({ kind: 'system' }, s), { kind: 'galaxy' }, 'Sol sits in the Galaxy');
+    eq(parentOf({ kind: 'facility', id: 'marsfab' }, s), { kind: 'wregion', w: 'mars' }, 'a Mars Foundry is on Mars');
+    const sys = map.show({ kind: 'system' });
+    ok(['sun', 'earth', 'mars', 'mercury', 'europa', 'titan'].every((k) => sys.includes(k)), `the Solar System shows ${sys}`);
+    ok(map.show({ kind: 'galaxy' }).join() === 'sol,core,bh,hives', 'the Galaxy shows Sol, the core, the black hole and the hives');
+    ok(map.show({ kind: 'world', w: 'mars' }).includes('colony'), 'Mars has no colony');
+    ok(map.show({ kind: 'wregion', w: 'mars' }).includes('marsfab'), 'the Mars colony has no Foundry plot');
+    map.show({ kind: 'facility', id: 'marsfab' });
+    eq(S.fingerprint(s), before, 'drawing the outer levels changed the state');
+    ok(litStars(0) === 0 && litStars(1e11) === 1400 && litStars(1e5) > litStars(1e3), 'lit stars follow the systems you hold');
   } finally { dlg.remove(); }
 });
 
