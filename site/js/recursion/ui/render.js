@@ -478,7 +478,7 @@ export function paneRecords(s, ctx) {
       return `<div class="ach ${own ? 'own' : ''} ${A.egg ? 'egg' : ''}" title="${esc(secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc)}"><b>${esc(secret ? '???' : A.name)}</b><span>${esc(secret ? (A.egg ? 'Easter egg' : 'Hidden') : A.desc)}</span></div>`;
     }).join('')}</div>
     ${`<h3>Discoveries · ${found.length}/${DISC_IDS.length} <span class="muted small">(found on the map; they pay nothing, they’re just there)</span></h3>
-    <div class="achs">${DISC_IDS.map((id) => { const A = ACHIEVEMENTS[id], own = found.includes(id); return `<div class="ach disc ${own ? 'own' : ''}" title="${esc(own ? A.desc : 'Somewhere on the map.')}"><b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : 'Not found yet')}</span></div>`; }).join('')}</div>`}
+    <div class="achs">${DISC_IDS.map((id) => { const A = ACHIEVEMENTS[id], own = found.includes(id); return `<div class="ach disc ${own ? 'own' : ''}" title="${esc(own ? A.desc : 'Somewhere on the map.')}">${own ? `<img class="spr" src="/assets/recursion/sprites/disc-${id}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">` : ''}<b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : 'Not found yet')}</span></div>`; }).join('')}</div>`}
     <h3>Statistics</h3>
     <dl class="stats">
       <dt>Compute this run</dt><dd class="mono" data-live="computeRun"></dd>

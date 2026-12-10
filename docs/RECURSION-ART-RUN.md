@@ -84,7 +84,7 @@ the interest in the middle third of the height. Style block for this pack:
 
 (The simulation void stays drawn: its whole point is the little universes in boxes.)
 
-## Pack 4: discoveries (12 images, transparent, small)
+## Pack 4: discoveries (12 images, transparent, small) (done, 2026-12-10)
 
 Copy everything in this box into ChatGPT, then ask for one image per line:
 

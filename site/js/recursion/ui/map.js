@@ -11,7 +11,7 @@ import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
 import { lookOf, regionsOf, nameOf, systemOf, starOf, universeOf, galaxyShape } from './cosmos.js';
-import { drawSprite, drawPiece } from './sprites.js';
+import { drawSprite, drawPiece, drawIcon } from './sprites.js';
 import { drawScene, BAND } from './scenes.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
@@ -374,7 +374,7 @@ function drawDiscs(g, s, things, t, col, sel) {
     const found = s.ach.includes(th.disc), k = 0.5 + 0.5 * Math.sin(t / 400 + th.x);
     g.strokeStyle = found ? col.accent : `rgba(255,214,120,${0.35 + 0.5 * k})`; g.lineWidth = Math.max(0.6, th.r / 6);
     g.beginPath(); g.arc(th.x, th.y, th.r * (1.2 + 0.2 * k), 0, 7); g.stroke();
-    g.font = `${th.r * 1.6}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(th.glyph, th.x, th.y + th.r * 0.1);
+    if (!drawIcon(g, `disc-${th.disc}`, th.x, th.y, th.r * 2.3)) { g.font = `${th.r * 1.6}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(th.glyph, th.x, th.y + th.r * 0.1); }
     if (th.disc === 'm_answer') label(g, '42', th.x, th.y + th.r * 2.4, col, th.r * 1.4);
     if (th === sel || found) label(g, found ? th.label : '???', th.x, th.y - th.r * 2.4, col, Math.max(4, th.r * 1.2));
   }

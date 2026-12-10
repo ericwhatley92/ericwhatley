@@ -3,7 +3,7 @@
 // draws one into a box, anchored at the bottom middle. Every kind also has a painted image (self-hosted,
 // /assets/recursion/sprites/<id>.webp, made from docs/RECURSION-SPRITES.md); it's drawn once it has loaded,
 // and the drawn version stands in until then (or if it fails).
-const ART = { has: (id) => Object.hasOwn(DRAW, id) || id === 'house' || id === 'landing' || /^lm-[a-z]+$/.test(id) };   // plus the plot pieces and landmarks
+const ART = { has: (id) => Object.hasOwn(DRAW, id) || id === 'house' || id === 'landing' || /^(lm-[a-z]+|disc-m_[a-z]+)$/.test(id) };   // plus the plot pieces, landmarks and discoveries
 const imgs = new Map();
 function art(id) {
   if (!ART.has(id) || typeof Image === 'undefined') return null;
@@ -84,6 +84,13 @@ export const SPRITE_IDS = Object.keys(DRAW);
 
 // Grandma's house, the Mars landing site or a landmark (lm-<name>), painted, in its plot; false until the image has loaded (the
 // map draws its own simple version meanwhile)
+// a discovery's painting, size across, centered on (x, y); false until it has loaded
+export function drawIcon(g, id, x, y, size) {
+  const img = art(id);
+  if (!img) return false;
+  g.drawImage(img, x - size / 2, y - size / 2, size, size);
+  return true;
+}
 export function drawPiece(g, id, box) {
   const img = art(id);
   if (!img) return false;
