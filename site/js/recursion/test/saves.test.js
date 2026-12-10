@@ -18,6 +18,8 @@ import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
 import { FEATURES, weightsAt, paramsAt, stageOf } from '../ui/stages.js';
+import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
+import { termCard, glossaryList, resources } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -668,6 +670,17 @@ test('the interface grows up: features fade in and out, never jump, and each sta
   const stages = [0.1, 0.5, 0.95, 1.3, 1.6, 1.95].map((e) => [stageOf(e), sig(e)]);
   ok(stages.map(([s]) => s).join() === '1a,1b,1c,2a,2b,2c', `stages: ${stages.map(([s]) => s)}`);
   for (let i = 1; i < stages.length; i++) ok(stages[i][1] !== stages[i - 1][1], `${stages[i][0]} looks like ${stages[i - 1][0]}`);
+});
+
+test('every readout name explains itself, in every age', () => {
+  for (const age of [1, 2, 3, 4, 5, 6, 7]) {
+    const s = S.newState(age); s.age = age;
+    const html = resources(s, S.rates(s));
+    for (const [, id] of html.matchAll(/data-term="(\w+)"/g)) ok(GLOSSARY[id], `the ${id} readout has no glossary entry`);
+    ok(!/<span>[A-Z][a-z ]+<\/span><b/.test(html), `age ${age}: a readout name isn't tappable`);
+    for (const id of TERM_IDS) { const c = termCard(s, id); ok(c.includes(GLOSSARY[id].name) && !/undefined|NaN/.test(c), `${id}'s card in age ${age}: ${c.slice(0, 120)}`); }
+  }
+  ok(!glossaryList(S.newState(1)).includes('Alignment'), 'the glossary spoils later ages');
 });
 
 export async function run(report = () => {}) {

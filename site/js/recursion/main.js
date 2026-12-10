@@ -46,7 +46,7 @@ async function boot() {
     await catchUpOffline((Date.now() - savedAt) / 1000);
   } else {
     s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]);
-    $('#help').showModal();
+    openHelp();
   }
   lastAch = s.ach.length;
   window.recursion = { get state() { return s; }, sim: S };
@@ -166,6 +166,8 @@ function drawPanels() {
   put('res', R.resources(s, r));
   put('goal', R.goal(s));
   put('agetrack', R.ageTrack(s));
+  if (termOpen && $('#term').open) { const h = siify(R.termCard(s, termOpen), siFrac(s)); if ($('#term-body').innerHTML !== h) $('#term-body').innerHTML = h; }
+  if ($('#help').open) { const g = R.glossaryList(s); if (shown.glossary !== g) { $('#glossary').innerHTML = g; shown.glossary = g; } }
   const ev = R.eventCard(s);
   $('#event').hidden = !ev;
   put('event', ev);
@@ -349,6 +351,7 @@ function wire() {
     else if (d.act === 'import') $('#f-import').click();
     else if (d.act === 'wipe') confirmBox('Start over from nothing?', 'This deletes your game, Knowledge, achievements and recovery points in this browser. Export first if you might want it back. This can’t be undone.', 'Delete everything', async () => { await Save.wipeGame(); s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]); lastAch = 0; await persist(); refreshSnaps(); });
     else if (d.open === 'archive') openArchive();
+    else if (d.term) openTerm(d.term);
     else if (d.open === 'report') openReport();
     else if (d.act === 'report-save' && report) { const a = document.createElement('a'); a.href = report.url; a.download = `recursion-report-${new Date().toISOString().slice(0, 10)}.png`; a.click(); }
     // the image and its caption go on the clipboard together: apps that paste text get the link
@@ -366,7 +369,7 @@ function wire() {
     else if (d.set) { settings[d.set] = t.checked; saveSettings(); applySettings(); dirty = true; shown.res = shown.pane = null; if (d.set === 'sound') sfx.buy(); }
     else if (t.id === 'f-import' && t.files[0]) { doImport(t.files[0]); t.value = ''; }
   });
-  $('#b-help').addEventListener('click', () => $('#help').showModal());
+  $('#b-help').addEventListener('click', openHelp);
   let tickerClicks = 0;
   const openTicker = () => { if (++tickerClicks >= 10) egg('ticker'); openArchive(); };
   $('#ticker').addEventListener('click', openTicker);
@@ -431,6 +434,10 @@ async function openReport() {
   $('#rp-img').src = cv.toDataURL('image/png');
   if (!$('#report').open) $('#report').showModal();
 }
+function openHelp() { $('#glossary').innerHTML = shown.glossary = R.glossaryList(s); $('#help').showModal(); }
+// what a word means (a readout's name, or the glossary in How to play); kept live while it's open
+let termOpen = null;
+function openTerm(id) { termOpen = id; $('#term-body').innerHTML = siify(R.termCard(s, id), siFrac(s)); if (!$('#term').open) $('#term').showModal(); }
 function openArchive() {
   const ids = s.news.seen.filter((id) => NEWS[id]);
   $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}</li>`).join('') || '<li>Nothing yet.</li>';

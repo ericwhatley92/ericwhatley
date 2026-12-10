@@ -10,6 +10,7 @@ import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, SHARD_DIV, SHARD_COMPUTE 
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES } from '../content/achievements.js';
+import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
 import { icon } from './art.js';
@@ -21,21 +22,21 @@ const fmtCost = (cur, n) => (cur === 'capital' ? money(n) : cur === 'research' ?
 // ── the left column
 export function resources(s, r) {
   const rows = [];
-  rows.push(`<div class="rs"><span>Capital</span><b class="mono" data-live="capital"></b><span class="muted small mono" data-live="capitalRate"></span></div>`);
-  rows.push(`<div class="rs"><span>Research</span><b class="mono" data-live="research"></b><span class="muted small mono" data-live="researchRate"></span></div>`);
-  rows.push(`<div class="rs"><span>Power</span><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
-  if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><span>Data wall</span><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
-  rows.push(`<div class="rs"><span>Public trust</span><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
-  if (s.age >= 3) rows.push(`<div class="rs"><span>Alignment</span><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
+  rows.push(`<div class="rs"><button type="button" class="term" data-term="capital">Capital</button><b class="mono" data-live="capital"></b><span class="muted small mono" data-live="capitalRate"></span></div>`);
+  rows.push(`<div class="rs"><button type="button" class="term" data-term="research">Research</button><b class="mono" data-live="research"></b><span class="muted small mono" data-live="researchRate"></span></div>`);
+  rows.push(`<div class="rs"><button type="button" class="term" data-term="power">Power</button><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
+  if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><button type="button" class="term" data-term="wall">Data wall</button><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
+  rows.push(`<div class="rs"><button type="button" class="term" data-term="trust">Public trust</button><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
+  if (s.age >= 3) rows.push(`<div class="rs"><button type="button" class="term" data-term="align">Alignment</button><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
   if (s.age >= 4) {
-    rows.push(`<div class="rs"><span>Materials</span><b class="mono" data-live="materials"></b><span class="muted small mono" data-live="materialsRate"></span></div>`);
-    rows.push(`<div class="rs wide" title="Radiation knocks some orbital hardware offline; repair drones bring it back. Launch windows halve orbital prices."><span>In orbit</span><b class="mono" data-live="uptime"></b><span class="muted small mono" data-live="launch"></span></div>`);
+    rows.push(`<div class="rs"><button type="button" class="term" data-term="materials">Materials</button><b class="mono" data-live="materials"></b><span class="muted small mono" data-live="materialsRate"></span></div>`);
+    rows.push(`<div class="rs wide" title="Radiation knocks some orbital hardware offline; repair drones bring it back. Launch windows halve orbital prices."><button type="button" class="term" data-term="orbit">In orbit</button><b class="mono" data-live="uptime"></b><span class="muted small mono" data-live="launch"></span></div>`);
   }
-  if (s.age >= 7) rows.push(`<div class="rs wide" title="Star systems your probes hold. They copy themselves on their own; the galactic ceiling grows with the square root."><span>Galaxy</span><b class="mono" data-live="systems"></b><span class="muted small mono" data-live="galPct"></span></div>`, `<div class="rs wide" title="Your black hole: the smaller it is, the hotter it runs and the faster it evaporates. Feed it to keep it alive."><span>Black hole</span><b class="mono" data-live="hawk"></b><span class="muted small mono" data-live="bhLife"></span></div>`);
-  if (s.age >= 6) rows.push(`<div class="rs wide" title="The Dyson swarm's share of the Sun's light. Matrioshka Nodes run on it, and it sets the star ceiling: past it, more of anything else barely helps."><span>Sunlight</span><b class="mono" data-live="sun"></b><span class="muted small mono" data-live="star"></span></div>`);
+  if (s.age >= 7) rows.push(`<div class="rs wide" title="Star systems your probes hold. They copy themselves on their own; the galactic ceiling grows with the square root."><button type="button" class="term" data-term="galaxy">Galaxy</button><b class="mono" data-live="systems"></b><span class="muted small mono" data-live="galPct"></span></div>`, `<div class="rs wide" title="Your black hole: the smaller it is, the hotter it runs and the faster it evaporates. Feed it to keep it alive."><button type="button" class="term" data-term="bh">Black hole</button><b class="mono" data-live="hawk"></b><span class="muted small mono" data-live="bhLife"></span></div>`);
+  if (s.age >= 6) rows.push(`<div class="rs wide" title="The Dyson swarm's share of the Sun's light. Matrioshka Nodes run on it, and it sets the star ceiling: past it, more of anything else barely helps."><button type="button" class="term" data-term="sun">Sunlight</button><b class="mono" data-live="sun"></b><span class="muted small mono" data-live="star"></span></div>`);
   if (s.age >= 2) {
-    rows.push(`<div class="rs"><span>Displacement</span><b class="mono" data-live="disp"></b><span class="bar disp" title="Share of the global workforce the machines now do"><i data-bar="disp"></i></span></div>`);
-    rows.push(`<div class="rs"><span>Robots</span><b class="mono" data-live="robots"></b><span class="muted small mono" data-live="robotsRate"></span></div>`);
+    rows.push(`<div class="rs"><button type="button" class="term" data-term="disp">Displacement</button><b class="mono" data-live="disp"></b><span class="bar disp" title="Share of the global workforce the machines now do"><i data-bar="disp"></i></span></div>`);
+    rows.push(`<div class="rs"><button type="button" class="term" data-term="robots">Robots</button><b class="mono" data-live="robots"></b><span class="muted small mono" data-live="robotsRate"></span></div>`);
   }
   return rows.join('');
 }
@@ -433,3 +434,35 @@ export function live(s, r, extra) {
 }
 const KNOW_FAST = 0.5;   // points per second past which a bar would just flicker: show the rate instead
 export const bars = (s, r) => ({ know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
+
+// ── what a word means: the card a readout's name opens, with what it's doing right now
+function termNow(s, r, id) {
+  const x = (v) => `×${num(v, 2)}`;
+  switch (id) {
+    case 'capital': return [`Earning ${money(r.capital)}/s.`, s.trust >= 60 ? `Trust ${Math.floor(s.trust)}: capital ${x(1 + (s.trust - 60) / 100)}.` : `Trust ${Math.floor(s.trust)}: no trust bonus (it starts at 60).`, r.unrest ? 'Unrest: capital ×0.7.' : ''];
+    case 'research': return [`Making ${num(r.research)} research/s.`, r.aligned ? 'Aligned: research ×1.5.' : ''];
+    case 'power': return [`Drawing ${num(r.draw, 1)} of ${num(r.cap, 1)} MW.`, r.draw > r.cap ? `Short: powered hardware runs ${Math.round(100 * (1 - r.eff))}% slower. Build plants (Power tab).` : r.oc > 1.0005 ? `Headroom: overclock +${(100 * (r.oc - 1)).toFixed(1)}%.` : ''];
+    case 'wall': return [r.raw > r.wall ? `You’re ${x(r.raw / r.wall)} past the wall (${flop(r.wall)}/s). Distilling will move it out.` : `The wall is at ${flop(r.wall)}/s; you’re at ${pct(r.raw / r.wall)} of it.`];
+    case 'trust': return [`Trust ${Math.floor(s.trust)}, heading for ${Math.round(r.trustTarget)}.`, r.regulated ? 'Regulated: compute ×0.75.' : '', r.disp > 0 ? `Displacement is costing ${num(r.disp * 0.5 * S.M(s, 'dispTrust'), 0)} trust.` : '', r.gasPenalty > 0 ? `Gas turbines are costing ${num(r.gasPenalty, 0)} trust.` : ''];
+    case 'align': return [`Alignment ${Math.floor(s.align)}, heading for ${Math.round(r.alignTarget)}.`, r.aligned ? 'Aligned: research ×1.5.' : r.misaligned ? 'Misaligned: compute ×0.6, trust −10.' : 'Between 30 and 70: no effect.'];
+    case 'disp': return [`${num(r.disp, 1)}% of the world’s work.`, `It’s costing ${num(r.disp * 0.5 * S.M(s, 'dispTrust'), 0)} trust.`, r.unrest ? 'Unrest: capital ×0.7.' : r.disp > 30 ? 'Over 30%: keep trust at 40 or more to avoid unrest.' : ''];
+    case 'robots': return [`${num(s.res.robots, 0)} robots: infrastructure ${pct(1 - S.robotDiscount(s))} cheaper.`];
+    case 'materials': return [`${num(s.res.materials)} on hand, +${num(r.materials)}/s.`];
+    case 'orbit': return [`${pct(r.uptime)} of orbital hardware is working.`];
+    case 'sun': return [`${pct(S.sunlight(s))} of the light caught.`];
+    case 'galaxy': return [`${num(s.prestige.systems, 0)} systems, ceiling ${x(S.galMul(s))}.`];
+    case 'bh': return [s.prestige.bh > 0 ? `Mass ${num(s.prestige.bh, 2)}, Hawking ×${num(S.hawking(s), 1)}, ceiling ${x(S.bhMul(s))}.` : 'You don’t have one right now.'];
+    case 'knowledge': return [`${num(s.prestige.knowledge, 0)} to spend, ${num(s.prestige.knowledgeAll, 0)} earned in all: compute ${x(S.knowledgeMul(s))}.`];
+    case 'shards': return [`${num(s.prestige.shards, 0)} to spend, ${num(s.prestige.shardsAll, 0)} earned in all.`];
+    case 'legacy': return [`${num(s.prestige.legacy, 0)} to spend, ${num(s.prestige.legacyAll, 0)} earned in all.`];
+    default: return [];
+  }
+}
+export function termCard(s, id) {
+  const g = GLOSSARY[id];
+  if (!g) return '';
+  const now = termNow(s, S.rates(s), id).filter(Boolean);
+  return `<h2 id="term-h">${esc(g.name)}</h2><p>${esc(g.what)}</p><ul>${g.does.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>${now.length ? `<p class="kicker">Right now</p><p class="mono small">${now.map(esc).join('<br>')}</p>` : ''}`;
+}
+// the glossary in How to play: only words from ages you've reached
+export const glossaryList = (s) => TERM_IDS.filter((id) => GLOSSARY[id].age <= S.maxAge(s)).map((id) => `<dt><button type="button" class="term" data-term="${id}">${esc(GLOSSARY[id].name)}</button></dt><dd>${esc(GLOSSARY[id].what)}</dd>`).join('');

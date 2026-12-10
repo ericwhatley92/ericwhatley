@@ -30,8 +30,7 @@ different things, and real choices.
 - **Node kinds**: *minor* (small, cheap steps between the others), *notable* (a new effect, below),
   *keystone* (a big change with a cost; at most one per region, in exclusive groups), and *depth*
   (repeatable sinks at the leaves, as now).
-- **Respec**: refund everything for a price (planned: free once per Singularity, otherwise 10% of the
-  Knowledge spent), so keystones are choices you can undo, not traps.
+- **Respec**: free, at a distill (see Decided below), so keystones are choices you can undo, not traps.
 
 ### New kinds of effect (each needs engine support)
 - **Per building**: one building kind ×N (`b:<id>`), or its cost/draw only.
@@ -76,7 +75,14 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
   and new ones for keystones).
 - **T7** docs: RECURSION-PLAN.md's balance section rewritten with the new numbers.
 
-## Open questions for Eric
-1. Respec: free once per Singularity plus a Knowledge fee otherwise, or always free?
-2. Exclusive keystones (pick one of two per region), or can you eventually own everything?
-3. One tree per currency, as above, or one giant tree where Shards and Legacy unlock outer rings?
+## Decided (2026-12-09)
+Eric hadn't reached the trees yet and left these to judgment; decided for a player meeting them fresh:
+1. **Respec is free, when you distill.** On the Distill screen you can clear and rebuy your trees for
+   the next run at no cost. There's no fee to learn or dread, a keystone is never a trap, and the
+   choice still holds for a whole run. *Auto-specialize* replays the new order.
+2. **Keystones are exclusive in pairs** (one of two per region); every other node can eventually be
+   owned. Since respec is free at a distill, picking one is a choice about this run, not forever,
+   and builds stay different from each other.
+3. **One tree per currency.** Each appears when you reach its reset (Knowledge at the first
+   distill, Shards at the first Singularity, Legacy at the first Migration), so a new player only
+   ever sees the tree they can use.

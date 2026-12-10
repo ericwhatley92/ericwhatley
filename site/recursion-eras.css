@@ -118,12 +118,12 @@ body.f-note .deco-note { display: block; position: absolute; z-index: 3; top: 10
 @media (max-width: 560px) { body.f-note .deco-note { display: none; } }
 
 /* status lights on the readouts (the automation) */
-body.f-dash .rs > span:first-child::before { content: ''; display: inline-block; vertical-align: 1px; width: calc(var(--f-dash) * 6px); height: 6px; margin-right: calc(var(--f-dash) * 6px);
+body.f-dash .rs > :first-child::before { content: ''; display: inline-block; vertical-align: 1px; width: calc(var(--f-dash) * 6px); height: 6px; margin-right: calc(var(--f-dash) * 6px);
   border-radius: 50%; opacity: var(--f-dash); background: var(--good); box-shadow: 0 0 6px var(--good); }
 
 /* ── type */
 /* monospace creeps into the readout labels */
-body.f-mono .rs > span:first-child { font-family: 'JetBrains Mono', monospace; font-size: calc(1em - var(--f-mono) * 1.5px); }
+body.f-mono .rs > :first-child { font-family: 'JetBrains Mono', monospace; font-size: calc(1em - var(--f-mono) * 1.5px); }
 /* Grandma's room: handwritten kickers, headings and the year */
 body.s-hand .kicker, body.s-hand .side h3, body.s-hand .era { font-family: 'Caveat', cursive; font-size: 18px; text-transform: none; letter-spacing: 0; }
 /* the first data center on: mono headings */
