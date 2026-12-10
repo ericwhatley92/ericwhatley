@@ -17,6 +17,7 @@ import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN } from '../conten
 import { ACHIEVEMENTS, ACH_IDS } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
+import { FEATURES, weightsAt, paramsAt, stageOf } from '../ui/stages.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -649,6 +650,24 @@ test('the look: each age is its own, its end differs from its start, and changes
     if (keep == null) localStorage.removeItem('ew:recursion-look'); else localStorage.setItem('ew:recursion-look', keep);
     if (style == null) document.body.removeAttribute('style'); else document.body.setAttribute('style', style);
   }
+});
+
+test('the interface grows up: features fade in and out, never jump, and each stage looks different', () => {
+  for (const [id, a, b, c, d] of FEATURES) ok(a < b && b <= c && c < d, `feature ${id}: its window is out of order`);
+  const ATMOS = ['paper', 'peg', 'rack', 'mesh', 'dash', 'blue'];   // full backdrops (the scanline is a thin band)
+  let prev = weightsAt(-0.5), prevP = paramsAt(-0.5);
+  for (let e = -0.5; e <= 7.5; e += 0.01) {
+    const w = weightsAt(e), p = paramsAt(e);
+    for (const id in w) ok(Math.abs(w[id] - prev[id]) < 0.12, `${id} jumps at era ${e.toFixed(2)} (every fade spans at least an eighth of an age)`);
+    for (const k in p) ok(Math.abs(p[k] - prevP[k]) < (k === 'track' ? 0.01 : 1.5), `${k} jumps at era ${e.toFixed(2)}`);
+    ok(ATMOS.filter((id) => w[id] > 0).length <= 3, `more than three backdrops at era ${e.toFixed(2)}`);
+    prev = w; prevP = p;
+  }
+  // each of the six stages of Ages I and II has a different set of features at full strength
+  const sig = (e) => Object.entries(weightsAt(e)).filter(([, v]) => v > 0.6).map(([k]) => k).sort().join(',');
+  const stages = [0.1, 0.5, 0.95, 1.3, 1.6, 1.95].map((e) => [stageOf(e), sig(e)]);
+  ok(stages.map(([s]) => s).join() === '1a,1b,1c,2a,2b,2c', `stages: ${stages.map(([s]) => s)}`);
+  for (let i = 1; i < stages.length; i++) ok(stages[i][1] !== stages[i - 1][1], `${stages[i][0]} looks like ${stages[i - 1][0]}`);
 });
 
 export async function run(report = () => {}) {

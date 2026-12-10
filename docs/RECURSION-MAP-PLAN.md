@@ -58,6 +58,11 @@ Enter to zoom in, Esc/Backspace to zoom out), works on a phone (pinch, tap), pau
   the building you zoomed into, generations by tier, power draw, output share.
 - Test: the seeded layout is stable for a seed and differs between seeds; opening/closing the map
   changes nothing in the state.
+- **Seeds (Eric: every player gets a generated seed unless they choose one).** New games already draw a
+  random 32-bit seed (`crypto.getRandomValues`), so two players share one only by chance. Add: your seed
+  shown in Records (copyable, short form like `7F3A-91C2`), and *Start over* offers an optional "use this
+  seed" box, so a player can replay or share a universe. A typed seed is hashed to the same 32 bits. The
+  seed stays the same through distillations, Singularities and Migrations.
 
 ### M2: the Solar System and the Galaxy
 - Star system: the Sun with the swarm and Matrioshka layers, the planets on seeded orbits (Mercury,

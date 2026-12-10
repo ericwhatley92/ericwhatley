@@ -6,6 +6,7 @@
 // the goal's counters back, but the look never goes backwards).
 import { ageProgress } from './render.js';
 import { store } from '../../utils.js';
+import { applyStages } from './stages.js';
 
 // [start, end] per age. accent: the highlight; la: the light theme's, where the dark one's can't be darkened
 // into something distinct; tint: the hue of the page; top/bot: the scene's sky.
@@ -62,10 +63,12 @@ function target(age, p, light, skin) {
 }
 
 const VARS = { bg: '--bg', card: '--card', card2: '--card2', line: '--line', accent: '--accent', ink: '--accent-ink', cell: '--cell' };
-let cur = null, mode = '', last = 0, shown = {}, high = store.get('recursion-look', { age: 0, p: 0 }), saved = '';
+let era = null, eraOverride = null, cur = null, mode = '', last = 0, shown = {}, high = store.get('recursion-look', { age: 0, p: 0 }), saved = '';
 const out = { top: '#04060b', bot: '#101a2c', glow: '#58a6ff', p: 0 };
 // what the scene paints with, already blended
 export const look = () => out;
+// for checking the look: pin the era (0 … 7) from the console, or null to follow the game again
+export const setEra = (e) => { eraOverride = e; };
 
 // call often (every redraw); `skin` is a shop color that replaces the accent, or null
 export function updateLook(s, skin = null) {
@@ -75,10 +78,16 @@ export function updateLook(s, skin = null) {
   else if (p > high.p) high.p = p;
   const keep = `${high.age}|${high.p.toFixed(2)}`;
   if (keep !== saved) { store.set('recursion-look', high); saved = keep; }
-  const want = target(s.age, high.p, light, skin);
+  const ov = eraOverride == null ? null : [Math.min(7, Math.floor(eraOverride) + 1), Math.min(1, eraOverride - Math.min(6, Math.floor(eraOverride)))];
+  const want = ov ? target(ov[0], ov[1], light, skin) : target(s.age, high.p, light, skin);
   const m = `${light}|${skin}`;
-  if (!cur || m !== mode) cur = want;   // first paint, a theme switch or a new skin: no slow fade from the wrong colors
+  if (!cur || m !== mode || ov) cur = want;   // first paint, a theme switch or a new skin: no slow fade from the wrong colors
   else { const k = 1 - Math.exp(-Math.min(1, now - last) / TAU); for (const key in cur) cur[key] = mix(cur[key], want[key], k); }
+  // the era: how far the story has got, eased the same way, driving everything that isn't a color
+  const eWant = eraOverride ?? s.age - 1 + high.p;
+  if (era == null || eraOverride != null) era = eWant;
+  else era += (eWant - era) * (1 - Math.exp(-Math.min(1, now - last) / TAU));
+  applyStages(era);
   mode = m; last = now;
   const st = document.body.style;
   for (const [key, v] of Object.entries(VARS)) { const h = hex(cur[key]); if (shown[key] !== h) { st.setProperty(v, h); shown[key] = h; } }
