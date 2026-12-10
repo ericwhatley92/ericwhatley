@@ -379,12 +379,12 @@ export function paneDistill(s) {
     <div class="autos">${AUTOMATION.map((a) => {
       const open = S.autoOpen(s, a.key);
       const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label>`
-        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt">× Knowledge earned</label>`
+        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt"> <b><u>×</u></b> Knowledge earned</label>`
         : a.key === 'power' && open ? `<label class="small">keep <input type="number" min="0" max="50" step="5" value="${S.autoNum(s, 'powerSpare')}" data-auto-num="powerSpare">% spare</label> <label class="small">spend up to <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'powerBudget')}" data-auto-num="powerBudget">% of capital a second on it</label>`
         : a.key === 'train' && open ? `<label class="small">when a run costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'trainAt')}" data-auto-num="trainAt">% of compute</label>`
         : a.key === 'upgrades' && open ? `<label class="small">when one costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'upAt')}" data-auto-num="upAt">% of compute</label>` : '';
       return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
-        <span class="small muted">${open ? esc(a.desc) : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at ${a.know} Knowledge earned (all time; you have ${S.knowEver(s)}).`}</span>${extra}</div>`;
+        <span class="small muted">${open ? esc(a.desc).replace(/multiple/, '<b><u>multiple</u></b>') : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at ${a.know} Knowledge earned (all time; you have ${S.knowEver(s)}).`}</span>${extra}</div>`;
     }).join('')}</div>`;
 }
 
@@ -392,7 +392,7 @@ function singularityBox(s) {
   const P = s.prestige, g = S.shardGain(s), ready = s.tech.includes('asi');
   return `<div class="prestige sing">
       <p class="kicker">Prestige · layer 2 of 5</p><h2>The Singularity</h2>
-      <p class="small">Fold everything this cycle learned into <b>Intelligence Shards</b>. A Singularity resets what a distillation does, and also Knowledge and the Computational, Intellectual, Industrial and Humanist trees. The Temporal and Expansionist trees, automation and achievements stay.</p>
+      <p class="small">Fold everything this cycle learned into <b>Intelligence Shards</b>. A Singularity resets what a distillation does, and also Knowledge and the Computational, Intellectual, Industrial and Humanist trees, and the Temporal nodes that add compute. The rest of the Temporal tree, the Expansionist tree, automation and achievements stay.</p>
       <p class="small">Each Shard ever earned: compute +${SHARD_COMPUTE * 100}%, and the data wall moves out with (1 + Shards)^1.5, so the next cycle climbs faster and further. Spend Shards in the Expansionist tree.</p>
       <p>Shards: <b class="mono">${P.shards}</b> to spend · <b class="mono">${P.shardsAll}</b> earned · ${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}</p>
       <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="singBtn"></span>' : 'Needs Superintelligence this run'}</button>
@@ -404,7 +404,7 @@ function migrationBox(s) {
   const P = s.prestige, g = S.legacyGain(s), ready = s.tech.includes('solarmind');
   return `<div class="prestige mig">
       <p class="kicker">Prestige · layer 3 of 5</p><h2>The Great Migration</h2>
-      <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring, the settled worlds, the Dyson swarm, the Matrioshka layers, your probes’ star systems and the black hole. Each layer built adds 25% to the Legacy it pays. The Temporal and Fundamental trees, automation and achievements stay.</p>
+      <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring, the settled worlds, the Dyson swarm, the Matrioshka layers, your probes’ star systems and the black hole. Each layer built adds 25% to the Legacy it pays. The Fundamental tree, the Temporal tree’s offline nodes, automation and achievements stay.</p>
       <p class="small">Each Legacy ever earned: +${LEGACY_SHARDS * 100}% Shards from every Singularity. Spend Legacy in the Fundamental tree.</p>
       <p>Legacy: <b class="mono">${P.legacy}</b> to spend · <b class="mono">${P.legacyAll}</b> earned · ${P.migrations} Migration${P.migrations === 1 ? '' : 's'}</p>
       <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="migBtn"></span>' : 'Needs The Solar Mind this run'}</button>

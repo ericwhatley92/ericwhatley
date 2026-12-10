@@ -625,7 +625,8 @@ export function distill(s) {
 // layer-1 trees too (the Temporal and Expansionist trees stay), for Intelligence Shards.
 // Orbital Ring segments built this run raise the Shards (a reason to reach orbit before the Singularity)
 export const shardGain = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledgeAll / SHARD_DIV) * (1 + RING_SHARDS * s.prestige.ring) * legacyMul(s) * M(s, 'shardGain')) : 0);
-const kept = (id) => NODES[id].tree === 'temporal' || NODES[id].cur === 'shards' || NODES[id].cur === 'legacy';
+// Temporal nodes stay, except the ones marked resets (they add compute: kept, they'd boost every short run after a reset)
+const kept = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NODES[id].cur === 'shards' || NODES[id].cur === 'legacy';
 export function singularity(s) {
   const g = shardGain(s);
   if (!has(s, 'asi')) return 'Needs Superintelligence first.';
@@ -653,7 +654,7 @@ function keepThrough(s) {
 // does, and also Shards, the Expansionist tree and the Ring, for Legacy. Legacy grows with the log of
 // the Shards earned, so the Shard snowball of one era is worth a steady few Legacy, not a runaway.
 export const legacyGain = (s) => (has(s, 'solarmind') ? Math.floor(Math.log2(1 + s.prestige.shardsAll / LEGACY_DIV) * (1 + LAYER_LEGACY * s.prestige.layers) * M(s, 'legacyGain')) : 0);
-const keptMig = (id) => NODES[id].tree === 'temporal' || NODES[id].cur === 'legacy';
+const keptMig = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NODES[id].cur === 'legacy';
 export function greatMigration(s) {
   if (!has(s, 'solarmind')) return 'Needs The Solar Mind first.';
   const g = legacyGain(s);

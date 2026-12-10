@@ -80,7 +80,7 @@ Object.assign(NODES, {
   c_tier: { tree: 'computational', name: 'Economies of scale', cost: 40, after: 'c3', fx: { add: { tierPay: 0.25 } }, desc: 'Building milestones (25, 50, 100…) multiply output ×2.25 instead of ×2.' },
   c_tier2: { tree: 'computational', name: 'Bulk discount', cost: 80, after: 'c_tier', fx: { mul: { tierAt: 0.85 } }, desc: 'Milestones come 15% sooner (21, 43, 85…).' },
   c_k1: { tree: 'computational', name: 'Hand-tuned', cost: 150, after: 'c_combo', group: 'comp', fx: { mul: { click: 25, compute: 0.7 }, add: { clickCrit: 0.05 } }, desc: 'Keystone. Clicks ×25 and critical clicks twice as likely; all other compute ×0.7.' },
-  c_k2: { tree: 'computational', name: 'Hands off', cost: 150, after: 'c4', group: 'comp', noClick: true, fx: { mul: { compute: 4 } }, desc: 'Keystone. No clicking at all; compute ×4.' },
+  c_k2: { tree: 'computational', name: 'Hands off', cost: 150, after: 'c4', group: 'comp', noClick: true, fx: { mul: { compute: 3 } }, desc: 'Keystone. No clicking at all; compute ×3.' },
   // 🏭 Industrial: supply and power
   n_bulk: { tree: 'industrial', name: 'Bulk orders', cost: 5, after: 'n1', fx: { mul: { bulk: 0.85 } }, desc: 'Buying 10 or more at once costs 15% less.' },
   n_fab: { tree: 'industrial', name: 'Vertical integration', cost: 30, after: 'n1', fx: { mul: { 'b:fab': 2, 'b:foundry': 2 } }, desc: 'AI-designed Fabs and Self-designing Foundries ×2.' },
@@ -98,13 +98,13 @@ Object.assign(NODES, {
   h_k1: { tree: 'humanist', name: 'Popular mandate', cost: 150, after: 'h_good', group: 'hum', fx: { add: { trustFloor: 35 }, mul: { capital: 0.7 } }, desc: 'Keystone. Trust never falls below 60; capital ×0.7.' },
   h_k2: { tree: 'humanist', name: 'Move fast', cost: 150, after: 'h4', group: 'hum', fx: { mul: { capital: 3 }, add: { trustDrift: 1 } }, desc: 'Keystone. Capital ×3; trust drifts down 1 a minute.' },
   // ⏳ Temporal: away (offline) and tempo (the shape of a run)
-  t_sprint: { tree: 'temporal', name: 'Fresh start', cost: 5, after: 't1', when: 'sprint', mins: 10, fx: { mul: { compute: 3 } }, desc: 'Compute ×3 for the first 10 minutes of a run.' },
-  t_sprint2: { tree: 'temporal', name: 'Long sprint', cost: 20, after: 't_sprint', fx: { add: { sprintMin: 10 } }, desc: 'Fresh start (and every other first-minutes bonus) lasts 10 minutes longer.' },
-  t_back: { tree: 'temporal', name: 'Welcome back', cost: 15, after: 't2', when: 'back', fx: { mul: { compute: 2 } }, desc: 'After time away, compute ×2 for as long as you were gone, up to 30 minutes.' },
-  t_bloom: { tree: 'temporal', name: 'Late bloomer', cost: 45, after: 't_sprint2', ramp: { on: 'compute', perMin: 0.01, max: 1 }, desc: 'Compute +1% for every minute of this run, up to +100%.' },
+  t_sprint: { tree: 'temporal', resets: true, name: 'Fresh start', cost: 5, after: 't1', when: 'sprint', mins: 10, fx: { mul: { compute: 3 } }, desc: 'Compute ×3 for the first 10 minutes of a run. Resets with a Singularity.' },
+  t_sprint2: { tree: 'temporal', resets: true, name: 'Long sprint', cost: 20, after: 't_sprint', fx: { add: { sprintMin: 10 } }, desc: 'Fresh start (and every other first-minutes bonus) lasts 10 minutes longer. Resets with a Singularity.' },
+  t_back: { tree: 'temporal', resets: true, name: 'Welcome back', cost: 15, after: 't2', when: 'back', fx: { mul: { compute: 2 } }, desc: 'After time away, compute ×2 for as long as you were gone, up to 30 minutes. Resets with a Singularity.' },
+  t_bloom: { tree: 'temporal', resets: true, name: 'Late bloomer', cost: 45, after: 't_sprint2', ramp: { on: 'compute', perMin: 0.01, max: 1 }, desc: 'Compute +1% for every minute of this run, up to +100%. Resets with a Singularity.' },
   t_patient: { tree: 'temporal', name: 'Patience', cost: 30, after: 't2', fx: { mul: { 'autoAt:distill': 0.5 } }, desc: 'Auto-distill unlocks at 40 Knowledge earned instead of 80.' },
   t_k1: { tree: 'temporal', name: 'Dreamer', cost: 150, after: 't4', group: 'tmp', offline: { rate: 1, hours: 8760 }, fx: { mul: { compute: 0.8 } }, desc: 'Keystone. Offline at full speed for up to a year; compute ×0.8.' },
-  t_k2: { tree: 'temporal', name: 'Present tense', cost: 150, after: 't_bloom', group: 'tmp', noOffline: true, fx: { mul: { compute: 1.5 } }, desc: 'Keystone. Compute ×1.5; nothing happens while the page is closed.' },
+  t_k2: { tree: 'temporal', resets: true, name: 'Present tense', cost: 150, after: 't_bloom', group: 'tmp', noOffline: true, fx: { mul: { compute: 1.5 } }, desc: 'Keystone. Compute ×1.5; nothing happens while the page is closed. Resets with a Singularity.' },
   // 🧠 Intellectual: study (research) and models (training)
   i_lit: { tree: 'intellectual', name: 'Literature review', cost: 3, after: 'i1', fx: { mul: { tech: 0.9 } }, desc: 'Breakthroughs cost 10% less research.' },
   i_eureka: { tree: 'intellectual', name: 'Eureka', cost: 25, after: 'i_lit', fx: { add: { eureka: 0.1 } }, desc: 'Each breakthrough has a 10% chance to make the next one free.' },
@@ -112,7 +112,7 @@ Object.assign(NODES, {
   i_scale: { tree: 'intellectual', name: 'Scaling laws', cost: 30, after: 'i2', syn: [{ on: 'compute', per: 'gen', x: 0.05 }], desc: 'Compute +5% for each model generation this run.' },
   i_lab: { tree: 'intellectual', name: 'Lab partnerships', cost: 40, after: 'i3', syn: [{ on: 'b:lab', per: 'theorem', x: 0.05 }], desc: 'Autonomous Labs +5% for every Theorem Engine you own.' },
   i_k1: { tree: 'intellectual', name: 'Theory first', cost: 150, after: 'i4', group: 'int', fx: { mul: { research: 4, compute: 0.75 } }, desc: 'Keystone. Research ×4; compute ×0.75.' },
-  i_k2: { tree: 'intellectual', name: 'Applied research', cost: 150, after: 'i_scale', group: 'int', fx: { mul: { research: 0.5, compute: 2.5 } }, desc: 'Keystone. Research ×0.5; compute ×2.5.' },
+  i_k2: { tree: 'intellectual', name: 'Applied research', cost: 150, after: 'i_scale', group: 'int', fx: { mul: { research: 0.5, compute: 2 } }, desc: 'Keystone. Research ×0.5; compute ×2.' },
   // bridges: each needs a node from both neighbors
   b_cn: { tree: 'computational', name: 'Overclocked racks', cost: 25, after: ['c3', 'n2'], fx: { mul: { 'b:datacenter': 1.5, 'b:campus': 1.5 } }, desc: 'Data Centers and Hyperscale Campuses ×1.5.' },
   b_nh: { tree: 'industrial', name: 'Fair automation', cost: 30, after: ['n3', 'h2'], fx: { mul: { 'b:factory': 1.5, disp: 0.85 } }, desc: 'Robotic Factories ×1.5; displacement ×0.85.' },
@@ -140,7 +140,7 @@ Object.assign(NODES, {
   x_gal: { tree: 'expansionist', cur: 'shards', name: 'Galactic charts', cost: 20, after: 'x_probe', fx: { mul: { galaxy: 2 } }, desc: 'In Age VII, what the galaxy adds to the ceiling ×2.' },
   x_hive: { tree: 'expansionist', cur: 'shards', name: 'Hive minds', cost: 16, after: 'x_gal', fx: { mul: { 'b:starhive': 2 } }, desc: 'Stellar Hives ×2.' },
   x_sim: { tree: 'expansionist', cur: 'shards', name: 'Sandbox', cost: 18, after: 'x_gal', fx: { mul: { 'cost:simciv': 0.7 } }, desc: 'Simulated Civilizations cost 30% less.' },
-  x_k1: { tree: 'expansionist', cur: 'shards', name: 'Deep roots', cost: 25, after: 'x_comp', group: 'shard', fx: { mul: { know: 3, shardGain: 0.5 } }, desc: 'Keystone. Knowledge gain ×3; Shards from a Singularity ×0.5.' },
+  x_k1: { tree: 'expansionist', cur: 'shards', name: 'Deep roots', cost: 25, after: 'x_comp', group: 'shard', fx: { mul: { know: 1.5, shardGain: 0.6 } }, desc: 'Keystone. Knowledge gain ×1.5; Shards from a Singularity ×0.6.' },
   x_k2: { tree: 'expansionist', cur: 'shards', name: 'Wide reach', cost: 25, after: 'x_ring', group: 'shard', fx: { mul: { matcost: 0.5, know: 0.7 } }, desc: 'Keystone. Everything bought with materials costs half; Knowledge gain ×0.7.' },
   f_grant: { tree: 'fundamental', cur: 'legacy', name: 'Instinct of ages', cost: 3, after: 'f1', grant: ['x1', 'x2', 'x3', 'x_inst2', 'x_kit', 'x_comp'], desc: 'Also owns Second nature, Founding kit and Compound interest, through every Great Migration.' },
   f_shard: { tree: 'fundamental', cur: 'legacy', name: 'Shard memory', cost: 3, after: 'f2', fx: { mul: { shardGain: 1.5 } }, desc: 'Shards from a Singularity ×1.5.' },
@@ -163,6 +163,8 @@ export const NODE_IDS = Object.keys(NODES);
 // ── the shape of a tree (T2 of docs/RECURSION-TREE-PLAN.md)
 // Prerequisites: `after` is one id or a list (all of them); `any` is a list (one of them is enough).
 // `group`: nodes sharing a group are exclusive (the keystone pairs): owning one locks the others.
+// `resets`: a Temporal node that goes with a Singularity like the other regions (Temporal nodes otherwise
+//   stay). For the ones that add compute: kept, they'd boost every short run of the next cycle.
 // Effects beyond fx.mul / fx.add, read by engine/sim.js:
 //   when: 'trust' (trust above N.over), 'spare' (power headroom at least N.spare), 'sprint' (the first
 //         N.mins minutes of a run, plus fx.add.sprintMin from other nodes), 'back' (after time away):

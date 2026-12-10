@@ -240,3 +240,8 @@ today's pacing for a typical build, with no build more than 25% ahead:
 4. **Region names and the ring order** (Computational, Industrial, Humanist, Temporal, Intellectual):
    keep, or rename?
 5. Anything you'd cut or add before T2 starts on the engine.
+
+## Changed after the long runs (2026-12-10)
+- **Deep roots** (x_k1): Knowledge ×3 / Shards ×0.5 → Knowledge ×1.5 / Shards ×0.6. Knowledge compounds through the wall; ×3 gave 100× the Shards.
+- **Fresh start, Long sprint, Welcome back, Late bloomer, Present tense** now reset with a Singularity (`resets: true`). Kept, they boosted every short run after one.
+- **Hands off** (c_k2) compute ×4 → ×3; **Applied research** (i_k2) compute ×2.5 → ×2.

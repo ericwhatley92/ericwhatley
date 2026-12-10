@@ -37,11 +37,14 @@ export const BUILDS = {
   idler: ['t1', 't_sprint', 'c1', 'i1', 'n1', 'h1', 't2', 't_back', 't_sprint2', 't_patient', 't_bloom', 'c2', 'c3', 't3', 'b_ti', 't4', 't_k2'],
 };
 export const XBUILD = ['x1', 'x2', 'x_inst2', 'x3', 'x_kit', 'x_comp', 'x4', 'x_k1', 'x_mat', 'x_fail', 'x_settle', 'x_ring', 'x_drone', 'x_lag', 'x_gen5', 'x5', 'x_swarm', 'x_star', 'x_probe', 'x_bh', 'x_gal', 'x_hive', 'x_sim'];
-export const treePlan = (name) => ({ ...PRESTIGE, tree: name === 'greedy' ? 'greedy' : [...BUILDS[name], ...REST], xtree: name === 'old' ? PRESTIGE.xtree : XBUILD });
-export function greedyBuy(s, cur = 'knowledge') {
+// the Legacy order: memory first (grants, Shards, the wall), then what carries the Ring and shells, then stars
+export const FBUILD = ['f1', 'f_grant', 'f2', 'f_shard', 'f_wall', 'f3', 'f_ring', 'f_swarm', 'f4', 'f_k1', 'f_hive', 'f_layer', 'f_star', 'f_bh', 'f_yards', 'f_sim', 'f_gal', 'f_depth', 'f5'];
+export const treePlan = (name) => (name === 'old' ? PRESTIGE
+  : { ...PRESTIGE, tree: name === 'greedy' ? 'greedy' : [...BUILDS[name], ...REST], xtree: XBUILD, ftree: FBUILD });
+export function greedyBuy(s, cur = 'knowledge', skip = []) {
   // rank everything buyable once, buy down the list, and look again (up to three passes: a bought node can open others)
   for (let pass = 0; pass < 3; pass++) {
-    const can = Object.keys(NODES).filter((id) => (NODES[id].cur ?? 'knowledge') === cur && !S.nodeNeed(s, id));
+    const can = Object.keys(NODES).filter((id) => (NODES[id].cur ?? 'knowledge') === cur && !skip.includes(id) && !S.nodeNeed(s, id));
     if (!can.length) return;
     const base = S.rates(s).compute + 1e-30, P = s.prestige, val = {};
     for (const id of can) {
@@ -60,7 +63,7 @@ export function greedyBuy(s, cur = 'knowledge') {
     if (!bought) return;
   }
 }
-const buyTree = (s, plan) => { if (plan.tree === 'greedy') greedyBuy(s); else if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id); };
+const buyTree = (s, plan) => { if (plan.tree === 'greedy') greedyBuy(s, 'knowledge', plan.skip); else if (plan.tree) for (let pass = 0; pass < 20; pass++) for (const id of plan.tree) S.treeBuy(s, id); };
 
 const MARKS = {
   rack: (s) => (s.b.rack ?? 0) >= 1, dc: (s) => (s.b.datacenter ?? 0) >= 1, campus: (s) => (s.b.campus ?? 0) >= 1,
@@ -115,7 +118,7 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     }
     if (plan.sing && plan.mig !== false && S.legacyGain(s) >= 1) {
       log.push(`${Math.round(s.playT - t0)}s MIGRATION +${S.legacyGain(s)} legacy (shards ${s.prestige.shardsAll})`); S.greatMigration(s);
-      for (let pass = 0; pass < 10; pass++) for (const id of FTREE) S.treeBuy(s, id);
+      for (let pass = 0; pass < 10; pass++) for (const id of plan.ftree ?? FTREE) S.treeBuy(s, id);
       buyTree(s, plan);
     }
     const mat = S.materialsWanted(s) && S.bestMaterials(s);

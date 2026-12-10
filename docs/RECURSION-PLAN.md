@@ -284,10 +284,39 @@ III. The first clicker run was 24% ahead at the Singularity: *Economies of scale
 milestone, ×4.8 on a building past 400. It now pays ×2.25, and *Bulk discount* brings milestones 15%
 sooner instead of 20%.
 
-Not measured yet: the later cycles (Ages IV–VII) with the Shards and Legacy trees, which take the bot
-40+ hours a build. The guards from before still hold by construction: only n5, x3 and f_wall move the
-data wall, and the one node that multiplies Knowledge from Shards (*Deep roots*, x_k1) halves the next
-Shards to pay for it. Watch that one in a long run.
+**Later cycles (2026-12-10).** The same builds, now with the new Shards order (`XBUILD`) and Legacy
+order (`FBUILD`), to 40 hours (the baseline to 72). Hours played:
+
+| build | first Singularity | Age IV | Age V | first Migration (Legacy) |
+|---|---|---|---|---|
+| baseline (old trees) | 18.4 | 26.4 | 36.9 | 39.6 (5) |
+| greedy | 17.3 (−6%) | 26.9 (+2%) | 29.8 (−19%) | 31.6 (12) |
+| clicker | 16.0 (−13%) | 22.0 (−17%) | 28.5 (−23%) | 31.0 (1) |
+| researcher | 17.7 (−4%) | 23.9 (−9%) | 33.6 (−9%) | 35.9 (6) |
+| idler | 19.9 (+8%) | 24.6 (−7%) | 34.8 (−6%) | 37.2 (6) |
+| industrialist | 20.1 (+9%) | 28.2 (+7%) | 39.2 (+6%) | after 40 h |
+
+The bot Migrates as soon as it would earn any Legacy, so the Migration column isn't like for like (the
+clicker left with 1); Age V is the fair comparison. The baseline after 72 h: 38 Singularities, two
+Migrations, 16 Legacy, still in Age V. No build reached Age VI in these runs, so Ages VI–VII are still
+unmeasured with the new trees.
+
+The first 72-hour greedy run was 40% ahead from the second cycle on. Two causes, found by replaying the
+six hours after the first Singularity from one saved state:
+- **Deep roots** (x_k1) was Knowledge ×3, Shards ×½: 44,000 Shards in those six hours against 428
+  without it. Knowledge feeds itself (compute +2% each and the wall ×(1+K)^1.5, so more Knowledge),
+  and Shards push the wall out again, so a flat Knowledge multiplier compounds; halving the Shards
+  didn't pay for it. Now Knowledge ×1.5, Shards ×0.6.
+- **The new Temporal nodes stayed through Singularities** (the region is kept for its offline
+  nodes): *Fresh start*, *Long sprint*, *Welcome back*, *Late bloomer* and *Present tense* then
+  boosted every short run of the next cycle, about twice as fast. They now reset with a Singularity
+  (`resets: true`); the offline nodes and *Patience* stay.
+- Also trimmed, since late cycles have millions of Knowledge and rebuy every keystone at once:
+  *Hands off* ×4 → ×3, *Applied research* ×2.5 → ×2.
+
+Still to watch: greedy's first Migration pays 12 Legacy against the baseline's 5, and its Shards
+afterwards run far ahead (7.7×10⁸ at 40 h). That's the second era; it needs runs past 72 h.
+*Remembered universes* (f_depth, Knowledge ×2 a level) is in the same loop as Deep roots was.
 
 A bug the bot found: *Spare capacity*'s condition re-added every building's power draw on each
 modifier lookup, which made a run eight times slower. Tree conditions are now worked out once a step.

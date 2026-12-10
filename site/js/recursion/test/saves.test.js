@@ -918,6 +918,16 @@ test('Legacy nodes carry through a Singularity: two Ring segments, ten collector
   eq(Save.validateState(s), null);
 });
 
+test('a Singularity keeps the offline Temporal nodes and takes the ones that add compute', () => {
+  const s = S.newState(5);
+  Object.assign(s.prestige, { knowledge: 1000, knowledgeAll: 1e6 });
+  for (const id of ['t1', 't_sprint', 't2', 't_back', 't_sprint2', 't_patient']) eq(S.treeBuy(s, id), null, id);
+  s.tech.push('asi');
+  eq(S.singularity(s), null);
+  for (const id of ['t1', 't2', 't_patient']) ok(s.prestige.tree.includes(id), `${id} lost`);
+  for (const id of ['t_sprint', 't_back', 't_sprint2']) ok(!s.prestige.tree.includes(id), `${id} kept`);
+  eq(Save.validateState(s), null);
+});
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');
