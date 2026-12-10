@@ -1053,6 +1053,21 @@ test('everything else (map v2): generated stars, planets, regions and galaxies o
   } finally { dlg.remove(); }
 });
 
+test('the specialization trees: a keystone you can no longer buy isn’t counted in “owned” or “to buy”', async () => {
+  const { startTreeView } = await import('../ui/treeview.js');
+  const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
+  const holder = document.createElement('div'); holder.innerHTML = f.slice(f.indexOf('<dialog id="trees"'), f.indexOf('</dialog>', f.indexOf('<dialog id="trees"')) + 9);
+  const dlg = holder.firstElementChild; dlg.id = 'trees-test'; document.body.append(dlg);
+  try {
+    const total = (s) => { const tv = startTreeView(dlg, () => s); tv.open('knowledge'); const m = dlg.querySelector('.tv-have')?.textContent.match(/(\d+)\/(\d+) owned/); dlg.close(); return m && [+m[1], +m[2]]; };
+    const s = S.newState(4); s.prestige.distills = 1; s.prestige.knowledgeAll = 1;
+    const before = total(s);
+    ok(before, 'the tree shows an owned count');
+    s.prestige.tree = ['c_k1'];
+    eq(total(s), [1, before[1] - 1], 'owning one keystone leaves its pair out of the total');
+  } finally { dlg.remove(); }
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');

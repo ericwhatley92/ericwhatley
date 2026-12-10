@@ -152,6 +152,8 @@ export function nodeState(s, id) {
   if (!why) return own ? 'own can' : 'can';
   return /^Needs/.test(why) ? 'locked' : own ? 'own' : 'open';
 }
+// what the counts count: a keystone whose pair-mate you own can't be bought, so it's left out
+const buyable = (s, ids) => ids.filter((id) => nodeState(s, id) !== 'shut');
 const STATE_WORD = (st) => (st.includes('own') ? 'Owned' : st === 'shut' ? 'Locked by your other choice' : st === 'locked' ? 'Not reachable yet' : st.includes('can') ? 'Can buy' : 'Not enough to buy');
 
 export function startTreeView(dlg, getState) {
@@ -243,13 +245,13 @@ export function startTreeView(dlg, getState) {
     }
     const side2 = `${now}|${sel}`;
     if (side2 !== sideSig) { sideSig = side2; const f = document.activeElement?.dataset?.node; side.innerHTML = panel(s); if (f) side.querySelector(`[data-node="${f}"]`)?.focus(); }
-    L.lanes.forEach((ln, i) => { const own = ln.ids.filter((id) => P.tree.includes(id)).length, can = ln.ids.filter((id) => nodeState(s, id).includes('can')).length; for (const el of dlg.querySelectorAll(`[data-lane-n="${i}"]`)) { const t = `${own}/${ln.ids.length}${can ? ` · ${can} to buy` : ''}`; if (el.textContent !== t) el.textContent = t; } });
+    L.lanes.forEach((ln, i) => { const ids = buyable(s, ln.ids), own = ids.filter((id) => P.tree.includes(id)).length, can = ids.filter((id) => nodeState(s, id).includes('can')).length; for (const el of dlg.querySelectorAll(`[data-lane-n="${i}"]`)) { const t = `${own}/${ids.length}${can ? ` · ${can} to buy` : ''}`; if (el.textContent !== t) el.textContent = t; } });
   }
 
   function panel(s) {
     const C = CURS.find((c) => c.cur === cur), have = s.prestige[cur], P = s.prestige;
-    const owned = L.ids.filter((id) => P.tree.includes(id)).length;
-    const head = `<p class="tv-have"><b>${num(have)}</b> ${C.unit(have)} to spend <span class="muted">· ${owned}/${L.ids.length} owned</span></p>`;
+    const ids = buyable(s, L.ids), owned = ids.filter((id) => P.tree.includes(id)).length;
+    const head = `<p class="tv-have"><b>${num(have)}</b> ${C.unit(have)} to spend <span class="muted">· ${owned}/${ids.length} owned</span></p>`;
     const back = S.respecRefund(s, cur);
     const respec = back > 0 ? `<p class="small"><button type="button" class="btn btn-sm" data-respec="${cur}">↺ Take back ${num(back)} ${C.unit(back)}</button> <span class="muted">${s.t < 60 ? 'Free now.' : 'Restarts this run.'}</span></p>` : '';
     if (!sel) {

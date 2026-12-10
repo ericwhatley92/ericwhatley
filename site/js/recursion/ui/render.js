@@ -15,7 +15,7 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
-import { icon } from './art.js';
+import { icon, sprite } from './art.js';
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const need = (cur, amt) => `data-need="${cur} ${amt}"`;
@@ -220,7 +220,7 @@ function buildingRow(s, r, id, buyN) {
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
   const ok = outKind(B);
-  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
+  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${sprite(id)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
     ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
 }
 
@@ -231,7 +231,7 @@ export function panePower(s, r, ctx) {
     <div class="row between"><h3>Power</h3>${buyBar(ctx.buyN)}</div>
     <div class="list">${ids.map((id) => {
       const B = BUILDINGS[id], n = s.b[id] ?? 0;
-      return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${icon(B.icon)}<div><b>${esc(B.name)}</b>
+      return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${sprite(id)}<div><b>${esc(B.name)}</b>
         ${costLine(s, id, ctx.buyN)}<span class="small muted">+${num(B.cap)} MW each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
     }).join('')}</div>
     ${r.gasPenalty ? `<p class="small warn">Gas turbines are costing you ${num(r.gasPenalty, 1)} trust.</p>` : ''}

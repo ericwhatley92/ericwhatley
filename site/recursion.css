@@ -285,6 +285,9 @@ body.calm .spark { animation: none; }
 .ic.gi { fill: currentColor; stroke: none; }
 .item > .ic.gi { width: 28px; height: 28px; color: color-mix(in srgb, var(--accent) 55%, var(--muted)); }
 .item.locked > .ic.gi { color: var(--muted); }
+/* buildings: their painted sprite (the map's), a little larger than an icon */
+.item:has(> .spr) { grid-template-columns: 44px 1fr auto; padding-block: 6px; }
+.item > .spr { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
 .autoline { color: var(--accent); }
 .row.between { justify-content: space-between; } .row.between h3 { margin: 10px 0 6px; }
 .buyn { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }

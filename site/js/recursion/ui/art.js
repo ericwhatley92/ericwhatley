@@ -77,6 +77,8 @@ const P = {
   spark: '<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
+// a building's painted sprite, small (the Build tab's rows; the same pictures as the map's plots)
+export const sprite = (id) => `<img class="ic spr" src="/assets/recursion/sprites/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">`;
 // game-icons.net silhouettes where there is one; the older line drawings otherwise
 export const icon = (k) => (GI[k]
   ? `<svg class="ic gi" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="${GI[k]}"/></svg>`
