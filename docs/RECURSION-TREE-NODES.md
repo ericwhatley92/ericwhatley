@@ -33,6 +33,16 @@ doesn't track what the draft needed:
 - No save version 7: every old node kept its id and price, and new nodes only add, so old saves load
   as they are and nothing needs a refund. *Polymath* now means the 25 nodes of the old five chains.
 
+## Built (T5, Shards and Legacy trees)
+As drafted, except:
+- **x_age Running start** is left out (it skipped Age I for later runs); **x_gen5 Born wiser** (every
+  run starts at model generation 5) takes its place.
+- **x_comp Compound interest**: Knowledge gain +0.5% per breakthrough in the run you distill (distills
+  per cycle aren't counted).
+- **f_ring Old ring** and **f_layer Heirloom shell** keep their segments and shell through a
+  Singularity too, not only a Migration.
+- Grants now chain: Instinct of ages grants Second nature, which grants Warm start and the rest.
+
 ## 1. Knowledge tree (66 nodes)
 
 Five regions around the center, in a ring: Computational, Industrial, Humanist, Temporal,

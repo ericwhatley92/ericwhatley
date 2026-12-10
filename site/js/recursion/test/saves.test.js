@@ -878,11 +878,11 @@ test('the tree view lays out every tree with no two nodes overlapping, and a mad
   finally { for (const id in FAKE) delete NODES[id]; }
 });
 
-test('the Knowledge tree (T4): every node reachable, keystones in pairs, effects the engine reads, old prices kept', () => {
-  const know = NODE_IDS.filter((id) => !NODES[id].cur);
-  ok(know.length >= 60, `only ${know.length} Knowledge nodes`);
+test('the trees (T4, T5): every node reachable, keystones in pairs, effects the engine reads, old prices kept', () => {
+  const know = NODE_IDS;
+  ok(NODE_IDS.filter((id) => !NODES[id].cur).length >= 60 && NODE_IDS.filter((id) => NODES[id].cur === 'shards').length >= 20 && NODE_IDS.filter((id) => NODES[id].cur === 'legacy').length >= 18, 'trees smaller than planned');
   // reachable: buy everything that can be bought, over and over, taking one keystone of each pair
-  const s = S.newState(3); s.prestige.knowledge = 1e9; s.prestige.knowledgeAll = 1e9;
+  const s = S.newState(3); Object.assign(s.prestige, { knowledge: 1e9, knowledgeAll: 1e9, shards: 1e9, shardsAll: 1e9, legacy: 1e9, legacyAll: 1e9, sings: 1, migrations: 1 });
   for (let pass = 0; pass < 20; pass++) for (const id of know) if (!S.nodeNeed(s, id)) S.treeBuy(s, id);
   const groups = {};
   for (const id of know) if (NODES[id].group) (groups[NODES[id].group] ??= []).push(id);
@@ -904,6 +904,18 @@ test('the Knowledge tree (T4): every node reachable, keystones in pairs, effects
   // the old nodes cost what they did
   const OLD = { c1: 1, c2: 4, c3: 12, c4: 45, c5: 100, i1: 1, i2: 5, i3: 15, i4: 60, i5: 100, n1: 2, n2: 6, n3: 15, n4: 40, n5: 80, h1: 2, h2: 6, h3: 18, h4: 60, h5: 100, t1: 3, t2: 9, t3: 35, t4: 120, t5: 150 };
   for (const [id, c] of Object.entries(OLD)) eq(NODES[id].cost, c, `${id}'s price changed`);
+});
+
+test('Legacy nodes carry through a Singularity: two Ring segments, ten collectors, and grants that grant', () => {
+  const s = S.newState(4);
+  Object.assign(s.prestige, { legacy: 100, legacyAll: 100, migrations: 1, ring: 4, swarm: 30, knowledgeAll: 1e6 });
+  for (const id of ['f1', 'f_grant', 'f2', 'f3', 'f_ring', 'f_swarm']) eq(S.treeBuy(s, id), null, id);
+  for (const id of ['x_inst2', 'x_kit', 'x_comp', 'c2', 'h2']) ok(s.prestige.tree.includes(id), `${id} wasn’t granted`);
+  s.tech.push('asi');
+  eq(S.singularity(s), null);
+  eq(s.prestige.ring, 2, 'Ring segments kept'); eq(s.prestige.swarm, 10, 'collectors to start');
+  ok(s.prestige.tree.includes('c2') && (s.b.rack ?? 0) >= 25, 'grants or the founding kit lost in the Singularity');
+  eq(Save.validateState(s), null);
 });
 
 test('looking at the map changes nothing in the game', async () => {

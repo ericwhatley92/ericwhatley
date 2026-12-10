@@ -70,7 +70,7 @@ purchases carry over; anything removed or repriced is refunded once, like `treeR
 - **T3** (done: ui/treeview.js, opened from the Distill tab; laid out from the prerequisites alone) the tree view: a pannable graph with a details panel, keyboard reachable, readable on a phone
   (it can share the map's camera code from the map plan's M1).
 - **T4** (done; no save v7 was needed, see RECURSION-TREE-NODES.md) the Knowledge tree content, save v7, migration, refund and fixtures.
-- **T5** the Shards and Legacy trees.
+- **T5** (done) the Shards and Legacy trees.
 - **T6** the bot builds and the balance pass across the whole game; achievements updated (*Polymath*
   and new ones for keystones).
 - **T7** docs: RECURSION-PLAN.md's balance section rewritten with the new numbers.

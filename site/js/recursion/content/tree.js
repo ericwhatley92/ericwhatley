@@ -120,6 +120,44 @@ Object.assign(NODES, {
   b_ti: { tree: 'intellectual', name: 'Morning reading', cost: 25, after: ['t2', 'i2'], when: 'sprint', mins: 20, fx: { mul: { research: 1.5 } }, desc: 'Research ×1.5 for the first 20 minutes of a run.' },
   b_ic: { tree: 'intellectual', name: 'Compiler research', cost: 30, after: ['i2', 'c3'], syn: [{ on: 'compute', per: 'tech', x: 0.02 }], desc: 'Compute +2% for every breakthrough researched this run.' },
 });
+// the Shards and Legacy trees' branches (T5, Dec 2026). Shards: momentum (carrying runs forward), reach
+// (Ages IV–V) and ignition (Ages VI–VII). Legacy: memory (what a Migration keeps), stars and minds.
+Object.assign(NODES, {
+  x_inst2: { tree: 'expansionist', cur: 'shards', name: 'Second nature', cost: 4, after: 'x2', grant: ['c1', 'c2', 'i1', 'i2', 'n1', 'n2', 'h1', 'h2'], desc: 'Also owns Warm start, Distilled weights, Efficient silicon and Community ties, through every Singularity.' },
+  x_kit: { tree: 'expansionist', cur: 'shards', name: 'Founding kit', cost: 6, after: 'x2', start: { b: { rack: 25, grid: 5 } }, desc: 'Every run starts with 25 Server Racks and 5 Grid contracts.' },
+  x_comp: { tree: 'expansionist', cur: 'shards', name: 'Compound interest', cost: 8, after: 'x3', syn: [{ on: 'know', per: 'tech', x: 0.005 }], desc: 'Knowledge gain +0.5% for every breakthrough researched in the run you distill.' },
+  x_gen5: { tree: 'expansionist', cur: 'shards', name: 'Born wiser', cost: 15, after: 'x4', start: { gen: 5 }, desc: 'Every run starts with model generation 5.' },
+  x_mat: { tree: 'expansionist', cur: 'shards', name: 'Asteroid surveys', cost: 4, after: 'x3', fx: { mul: { materials: 1.5 } }, desc: 'Materials ×1.5.' },
+  x_fail: { tree: 'expansionist', cur: 'shards', name: 'Hardened orbit', cost: 5, after: 'x_mat', fx: { mul: { fail: 0.5 } }, desc: 'Orbital failures halved.' },
+  x_drone: { tree: 'expansionist', cur: 'shards', name: 'Drone swarms', cost: 6, after: 'x_fail', fx: { mul: { 'b:drones': 2 } }, desc: 'Repair Drones ×2.' },
+  x_settle: { tree: 'expansionist', cur: 'shards', name: 'Cheap land', cost: 6, after: 'x_mat', fx: { mul: { settlecost: 0.6 } }, desc: 'Settling a world costs 40% less.' },
+  x_lag: { tree: 'expansionist', cur: 'shards', name: 'Fast relays', cost: 8, after: 'x_settle', fx: { mul: { lag: 0.6 } }, desc: 'Light-lag effects ×0.6.' },
+  x_ring: { tree: 'expansionist', cur: 'shards', name: 'Ring engineers', cost: 10, after: ['x_fail', 'x_settle'], fx: { mul: { ringcost: 0.5 } }, desc: 'Orbital Ring segments cost half.' },
+  x_swarm: { tree: 'expansionist', cur: 'shards', name: 'Collector printing', cost: 10, any: ['x5', 'x_ring'], fx: { mul: { swarmcost: 0.5 } }, desc: 'Swarm collectors cost half.' },
+  x_star: { tree: 'expansionist', cur: 'shards', name: 'Brighter star', cost: 14, after: 'x_swarm', fx: { mul: { star: 2 } }, desc: 'The star ceiling ×2.' },
+  x_probe: { tree: 'expansionist', cur: 'shards', name: 'Fast probes', cost: 12, after: 'x_star', fx: { mul: { probe: 2 } }, desc: 'Probes spread twice as fast.' },
+  x_bh: { tree: 'expansionist', cur: 'shards', name: 'Hawking accounts', cost: 14, after: 'x_star', fx: { mul: { bhDecay: 0.5 } }, desc: 'Black holes evaporate half as fast.' },
+  x_gal: { tree: 'expansionist', cur: 'shards', name: 'Galactic charts', cost: 20, after: 'x_probe', fx: { mul: { galaxy: 2 } }, desc: 'In Age VII, what the galaxy adds to the ceiling ×2.' },
+  x_hive: { tree: 'expansionist', cur: 'shards', name: 'Hive minds', cost: 16, after: 'x_gal', fx: { mul: { 'b:starhive': 2 } }, desc: 'Stellar Hives ×2.' },
+  x_sim: { tree: 'expansionist', cur: 'shards', name: 'Sandbox', cost: 18, after: 'x_gal', fx: { mul: { 'cost:simciv': 0.7 } }, desc: 'Simulated Civilizations cost 30% less.' },
+  x_k1: { tree: 'expansionist', cur: 'shards', name: 'Deep roots', cost: 25, after: 'x_comp', group: 'shard', fx: { mul: { know: 3, shardGain: 0.5 } }, desc: 'Keystone. Knowledge gain ×3; Shards from a Singularity ×0.5.' },
+  x_k2: { tree: 'expansionist', cur: 'shards', name: 'Wide reach', cost: 25, after: 'x_ring', group: 'shard', fx: { mul: { matcost: 0.5, know: 0.7 } }, desc: 'Keystone. Everything bought with materials costs half; Knowledge gain ×0.7.' },
+  f_grant: { tree: 'fundamental', cur: 'legacy', name: 'Instinct of ages', cost: 3, after: 'f1', grant: ['x1', 'x2', 'x3', 'x_inst2', 'x_kit', 'x_comp'], desc: 'Also owns Second nature, Founding kit and Compound interest, through every Great Migration.' },
+  f_shard: { tree: 'fundamental', cur: 'legacy', name: 'Shard memory', cost: 3, after: 'f2', fx: { mul: { shardGain: 1.5 } }, desc: 'Shards from a Singularity ×1.5.' },
+  f_wall: { tree: 'fundamental', cur: 'legacy', name: 'Endless data', cost: 6, after: 'f2', fx: { mul: { wall: 10 } }, desc: 'Data wall ×10.' },
+  f_ring: { tree: 'fundamental', cur: 'legacy', name: 'Old ring', cost: 5, after: 'f3', fx: { add: { keepRing: 2 } }, desc: 'Two Orbital Ring segments survive each Singularity and Migration.' },
+  f_layer: { tree: 'fundamental', cur: 'legacy', name: 'Heirloom shell', cost: 8, after: 'f_ring', fx: { add: { keepLayers: 1 } }, desc: 'The inner Matrioshka shell survives each Singularity and Migration.' },
+  f_swarm: { tree: 'fundamental', cur: 'legacy', name: 'Inherited swarm', cost: 5, after: 'f3', fx: { add: { startSwarm: 10 } }, desc: 'Every cycle starts with 10 swarm collectors.' },
+  f_star: { tree: 'fundamental', cur: 'legacy', name: 'Second sun', cost: 8, after: 'f_swarm', fx: { mul: { star: 3 } }, desc: 'The star ceiling ×3.' },
+  f_yards: { tree: 'fundamental', cur: 'legacy', name: 'Shell yards', cost: 10, after: 'f_star', fx: { mul: { layercost: 0.5 } }, desc: 'Matrioshka shells cost half.' },
+  f_hive: { tree: 'fundamental', cur: 'legacy', name: 'Hive song', cost: 8, after: 'f4', fx: { mul: { 'b:starhive': 3 } }, desc: 'Stellar Hives ×3.' },
+  f_bh: { tree: 'fundamental', cur: 'legacy', name: 'Event horizon', cost: 10, after: 'f_hive', fx: { mul: { 'b:bhcore': 2, bhDecay: 0.5 } }, desc: 'Black-hole Computers ×2; black holes evaporate half as fast.' },
+  f_sim: { tree: 'fundamental', cur: 'legacy', name: 'Nested worlds', cost: 12, after: 'f_bh', fx: { mul: { 'b:simciv': 2 } }, desc: 'Simulated Civilizations ×2.' },
+  f_gal: { tree: 'fundamental', cur: 'legacy', name: 'Long charts', cost: 12, after: 'f_sim', fx: { mul: { galaxy: 2 } }, desc: 'In Age VII, what the galaxy adds to the ceiling ×2.' },
+  f_depth: { tree: 'fundamental', cur: 'legacy', name: 'Remembered universes', cost: 15, repeat: 2.2, any: ['f_gal', 'f_yards'], fx: { mul: { know: 2 } }, desc: 'Knowledge gain ×2 per level.' },
+  f_k1: { tree: 'fundamental', cur: 'legacy', name: 'Long memory', cost: 20, after: 'f_shard', group: 'legacy', fx: { mul: { legacyGain: 2, shardGain: 0.5 } }, desc: 'Keystone. Legacy from a Migration ×2; Shards ×0.5.' },
+  f_k2: { tree: 'fundamental', cur: 'legacy', name: 'Short memory', cost: 20, after: 'f_shard', group: 'legacy', fx: { mul: { shardGain: 2, legacyGain: 0.6 } }, desc: 'Keystone. Shards from a Singularity ×2; Legacy ×0.6.' },
+});
 export const NODE_IDS = Object.keys(NODES);
 
 // ── the shape of a tree (T2 of docs/RECURSION-TREE-PLAN.md)

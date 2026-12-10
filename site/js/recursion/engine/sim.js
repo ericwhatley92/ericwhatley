@@ -667,7 +667,8 @@ export function greatMigration(s) {
 }
 // nodes an owned node hands out for free (Instinct)
 function grant(s) {
-  for (const id of [...s.prestige.tree]) for (const g of NODES[id].grant ?? []) if (!s.prestige.tree.includes(g)) s.prestige.tree.push(g);
+  // until nothing new: a granted node can grant more (Instinct of ages → Second nature → Warm start…)
+  for (let more = true; more;) { more = false; for (const id of [...s.prestige.tree]) for (const g of NODES[id].grant ?? []) if (!s.prestige.tree.includes(g)) { s.prestige.tree.push(g); more = true; } }
 }
 export const nodeLevel = (s, id) => (NODES[id]?.repeat ? s.prestige.lv[id] ?? 0 : s.prestige.tree.includes(id) ? 1 : 0);
 export const nodeCost = (s, id) => Math.ceil(NODES[id].cost * (NODES[id].repeat ? NODES[id].repeat ** nodeLevel(s, id) : 1));
