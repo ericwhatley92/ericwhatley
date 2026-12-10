@@ -83,8 +83,17 @@ export function systemOf(seed, gi, si) {
   return out;
 }
 function weighted(R, ids) { const ws = ids.map((k) => KINDS[k].w), tot = ws.reduce((a, b) => a + b, 0); let x = R() * tot; for (let i = 0; i < ids.length; i++) { if (x < ws[i]) return ids[i]; x -= ws[i]; } return ids[0]; }
+// Sol's own worlds look like themselves for everyone (their noise still comes from the seed)
+const SOL_LOOK = {
+  mercury: { kind: 'rocky', a: [150, 146, 140], b: [96, 92, 88], sc: 5 }, venus: { kind: 'haze', a: [226, 196, 140], b: [196, 160, 110], sc: 2 },
+  mars: { kind: 'desert', a: [188, 92, 52], b: [120, 52, 32], sc: 3, caps: 0.1 }, jupiter: { kind: 'gas', a: [216, 180, 140], b: [160, 110, 80], sc: 1 },
+  saturn: { kind: 'gas', a: [226, 204, 150], b: [190, 160, 110], sc: 1 }, uranus: { kind: 'icegiant', a: [160, 215, 225], b: [140, 200, 215], sc: 1 },
+  neptune: { kind: 'icegiant', a: [70, 110, 220], b: [50, 80, 190], sc: 1 }, europa: { kind: 'ice', a: [222, 228, 236], b: [160, 118, 92], sc: 6 },
+  titan: { kind: 'haze', a: [214, 150, 70], b: [170, 108, 46], sc: 2 },
+};
 export function lookOf(seed, id, kind) {
   if (kind === 'earth') return { kind, earth: true, clouds: 0.5, spin: 0.6 };
+  if (SOL_LOOK[id]) return { ...SOL_LOOK[id], water: 0, bands: false, caps: SOL_LOOK[id].caps ?? 0, clouds: 0, spin: 0.5, noise: hash(seed, 'tex', id) };
   const K = KINDS[kind] ?? KINDS.rocky, R = rng(hash(seed, 'look', id)), jit = (c) => c.map((v) => Math.max(0, Math.min(255, Math.round(v * (0.85 + R() * 0.3)))));
   return { kind, a: jit(K.base[0]), b: jit(K.base[1]), sc: K.sc * (0.8 + R() * 0.4), water: K.water ?? 0, bands: !!K.bands, caps: kind !== 'lava' && kind !== 'gas' && R() < 0.5 ? 0.12 + R() * 0.15 : 0,
     clouds: kind === 'ocean' ? 0.4 + R() * 0.3 : kind === 'gas' || kind === 'icegiant' ? 0 : R() * 0.2, spin: 0.3 + R() * 0.9, noise: hash(seed, 'tex', id) };

@@ -971,6 +971,20 @@ test('the cosmos (map v2): places come from the seed and their address, the same
   eq(S.fingerprint(s), before, 'making places changed the save');
 });
 
+test('globes (map v2): planets turn, places on them follow, and the far side hides them', async () => {
+  const G = await import('../ui/globe.js');
+  const p = { lat: 0.4, lon: 1.2 };
+  const front = G.project(p.lat, p.lon, p.lon, -p.lat);
+  ok(Math.abs(front.x) < 1e-9 && Math.abs(front.y) < 0.03 && front.z > 0.99, 'facing a place puts it in the middle');
+  ok(G.project(p.lat, p.lon, p.lon + Math.PI, -p.lat).z < 0, 'half a turn later it is behind');
+  ok(G.project(p.lat, p.lon, p.lon - 0.3, 0).x > 0, 'turning one way moves it the other');
+  eq(JSON.stringify(G.earthRegions(5)), JSON.stringify(G.earthRegions(5)), 'Earth’s regions are stable for a seed');
+  ok(JSON.stringify(G.earthRegions(5)) !== JSON.stringify(G.earthRegions(6)), 'and differ between seeds');
+  const C = await import('../ui/cosmos.js'), tex = G.makeTex(C.lookOf(3, 'mars'));
+  eq(tex.length, 1024 * 512 * 4, 'a texture is 1024 × 512');
+  ok(tex[(256 * 1024 + 512) * 4] > tex[(256 * 1024 + 512) * 4 + 2], 'Mars is red');
+});
+
 test('looking at the map changes nothing in the game', async () => {
   const f = await (await fetch(new URL('../../../recursion.html', import.meta.url))).text();
   ok(f.includes('id="map"') && f.includes('id="dmap"'), 'the map dialog or its button is missing');

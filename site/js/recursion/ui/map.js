@@ -9,6 +9,8 @@ import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY } from '../content/ages.js';
 import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
+import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions } from './globe.js';
+import { lookOf, regionsOf } from './cosmos.js';
 
 const W = 1000, H = 700;                 // every level is drawn in a 1000 × 700 world
 const ZIN = 3.2, ZOUT = 0.8, ZMAX = 4;   // zoom past ZIN into a place to enter it; under ZOUT to leave
@@ -75,16 +77,28 @@ const totalBuilt = (s) => Object.values(s.b).reduce((a, n) => a + (n ?? 0), 0);
 export const litRegions = (s) => Math.min(24, 1 + Math.floor(Math.log2(1 + totalBuilt(s)) * 1.4));
 const generation = (i) => TIERS.filter((t) => i + 1 >= t).length;   // the 25th machine is the second generation…
 
+// ── turning planets (MV2): how far each globe has turned, kept while the page is open (not saved). A planet
+// first faces its home region (Earth) or its first colony (the other worlds).
+const spins = new Map();
+const globeOf = (lv) => (lv.kind === 'earth' ? 'earth' : lv.kind === 'world' ? `w:${lv.w}` : null);
+export function spinOf(lv, seed) {
+  const k = globeOf(lv);
+  if (!k) return null;
+  if (!spins.has(k)) { const h = lv.kind === 'earth' ? earthRegions(seed)[0] : regionsOf(seed, lv.w)[0]; spins.set(k, { rot: h.lon, tilt: Math.max(-1.2, Math.min(1.2, -h.lat)), v: 0 }); }
+  return spins.get(k);
+}
+const FRONT = 0.08;   // a place this far round the edge (or behind) isn't drawn or picked
+
 // ── the things on each level: where they are, what they say, and where zooming into them goes
 function thingsOf(s, lv, r) {
   if (lv.kind === 'earth') {
-    const spots = regionSpots(s.seed), lit = litRegions(s), out = [];
-    spots.slice(0, lit).forEach((p, i) => out.push({
-      key: i ? `reg${i}` : 'home', x: PX + p.x * PR, y: PY + p.y * PR, r: i ? 9 : 14,
+    const spots = earthRegions(s.seed), lit = litRegions(s), out = [], rot = spinOf(lv, s.seed).rot;
+    spots.slice(0, lit).forEach((p, i) => { const v = project(p.lat, p.lon, rot, spinOf(lv, s.seed).tilt); if (v.z < FRONT) return; out.push({
+      key: i ? `reg${i}` : 'home', x: PX + v.x * PR, y: PY + v.y * PR, r: i ? 9 : 14,
       label: i ? `Region ${i + 1}` : 'Home region',
       child: i ? null : { kind: 'region' },
       info: i ? `Lit as your lab grows: ${lit} of 24 regions. Its buildings are counted in your home region for now.` : 'Where it started: Grandma’s house, and everything you’ve built on the ground since.',
-    }));
+    }); });
     if (s.age >= 4 || orbitalIds(s).length) out.push({ key: 'orbit', x: PX + PR * 1.18, y: PY - PR * 0.42, r: 18, label: 'Orbit',
       info: orbitalIds(s).map((id) => `${BUILDINGS[id].name}: ${num(s.b[id])}`).join(' · ') || 'Nothing in orbit yet.',
       extra: s.prestige.ring ? `The Orbital Ring: ${s.prestige.ring} of ${RING.length} segments.` : '' });
@@ -111,8 +125,9 @@ function thingsOf(s, lv, r) {
     return out;
   }
   if (lv.kind === 'world') {
-    const p = regionSpots(hash(s.seed, lv.w))[0];
-    return [{ key: 'colony', x: PX + p.x * PR * 0.8, y: PY + p.y * PR * 0.8, r: 14, label: `${WORLDS[lv.w].name} colony`, child: { kind: 'wregion', w: lv.w }, info: `${WORLDS[lv.w].trait} Its output reaches Earth ${dur(S.lagOf(s, lv.w))} late.` }];
+    const p = regionsOf(s.seed, lv.w)[0], v = project(p.lat, p.lon, spinOf(lv, s.seed).rot, spinOf(lv, s.seed).tilt);
+    if (v.z < FRONT) return [];
+    return [{ key: 'colony', x: PX + v.x * PR * 0.8, y: PY + v.y * PR * 0.8, r: 14, label: `${WORLDS[lv.w].name} colony`, child: { kind: 'wregion', w: lv.w }, info: `${WORLDS[lv.w].trait} Its output reaches Earth ${dur(S.lagOf(s, lv.w))} late.` }];
   }
   if (lv.kind === 'wregion') {
     const order = plotOrder(hash(s.seed, lv.w)), ids = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === lv.w && (s.b[id] ?? 0) > 0);
@@ -223,24 +238,6 @@ const centerOf = (t) => (t.w ? { x: t.x + t.w / 2, y: t.y + t.h / 2 } : { x: t.x
 // ── drawing
 // the other worlds' surfaces: [base, second, noise scale]
 const SURF = { mars: [[176, 82, 46], [120, 52, 32], 3], mercury: [[150, 146, 140], [96, 92, 88], 5], europa: [[222, 228, 236], [160, 118, 92], 6], titan: [[214, 150, 70], [170, 108, 46], 2] };
-const planetCaches = new Map();
-function worldImage(seed, w) {
-  const key = `${seed}|${w}`;
-  if (planetCaches.has(key)) return planetCaches.get(key);
-  const size = 300, img = document.createElement('canvas'); img.width = img.height = size;
-  const g = img.getContext('2d'), d = g.createImageData(size, size), n = noise2(hash(seed, w)), [a, b, sc] = SURF[w];
-  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
-    const x = (px / size) * 2 - 1, y = (py / size) * 2 - 1, rr = x * x + y * y;
-    if (rr > 1) continue;
-    const z = Math.sqrt(1 - rr), light = 0.3 + 0.7 * Math.max(0, z * 0.8 - x * 0.25 - y * 0.3), v = n(x * sc + 5, y * sc + z), k = (py * size + px) * 4;
-    const m = w === 'europa' ? (Math.abs(v - 0.5) < 0.015 ? 1 : 0) : Math.min(1, Math.max(0, (v - 0.35) * 2.5));
-    for (let c = 0; c < 3; c++) d.data[k + c] = (a[c] * (1 - m) + b[c] * m) * light;
-    d.data[k + 3] = 255;
-  }
-  g.putImageData(d, 0, 0);
-  planetCaches.set(key, img);
-  return img;
-}
 let planetCache = null;
 function planetImage(seed, col) {
   const key = `${seed}|${col.dark}`;
@@ -267,15 +264,14 @@ function drawEarth(g, s, things, t, col, sel) {
   const glow = g.createRadialGradient(PX, PY, PR * 0.9, PX, PY, PR * 1.12);
   glow.addColorStop(0, 'rgba(90,170,255,0.35)'); glow.addColorStop(1, 'rgba(90,170,255,0)');
   g.fillStyle = glow; g.beginPath(); g.arc(PX, PY, PR * 1.12, 0, 7); g.fill();
-  g.drawImage(planetImage(s.seed, col), PX - PR, PY - PR, PR * 2, PR * 2);
-  // the Orbital Ring, segment by segment
-  if (s.age >= 4 || s.prestige.ring) {
-    g.lineWidth = 5;
-    for (let i = 0; i < RING.length; i++) {
-      g.strokeStyle = i < s.prestige.ring ? 'rgba(255,210,120,0.9)' : 'rgba(150,170,200,0.18)';
-      g.beginPath(); g.ellipse(PX, PY, PR * 1.32, PR * 0.32, -0.2, (i / RING.length) * Math.PI * 2 + 0.04, ((i + 1) / RING.length) * Math.PI * 2 - 0.04); g.stroke();
-    }
-  }
+  // the Orbital Ring, segment by segment: drawn whole behind the planet, then its near half again in front
+  const ringOn = s.age >= 4 || s.prestige.ring;
+  const drawRing = () => { g.lineWidth = 5; for (let i = 0; i < RING.length; i++) { g.strokeStyle = i < s.prestige.ring ? 'rgba(255,210,120,0.9)' : 'rgba(150,170,200,0.18)'; g.beginPath(); g.ellipse(PX, PY, PR * 1.32, PR * 0.32, -0.2, (i / RING.length) * Math.PI * 2 + 0.04, ((i + 1) / RING.length) * Math.PI * 2 - 0.04); g.stroke(); } };
+  if (ringOn) drawRing();
+  const E = earthTex(), sp = spinOf({ kind: 'earth' }, s.seed);
+  const tex = E?.day ?? makeTex({ kind: 'ocean', a: [24, 70, 120], b: [60, 110, 70], sc: 2.4, water: 0.55, noise: hash(s.seed, 'earth-fallback') });
+  g.drawImage(globeImage('earth', globeN(g, PR), sp.rot, { tex, night: E?.night ?? null, clouds: cloudTex(s.seed, 0.5), cloudRot: sp.rot + t * 0.000012, tilt: sp.tilt }), PX - PR, PY - PR, PR * 2, PR * 2);
+  if (ringOn) { g.save(); g.beginPath(); g.rect(PX - PR * 1.5, PY + Math.sin(-0.2) * 0 + 2, PR * 3, PR); g.clip(); drawRing(); g.restore(); }
   // orbital hardware going round
   const orb = orbitalIds(s).reduce((a, id) => a + Math.min(12, Math.ceil(Math.log2(1 + s.b[id]))), 0);
   for (let i = 0; i < orb; i++) {
@@ -291,6 +287,9 @@ function drawEarth(g, s, things, t, col, sel) {
     if (home || th === sel) { ring(g, th, home ? col.accent : '#ffd678', th === sel); label(g, th.label, th.x, th.y - th.r - 10, col); }
   }
 }
+// how many pixels across to draw a globe: what it covers on screen, within limits (rounded, so the cached
+// frame is reused while the zoom barely moves)
+function globeN(g, r) { const f = g.getTransform().a; return Math.max(160, Math.min(720, Math.round((2 * r * f) / 16) * 16)); }
 function stars(g, seed, col, n = 140) {
   const R = rng(hash(seed, 'sky'));
   g.fillStyle = col.dark ? '#ffffff' : '#5d6878';
@@ -333,7 +332,9 @@ function drawSystem(g, s, things, t, col, sel) {
 }
 function drawWorld(g, s, lv, things, t, col, sel) {
   stars(g, hash(s.seed, lv.w), col);
-  g.drawImage(worldImage(s.seed, lv.w), PX - PR * 0.8, PY - PR * 0.8, PR * 1.6, PR * 1.6);
+  const sp = spinOf(lv, s.seed), cols = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === lv.w && (s.b[id] ?? 0) > 0).length;
+  const lights = regionsOf(s.seed, lv.w).slice(0, 1 + cols).map((p) => ({ ...p, k: 1 }));
+  g.drawImage(globeImage(`w:${lv.w}`, globeN(g, PR * 0.8), sp.rot, { tex: makeTex(lookOf(s.seed, lv.w)), lights, tilt: sp.tilt }), PX - PR * 0.8, PY - PR * 0.8, PR * 1.6, PR * 1.6);
   for (const th of things) {
     g.fillStyle = col.accent; g.beginPath(); g.arc(th.x, th.y, 6, 0, 7); g.fill();
     const glow = 0.5 + 0.5 * Math.sin(t / 500);
@@ -566,10 +567,14 @@ export function startMap(dlg, getState, opts = {}) {
     if (html !== lastSide) { side.innerHTML = html; lastSide = html; }
   }
 
+  let lastNow = 0;
   function draw(now) {
     size();
     const s = getState();
     col = col ?? colors();
+    // a globe drifts round slowly while nothing is picked, and keeps turning a moment after a flick
+    const sp = spinOf(lv, s.seed), dt = Math.min(100, lastNow ? now - lastNow : 0); lastNow = now;
+    if (sp && !still() && !drag?.moved) { sp.rot += (sp.v - (sel ? 0 : 0.00004)) * dt; /* idle: west to east */ sp.v *= 0.94 ** (dt / 16); if (Math.abs(sp.v) < 1e-6) sp.v = 0; }
     if (fly) {
       const k = Math.min(1, (now - fly.t0) / 450), e = k * k * (3 - 2 * k);
       cam = { x: fly.from.x + (fly.to.x - fly.from.x) * e, y: fly.from.y + (fly.to.y - fly.from.y) * e, z: fly.from.z + (fly.to.z - fly.from.z) * e };
@@ -620,7 +625,16 @@ export function startMap(dlg, getState, opts = {}) {
     if (!ptrs.has(e.pointerId)) { const p = toWorld(...Object.values(local(e))); cv.style.cursor = things.some((t) => t.key !== 'floor' && hitThing(t, p.x, p.y)) ? 'pointer' : 'grab'; return; }
     ptrs.set(e.pointerId, local(e));
     if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch.d); pinch.d = d; return; }
-    if (drag) { const p = local(e), f = fit() * cam.z; if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 6) drag.moved = true; cam.x = drag.cam.x - (p.x - drag.start.x) / f; cam.y = drag.cam.y - (p.y - drag.start.y) / f; clampCam(); }
+    if (drag) {
+      const p = local(e), f = fit() * cam.z; if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 6) drag.moved = true;
+      const sp = spinOf(lv, getState().seed);
+      if (sp) {   // on a planet, sideways turns it (with a flick, it keeps going); up and down pans when zoomed in
+        const now = performance.now(), dr = -(p.x - (drag.last ?? drag.start).x) / f / (PR * (lv.kind === 'world' ? 0.8 : 1));
+        if (drag.moved) { sp.rot += dr; sp.v = dr / Math.max(8, now - (drag.lastT ?? now - 16)); sp.v = Math.max(-0.01, Math.min(0.01, sp.v)); }
+        if (drag.moved) sp.tilt = Math.max(-1.3, Math.min(1.3, sp.tilt - (p.y - (drag.last ?? drag.start).y) / f / (PR * (lv.kind === 'world' ? 0.8 : 1))));
+        drag.last = p; drag.lastT = now;
+      } else { cam.x = drag.cam.x - (p.x - drag.start.x) / f; cam.y = drag.cam.y - (p.y - drag.start.y) / f; clampCam(); }
+    }
   });
   const up = (e) => {
     const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
@@ -651,6 +665,7 @@ export function startMap(dlg, getState, opts = {}) {
     if (e.key === 'Backspace' && out()) e.preventDefault();
     else if (e.key === '+' || e.key === '=') zoomAt(cv.width / 2, cv.height / 2, 1.5);
     else if (e.key === '-') zoomAt(cv.width / 2, cv.height / 2, 1 / 1.5);
+    else if (/^Arrow/.test(e.key) && spinOf(lv, getState().seed)) { const sp = spinOf(lv, getState().seed); if (e.key === 'ArrowLeft') sp.rot -= 0.15; else if (e.key === 'ArrowRight') sp.rot += 0.15; else sp.tilt = Math.max(-1.3, Math.min(1.3, sp.tilt + (e.key === 'ArrowUp' ? -0.1 : 0.1))); e.preventDefault(); }
   });
   return {
     open() { col = colors(); lv = { kind: 'earth' }; cam = { x: W / 2, y: H / 2, z: 1 }; sel = null; fade = fly = null; lastSide = ''; if (!dlg.open) dlg.showModal(); refresh(true); if (!raf) raf = requestAnimationFrame(loop); },
@@ -663,6 +678,7 @@ export function startMap(dlg, getState, opts = {}) {
       if (!want) return;
       if ((kind === 'system' && !systemOpen(s)) || (kind === 'galaxy' && !galaxyOpen(s))) { note = lockNote(kind === 'galaxy' && systemOpen(s) ? { kind: 'system' } : { kind: 'earth' }, s); noteT = performance.now(); refresh(true); return; }
       lv = want; sel = null; cam = { x: W / 2, y: H / 2, z: 1 };
+      if (kind === 'earth' && key) { const i = key === 'home' ? 0 : +String(key).replace(/^reg/, ''), p = earthRegions(s.seed)[i]; if (p) Object.assign(spinOf(lv, s.seed), { rot: p.lon, tilt: Math.max(-1.2, Math.min(1.2, -p.lat)) }); }
       const th = key && (thingsOf(s, lv, S.rates(s)).find((x) => x.key === key) ?? discoveries(s, lv, opts.away?.() ?? 0).find((x) => x.key === key));
       if (th) { cam.z = Math.max(th.minZ ?? 1.6, 1.6); Object.assign(cam, centerOf(th)); if (th.maxZ) cam.z = th.maxZ - 0.05; clampCam(); refresh(true); select(things.find((x) => x.key === key) ?? null); }
       else refresh(true);

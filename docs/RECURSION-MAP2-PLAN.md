@@ -68,7 +68,11 @@ name generator (syllables by place kind, seeded). Galaxy parameters from the see
 and address give the same place; different seeds differ; Sol, Earth and your home region are always
 there; generating changes nothing in the save; a thousand random places generate quickly.
 
-### MV2: planets you can turn
+### MV2: planets you can turn (done)
+Shipped: ui/globe.js. Earth is the Blue Marble with night lights (self-hosted, credited in How to play),
+clouds from the seed, regions at real land spots picked by the seed; other worlds use textures from
+cosmos.lookOf. Drag turns and tilts (with inertia), arrow keys too, slow drift when nothing is picked.
+The planned spec:
 A globe renderer: a seeded equirectangular texture (biomes from noise by latitude and height: ocean,
 coast, forest, desert, tundra, ice; per-world palettes for Mars, Mercury, Europa, Titan and generated
 planets), drawn as a lit sphere by looking up each screen pixel's latitude and longitude (a table made
