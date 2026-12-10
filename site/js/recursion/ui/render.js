@@ -252,6 +252,11 @@ function lineage(s, fresh) {
   }
   return `<div class="lineage" aria-label="Models trained this run">${from > 1 ? `<span class="small muted">+${from - 1} earlier</span>` : ''}${out.join('')}</div>`;
 }
+// how close you are to affording a breakthrough: the scarcer of research and capital (some cost both)
+function techProg(s, id) {
+  const fr = (have, cost) => (cost > 0 ? Math.min(1, have / cost) : 1);
+  return Math.min(fr(s.res.research, S.techCost(s, id)), fr(s.res.capital, TECH[id].capital ?? 0));
+}
 // what the lab has found, by age: tap a dot to read it (the cards are the jokes; the lab shouldn't hide them)
 function techMap(s, L) {
   const top = Math.min(s.age, MAX_AGE_V1), next = autoNext(s);
@@ -264,12 +269,12 @@ function techMap(s, L) {
     const n = inAge.filter((id) => s.tech.includes(id)).length;
     rows.push(`<div class="tmap-row"><span class="tmap-age mono" title="${esc(AGES[a].name)}">${ROMAN[a]}</span><div class="tmap-dots">${inAge.map((id) => {
       const done = s.tech.includes(id), cls = `tnode${done ? ' done' : ''}${L?.fresh?.has(id) ? ' new' : ''}${id === next ? ' next' : ''}${id === pick ? ' on' : ''}`;
-      const p = id === next ? ` style="--p:${Math.min(100, (100 * s.res.research) / Math.max(1e-9, S.techCost(s, id))).toFixed(0)}%"` : '';
+      const p = id === next ? ` style="--p:${(100 * techProg(s, id)).toFixed(0)}%"` : '';
       return `<button type="button" class="${cls}" data-techpick="${id}"${p} title="${esc(TECH[id].name)}" aria-label="${esc(TECH[id].name)}${done ? ', researched' : ''}" aria-pressed="${id === pick}"></button>`;
     }).join('')}</div><span class="small muted mono">${n}/${inAge.length}</span></div>`);
   }
   const T = pick && TECH[pick];
-  const state = !T ? '' : s.tech.includes(pick) ? (L?.fresh?.has(pick) ? '<span class="tag-new">new</span> researched' : 'researched') : pick === next ? `next · ${pct(Math.min(1, s.res.research / Math.max(1e-9, S.techCost(s, pick))))} of ${num(S.techCost(s, pick))} research` : `${num(S.techCost(s, pick))} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
+  const state = !T ? '' : s.tech.includes(pick) ? (L?.fresh?.has(pick) ? '<span class="tag-new">new</span> researched' : 'researched') : pick === next ? `next · ${pct(techProg(s, pick))} of ${num(S.techCost(s, pick))} research${T.capital ? ` + ${money(T.capital)}` : ''}` : `${num(S.techCost(s, pick))} research${T.capital ? ` + ${money(T.capital)}` : ''}`;
   return `<div class="tmap">${rows.join('')}</div>
     ${T ? `<div class="tcard"><div class="row between"><b>${esc(T.name)}</b><span class="small muted">Age ${ROMAN[T.age]} · ${state}</span></div><p class="small">${esc(T.desc)}</p></div>` : ''}`;
 }
