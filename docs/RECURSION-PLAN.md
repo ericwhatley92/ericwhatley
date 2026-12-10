@@ -358,6 +358,11 @@ casual numbers are a guide to how long a relaxed player takes.
   of work, the same people as the numbers move); meters for trust, alignment and displacement with
   their thresholds and where they're drifting; and the last half hour of all three (sampled by the page
   every 10 s, not saved).
+- **Shards may be too generous (Eric, 2026-12-10: "after just 2 singularities I bought all of the stuff
+  with shards").** Two Singularities paid for every Shard purchase. Check whether that's intended
+  against the pacing goal (days to months overall): Shards earned per Singularity vs the total cost of
+  the Shard shop, the cost curve, and whether later layers need more Shard sinks. The balance sims
+  (`XBUILD` cycles) are the place to measure it.
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):
