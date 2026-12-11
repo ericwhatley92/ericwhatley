@@ -414,6 +414,24 @@ test('balance r7.0 (B2): Knowledge’s compute bonus bends past 1,000, and Remem
   const g0 = S.knowGain(s); s.prestige.tree.push('f_depth'); s.prestige.lv.f_depth = 3;
   ok(Math.abs(S.knowGain(s) / g0 - 2.5) < 1e-9, `three levels: +150%, not ×8 (${S.knowGain(s) / g0})`);
 });
+test('balance bands (B4): a big pile of any currency always has somewhere to go, and the Shard tree outlasts a greedy player’s first Singularities', () => {
+  // whatever the size of the pile, spending it cheapest-first leaves less than 5× the cheapest price unspent:
+  // no tree ever runs out (the late-game Knowledge size is left alone, so this is what keeps it useful)
+  for (const [cur, pile] of [['knowledge', 1e15], ['shards', 1e9], ['legacy', 1e6]]) {
+    const s = S.newState(15); s.age = 8; s.prestige.knowledgeAll = s.prestige.shardsAll = s.prestige.legacyAll = pile; s.prestige[cur] = pile;
+    for (let i = 0; i < 20000; i++) {
+      const can = NODE_IDS.filter((id) => (NODES[id].cur ?? 'knowledge') === cur && !S.nodeNeed(s, id));
+      if (!can.length) break;
+      S.treeBuy(s, can.reduce((a, id) => (S.nodeCost(s, id) < S.nodeCost(s, a) ? id : a)));
+    }
+    const reps = s.prestige.tree.filter((id) => (NODES[id].cur ?? 'knowledge') === cur && NODES[id].repeat), cheapest = Math.min(...reps.map((id) => S.nodeCost(s, id)));
+    ok(reps.length >= 3 && s.prestige[cur] < 5 * cheapest, `${cur}: ${s.prestige[cur].toExponential(2)} left of ${pile.toExponential(0)}, cheapest level ${cheapest.toExponential(2)}`);
+  }
+  // measured (B4, r8.0, test/balance-worker.js greedy, seed 1): about 100 Shards over the first six Singularities.
+  // The one-time Shard nodes must cost more, so the tree isn't bought out early (Eric: "after just 2 singularities")
+  const once = NODE_IDS.filter((id) => NODES[id].cur === 'shards' && !NODES[id].repeat).reduce((a, id) => a + NODES[id].cost, 0);
+  ok(once > 100, `one-time Shard nodes cost ${once} in all`);
+});
 test('balance r7.0 (B3): repeatables cost more each reset, every Shard and Legacy lane has one, unspent Knowledge overflows', async () => {
   const { LANES } = await import('../content/tree.js');
   const s = S.newState(14);

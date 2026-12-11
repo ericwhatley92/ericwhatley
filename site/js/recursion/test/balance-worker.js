@@ -16,7 +16,9 @@ export const PLANS = {
     singWhen: (s, g) => s.age < 7 && g >= Math.max(1, s.prestige.shardsAll * 3) }),
   // V4 (Age VIII's pace): greedy, but it never Migrates and stops Singularities once in Age V, so it
   // pushes on through the ages the way Eric did, and the hours from Age VIII to The Local Mind show
+  // and from Age VI on it stops distilling too (an eager distill there restarts at Age I, every time)
   push: () => ({ ...treePlan('greedy'), mig: false,
+    distillWhen: (s, k) => s.age < 6 && k >= Math.max(3, s.prestige.knowledgeAll * 0.5),
     singWhen: (s, g) => s.age < 5 && s.prestige.ring < 5 && g >= Math.max(1, s.prestige.shardsAll * 0.5) }),
 };
 
