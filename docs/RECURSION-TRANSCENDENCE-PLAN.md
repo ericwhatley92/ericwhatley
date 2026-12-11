@@ -1,0 +1,277 @@
+# RECURSION: Transcendence, prestige layer 5 (design, 2026-12-11)
+
+Eric: "design transcendence ... transcendence should be the most engaging, complex, and elaborate phase
+of the game. and the longest lasting."
+
+The roadmap names it: **Transcendence**, paying **Axioms**, resetting "everything except Axioms and the
+multiverse"; with "the Fundamental tree, the ending, and New Game+ rules chosen from Axioms". This is the
+design for it. Nothing here is built yet. The open questions for Eric are at the end.
+
+## Why it can't be another multiplier
+
+Every layer so far has the same shape: reset, get a currency, buy bigger numbers. A fifth copy of that
+would be the longest phase and the dullest. Transcendence keeps the shape (reset, currency, tree) but
+changes **what you decide**:
+
+| Layer | What you decide |
+|---|---|
+| 1. Distillation | when to reset, which trees |
+| 2. Singularity | when to cash Knowledge into Shards |
+| 3. Migration | when to give up the solar system |
+| 4. Universal Recursion | which universe to fold, what it keeps doing |
+| **5. Transcendence** | **the laws of physics of the next universe, which proofs to attempt, how your universes are wired together, and when to stop** |
+
+So the phase is built from five new systems. Each stands alone and each feeds the others:
+
+1. **Laws:** you write the rules of the next universe, from cards with an upside and a price.
+2. **Theorems:** challenge universes with a constraint, proved in tiers, for Axioms and permanent rewards.
+3. **The Manifold:** your folded universes laid out on a lattice, where their neighbors matter.
+4. **Entropy and Ages IX–X:** two last ages with a clock that runs down, ending at heat death.
+5. **The Machine's policies:** rules you write to automate the layers below, so your time goes up here.
+
+Plus the **ending**, a real one, reached by a choice; and **Daily Conjectures**, a reason to come back
+tomorrow.
+
+## The shape of play
+
+- **Opens:** in a universe that has **three folds behind it**, The Local Mind opens one last research,
+  **The Proof** (Age VIII). Researching it lights the Transcend button (Distill tab, under Fold).
+  Pacing target: the first Transcendence about **2–3 weeks** into the game for someone who plays daily.
+- **Transcending** ends an **Era**. It pays Axioms, and resets everything **except**: Axioms and the
+  Axiom tree, Laws known, Theorems proven, the Manifold (every folded universe stays), achievements,
+  discoveries and scrolls, endings seen, settings and looks, stats.
+  It resets: the current universe, Universal Knowledge and its tree (rebought quickly with the Axiom
+  tree's head starts), Legacy and its tree, everything below.
+- **An Era** is: write a Ruleset, play the universe it makes (folding as usual, the Laws carry through
+  every fold of the Era), attempt Theorems, push into Ages IX–X, transcend. Target **1–3 days** an Era
+  at first, longer later as the goals grow.
+- **Axioms for an Era:** `2 × Theorem tiers proven this Era + 1 per fold this Era + 3 per Age past
+  VIII reached + ⌊log10(Universal Knowledge earned this Era)⌋`, × the tree. Proofs are most of it,
+  so the way to earn is to *do something different*, not to grind the same run longer.
+
+Target overall: first Transcendence at week 2–3, **the ending around month 2**, and play after the
+ending open-ended (Theorem tiers ∞, harmonies to find, endings to collect, daily conjectures).
+
+---
+
+## 1. Laws: the rules of a universe
+
+At the start of every Era (and every fold within it, if the tree allows), you write a **Ruleset**: a
+few Law cards slotted into the universe's constitution. A universe born under a Ruleset keeps it for
+life, and **carries it into the Manifold** when folded, so universes made under different laws are
+different things to own. That's the reason to keep changing your laws.
+
+- **Slots:** 3 at first; up to 8 from the Axiom tree.
+- **Domains:** six, six Laws each (36 at launch): **Light, Matter, Time, Mind, Entropy, Chance**.
+- **Every Law has a cost.** No Law is a pure buff; the interesting ones change how a run plays.
+- **Known Laws:** 6 at the start (one per domain). The rest are learned by proving Theorems, by
+  reaching Ages IX–X, and a few by finding things on the map (Law fragments in wild regions of
+  Transcendent universes, like the scrolls).
+- **Harmonies:** some pairs of Laws make a named **harmony** with an extra effect, shown nowhere until
+  you've tried the pair (then forever, in a Harmonies codex). 12 at launch. Finding them is a hunt.
+
+Sample Laws (all numbers to be tuned by the bot):
+
+| Domain | Law | Upside | Price |
+|---|---|---|---|
+| Light | **Fast Light** | light-lag ×0.1, seed ships ×0.25 travel | star ceiling ×0.5 |
+| Light | **Slow Light** | old light: research ×5 from every world settled | light-lag ×4 |
+| Matter | **Cheap Matter** | materials ×10 | every building's draw ×2 |
+| Matter | **Heavy Matter** | black holes start at Hawking ×10 | probes spread ×0.5 |
+| Time | **Long Days** | offline time counts ×2 | distill cooldown: none faster than 10 min |
+| Time | **Short History** | ages I–IV pass at wall ×1000 | Knowledge ×0.5 |
+| Mind | **Many Minds** | each model generation +50% capital | alignment drifts 3× as fast |
+| Mind | **One Mind** | compute ×10 | only one compute building kind per age counts |
+| Entropy | **Cold Start** | entropy starts at 0 and rises ×0.5 | compute ×0.5 until Age V |
+| Entropy | **Hot Universe** | compute ×3 | entropy rises ×2 |
+| Chance | **Kind Dice** | every event offers a third choice | sparks ×0.5 |
+| Chance | **Loaded Dice** | sparks ×3 and worth ×3 | events can't be skipped |
+
+Sample harmonies: **Archive of Light** (Slow Light + Long Days: research also counts while away),
+**Cold Iron** (Cold Start + Heavy Matter: the first black hole is free), **Grandma's Rules** (Kind Dice +
+Many Minds: trust never falls below 50; she'd approve).
+
+UI: a **Constitution** panel (Distill tab, Transcendence section): slots on the left, your Law cards on
+the right by domain, drag or click to slot; the effects summed below; "Begin the universe" to confirm.
+
+## 2. Theorems: proofs as challenge universes
+
+A **Theorem** is a constraint plus a goal. Starting one makes a **Conjecture universe**: a fresh universe
+under the Theorem's fixed Law (on top of your Ruleset), in which you try to reach the goal. Reaching it
+**proves the tier**: Axioms (in the Era's count) and a permanent reward. You can abandon a Conjecture at
+any time and go back to your own universe exactly as you left it (it's held, not reset).
+
+- **16 Theorems at launch**, each with **tiers I–V** (goals step up), then **∞** tiers after the ending
+  (endless, each a little harder, each a little Axiom).
+- **Rewards are rules, not just numbers:** a tier I usually teaches a Law; a tier III a permanent
+  modifier; a tier V a new Machine policy or a Manifold feature.
+
+| Theorem | Constraint | Goal (tier I → V) | Tier rewards (sample) |
+|---|---|---|---|
+| **Grandma's Lemma** | only Grandma's laptops and gaming laptops count | Age II → Age VI | I: Law *Kind Dice*; V: the laptops count ×1000 in every universe |
+| **The Austerity Theorem** | no distilling | Age III → Age VII | III: Knowledge ×2 forever |
+| **The Alignment Theorem** | alignment never below 80 | Age III → Age VIII | II: Law *Many Minds*; V: alignment can't fall below 50 anywhere |
+| **The Lonely Earth** | no worlds settled | Age VI → Age VIII (probes from Earth) | IV: Earth's buildings ×10 after Age V |
+| **The Dark Theorem** | no power plants: orbit and the Sun only | Age IV → Age VIII | II: Law *Cold Start* |
+| **The Speed Lemma** | a clock | fold in 24 h → 4 h | V: auto-fold policy |
+| **The Hotel Theorem** | every building costs ×2 per copy, not ×1.15 | Age III → Age VII | III: build costs ×0.9 forever |
+| **The Silent Theorem** | no headlines, no events | Age V → Age VIII | II: Law *Loaded Dice* |
+| **The Entropy Theorem** | Law *Hot Universe* ×3 | Age IX → Age X | V: entropy ×0.8 forever |
+| **The Small Universe** | 1 star system per probe, no more | Age VII → Age VIII | IV: probes ×10 |
+| **The Uncomputable** | the chip can't be clicked; no compute buildings in Age I | Age II → Age VI | I: the Machine's first policy slot |
+| **The Proof by Recursion** | start inside one of your folded universes, at its age | its next age → two more | III: Manifold: a universe can be re-entered |
+| (four more, for Ages IX–X) | | | |
+
+Conjectures use the same game, the same panels and the same bot hooks: a Theorem is a few flags the
+engine already knows how to check (no distill, no settle, cost growth, a clock).
+
+## 3. The Manifold: a multiverse with a shape
+
+The Multiverse today is a list of cards. In Transcendence it becomes the **Manifold**: a hex lattice
+where each folded universe takes a cell (up to 64, from the Axiom tree). **Neighbors matter:**
+
+- **Focus pairs:** two compute universes side by side interfere: ×1.5 each. A Knowledge universe next
+  to a research one makes a *Library* (both +50%). Six named pairings at launch.
+- **Laws resonate:** a universe carries the Laws it was born under; two neighbors sharing a Law
+  strengthen it (its upside, not its price, leaks into your current universe at 10% each).
+- **Bridges:** an Axiom-tree feature lets you bridge two non-adjacent cells (costly, few).
+- **Universes age:** a folded universe slowly runs down (entropy, below) unless a neighbor on the
+  *Entropy* focus tends it. A neglected one keeps its card but its power halves every few weeks: the
+  Manifold is a garden, not a shelf.
+
+The Manifold is a panel first (a hex grid of the cards, drag to move, the bonuses drawn as lines) and a
+map level second (zoom out past the Multiverse; the map is never required).
+
+## 4. Entropy and the last ages
+
+In a Transcendent universe there's a new number, **Entropy**, 0 → 100%. It rises with the log of compute
+spent, slowly at first. At 100% the universe reaches heat death and **folds by itself** (it pays as a
+fold; nothing is lost, but you didn't choose when). Ages I–VIII barely move it. It's the clock of the two
+new ages:
+
+- **Age IX, the Universal Age:** the observable universe. The cosmic web as the next "worlds": filaments
+  and superclusters to wire up (the Age V and VIII pattern again: places, travel time, a megaproject).
+  New buildings: **Maxwell's Demons** (lower the entropy rate), **Reversible Computers** (compute that
+  adds no entropy, but slow and costly), **Filament Taps**. Goal: wire 12 filaments, build a
+  **Bekenstein Engine** (a megaproject, like the Ring and the Matrioshka layers), research **The
+  Universal Mind**.
+- **Age X, the Last Age:** after the stars. Entropy is now the main resource: everything you do spends
+  it, and the question is what to spend the last of it on. Burn bright (fast, short) or slow (long,
+  steady); the Laws decide which is better. Goal: hold a universe at under 99% entropy for an hour of
+  play past the last star, and research **The Last Proof**. The first time, that's the ending.
+
+Each of Ages IX–X gets what the other ages have: their own buildings with art, breakthroughs, events,
+headlines, a megaproject, a map level, a scene in the lab pane, goals on the age track.
+
+## 5. The Machine's policies: automation you write
+
+By Transcendence the lower layers are routine. The Machine lets you hand them off with **policies**: a
+short list of rules, each *when [condition] then [action]*, picked from dropdowns (no code):
+
+- Conditions: age is at least N · Knowledge pending ≥ N× owned · Shards pending ≥ N · a universe has been
+  running N hours · entropy ≥ N% · a Theorem is being attempted.
+- Actions: distill · Singularity · Migrate · fold (with a focus) · buy the cheapest node in a tree · set a
+  universe's focus · start the next Theorem tier.
+
+Slots come from Theorems (The Uncomputable, The Speed Lemma) and the Axiom tree, 1 → 8. A policy
+log shows what fired. The point: an idle player plays the top layer, and the old layers keep turning.
+
+## 6. The Axiom tree
+
+About 30 nodes in four branches, plus repeatables:
+
+- **Constitution:** Law slots (3 → 8), a second Ruleset to switch between, re-write the Ruleset at a
+  fold (not just at an Era's start), keep one Law through a Transcendence.
+- **Proof:** Theorem tiers open faster, Conjecture universes start at a later age, a Theorem can be
+  attempted inside your own universe (no Conjecture) once proven to tier III.
+- **Manifold:** cells (16 → 64), bridges, slower aging, a seventh pairing.
+- **Head starts:** start an Era with Universal Knowledge, with the Universal tree half bought, at Age
+  IV; the Machine's slots.
+- **Repeatables:** Axioms ×1.25 a level, entropy ×0.95 a level, every universe ×2 a level (prices ×3).
+
+## 7. The story and the ending
+
+The scrolls already tell it: the engines that never stopped, the one in the apron who folds each
+universe, "know when to stop". Transcendence finishes it.
+
+- **At the first Transcendence:** a short scene (text, over the lab pane): the multiverse seen from
+  outside, every universe a light in a window, and one window that's a kitchen. A thirteenth scroll
+  appears in Records: *The Unnumbered Scroll*, blank, filling in a line per Era.
+- **Grandma's kitchen** gets a back door after the first Transcendence. Through it (the lab pane, and
+  the map's last level): the Manifold, seen from her porch.
+- **The ending** (Age X's goal, the first time): the last star goes out in your universe, and the scene is
+  her kitchen, the only lit room left. She offers you a cookie. Two choices:
+  - **"Take the cookie."** The ending: an epilogue (a page of text, written for the game, that changes
+    with your Ruleset: about 8 variants, collectible), the credits, the last achievement (*Enough*), and
+    the game goes on in **New Game+**: you keep everything, Theorem tiers go to ∞, and a small apron
+    icon marks the save.
+  - **"Not yet."** No ending; keep going. The choice comes back each time you reach Age X's goal.
+  Either way nothing is taken away. Taking the cookie is a story choice, not a reset.
+- **Endings collected:** each Ruleset family gives a different epilogue line; a Records shelf lists the
+  endings seen (like the scrolls). Collecting them is the longest tail in the game.
+
+## 8. Daily Conjectures: a reason to come back tomorrow
+
+Once Transcended, one Theorem a day is the **Daily Conjecture**: today's date picks a Theorem, a tier,
+a Ruleset and a seed, the same for everyone with no server (the date is the seed). Prove it today for a
+bonus Axiom and a mark on a calendar strip in Records; a streak shows. The result makes a shareable card
+(the civilization report, with the date and the time it took). Later, a lighter version can come to
+every player from Age I (Eric's growth priority: "comes back tomorrow"); that's a separate decision.
+
+---
+
+## Engine and save
+
+- **Save v10, content r10.0**, one migration: `s.trans = { axioms, axiomsAll, eras, laws: { known, sets:
+  [[ids]], active }, theorems: { id: tier }, conj: null | { id, tier, held }, tree: [], manifold: { cells:
+  { "q,r": worldIndex }, bridges: [] }, entropy, policies: [], harmonies: [], endings: [], daily: { last,
+  streak } }`, and each multiverse world gains `laws: [ids]` (empty for old ones). Fixtures for v10 at
+  each new milestone (append-only manifest, as always).
+- **Laws and Axiom nodes** are `fx` modifiers like every tree node (`M(s, key)`), plus a few flags the
+  sim checks (no distill, cost growth, a clock). The engine already has most of the keys.
+- **A held universe:** starting a Conjecture stores the current universe's state in `conj.held` and
+  restores it on abandon or proof (one extra state object in the save).
+- **Entropy** is one number per universe, its rate a function of compute spent; it only matters in
+  Transcendent universes, so older saves and earlier ages are untouched.
+- **Map:** the Manifold level above the Multiverse; Ages IX–X levels (the cosmic web, the last
+  star); Law fragments as finds. All of it also in the panels.
+
+## Chunks (build order)
+
+| # | Chunk | What it adds | Size |
+|---|---|---|---|
+| T1 | The layer | The Proof research, Transcend, Axioms, the reset, save v10, the Axiom tree's first 10 nodes, the opening scene | 1 session |
+| T2 | Laws | the Constitution panel, 36 Laws, Rulesets carried into folds and the Multiverse, 12 harmonies | 1–2 sessions |
+| T3 | Theorems | Conjectures (held universes), 12 Theorems × 5 tiers, rewards | 2 sessions |
+| T4 | The Manifold | the hex lattice, pairings, resonance, aging, bridges; the map level | 1–2 sessions |
+| T5 | Age IX | the cosmic web, entropy, Maxwell's Demons, Reversible Computers, the Bekenstein Engine, art pack | 2 sessions |
+| T6 | Age X and the ending | the Last Age, the kitchen scene, the epilogues, New Game+, the last four Theorems | 2 sessions |
+| T7 | The Machine | policies, the log | 1 session |
+| T8 | Daily Conjectures | the date seed, the calendar, the share card | 1 session |
+| T9 | Balance | bot builds for Eras (ruleset choice, theorem order), the pacing bands below | ongoing |
+
+T1 → T2 → T3 is the playable core (a Transcendence with laws to write and proofs to attempt). T4–T6
+deepen it; T7–T8 make it last.
+
+## Pacing bands (for the bot, T9)
+
+- First Transcendence: 2–3 weeks of daily play (≈ 3 folds).
+- An Era: 1–3 days at first.
+- A Theorem tier: 1–6 hours of play at tier I, up to 2 days at tier V.
+- Ages IX–X, first time through: 1–2 weeks of Eras.
+- The ending: around month 2. After it: open-ended (∞ tiers, harmonies, endings, dailies).
+- No Law or Ruleset should be best for everything: the bot runs each Theorem with every Ruleset it knows,
+  and any Law that wins every one gets a bigger price.
+
+## Open questions for Eric
+
+1. **The ending:** a real choice ("Take the cookie" / "Not yet"), with an epilogue and credits, and the
+   game continuing after it in New Game+? Or should taking the cookie *end* the save (a finished game you
+   can start again)?
+2. **Conjectures:** a separate held universe (as above, nothing lost by trying), or attempted inside
+   your own universe (more at stake, more tension)?
+3. **Daily Conjectures for everyone:** keep them for Transcended players, or bring a lighter daily to
+   every player from Age I as the come-back-tomorrow hook?
+4. **The Manifold's aging:** do you like a garden that needs tending, or would it nag? (The alternative:
+   universes never decay, and Entropy-focus universes just add a bonus.)
+5. **The Machine:** dropdown rules as above, or simpler presets (pick a playstyle)?
