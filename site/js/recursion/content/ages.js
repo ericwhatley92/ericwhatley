@@ -105,6 +105,7 @@ export const AUTOMATION = [
   { key: 'train', at: 2, know: 5, name: 'Auto-train', desc: 'Starts the next training run once it costs no more than the share of your compute you set.' },
   { key: 'research', at: 3, know: 10, name: 'Auto-research', desc: 'Researches the cheapest available breakthrough.' },
   { key: 'power', at: 5, know: 25, name: 'Auto-power', desc: 'Buys power whenever draw passes 90% of capacity. Beyond that it builds the spare capacity you set (spare capacity overclocks: 50% spare is the full +25%), spending at most the share of your capital you set each second. Always the cheapest megawatt; never gas.' },
+  { key: 'shop', at: 6, know: 35, name: 'Auto-invest', desc: 'Buys the cheapest venture in the shop with spare capital: what’s left after power when it runs short, the next breakthrough that costs capital, and Auto-power’s share. It buys once a venture costs no more than the share of that spare capital you set.' },
   { key: 'upgrades', at: 4, know: 15, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf once it costs no more than the share of your compute you set.' },
   { key: 'event', at: 8, know: 50, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },

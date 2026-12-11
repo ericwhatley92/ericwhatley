@@ -10,7 +10,7 @@ import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KN
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
-import { VENTURES, COSMETICS } from '../content/shop.js';
+import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
 
@@ -34,7 +34,7 @@ export function newState(seed) {
     t: 0, playT: 0, acc: 0,
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [], treeV: 2 },
     prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0, ships: [], reached: [], filaments: 0, bek: 0 },
-    auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false, ...AUTO_NUMS_DEFAULT },
+    auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false, shop: false, ...AUTO_NUMS_DEFAULT },
     spark: { next: FIRST_SPARK, until: 0 },
     ach: [],
     news: { cur: null, next: 2, queue: [], recent: [], seen: [] },
@@ -1175,6 +1175,26 @@ export function treeRefund(s) {
 // ── the shop: ventures (this run) and cosmetics (forever), bought with capital
 export const ventureLevel = (s, id) => s.ven?.[id] ?? 0;
 export const ventureCost = (s, id) => VENTURES[id].cost * VENTURES[id].grow ** ventureLevel(s, id);
+// Auto-invest: the shop's ventures, with capital nothing more pressing needs. Power comes first (nothing at
+// all while draw is over 90% of capacity), then the capital price of the next breakthrough that costs capital
+// once its research is a quarter there, then auto-power's share this second. What's left is spare; a venture
+// is bought once it costs no more than shopAt% of it, the cheapest first (the bake sale not while clicking is off).
+export function shopSpare(s, r = rates(s)) {
+  if (r.draw > 0.9 * r.cap) return 0;
+  const tech = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && s.res.research >= 0.25 * techCost(s, id)).reduce((m, id) => Math.min(m, TECH[id].capital), Infinity);
+  const power = s.auto.power && autoOpen(s, 'power') ? s.res.capital * autoNum(s, 'powerBudget') / 100 : 0;
+  return Math.max(0, s.res.capital - (Number.isFinite(tech) ? tech : 0) - power);
+}
+export const nextVenture = (s) => VENTURE_IDS.filter((id) => !(VENTURES[id].max && ventureLevel(s, id) >= VENTURES[id].max) && !(id === 'bakesale' && clicksOff(s)))
+  .sort((a, b) => ventureCost(s, a) - ventureCost(s, b))[0] ?? null;
+export function shopAuto(s, r = rates(s)) {
+  let budget = shopSpare(s, r) * autoNum(s, 'shopAt') / 100;
+  for (let i = 0; i < 10; i++) {
+    const id = nextVenture(s), c = id && ventureCost(s, id);
+    if (!id || c > budget || buyVenture(s, id)) break;
+    budget -= c;
+  }
+}
 export function buyVenture(s, id) {
   const V = VENTURES[id];
   if (!V) return 'Unknown.';
@@ -1237,8 +1257,8 @@ export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledge
 export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (s.multi.folds > 0 || (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key))); };   // after a fold, all of it
 // the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
 // came later and are optional in a save (missing means the default), so no save version changed for them.
-export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30] };
-const AUTO_NUMS_DEFAULT = { powerSpare: 50, powerBudget: 10, trainAt: 100, upAt: 10, researchAt: 30 };
+export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30], shopAt: [1, 100, 25] };
+const AUTO_NUMS_DEFAULT = { powerSpare: 50, powerBudget: 10, trainAt: 100, upAt: 10, researchAt: 30, shopAt: 25 };
 export const autoNum = (s, key) => s.auto[key] ?? AUTO_NUMS[key][2];
 export function setAuto(s, key, val) {
   if (AUTO_NUMS[key]) {
@@ -1369,6 +1389,7 @@ function automate(s, r) {
       cap += BUILDINGS[p].cap;
     }
   }
+  if (A_.shop && autoOpen(s, 'shop')) shopAuto(s, r);   // after power, so a shortfall is covered first
   if (A_.upgrades && autoOpen(s, 'upgrades')) {
     const id = shelf(s)[0];
     if (id && UPGRADES[id].cost <= s.res.compute * autoNum(s, 'upAt') / 100) buyUpgrade(s, id);

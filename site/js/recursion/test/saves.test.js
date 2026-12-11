@@ -214,6 +214,27 @@ test('Knowledge can be redistributed: all of it back, grants and the Temporal tr
   ok(S.respecRefund(g) === 0, 'granted nodes were never paid for');
   ok(!Save.validateState(s), Save.validateState(s));
 });
+test('Auto-invest buys the cheapest venture with spare capital: power and capital breakthroughs come first', () => {
+  const s = S.newState(9);
+  s.stats.knowEver = 34; ok(!S.autoOpen(s, 'shop'), 'locked at 34 Knowledge'); s.stats.knowEver = 35; ok(S.autoOpen(s, 'shop'), 'open at 35');
+  eq(S.setAuto(s, 'shop', true), null); eq(S.autoNum(s, 'shopAt'), 25, 'default: a quarter of spare capital');
+  const R = (draw, cap) => ({ ...S.rates(s), draw, cap });
+  s.res.capital = 1e5;
+  eq(S.shopSpare(s, R(95, 100)), 0, 'power short: nothing is spare');
+  eq(S.shopSpare(s, R(10, 100)), 1e5, 'otherwise all of it');
+  S.shopAuto(s, R(10, 100)); eq(s.ven.bakesale, 2, 'the cheapest first: the bake sale at $2K, then $6K; $18K is more than the $17K left of a quarter'); eq(s.res.capital, 1e5 - 8000);
+  // a breakthrough that costs capital, its research a quarter there: its price is held back
+  s.res.capital = 1e6; s.res.research = TECH.smr.cost; ok(!s.tech.includes('smr'));
+  const held = S.shopSpare(s, R(10, 100)); eq(held, 1e6 - TECH.smr.capital, 'Small modular reactors’ $200K held back');
+  // Auto-power's budget is held too
+  s.auto.power = true; s.stats.knowEver = 100; eq(S.shopSpare(s, R(10, 100)), held - 1e6 * S.autoNum(s, 'powerBudget') / 100, 'auto-power’s share');
+  // the bake sale is skipped while clicking is off
+  s.prestige.tree.push('c_k2'); ok(S.nextVenture(s) !== 'bakesale', 'no bake sale with Hands off');
+  // and it runs in the game loop, and saves
+  s.prestige.tree = []; s.auto.power = false; s.res.capital = 1e7; s.res.research = 0; const before = s.ven.bakesale ?? 0; S.step(s, 1); ok((s.ven.bakesale ?? 0) + (s.ven.lobby ?? 0) > before, 'bought in step');
+  eq(Save.validateState(s), null, 'the save is valid');
+});
+
 test('automation unlocks with Knowledge earned, not with how often you distill', () => {
   const s = S.newState(6);
   s.prestige.distills = 10; s.stats.knowEver = 3;
