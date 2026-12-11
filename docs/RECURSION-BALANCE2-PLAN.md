@@ -304,3 +304,21 @@ B1 → B2 → B3 → B4 → Age VIII (V1–V4) → Universal Recursion (N1–N4)
 4. When the universe folds, what should survive: the Legacy tree, the map's discoveries, the
    Specialization trees' keystone picks?
 5. Is a fold every few days the right rhythm, or should it be closer to a Migration (hours)?
+
+## Late-game pacing check (2026-12-11, content r10.0)
+
+Bot ('steady' build, from Eric's save at Age V, balance-worker.js now logs the Age VII gate's parts):
+
+| | before | after |
+|---|---|---|
+| galaxy full (1e9 systems) | h11–13 | h11–12 |
+| The Galactic Mind | h19 (a lucky long run) | **h12** |
+| Age VIII | h19 | **h13** |
+| first Galactic Relay | never (60 h) | h17; 11 by h20 |
+| galaxies reached by h20 | 0 | 7 |
+
+The cause: research resets with every distill, so a run's research tops out near 1e58 in Age VII and
+6e60 in Age VIII, while the costs assumed it piled up. Fixes: The Galactic Mind 1e59 → 3e57, seed ships
+3e59 → 1e58; every Age VIII research ÷100 (sails 3e58 … The Local Mind 3e60, The Proof 1e61); Age VIII
+buildings ÷100, Galactic Relays 1e61 → 1e57 (twenty used to cost ~1e63 against ~5e55 compute a second).
+Still to confirm on a longer run: ten galaxies and The Local Mind land 15–25 h into Age VIII.

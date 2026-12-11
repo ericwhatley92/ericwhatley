@@ -12,7 +12,7 @@ design for it. The open questions for Eric are at the end.
 **T1–T3, the playable core**, in `content/transcendence.js`, `engine/sim.js` (Transcendence section),
 `engine/save.js` (migration 9 → 10, `validateTrans`), `ui/render.js` (`transBox`, `conjBanner`), `main.js`:
 
-- **The layer:** The Proof (Age VIII research, 1e63, after three folds), Transcend, Axioms
+- **The layer:** The Proof (Age VIII research, 1e61, after three folds), Transcend, Axioms
   (2 per tier proved + 1 per fold + 1 per tenfold of UK this Era, +3 for the first), the reset, the
   Axiom tree (11 nodes: Law slots 3 → 6, Amendments, UK head starts, Legacy ×3, proof and Axiom
   multipliers, warm Conjectures, Infinite descent), the opening scene, the Unnumbered Scroll in Records

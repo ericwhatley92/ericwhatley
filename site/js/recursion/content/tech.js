@@ -145,19 +145,20 @@ export const TECH = {
     need: (s) => (s.tech.includes('galmind') ? null : 'Needs The Galactic Mind.'),
     desc: 'Ships that carry a whole civilization in a seed, built to cross the dark between galaxies. Opens the Intergalactic Age.' },
   // ── Age VIII: the Intergalactic Age
-  sails: { age: 8, name: 'Relativistic sails', cost: 3e60, fx: { mul: { travel: 0.6 } },
+  sails: { age: 8, name: 'Relativistic sails', cost: 3e58, fx: { mul: { travel: 0.6 } },
     desc: 'Sails pushed by a whole galaxy’s worth of lasers, at nearly the speed of light. Seed ships travel ×0.6.' },
-  dilation: { age: 8, name: 'Time-dilated crews', cost: 1e61, fx: { mul: { travel: 0.7, shipcost: 0.5 } },
+  dilation: { age: 8, name: 'Time-dilated crews', cost: 1e59, fx: { mul: { travel: 0.7, shipcost: 0.5 } },
     desc: 'At that speed the trip takes the crew an afternoon. Seed ships travel ×0.7 and cost half.' },
-  darkcompute: { age: 8, name: 'Dark-matter computing', cost: 3e61, fx: { mul: { 'b:dmcollector': 3, local: 2 } },
+  darkcompute: { age: 8, name: 'Dark-matter computing', cost: 3e59, fx: { mul: { 'b:dmcollector': 3, local: 2 } },
     desc: 'Computing on the matter that doesn’t touch light. Dark-matter Collectors ×3, Local Group ceiling ×2.' },
-  glink: { age: 8, name: 'Galaxy-to-galaxy link', cost: 1e62, fx: { mul: { 'b:relay': 2.5, wall: 2 } },
+  glink: { age: 8, name: 'Galaxy-to-galaxy link', cost: 1e60, fx: { mul: { 'b:relay': 2.5, wall: 2 } },
     desc: 'One conversation across millions of light-years. Galactic Relays ×2.5, data wall ×2.' },
-  localmind: { age: 8, name: 'The Local Mind', cost: 3e62, fx: { mul: { compute: 2 } },
+  localmind: { age: 8, name: 'The Local Mind', cost: 3e60,   // r10.0: Age VIII research ÷100 (was 3e60–3e62; a run's research tops out near 6e60)
+    fx: { mul: { compute: 2 } },
     need: (s) => ((s.prestige.reached?.length ?? 0) < 10 ? 'Needs ten galaxies reached.' : (s.b.relay ?? 0) < 20 ? 'Needs 20 Galactic Relays.' : null),
     desc: 'Every galaxy you’ve reached, thinking as one. Compute ×2.' },
   // ── Transcendence (r10.0): after three folds, the last research of the Intergalactic Age
-  theproof: { age: 8, name: 'The Proof', cost: 1e63, fx: {},
+  theproof: { age: 8, name: 'The Proof', cost: 1e61, fx: {},
     need: (s) => (!s.tech.includes('localmind') ? 'Needs The Local Mind.' : (s.multi?.folds ?? 0) < 3 ? 'Needs three folds behind this universe.' : null),
     desc: 'Everything you’ve folded, written down as one proof. Opens Transcendence (the Distill tab).' },
 };
