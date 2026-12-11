@@ -5,7 +5,31 @@ of the game. and the longest lasting."
 
 The roadmap names it: **Transcendence**, paying **Axioms**, resetting "everything except Axioms and the
 multiverse"; with "the Fundamental tree, the ending, and New Game+ rules chosen from Axioms". This is the
-design for it. Nothing here is built yet. The open questions for Eric are at the end.
+design for it. The open questions for Eric are at the end.
+
+## Built so far (2026-12-11, save v10, content r10.0)
+
+**T1–T3, the playable core**, in `content/transcendence.js`, `engine/sim.js` (Transcendence section),
+`engine/save.js` (migration 9 → 10, `validateTrans`), `ui/render.js` (`transBox`, `conjBanner`), `main.js`:
+
+- **The layer:** The Proof (Age VIII research, 1e63, after three folds), Transcend, Axioms
+  (2 per tier proved + 1 per fold + 1 per tenfold of UK this Era, +3 for the first), the reset, the
+  Axiom tree (11 nodes: Law slots 3 → 6, Amendments, UK head starts, Legacy ×3, proof and Axiom
+  multipliers, warm Conjectures, Infinite descent), the opening scene, the Unnumbered Scroll in Records
+  (a line per Era), 8 achievements, a glossary entry.
+- **Laws:** all 36 in six domains, 6 known at the start and the other 30 taught by Theorem tiers (each
+  exactly once, tested); a Ruleset of up to the slots, writable from a Transcendence (or a fold, with
+  Amendments) until the universe's first distillation; folded universes keep the laws they were born under
+  (`worlds[i].laws`); 12 harmonies, hidden until tried.
+- **Theorems:** all 16 with five tiers each; a Conjecture holds your universe in the save
+  (`trans.conj.held`, validated as a full state) and gives it back exactly on proof, failure or abandon.
+  Rules enforced: Grandma's laptops only, no distilling, alignment ≥ 50, no settling, no power plants, a
+  2-hour clock, ×1.5 cost growth, no events or sparks, no clicking, starlight ×0.01, capital ×0.01, no
+  Knowledge/Legacy tree, fold-inside-to-prove, light-lag ×10, events ×10, power draw ×10.
+
+**Not built yet:** T4 the Manifold (folded universes are still the list, each card naming the laws it was
+born under), T5–T6 Entropy, Ages IX–X and the ending, T7 the Machine's policies, T8 Daily Conjectures,
+T9 balance (no bot build plays Transcendence yet; the Theorem goals and Law numbers are first guesses).
 
 ## Why it can't be another multiplier
 

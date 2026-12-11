@@ -30,6 +30,7 @@ export function summary(s) {
     ...(s.v >= 7 ? { reached: [...s.prestige.reached].sort(), ships: s.prestige.ships.map((x) => x.g).sort() } : {}),
     ...(s.v >= 8 ? { folds: s.multi.folds, uk: Number(s.multi.uk.toPrecision(9)), utree: [...s.multi.tree].sort(), worlds: s.multi.worlds.map((w) => `${w.seed}:${w.age}:${w.gal}:${w.focus}`) } : {}),
     ...(s.v >= 9 ? { keys: [...s.multi.keys] } : {}),
+    ...(s.v >= 10 ? { axioms: s.trans.axioms, eras: s.trans.eras, laws: [...s.trans.active], known: [...s.trans.known].sort(), theorems: { ...s.trans.theorems }, atree: [...s.trans.tree].sort(), conj: s.trans.conj?.id ?? null } : {}),
   };
 }
 
@@ -116,9 +117,23 @@ function scenarios() {
   folded.b.relay = 20; S.research(folded, 'localmind');
   // v9: with a keystone owned, so the fold keeps it
   for (const id of ['c1', 'c2', 'c3', 'c4', 'c_k2']) if (!folded.prestige.tree.includes(id)) folded.prestige.tree.push(id);
+  const preFold = structuredClone(folded);
   S.fold(folded, 'uk'); S.uBuy(folded, 'u_know');
   S.advance(folded, 600, 1);
   out.push(['after-fold', folded]);
+  // v10: Transcended: an Era ended (three folds, abbreviated), a Ruleset written, an Axiom node, one theorem tier proved
+  const tr = preFold;
+  tr.multi.folds = 3; tr.trans.era.folds = 3; tr.res.research = 1e64;
+  S.research(tr, 'theproof'); S.transcend(tr);
+  S.aBuy(tr, 'a_slot1'); S.setLaws(tr, ['fastlight', 'kinddice', 'manyminds', 'longdays']);
+  S.startConj(tr, 'dark'); S.endConj(tr, true); tr.trans.note = null;
+  S.advance(tr, 300, 1);
+  out.push(['transcended', tr]);
+  // v10: a Conjecture under way, with the universe set aside held in the save
+  const conj = structuredClone(tr);
+  S.startConj(conj, 'austerity');
+  S.advance(conj, 300, 1);
+  out.push(['conjecture', conj]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

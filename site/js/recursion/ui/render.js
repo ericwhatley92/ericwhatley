@@ -13,6 +13,7 @@ import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
+import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED } from '../content/transcendence.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
@@ -80,7 +81,9 @@ export function ageTrack(s) {
   return html;
 }
 export function goal(s) {
-  const a = AGES[s.age];
+  const a = AGES[s.age], C = s.trans.conj;
+  if (C) { const Th = THEOREMS[C.id]; return `<b>Conjecture: ${esc(Th.name)}, tier ${['I', 'II', 'III', 'IV', 'V'][C.tier - 1]}.</b> · <span>${esc(Th.rule)} Goal: ${Th.fold ? 'fold once' : `reach Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][S.conjGoal(C.id, C.tier) - 1]}`}. Abandon it in the Distill tab.</span>`; }
+  if (s.tech.includes('theproof') && !s.trans.conj) return `<b>The Proof is written.</b> · <span>Transcend (the Distill tab): end the Era for Axioms, and write the laws of physics for the next one.</span>`;
   if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">Universal Recursion →</button>`;
   if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;
   if (s.age === 6 && s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Research Interstellar probes to reach the Cosmic Age, or begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers).</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
@@ -382,7 +385,7 @@ export function paneDistill(s) {
   const P = s.prestige, k = S.knowledgePending(s), total = S.knowledgeTotal(s);
   const nextAt = ((total + 1) / S.knowGain(s)) ** 3 * KNOW_DIV;
   const off = S.offlineRule(s);
-  return `<div class="prestige">
+  return `${conjBanner(s)}<div class="prestige">
       <p class="kicker">Prestige · layer 1 of 5</p><h2>Model Distillation</h2>
       <p class="small">Every run hits the <b>data wall</b>: past <b class="mono">${flop(S.dataWall(s))}/s</b>, more hardware barely helps. Knowledge moves the wall out (×(1 + Knowledge)^1.5), so each run goes further than the last.</p>
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
@@ -395,6 +398,7 @@ export function paneDistill(s) {
     ${s.age >= 3 || P.sings ? singularityBox(s) : ''}
     ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
     ${s.age >= 8 || s.multi.folds ? foldBox(s) : ''}
+    ${s.multi.folds || s.trans.eras ? transBox(s) : ''}
     <h3>Specialization</h3>
     ${S.respecRefund(s) ? `<p class="small">Want a different build? <button type="button" class="btn btn-sm" data-act="respec">↺ Redistribute Knowledge (${num(S.respecRefund(s))})</button> <span class="muted">${s.t < 60 ? 'Free now: this run has only just started.' : 'Restarts this run.'}</span></p>` : ''}
     <p class="small">Each tree is a graph: nodes need the ones before them, some need one of two, and keystones come in pairs (one or the other; take back to switch).</p>
@@ -447,7 +451,7 @@ export const foldDrop = new Set();
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
-  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}</span>
+  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
       <span class="small">${esc(FOCUS[w.focus].desc)} ${w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} an hour.` : `${esc(FOCUS[w.focus].name)} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}.`}</span>
       <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
   const keys = S.keystoneChoices(s).map((id) => `<label class="small"><input type="checkbox" data-keepkey="${id}" ${foldDrop.has(id) ? '' : 'checked'}> ${esc(NODES[id].icon)} ${esc(NODES[id].name)} <span class="muted">(${esc(TREES[NODES[id].tree].name)})</span></label>`).join(' ');
@@ -457,6 +461,7 @@ function foldBox(s) {
   }).join('');
   return `<div class="prestige fold">
       <p class="kicker">Prestige · layer 4 of 5</p><h2>Universal Recursion</h2>
+      ${s.trans.conj ? `<p class="small"><b>Inside a Conjecture.</b> Folding here ${s.trans.conj.id === 'recursion' ? '<b>proves The Proof by Recursion</b>' : 'is closed until you prove it or abandon it'}.</p>` : ''}
       <p class="small">Fold the universe: start over in 2027 in a new one, with a new seed, and keep the old one running in your Multiverse. A fold resets everything a Great Migration does, and also Legacy to spend, the Local Group and every age. It keeps your achievements and discoveries, the Fundamental tree, the Multiverse and its tree, your settings and looks, and the keystones you choose (one per Knowledge tree, free in the next universe). Automation is all open from the first minute. Each fold makes the Fundamental tree’s repeatable nodes +50% dearer.</p>
       <p>Universal Knowledge: <b class="mono">${num(Math.floor(U.uk), 0)}</b> to spend · <b class="mono">${num(Math.floor(U.ukAll), 0)}</b> earned · ${U.folds} fold${U.folds === 1 ? '' : 's'}${rate ? ` · +${num(rate, 2)} an hour from your universes` : ''}</p>
       ${ready ? `<p class="small">Keystones to keep (untick to let one go): ${keys || '<span class="muted">none owned (buy one in a Knowledge tree to keep it)</span>'}</p>` : ''}
@@ -465,6 +470,62 @@ function foldBox(s) {
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
       ${cards ? `<h3>The Multiverse</h3><div class="worlds">${cards}</div>` : ''}
       <h3>The Universal tree</h3><div class="list">${nodes}</div>
+    </div>`;
+}
+
+// ── Transcendence: the Ruleset, the Theorems, the Axiom tree
+const ROMAN5 = ['I', 'II', 'III', 'IV', 'V'];
+const AGE_NAME = (n) => `Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n - 1]}`;
+export function conjBanner(s) {
+  const C = s.trans.conj;
+  if (!C) return '';
+  const Th = THEOREMS[C.id], goal = Th.fold ? 'fold once (The Local Mind, Age VIII)' : `reach ${AGE_NAME(S.conjGoal(C.id, C.tier))}`;
+  const left = Th.clock ? ` · ${dur(Math.max(0, Th.clock - (s.playT - C.t0)))} left` : '';
+  return `<div class="conj-banner" role="status"><b>Conjecture: ${esc(Th.name)}, tier ${ROMAN5[C.tier - 1]}.</b> <span class="small">${esc(Th.rule)} Goal: ${goal}${left}. Your own universe is set aside, untouched.</span>
+    <button type="button" class="btn btn-sm" data-abandon>Abandon, go back</button></div>`;
+}
+function lawCard(s, id, on, can) {
+  const L = LAWS[id];
+  return `<button type="button" class="law${on ? ' on' : ''}" data-law="${id}" ${can ? '' : 'disabled'} aria-pressed="${on}" title="${esc(`${L.up}. Price: ${L.price}.`)}">
+    <b>${esc(L.name)}</b><span class="l-up">▲ ${esc(L.up)}</span><span class="l-price">▼ ${esc(L.price)}</span></button>`;
+}
+function transBox(s) {
+  const T = s.trans, ready = s.tech.includes(PROOF.tech), g = S.axiomGain(s), slots = S.lawSlots(s), can = T.eras > 0 && T.write && !T.conj;
+  const head = `<p class="kicker">Prestige · layer 5 of 5</p><h2>Transcendence</h2>`;
+  if (!T.eras && !ready) return `<div class="prestige trans">${head}
+      <p class="small">Beyond the folds there’s one more thing to understand. After <b>${PROOF.folds} folds</b> (you have ${s.multi.folds}), The Local Mind can research <b>The Proof</b>, and you can Transcend: end the Era, and write the laws of physics for the next one.</p></div>`;
+  const domains = DOMAIN_IDS.map((d) => {
+    const ids = LAW_IDS.filter((id) => LAWS[id].d === d);
+    return `<div class="domain"><h4>${DOMAINS[d].icon} ${esc(DOMAINS[d].name)}</h4>${ids.map((id) => T.known.includes(id) ? lawCard(s, id, T.active.includes(id), can && (T.active.includes(id) || T.active.length < slots))
+      : `<div class="law unknown" title="${esc(TAUGHT[id] ? `Taught by ${THEOREMS[TAUGHT[id].t].name}, tier ${ROMAN5[TAUGHT[id].tier - 1]}.` : 'Not known yet.')}"><b>???</b><span class="small muted">${TAUGHT[id] ? `${esc(THEOREMS[TAUGHT[id].t].name)} ${ROMAN5[TAUGHT[id].tier - 1]}` : ''}</span></div>`).join('')}</div>`;
+  }).join('');
+  const harm = T.harm.length ? `<p class="small">Harmonies found (${T.harm.length}/${HARMONY_IDS.length}): ${T.harm.map((h) => `<span class="harm${S.harmoniesOn(T).includes(h) ? ' on' : ''}" title="${esc(HARMONIES[h].laws.map((l) => LAWS[l].name).join(' + '))}">${esc(HARMONIES[h].name)}: ${esc(HARMONIES[h].desc)}</span>`).join(' · ')}</p>`
+    : `<p class="small muted">Some pairs of Laws do more together: a harmony. They show here once you’ve put both in one Ruleset (${HARMONY_IDS.length} to find).</p>`;
+  const theorems = THEOREM_IDS.map((id) => {
+    const Th = THEOREMS[id], tier = S.theoremTier(s, id), next = tier + 1, why = S.theoremNeed(s, id), cur = T.conj?.id === id;
+    const rw = Object.entries(Th.rewards).map(([k, r]) => `<span class="${+k <= tier ? 'got' : ''}">${ROMAN5[k - 1]}: ${esc(r.law ? `the Law ${LAWS[r.law].name}` : r.desc)}</span>`).join(' · ');
+    const goal = next > T_TIERS ? 'Proved, every tier.' : `Tier ${ROMAN5[next - 1]}: ${Th.fold ? 'fold once inside it' : `reach ${AGE_NAME(Th.goals[next - 1])}`}${Th.clock ? ` within ${dur(Th.clock)}` : ''}.`;
+    return `<div class="theorem${cur ? ' cur' : ''}"><div><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${T_TIERS} tiers proved">${'■'.repeat(tier)}${'□'.repeat(T_TIERS - tier)}</span>
+      <span class="small">${esc(Th.rule)}</span><span class="small muted">${goal} Rewards: ${rw}</span></div>
+      ${cur ? '<span class="small"><b>Under way</b></span>' : `<button type="button" class="btn btn-sm" data-theorem="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${next > T_TIERS ? '✓' : 'Attempt'}</button>`}</div>`;
+  }).join('');
+  const nodes = ANODE_IDS.map((id) => {
+    const N = ANODES[id], lv = S.aLevel(s, id), why = S.aNeed(s, id), owned = !N.repeat && lv > 0;
+    return `<button type="button" class="item" data-abuy="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? N.desc)}"><span class="ic">${esc(N.icon)}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div><span class="mono small">${owned ? '✓' : `${S.aCost(s, id)} Ax`}</span></button>`;
+  }).join('');
+  const E = T.era;
+  return `<div class="prestige trans">${head}
+      <p class="small">Transcend: end this Era. Everything a fold resets goes, and Universal Knowledge and its tree too. You keep the Multiverse’s universes, Axioms and their tree, the Laws you know, the Theorems you’ve proved, achievements and discoveries. Then write the laws of physics for the next Era.</p>
+      <p>Axioms: <b class="mono">${num(T.axioms, 0)}</b> to spend · <b class="mono">${num(T.axiomsAll, 0)}</b> earned · ${T.eras} Era${T.eras === 1 ? '' : 's'} transcended</p>
+      <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
+      <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
+      ${T.eras ? `<h3>The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
+      <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? '<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.' : 'Set for this universe. Write a new one at your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or at each fold, with Amendments in the Axiom tree).')}
+        Folded universes remember the laws they were born under.</p>
+      <div class="domains">${domains}</div>${harm}
+      <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Reach the goal to prove the tier: ${AXIOMS.perProof} Axioms at your next Transcendence, and a reward that stays. Abandon whenever you like; nothing is lost.</p>
+      <div class="theorems">${theorems}</div>
+      <h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}
     </div>`;
 }
 
@@ -520,7 +581,8 @@ function scrollShelf(s) {
   return `<h3>The Crumb Scrolls · ${n}/${SCROLLS.length} <span class="muted small">(old scrolls, half buried where roads cross: zoom into regions on the map to look)</span></h3>
     <div class="scrolls">${SCROLLS.map((x, i) => s.ach.includes(x.id)
       ? `<div class="scroll own"><b>${SC_ROMAN[i]}. ${esc(x.title)}</b><p>${esc(x.text)}</p></div>`
-      : `<div class="scroll"><b>${SC_ROMAN[i]}. ???</b><span>${x.where === 'home' ? 'Close to home.' : x.where === 'earth' ? 'Somewhere on Earth.' : 'Somewhere beyond Earth.'}</span></div>`).join('')}</div>`;
+      : `<div class="scroll"><b>${SC_ROMAN[i]}. ???</b><span>${x.where === 'home' ? 'Close to home.' : x.where === 'earth' ? 'Somewhere on Earth.' : 'Somewhere beyond Earth.'}</span></div>`).join('')}
+    ${s.trans.eras ? `<div class="scroll own unnumbered"><b>The Unnumbered Scroll</b>${UNNUMBERED.slice(0, Math.min(s.trans.eras, UNNUMBERED.length)).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}</div>`;
 }
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));

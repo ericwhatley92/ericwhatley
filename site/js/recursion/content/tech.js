@@ -138,10 +138,10 @@ export const TECH = {
     desc: 'Simulate a civilization from its first spark to its first computer. Opens Simulated Civilizations.' },
   lensing: { age: 7, name: 'Gravitational lensing links', cost: 3e58, fx: { mul: { probe: 1.3, galaxy: 2 } },
     desc: 'Use stars as lenses to talk across the galaxy. Probes spread ×1.3 faster, galactic ceiling ×2.' },
-  galmind: { age: 7, name: 'The Galactic Mind', cost: 1e59, fx: { mul: { compute: 2 } },
+  galmind: { age: 7, name: 'The Galactic Mind', cost: 3e57, fx: { mul: { compute: 2 } },   // r10.0: was 1e59; a run's research tops out near 1e58 in Age VII, so the galaxy sat full for six hours
     need: (s) => ((s.prestige.systems ?? 0) < 1e9 ? 'Needs a billion star systems.' : !s.ach.includes('bhhot') ? 'Needs a black hole run at Hawking ×10.' : null),
     desc: 'A hundred billion suns, one thought. Compute ×2.' },
-  seedships: { age: 7, name: 'Intergalactic seed ships', cost: 3e59, fx: {},
+  seedships: { age: 7, name: 'Intergalactic seed ships', cost: 1e58, fx: {},   // r10.0: was 3e59
     need: (s) => (s.tech.includes('galmind') ? null : 'Needs The Galactic Mind.'),
     desc: 'Ships that carry a whole civilization in a seed, built to cross the dark between galaxies. Opens the Intergalactic Age.' },
   // ── Age VIII: the Intergalactic Age
@@ -156,6 +156,10 @@ export const TECH = {
   localmind: { age: 8, name: 'The Local Mind', cost: 3e62, fx: { mul: { compute: 2 } },
     need: (s) => ((s.prestige.reached?.length ?? 0) < 10 ? 'Needs ten galaxies reached.' : (s.b.relay ?? 0) < 20 ? 'Needs 20 Galactic Relays.' : null),
     desc: 'Every galaxy you’ve reached, thinking as one. Compute ×2.' },
+  // ── Transcendence (r10.0): after three folds, the last research of the Intergalactic Age
+  theproof: { age: 8, name: 'The Proof', cost: 1e63, fx: {},
+    need: (s) => (!s.tech.includes('localmind') ? 'Needs The Local Mind.' : (s.multi?.folds ?? 0) < 3 ? 'Needs three folds behind this universe.' : null),
+    desc: 'Everything you’ve folded, written down as one proof. Opens Transcendence (the Distill tab).' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

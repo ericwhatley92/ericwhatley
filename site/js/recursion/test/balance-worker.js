@@ -31,7 +31,9 @@ export function snapshot(s, hour) {
     shards: P.shards, shardsAll: P.shardsAll, shardPending: S.shardGain(s),
     legacy: P.legacy, legacyAll: P.legacyAll, nodes: P.tree.length,
     compute: S.rates(s).compute, wall: S.dataWall(s), systems: P.systems ?? 0,
-    reached: P.reached?.length ?? 0, ships: P.ships?.length ?? 0, relays: s.b.relay ?? 0, localmind: s.tech.includes('localmind'), materials: s.res.materials };
+    reached: P.reached?.length ?? 0, ships: P.ships?.length ?? 0, relays: s.b.relay ?? 0, localmind: s.tech.includes('localmind'), materials: s.res.materials,
+    // the Age VII goal's other two parts, and what pays for its research
+    hawking: S.hawking(s), bhhot: s.ach.includes('bhhot'), galmind: s.tech.includes('galmind'), bhcore: s.b.bhcore ?? 0, research: s.res.research, researchRate: S.rates(s).research };
 }
 
 self.onmessage = ({ data }) => {

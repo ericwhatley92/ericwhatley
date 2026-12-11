@@ -478,6 +478,129 @@ test('Universal Recursion: a fold starts a new universe, keeps the right things,
   s.age = 8; s.tech.push('localmind'); s.prestige.tree.push('x_mat'); s.prestige.shards = 5; s.prestige.shardsAll = 50;
   eq(S.fold(s, 'research'), null); ok(s.prestige.tree.includes('x_mat') && s.prestige.shardsAll === 50, 'Kept charts keeps the Expansionist tree and Shards');
 });
+// ── Transcendence (r10.0, docs/RECURSION-TRANSCENDENCE-PLAN.md)
+// the universe itself, without what a Conjecture carries along (Transcendence, achievements, stats, play time, news, automation, the Multiverse)
+const uniPrint = (s) => S.fingerprint(Object.fromEntries(Object.entries(s).filter(([k]) => !['trans', 'ach', 'stats', 'playT', 'news', 'auto', 'multi'].includes(k))));
+const proofReady = (seed = 31) => {
+  const s = S.newState(seed);
+  s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc', 'smc'];
+  s.multi.folds = 3; s.trans.era.folds = 3; s.multi.ukAll = s.trans.era.uk = 120; s.multi.uk = 20;
+  s.multi.worlds = [{ seed: 5, age: 8, gal: 10, focus: 'uk' }, { seed: 6, age: 8, gal: 11, focus: 'compute' }];
+  s.prestige.tree.push('f1', 'c1'); s.ach.push('cosmic'); s.playT = 5000;
+  return s;
+};
+test('Transcendence content: every Law is known or taught, harmonies and theorems are sound', async () => {
+  const T = await import('../content/transcendence.js');
+  eq(T.LAW_IDS.length, 36); eq(T.START_LAWS.length, 6);
+  for (const d of T.DOMAIN_IDS) eq(T.LAW_IDS.filter((id) => T.LAWS[id].d === d).length, 6, `six Laws in ${d}`);
+  for (const id of T.LAW_IDS) { const L = T.LAWS[id]; ok(L.up && L.price && Object.keys(L.fx.mul).length >= 2, `${id}: an upside and a price`); ok(Object.values(L.fx.mul).some((v) => v > 1) || Object.keys(L.fx.mul).some((k) => /cost|draw|fail|lag|travel|Gap|Loss|bhDecay|train|tech|build|disp/.test(k)), `${id} does something`); }
+  const taught = T.THEOREM_IDS.flatMap((t) => Object.values(T.THEOREMS[t].rewards).map((r) => r.law).filter(Boolean));
+  eq(new Set(taught).size, taught.length, 'no Law is taught twice');
+  for (const id of T.LAW_IDS) ok(T.LAWS[id].start !== taught.includes(id), `${id}: known from the start or taught by a theorem, not both or neither`);
+  for (const h of T.HARMONY_IDS) { const H = T.HARMONIES[h]; ok(H.laws.length === 2 && H.laws.every((l) => T.LAWS[l]) && H.laws[0] !== H.laws[1], `${h}: two real Laws`); }
+  eq(new Set(T.HARMONY_IDS.map((h) => [...T.HARMONIES[h].laws].sort().join())).size, T.HARMONY_IDS.length, 'each pair is one harmony');
+  for (const id of T.THEOREM_IDS) {
+    const Th = T.THEOREMS[id];
+    ok(Th.goals.length === T.TIERS && Th.goals.every((g, i) => g >= 1 && g <= 8 && (!i || g >= Th.goals[i - 1])), `${id}: a goal per tier, never easier`);
+    ok(Object.keys(Th.rewards).every((k) => +k >= 1 && +k <= T.TIERS), `${id}: rewards at real tiers`);
+  }
+  for (const id of T.ANODE_IDS) ok(T.aneeds(T.ANODES[id]).every((a) => T.ANODES[a]), `${id}: real prerequisites`);
+  ok(TECH.theproof?.age === 8, 'The Proof is the last research of Age VIII');
+});
+test('Transcendence: The Proof needs three folds; Transcending pays Axioms, resets, and keeps the right things', async () => {
+  const s = proofReady();
+  s.multi.folds = 2; eq(TECH.theproof.need(s), 'Needs three folds behind this universe.'); s.multi.folds = 3; eq(TECH.theproof.need(s), null);
+  eq(S.transcend(s), 'Needs The Proof first.'); eq(S.axiomGain(s), 0);
+  s.tech.push('theproof');
+  eq(S.axiomGain(s), 3 + 2 + 3, '1 a fold + 1 a tenfold of UK (120: 2) + 3 for the first Era');
+  const worlds = structuredClone(s.multi.worlds), seed = s.seed;
+  eq(S.transcend(s), null);
+  eq([s.trans.axioms, s.trans.axiomsAll, s.trans.eras, s.trans.write], [8, 8, 1, true]);
+  eq(s.multi.worlds, worlds, 'the Multiverse keeps its universes'); eq([s.multi.folds, s.multi.uk, s.multi.tree.length], [3, 0, 0], 'Universal Knowledge and its tree start over');
+  ok(s.seed !== seed && s.age === 1 && !s.prestige.tree.length && !s.tech.length, 'a new universe, every tree gone');
+  ok(s.ach.includes('cosmic') && s.playT === 5000, 'achievements and play time stay');
+  eq(s.trans.era, { folds: 0, proofs: 0, uk: 0 }, 'a new Era');
+  ok(!Save.validateState(s), Save.validateState(s));
+  eq(S.axiomGain(s), 0, 'nothing until The Proof again');
+  // the Axiom tree: head starts and slots
+  eq(S.aNeed(s, 'a_slot2'), 'Needs Fourth clause first.'); eq(S.aBuy(s, 'a_uk'), null); eq(s.multi.uk, 10, 'Remembered folds gives its UK at once, in a fresh Era');
+  eq(S.aBuy(s, 'a_slot1'), null); eq(S.lawSlots(s), 4); eq(S.aBuy(s, 'a_slot2'), 'Not enough Axioms.');
+  const c = S.M(s, 'compute'); s.trans.axioms = 1; eq(S.aBuy(s, 'a_regress'), 'Not enough Axioms.'); s.trans.axioms = 10; eq(S.aBuy(s, 'a_regress'), null); ok(Math.abs(S.M(s, 'compute') / c - 4) < 1e-9, 'Infinite descent: compute ×4');
+  eq(S.aCost(s, 'a_regress'), 6, 'a repeatable costs more each level');
+});
+test('Transcendence: the Ruleset takes known Laws up to its slots, harmonies are found, and it’s set once a universe distills', async () => {
+  const s = proofReady(); s.tech.push('theproof');
+  eq(S.setLaws(s, ['fastlight']), 'Transcend first.');
+  S.transcend(s);
+  eq(S.setLaws(s, ['slowlight']), 'Unknown law.', 'not known yet');
+  eq(S.setLaws(s, ['fastlight', 'kinddice', 'manyminds', 'longdays']), 'Only 3 laws fit in a Ruleset.');
+  const cap = S.M(s, 'capital');
+  eq(S.setLaws(s, ['kinddice', 'manyminds']), null);
+  eq(s.trans.harm, ['grandmas'], 'Kind Dice + Many Minds: Grandma’s Rules'); eq(s.trans.note.kind, 'harmony');
+  ok(Math.abs(S.M(s, 'capital') / cap - 30) < 1e-6, `Many Minds ×10 and the harmony ×3 (×${S.M(s, 'capital') / cap})`);
+  eq(S.toggleLaw(s, 'manyminds'), null); eq(s.trans.active, ['kinddice']); ok(Math.abs(S.M(s, 'capital') / cap - 1) < 1e-9, 'taken out, gone; the harmony stays found');
+  eq(s.trans.harm, ['grandmas']);
+  S.toggleLaw(s, 'fastlight'); s.stats.computeAll = s.stats.computeCycle = 1e40; eq(S.distill(s), null);
+  eq(S.toggleLaw(s, 'longdays').startsWith('The Ruleset is set'), true, 'set after the first distillation');
+  // folded universes remember their laws; Amendments reopens the Ruleset at a fold
+  s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc']; s.trans.tree.push('a_slot1', 'a_rewrite');
+  eq(S.fold(s, 'uk'), null);
+  eq(s.multi.worlds.at(-1).laws, ['kinddice', 'fastlight']); eq(s.trans.era.folds, 1); ok(s.trans.write, 'Amendments: write again after a fold');
+  ok(!Save.validateState(s), Save.validateState(s));
+});
+test('Theorems: a Conjecture holds your universe, enforces its rule, proves at its goal or gives it all back', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s); S.setLaws(s, ['kinddice']);
+  s.stats.computeAll = s.stats.computeCycle = 1e40; eq(S.distill(s), null); s.res.compute = 1e9; S.buy(s, 'oldlaptop');
+  const before = uniPrint(s), knowBefore = s.prestige.knowledge;
+  eq(S.startConj(s, 'nope'), 'Unknown.');
+  eq(S.startConj(s, 'grandma'), null);
+  eq(S.startConj(s, 'dark'), 'One Conjecture at a time.');
+  ok(s.age === 1 && s.prestige.knowledge === 0 && s.trans.conj.tier === 1, 'a fresh universe');
+  ok(!Save.validateState(s), `valid with a held universe: ${Save.validateState(s)}`);
+  ok(/only her old laptop/.test(S.buy(s, 'workstation') ?? ''), 'Grandma’s Lemma: other compute is closed');
+  s.res.compute = 1e9; eq(S.buy(s, 'oldlaptop'), null, 'her laptop is fine');
+  eq(S.fold(s, 'uk'), 'Needs The Local Mind first.');
+  s.age = 2; S.step(s, 1);
+  eq(s.trans.conj, null); eq(s.trans.theorems, { grandma: 1 }); eq(s.trans.era.proofs, 1);
+  ok(s.trans.known.includes('handmind'), 'tier I taught Steady Hands'); eq(s.trans.note, { kind: 'proved', id: 'grandma', tier: 1, law: 'handmind' });
+  eq(s.prestige.knowledge, knowBefore); eq(uniPrint(s), before, 'back exactly as it was');
+  eq(S.axiomGain(s), 0, 'Axioms count at the next Transcendence (needs The Proof)');
+  const lap = S.M(s, 'b:oldlaptop');
+  // abandon: back as it was, nothing proved
+  eq(S.startConj(s, 'austerity'), null); eq(S.distill(s), 'The Austerity Theorem: no distilling.');
+  eq(S.abandonConj(s), null); eq(uniPrint(s), before); eq(s.trans.note.why, 'abandoned'); ok(!s.trans.theorems.austerity);
+  // more rules
+  S.startConj(s, 'dark'); ok(/no power plants/.test(S.buy(s, 'gas') ?? S.buy(s, Object.keys(BUILDINGS).find((id) => BUILDINGS[id].kind === 'power')) ?? ''), 'The Dark Theorem: no power plants'); S.abandonConj(s);
+  S.startConj(s, 'uncomputable'); eq(S.click(s), 0, 'no clicks'); S.abandonConj(s);
+  S.startConj(s, 'lonely'); s.age = 5; s.res.materials = 1e30; ok(/Lonely/.test(S.settle(s, 'europa') ?? ''), 'no worlds'); S.abandonConj(s);
+  S.startConj(s, 'hotel'); { const id = 'oldlaptop'; const a = S.buildingCost(s, id, 0), b = S.buildingCost(s, id, 1); ok(Math.abs(b / a - 1.15 * 1.5) < 1e-9, `the hotel: ×1.725 a copy (${b / a})`); } S.abandonConj(s);
+  S.startConj(s, 'small'); const st = S.starCap(s); S.abandonConj(s); ok(S.starCap(s) > st * 50, 'The Small Universe: starlight ×0.01 inside only');
+  S.startConj(s, 'alignment'); s.align = 49; S.step(s, 1); eq(s.trans.conj, null); eq(s.trans.note.kind, 'failed'); ok(/below 50/.test(s.trans.note.why));
+  S.startConj(s, 'speed'); s.playT += 7300; S.step(s, 1); eq(s.trans.note.why, 'Out of time.');
+  S.startConj(s, 'silent'); s.events.next = 0; s.spark.next = 0; S.advance(s, 120, 1); ok(!s.events.active && !s.spark.until, 'no events or sparks'); S.abandonConj(s);
+  S.startConj(s, 'recursion'); s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc']; eq(S.fold(s, 'uk'), null);
+  eq(s.trans.theorems.recursion, 1, 'folding inside proves it'); eq(s.multi.folds, 3, 'and it wasn’t a real fold');
+  eq(uniPrint(s), before);
+  // a tier III reward that stays, and every tier at most once
+  s.trans.theorems.grandma = 3; ok(Math.abs(S.M(s, 'b:oldlaptop') / lap - 100) < 1e-9, 'the laptops ×100 everywhere');
+  s.trans.theorems.grandma = 5; eq(S.startConj(s, 'grandma'), 'Proved, every tier.');
+  ok(!Save.validateState(s), Save.validateState(s));
+});
+test('Transcendence saves: the migration counts the first Era’s folds, and a bad held universe is refused', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s); S.startConj(s, 'grandma');
+  const bad = structuredClone(s); bad.trans.conj.held.age = 99; ok(/conjecture \(the universe set aside: age\)/.test(Save.validateState(bad) ?? ''), Save.validateState(bad));
+  const bad2 = structuredClone(s); bad2.trans.active = ['slowlight']; eq(Save.validateState(bad2), 'laws');
+  const bad3 = structuredClone(s); bad3.trans.theorems = { grandma: 6 }; eq(Save.validateState(bad3), 'theorems');
+  const bad4 = structuredClone(s); bad4.trans.conj.held.trans = {}; eq(Save.validateState(bad4), 'conjecture');
+  // a v9 save gets an empty Transcendence, with this Era counting the folds already made
+  const old = S.newState(4); delete old.trans; old.v = 9; old.content = 'r9.0'; old.multi.folds = 4; old.multi.ukAll = 77.5;
+  const m = Save.migrate(old);
+  eq([m.v, m.trans.era.folds, m.trans.era.uk, m.trans.eras, m.trans.known.length], [10, 4, 77, 0, 6]);
+  ok(!Save.validateState(m), Save.validateState(m));
+  // round trip, held universe included
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s));
+});
 test('a fold keeps the keystones you pick, Legacy levels cost more with folds, and the map shows the Multiverse', async () => {
   const { parentOf } = await import('../ui/map.js');
   const s = S.newState(31);

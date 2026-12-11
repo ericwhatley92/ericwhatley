@@ -13,6 +13,7 @@ import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH, GALAXIES, GALAXY_IDS } from
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { UNODES, FOCUS, MAX_WORLDS } from '../content/multiverse.js';
+import { LAWS, HARMONIES, THEOREMS, TIERS as T_TIERS, ANODES } from '../content/transcendence.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
 export const FORMAT = 'recursion-save';
@@ -153,6 +154,14 @@ export const migrations = {
     s.multi.keys = [];   // keystones kept through a fold
     return s;
   },
+  // v9 → v10 (content r10.0): Transcendence. Axioms and their tree, Laws known and in force, harmonies
+  // found, Theorems proved, a Conjecture under way, and this Era's tally. The first Era counts every fold so far.
+  9: (s) => {
+    s.v = 10; s.content = 'r10.0';
+    s.trans = { axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: ['fastlight', 'cheapmatter', 'longdays', 'manyminds', 'coldstart', 'kinddice'], active: [], harm: [], theorems: {},
+      conj: null, era: { folds: s.multi.folds, proofs: 0, uk: Math.floor(s.multi.ukAll) }, write: false, note: null };
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -167,6 +176,24 @@ export function migrate(state, table = migrations, target = VERSION) {
 }
 
 // ── structural checks on anything loaded from outside
+// Transcendence; a Conjecture's held universe is checked as a whole state of its own
+const NOTE_KINDS = new Set(['proved', 'failed', 'harmony']);
+function validateTrans(s) {
+  const T = s.trans, nat = (x) => Number.isInteger(x) && x >= 0, obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  if (!obj(T) || !fin(T.axioms) || T.axioms < 0 || !fin(T.axiomsAll) || T.axiomsAll < T.axioms - 1e-6 || !nat(T.eras)) return 'transcendence';
+  if (!idsOf(T.tree, ANODES) || !obj(T.lv) || Object.entries(T.lv).some(([id, n]) => !ANODES[id]?.repeat || !nat(n) || !T.tree.includes(id))) return 'axiom tree';
+  if (!idsOf(T.known, LAWS) || !idsOf(T.active, LAWS) || T.active.some((id) => !T.known.includes(id)) || T.active.length > 12 || !idsOf(T.harm, HARMONIES)) return 'laws';
+  if (!obj(T.theorems) || Object.entries(T.theorems).some(([id, n]) => !THEOREMS[id] || !Number.isInteger(n) || n < 1 || n > T_TIERS)) return 'theorems';
+  if (!obj(T.era) || !nat(T.era.folds) || !nat(T.era.proofs) || !fin(T.era.uk) || T.era.uk < 0 || typeof T.write !== 'boolean') return 'transcendence';
+  if (T.note !== null && !(obj(T.note) && NOTE_KINDS.has(T.note.kind) && typeof T.note.id === 'string')) return 'transcendence';
+  const C = T.conj;
+  if (C !== null) {
+    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > T_TIERS || !fin(C.t0) || !obj(C.held) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
+    const back = validateState({ ...s, ...C.held, trans: { ...T, conj: null } });
+    if (back) return `conjecture (the universe set aside: ${back})`;
+  }
+  return null;
+}
 const fin = (x) => Number.isFinite(x);
 const nn = (x) => fin(x) && x >= -1e-6;
 const idsOf = (arr, table) => Array.isArray(arr) && arr.every((id) => typeof id === 'string' && Object.hasOwn(table, id)) && new Set(arr).size === arr.length;
@@ -190,8 +217,10 @@ export function validateState(s) {
   if (!U || typeof U !== 'object' || !Number.isInteger(U.folds) || U.folds < 0 || !fin(U.uk) || U.uk < 0 || !fin(U.ukAll) || U.ukAll < U.uk - 1e-6
     || !idsOf(U.tree, UNODES) || !U.lv || typeof U.lv !== 'object' || Object.entries(U.lv).some(([id, n]) => !UNODES[id]?.repeat || !Number.isInteger(n) || n < 0 || !U.tree.includes(id))
     || !Array.isArray(U.worlds) || U.worlds.length > MAX_WORLDS || U.worlds.length > U.folds
-    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 8 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus])
+    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 8 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus] || (w.laws !== undefined && !idsOf(w.laws, LAWS)))
     || !idsOf(U.keys, NODES) || U.keys.some((id) => !NODES[id].group || NODES[id].cur || !s.prestige.tree.includes(id))) return 'multiverse';
+  const why = validateTrans(s);
+  if (why) return why;
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
   if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';

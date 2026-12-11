@@ -87,7 +87,8 @@ export const BUILDINGS = {
     desc: 'Builds seed ships around a dozen suns at once. Each one: seed ships travel 3% faster.' },
   dmcollector: { kind: 'compute', age: 8, name: 'Dark-matter Collector', cost: 3e60, out: 0, materials: 1e10, draw: 0, icon: 'spiral',
     desc: 'Sweeps the dark matter between the stars into something you can build with. Makes materials.' },
-  relay: { kind: 'compute', age: 8, name: 'Galactic Relay', cost: 1e61, out: 0, relay: true, draw: 0, icon: 'ring',
+  relay: { kind: 'compute', age: 8, name: 'Galactic Relay', cost: 1e59,   // r10.0: was 1e61; twenty cost ~1e63, out of reach (the bot built none in 60 h)
+    out: 0, relay: true, draw: 0, icon: 'ring',
     desc: 'Links your galaxy to the ones you’ve reached. Each one: ceiling +1% for every galaxy reached.' },
   voidstation: { kind: 'compute', age: 8, name: 'Void Station', cost: 3e61, out: 0, research: 1e18, draw: 0, icon: 'eye',
     desc: 'A laboratory in the empty space between galaxies, where nothing is in the way. Does research.' },

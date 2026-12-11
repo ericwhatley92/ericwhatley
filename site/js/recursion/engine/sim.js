@@ -12,9 +12,10 @@ import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MO
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, uneeds } from '../content/multiverse.js';
+import { LAWS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
 
-export const VERSION = 9;              // save format
-export const CONTENT_VERSION = 'r9.0'; // content set (buildings, tech, events, …)
+export const VERSION = 10;              // save format
+export const CONTENT_VERSION = 'r10.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -40,11 +41,16 @@ export function newState(seed) {
     events: { next: 0, active: null, done: [], last: {} },
     settled: [],   // Age V: worlds settled; like the Ring, they stay through distillations
     multi: newMulti(),   // Universal Recursion: the folded universes and Universal Knowledge; kept through everything
+    trans: newTrans(),   // Transcendence: Axioms, Laws, Theorems; kept through everything
   };
   resetRun(s);
   return s;
 }
 export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [], keys: [] });
+// Transcendence (r10.0). era: what this Era has done (folds, theorem tiers proved, UK earned) for its Axioms;
+// write: the Ruleset can be rewritten (a new Era, or a fold with Amendments) until the first distillation;
+// conj: a Conjecture under way ({ id, tier, t0, held: the universe set aside }); note: news for the UI
+export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null });
 // a keystone of a Knowledge tree (one of an exclusive pair): one per tree can be kept through a fold (r9.0)
 export const isKeystone = (id) => !!NODES[id]?.group && !NODES[id].cur;
 export const keystoneChoices = (s) => s.prestige.tree.filter(isKeystone);
@@ -81,7 +87,7 @@ function memo(s) {
   for (const k in s.prestige.lv) lv += s.prestige.lv[k];
   let ven = 0;
   for (const k in s.ven ?? {}) ven += s.ven[k];
-  const U = s.multi, uni = `${s.age}|${s.prestige.reached.length}|${U.tree.length}|${Object.values(U.lv).reduce((a, n) => a + n, 0)}|${U.worlds.map((w) => w.focus).join()}`;
+  const U = s.multi, T = s.trans, uni = `${s.age}|${s.prestige.reached.length}|${U.tree.length}|${Object.values(U.lv).reduce((a, n) => a + n, 0)}|${U.worlds.map((w) => w.focus).join()}|${T.active.join()}|${T.tree.length}|${Object.values(T.lv).reduce((a, n) => a + n, 0)}|${Object.values(T.theorems).join()}|${T.conj?.id ?? ''}`;
   let c = cache.get(s);
   if (!c || c.uni !== uni || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.lay !== s.prestige.layers || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
     c = { uni, ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map(), when: new Map() };
@@ -111,6 +117,7 @@ function mulOf(s, key) {
   if (s.age >= 8) for (const g of s.prestige.reached) { const v = GALAXIES[g]?.fx?.[key]; if (v !== undefined) m *= v; }   // galaxies reached, in the Intergalactic Age only
   for (const id of s.multi.tree) { const N = UNODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (s.multi.lv[id] ?? 0) : v; }   // the Universal Knowledge tree
   if (key !== 'multi') for (const w of s.multi.worlds) { const F = FOCUS[w.focus]; if (F?.key === key) m *= 1 + F.per * uniPower(s, w); }   // folded universes lending a hand
+  m *= transMul(s, key);
   for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
@@ -303,6 +310,19 @@ function cosmic(s, r, dt) {
     if (P.bh < 1) { P.bh = 0; addCompute(s, r.compute * BH.flash); s.stats.pops = (s.stats.pops ?? 0) + 1; }
   }
 }
+// ── Transcendence: the Ruleset's Laws and their harmonies, the Axiom tree, the Theorems proved, and a Conjecture's constraint
+export const harmoniesOn = (T) => HARMONY_IDS.filter((h) => HARMONIES[h].laws.every((l) => T.active.includes(l)));
+export function transMul(s, key) {
+  const T = s.trans;
+  let m = 1;
+  for (const id of T.active) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m *= v; }
+  for (const h of harmoniesOn(T)) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
+  for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (T.lv[id] ?? 0) : v; }
+  for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m *= v; }
+  if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m *= v; if (key === 'wall' && T.tree.includes('a_conj')) m *= ANODES.a_conj.conjWall; }
+  return m;
+}
+export const conjIs = (s, id) => s.trans?.conj?.id === id;
 // Universal Recursion: folded universes with the UK focus keep thinking
 export const uniPower = (s, w) => (1 + UNI_POWER * w.gal) * M(s, 'multi');
 export const ukRate = (s) => s.multi.worlds.reduce((a, w) => a + (w.focus === 'uk' ? FOCUS.uk.rate * uniPower(s, w) : 0), 0);   // an hour
@@ -335,6 +355,7 @@ function second(s, r) {
   if (r.walled) s.flags.walled = true;
   if (s.mods.some((m) => m.until >= 0 && m.until <= s.t)) s.mods = s.mods.filter((m) => m.until < 0 || m.until > s.t);
   s.stats.bestRate = Math.max(s.stats.bestRate, r.compute);
+  if (s.trans.conj && conjCheck(s)) return;   // a Conjecture ended: the universe set aside is back, untouched this second
   sparks(s);
   events(s);
   for (const id of ACH_IDS) { const a = ACHIEVEMENTS[id]; if (!a.egg && !s.ach.includes(id) && a.check(s)) award(s, id); }
@@ -346,6 +367,7 @@ function second(s, r) {
 // on play time, so the same save gives the same sparks; one left alone fades after SPARK_LIFE seconds.
 const sparkOpen = (s) => s.prestige.distills > 0 || Object.values(s.b).reduce((a, n) => a + n, 0) >= 5;
 function sparks(s) {
+  if (conjIs(s, 'silent')) return;
   const K = s.spark;
   if (K.until && s.playT > K.until) K.until = 0;
   if (!K.until && s.playT >= K.next) {
@@ -466,6 +488,7 @@ export function egg(s, id) {
 
 // ── events
 function events(s) {
+  if (conjIs(s, 'silent')) return;
   const E = s.events;
   if (!E.active) {
     for (const id of EVENT_IDS) {
@@ -507,25 +530,32 @@ export function choose(s, i) {
 
 // ── buying
 export const buildingOpen = (s, id) => { const B = BUILDINGS[id]; return !!B && B.age <= Math.min(s.age, MAX_AGE_V1) && (!B.req || has(s, B.req)) && (!B.world || s.settled.includes(B.world)); };
+// a Conjecture's rule about buildings
+export const conjForbids = (s, id) => (conjIs(s, 'grandma') && BUILDINGS[id].kind === 'compute' && id !== 'oldlaptop' && id !== 'laptop' ? 'Grandma’s Lemma: only her old laptop and the gaming laptop.'
+  : conjIs(s, 'dark') && BUILDINGS[id].kind === 'power' ? 'The Dark Theorem: no power plants.' : null);
 export function buildingCost(s, id, count = s.b[id] ?? 0) {
   const B = BUILDINGS[id];
-  return B.cost * GROWTH ** count * (B.kind === 'power' ? M(s, 'powercost') : M(s, 'build') * robotDiscount(s))
+  return B.cost * (conjIs(s, 'hotel') ? (GROWTH * 1.5) : GROWTH) ** count * (B.kind === 'power' ? M(s, 'powercost') : M(s, 'build') * robotDiscount(s))
     * (B.orbital ? M(s, 'orbcost') * (launchOpen(s) ? 0.5 : 1) : 1) * M(s, 'cost:' + id);
 }
 export const currencyOf = (id) => (BUILDINGS[id].kind === 'power' ? 'capital' : 'compute');
 // the cost of the next n of a building (prices rise GROWTH× each)
-export const bulkCost = (s, id, n) => buildingCost(s, id) * (GROWTH ** n - 1) / (GROWTH - 1) * (n >= 10 ? M(s, 'bulk') : 1);
+export const growthOf = (s) => (conjIs(s, 'hotel') ? GROWTH * 1.5 : GROWTH);
+export const bulkCost = (s, id, n) => { const g = growthOf(s); return buildingCost(s, id) * (g ** n - 1) / (g - 1) * (n >= 10 ? M(s, 'bulk') : 1); };
 // how many you can afford right now
 export function maxAfford(s, id) {
   const c = buildingCost(s, id), have = s.res[currencyOf(id)];
   if (!(have >= c)) return 0;
-  let n = Math.floor(Math.log(1 + (have * (GROWTH - 1)) / c) / Math.log(GROWTH));
+  const g = growthOf(s);
+  let n = Math.floor(Math.log(1 + (have * (g - 1)) / c) / Math.log(g));
   while (n > 1 && bulkCost(s, id, n) > have) n--;
   return Math.max(1, n);
 }
 // buy n (a number, or 'max' for as many as you can afford). All or nothing.
 export function buy(s, id, n = 1) {
   if (!buildingOpen(s, id)) return 'Not available yet.';
+  const why = conjForbids(s, id);
+  if (why) return why;
   if (n === 'max') n = maxAfford(s, id);
   if (!Number.isInteger(n) || n < 1 || n > 1000) return 'Not enough.';
   const cost = bulkCost(s, id, n), cur = currencyOf(id);
@@ -548,7 +578,7 @@ export function buyUpgrade(s, id) {
   return null;
 }
 export function click(s) {
-  if (hasNode(s, 'noClick')) return 0;
+  if (hasNode(s, 'noClick') || conjIs(s, 'uncomputable')) return 0;
   const r = rates(s);
   let v = r.click;
   // the trees: critical clicks (×10), fast clicks stacking (combo), clicks that also do research
@@ -611,6 +641,7 @@ export function settle(s, w) {
   if (!WORLDS[w]) return 'Unknown world.';
   if (s.age < 5) return 'Opens in the Interplanetary Age.';
   if (s.settled.includes(w)) return 'Already settled.';
+  if (conjIs(s, 'lonely')) return 'The Lonely Earth: no worlds may be settled.';
   const c = settleCost(s, w);
   if (s.res.materials < c) return 'Not enough materials.';
   s.res.materials -= c;
@@ -691,11 +722,13 @@ export function knowProgress(s, rate) {
 }
 export const knowledgePending = (s) => Math.max(0, knowledgeTotal(s) - s.prestige.knowledgeAll);
 export function distill(s) {
+  if (conjIs(s, 'austerity')) return 'The Austerity Theorem: no distilling.';
   const k = knowledgePending(s);
   if (k < DISTILL_MIN) return 'Nothing to distill yet.';
   const P = s.prestige;
   s.stats.knowEver = knowEver(s) + k;
   P.knowledge += k; P.knowledgeAll += k; P.distills++;
+  s.trans.write = false;   // the Ruleset is set once the first run of a universe is distilled
   s.stats.runs.push({ t: Math.round(s.t), gain: k, gen: s.gen, age: s.age });
   if (s.stats.runs.length > 20) s.stats.runs.shift();
   resetRun(s);
@@ -760,19 +793,22 @@ export function greatMigration(s) {
 // seed); the old one becomes a card in the Multiverse with a focus. Keeps achievements, stats, settings,
 // the Legacy tree (and the Expansionist tree with Kept charts) and the Multiverse; everything else resets.
 export const foldGain = (s) => (has(s, 'localmind') ? Math.floor((FOLD.base + FOLD.perGalaxy * s.prestige.reached.length + FOLD.perLegacyDecade * Math.log10(1 + s.prestige.legacyAll)) * M(s, 'ukGain')) : 0);
-const RESET_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT']);
+const RESET_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT', 'trans']);
 // keys: the keystones to keep (default: every one owned); at most one per tree, since a pair is exclusive
 export function fold(s, focus = 'uk', keys = keystoneChoices(s)) {
   if (!has(s, 'localmind')) return 'Needs The Local Mind first.';
   if (!FOCUS[focus]) return 'Unknown focus.';
   const g = foldGain(s);
   if (g < 1) return 'Not enough yet.';
+  if (s.trans.conj) { if (conjIs(s, 'recursion')) { endConj(s, true); return null; } return 'Not inside a Conjecture: prove it or abandon it first.'; }
   const U = s.multi, P = s.prestige, keepX = U.tree.includes('u_keepx');
   U.keys = keystoneChoices(s).filter((id) => keys.includes(id));
   const keep = (id) => NODES[id]?.cur === 'legacy' || (keepX && NODES[id]?.tree === 'expansionist') || U.keys.includes(id);
   if (U.worlds.length >= MAX_WORLDS) U.worlds.shift();
-  U.worlds.push({ seed: s.seed, age: s.age, gal: P.reached.length, focus });
+  U.worlds.push({ seed: s.seed, age: s.age, gal: P.reached.length, focus, ...(s.trans.active.length ? { laws: [...s.trans.active] } : {}) });
   U.folds++; U.uk += g; U.ukAll += g;
+  s.trans.era.folds++; s.trans.era.uk += g;
+  if (s.trans.tree.includes('a_rewrite')) s.trans.write = true;
   s.stats.maxAge = Math.max(s.stats.maxAge ?? 0, maxAge(s));
   const tree = P.tree.filter(keep), lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => keep(id)));
   const shards = keepX ? { shards: P.shards, shardsAll: P.shardsAll } : {};
@@ -803,6 +839,121 @@ export function uBuy(s, id) {
   if (UNODES[id].repeat) s.multi.lv[id] = (s.multi.lv[id] ?? 0) + 1;
   if (!s.multi.tree.includes(id)) s.multi.tree.push(id);
   return null;
+}
+// ── prestige layer 5: Transcendence (docs/RECURSION-TRANSCENDENCE-PLAN.md). Needs The Proof. Ends an Era for
+// Axioms; resets Universal Knowledge and its tree and everything a fold does; keeps the Multiverse's
+// universes, achievements, the Laws known, the Theorems proved and the Axiom tree.
+const aHas = (s, prop) => s.trans.tree.filter((id) => ANODES[id][prop]).map((id) => ANODES[id][prop]);
+export function axiomGain(s) {
+  if (!has(s, 'theproof') || s.trans.conj) return 0;
+  const E = s.trans.era, proofMul = aHas(s, 'proofMul').reduce((a, v) => a * v, 1), axMul = aHas(s, 'axMul').reduce((a, v) => a * v, 1);
+  const raw = AXIOMS.perProof * E.proofs * proofMul + AXIOMS.perFold * E.folds + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + E.uk)) + (s.trans.eras ? 0 : AXIOMS.first);
+  return Math.max(1, Math.floor(raw * axMul));
+}
+export function transcend(s) {
+  if (s.trans.conj) return 'Not inside a Conjecture.';
+  if (!has(s, 'theproof')) return 'Needs The Proof first.';
+  const g = axiomGain(s), T = s.trans, U = s.multi;
+  T.axioms += g; T.axiomsAll += g; T.eras++;
+  T.era = { folds: 0, proofs: 0, uk: 0 }; T.write = true;
+  s.stats.maxAge = Math.max(s.stats.maxAge ?? 0, maxAge(s));
+  // the Multiverse keeps its universes; Universal Knowledge and its tree start over (with the Axiom tree's head start)
+  const startUk = aHas(s, 'startUk').reduce((a, v) => a + v, 0);
+  s.multi = { ...newMulti(), folds: U.folds, worlds: U.worlds, uk: startUk, ukAll: startUk };
+  const fresh = newState(((s.seed ^ Math.imul(U.folds + 7919 * T.eras, 0x9e3779b1)) >>> 0) || 1);
+  for (const k in fresh) if (!RESET_KEEP.has(k)) s[k] = fresh[k];
+  s.spark.next = s.playT + fresh.spark.next;
+  Object.assign(s.stats, { computeCycle: 0, computeRun: 0, clicksRun: 0, streak: 0 });
+  s.news.cur = null; s.news.queue = [];
+  resetRun(s);
+  return null;
+}
+export const lawSlots = (s) => BASE_SLOTS + aHas(s, 'slots').reduce((a, v) => a + v, 0);
+// the Ruleset: which known Laws are in force. Only while it can be written (a new Era, or a fold with Amendments)
+export function setLaws(s, ids) {
+  const T = s.trans;
+  if (!T.eras) return 'Transcend first.';
+  if (!T.write) return 'The Ruleset is set for this universe. Write a new one at your next Transcendence (or fold, with Amendments).';
+  if (!Array.isArray(ids) || new Set(ids).size !== ids.length || ids.some((id) => !T.known.includes(id))) return 'Unknown law.';
+  if (ids.length > lawSlots(s)) return `Only ${lawSlots(s)} laws fit in a Ruleset.`;
+  T.active = [...ids];
+  for (const h of harmoniesOn(T)) if (!T.harm.includes(h)) { T.harm.push(h); T.note = { kind: 'harmony', id: h }; }
+  return null;
+}
+export function toggleLaw(s, id) {
+  const a = s.trans.active;
+  return setLaws(s, a.includes(id) ? a.filter((x) => x !== id) : [...a, id]);
+}
+export const aLevel = (s, id) => (ANODES[id]?.repeat ? s.trans.lv[id] ?? 0 : s.trans.tree.includes(id) ? 1 : 0);
+export const aCost = (s, id) => Math.ceil(ANODES[id].cost * (ANODES[id].repeat ? ANODES[id].repeat ** aLevel(s, id) : 1));
+export function aNeed(s, id) {
+  const N = ANODES[id];
+  if (!N) return 'Unknown.';
+  if (!N.repeat && s.trans.tree.includes(id)) return 'Owned.';
+  const miss = aneeds(N).filter((a) => !s.trans.tree.includes(a));
+  if (miss.length) return `Needs ${miss.map((a) => ANODES[a].name).join(' and ')} first.`;
+  if (s.trans.axioms < aCost(s, id)) return 'Not enough Axioms.';
+  return null;
+}
+export function aBuy(s, id) {
+  const why = aNeed(s, id);
+  if (why) return why;
+  const T = s.trans;
+  T.axioms -= aCost(s, id);
+  if (ANODES[id].repeat) T.lv[id] = (T.lv[id] ?? 0) + 1;
+  if (!T.tree.includes(id)) T.tree.push(id);
+  if (ANODES[id].startUk && T.eras && !T.era.folds) { s.multi.uk += ANODES[id].startUk; s.multi.ukAll += ANODES[id].startUk; }   // bought early in an Era: its head start at once
+  return null;
+}
+// ── Theorems: a Conjecture sets your universe aside (held, untouched) and starts a fresh one under the
+// Theorem's rule. Reach the tier's goal to prove it; abandon (or break the rule) to go back as you were.
+const CONJ_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT', 'trans']);
+export const theoremTier = (s, id) => s.trans.theorems[id] ?? 0;
+export const conjGoal = (id, tier) => THEOREMS[id].goals[tier - 1];
+export function theoremNeed(s, id) {
+  const T = s.trans;
+  if (!THEOREMS[id]) return 'Unknown.';
+  if (!T.eras) return 'Transcend first.';
+  if (T.conj) return 'One Conjecture at a time.';
+  if (theoremTier(s, id) >= T_TIERS) return 'Proved, every tier.';
+  return null;
+}
+export function startConj(s, id) {
+  const why = theoremNeed(s, id);
+  if (why) return why;
+  const T = s.trans, held = {};
+  for (const k in s) if (!CONJ_KEEP.has(k)) held[k] = structuredClone(s[k]);
+  const fresh = newState(((s.seed ^ Math.imul(0x51ed27, 1 + Object.keys(T.theorems).length + 31 * T.eras + id.length)) >>> 0) || 1);
+  const legacy = s.prestige.tree.filter((n) => NODES[n]?.cur === 'legacy'), lv = Object.fromEntries(Object.entries(s.prestige.lv).filter(([n]) => legacy.includes(n)));
+  for (const k in fresh) if (!CONJ_KEEP.has(k)) s[k] = fresh[k];
+  if (!THEOREMS[id].bare) Object.assign(s.prestige, { tree: legacy, lv });   // the Fundamental tree comes along (not into Amnesia)
+  T.conj = { id, tier: theoremTier(s, id) + 1, t0: s.playT, held };
+  s.spark.next = s.playT + fresh.spark.next;
+  s.news.cur = null; s.news.queue = [];
+  grant(s); resetRun(s);
+  return null;
+}
+// back to the universe that was set aside; proved: the tier, its Axioms (counted at Transcendence) and its reward
+export function endConj(s, proved, why = '') {
+  const T = s.trans, C = T.conj;
+  if (!C) return 'No Conjecture under way.';
+  for (const k in C.held) s[k] = C.held[k];
+  T.conj = null;
+  if (proved) {
+    T.theorems[C.id] = C.tier; T.era.proofs++;
+    const law = THEOREMS[C.id].rewards[C.tier]?.law;
+    if (law && !T.known.includes(law)) T.known.push(law);
+    T.note = { kind: 'proved', id: C.id, tier: C.tier, law: law ?? null };
+  } else T.note = { kind: 'failed', id: C.id, tier: C.tier, why };
+  return null;
+}
+export const abandonConj = (s) => endConj(s, false, 'abandoned');
+function conjCheck(s) {
+  const C = s.trans.conj, Th = THEOREMS[C.id];
+  if (C.id === 'alignment' && s.align < 50 - 1e-6) return !endConj(s, false, 'Alignment fell below 50.');
+  if (Th.clock && s.playT - C.t0 > Th.clock) return !endConj(s, false, 'Out of time.');
+  if (!Th.fold && s.age >= conjGoal(C.id, C.tier)) return !endConj(s, true);
+  return false;
 }
 export function setFocus(s, i, focus) {
   const w = s.multi.worlds[i];
