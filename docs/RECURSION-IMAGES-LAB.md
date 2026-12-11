@@ -3,6 +3,11 @@
 Eric: "is there any generated art we can create for grandma's house and the live lab pane? I like
 that the planets are incorporated in, but wondering if we can make it more than what it is."
 
+**All in (2026-12-11).** Packs 9, 10 and 11 are converted (props cropped to their shape, at most 384 px, in
+assets/recursion/room/; wall and floor tiles 512 px; horizons 2048 × 512 as scenes/hz-*.webp) and drawn in
+ui/diorama.js, each where its drawing stood, with the animation on top (screens, the oven's glow and tray,
+clock hands, blinking racks, the breathing cat, the rocking chair). Kept below for the record.
+
 ## How it would fit
 
 The lab pane (the strip under the chip) is a small side-on stage, 120 units tall and as wide as
