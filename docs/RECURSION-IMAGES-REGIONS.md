@@ -3,6 +3,8 @@
 Eric: "is there any way to make the images in the regions not look so... like it was done in paint? are
 there other images we can generate (like maybe generate a bunch of themed tiles?)"
 
+**All in (2026-12-11):** pack 12 is wired into `ui/map.js` (`drawRegion`): painted ground per land kind, roads that grow around the plots you build on, old tracks through wild regions (through the scroll's crossing when one lies there), stone pads under plots (colony pads on other worlds), the scroll as a picture, and a seeded scatter that keeps clear of roads, plots and the scroll. Files: `site/assets/recursion/region/`.
+
 ## What looks wrong now, and the fix
 
 A region (zoom into Earth, then into a region) is a 7 × 5 grid of plots. Today its ground is a soft

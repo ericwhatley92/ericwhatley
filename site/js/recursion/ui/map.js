@@ -442,7 +442,9 @@ function drawDiscs(g, s, things, t, col, sel) {
     const found = s.ach.includes(th.disc), k = 0.5 + 0.5 * Math.sin(t / 400 + th.x);
     g.strokeStyle = found ? col.accent : `rgba(255,214,120,${0.35 + 0.5 * k})`; g.lineWidth = Math.max(0.6, th.r / 6);
     g.beginPath(); g.arc(th.x, th.y, th.r * (1.2 + 0.2 * k), 0, 7); g.stroke();
-    if (!drawIcon(g, `disc-${th.disc}`, th.x, th.y, th.r * 2.3)) { g.font = `${th.r * 1.6}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(th.glyph, th.x, th.y + th.r * 0.1); }
+    const sc = th.scroll && rpic('scroll');
+    if (sc) { const w = th.r * 3.2, h = (w * sc.naturalHeight) / sc.naturalWidth; g.drawImage(sc, th.x - w / 2, th.y - h / 2, w, h); }
+    else if (!drawIcon(g, `disc-${th.disc}`, th.x, th.y, th.r * 2.3)) { g.font = `${th.r * 1.6}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(th.glyph, th.x, th.y + th.r * 0.1); }
     if (th.disc === 'm_answer') label(g, '42', th.x, th.y + th.r * 2.4, col, th.r * 1.4);
     if (th === sel || found) label(g, found ? th.label : '???', th.x, th.y - th.r * 2.4, col, Math.max(4, th.r * 1.2));
   }
@@ -776,23 +778,105 @@ function label(g, text, x, y, col, size = 15) {
   g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 4; g.strokeStyle = col.bg; g.strokeText(text, x, y); g.fillStyle = col.fg; g.fillText(text, x, y);
 }
-function drawRegion(g, s, lv, things, t, col, sel) {
-  const P = placeOf(s, lv), base = P.c, n = noise2(hash(s.seed, 'ground', P.key));
-  for (let y = 0; y < H; y += 20) for (let x = 0; x < W; x += 20) {
-    const v = n(x / 160, y / 160), k = col.dark ? 0.5 + v * 0.3 : 1.05 + v * 0.3;
-    g.fillStyle = `rgb(${base.map((c) => Math.min(255, Math.round(c * k))).join(',')})`;
-    g.fillRect(x, y, 20, 20);
+// ── a region's painted art (pack 12, docs/RECURSION-IMAGES-REGIONS.md): the ground for its kind of land,
+// roads where you've built (old tracks in the wild), pads under the plots, and a scatter of small things
+// placed by the seed. Each is drawn once its picture has loaded; until then, the drawing below.
+const RPICS = new Map();
+const rpic = (n) => {
+  if (typeof Image === 'undefined') return null;
+  let i = RPICS.get(n);
+  if (!i) { i = new Image(); i.src = `/assets/recursion/region/${n}.webp`; RPICS.set(n, i); }
+  return i.complete && i.naturalWidth ? i : null;
+};
+const GROUND = { green: 'g-green', desert: 'g-desert', ice: 'g-ice', ice2: 'g-ice', red: 'g-red', grey: 'g-grey', haze: 'g-haze', lava: 'g-lava', gas: 'g-gas' };
+const SCATTER = { green: ['s-bush', 's-tree', 's-flowers', 's-tree', 's-rocks', 's-bush'], desert: ['s-cactus', 's-drygrass', 's-rocks', 's-drygrass'], ice: ['s-icechunk', 's-snowdrift', 's-rocks', 's-snowdrift'],
+  red: ['s-redrock', 's-crater', 's-rocks', 's-redrock'], grey: ['s-crater', 's-rocks', 's-crater'], haze: ['s-methane', 's-rocks', 's-methane'], lava: ['s-ember', 's-rocks', 's-ember'], gas: [] };
+SCATTER.ice2 = SCATTER.ice;
+const TILE = 300, ROAD = 18, TRACK = 14;   // the ground repeats every 300 units; a road's width, a track's
+const lineX = (c) => GRID.x0 + c * GRID.cw - 7, lineY = (r) => GRID.y0 + r * GRID.ch - 7;
+const ROAD_Y0 = GRID.y0 - 20, ROAD_Y1 = GRID.y0 + GRID.rows * GRID.ch + 6, ROAD_X0 = GRID.x0 - 20, ROAD_X1 = GRID.x0 + GRID.cols * GRID.cw + 6;
+const pats = new WeakMap();
+// a strip of road picture laid left to right from x0 to x1, w wide, centered on y (vertical: turned a quarter)
+function strip(g, im, x0, x1, y, w) {
+  const L = (w * im.naturalWidth) / im.naturalHeight;
+  for (let x = x0; x < x1 - 0.1; x += L) { const len = Math.min(L, x1 - x); g.drawImage(im, 0, 0, (im.naturalWidth * len) / L, im.naturalHeight, x, y - w / 2, len + 0.4, w); }
+}
+function vstrip(g, im, x, y0, y1, w) { g.save(); g.translate(x, y0); g.rotate(Math.PI / 2); strip(g, im, 0, y1 - y0, 0, w); g.restore(); }
+// the roads: around every plot you've built on (so they grow as you build), joined where they meet;
+// h: [x0, x1, y], v: [x, y0, y1], nodes: [x, y]
+function roadsOf(things) {
+  const h = new Map(), v = new Map(), nodes = new Map();
+  for (const th of things) {
+    if (!th.w || th.lm) continue;
+    const c = Math.round((th.x - GRID.x0) / GRID.cw), r = Math.round((th.y - GRID.y0) / GRID.ch);
+    for (const rr of [r, r + 1]) h.set(`${c},${rr}`, [lineX(c), lineX(c + 1), lineY(rr)]);
+    for (const cc of [c, c + 1]) v.set(`${cc},${r}`, [lineX(cc), lineY(r), lineY(r + 1)]);
+    for (const [cc, rr] of [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]]) nodes.set(`${cc},${rr}`, [lineX(cc), lineY(rr)]);
   }
-  // roads between the plots, where you've built
-  if (P.lit) {
+  return { h: [...h.values()], v: [...v.values()], nodes: [...nodes.values()] };
+}
+const scatterCache = new Map();
+export function scatterOf(s, P, things, avoid, roads) {
+  const key = `${s.seed}|${P.key}|${P.kind}|${things.map((th) => th.key).join(',')}`;
+  if (scatterCache.has(key)) return scatterCache.get(key);
+  if (scatterCache.size > 30) scatterCache.clear();
+  const list = SCATTER[P.kind] ?? SCATTER.grey, R = rng(hash(s.seed, 'scatter', P.key)), out = [];
+  const boxes = things.filter((th) => th.w).map((th) => [th.x - 8, th.y - 8, th.x + th.w + 8, th.y + th.h + 8]);
+  for (let k = 0; k < 90 && out.length < 34 && list.length; k++) {
+    const id = list[Math.floor(R() * list.length)], size = (id === 's-tree' ? 30 : 18) + R() * 12, x = 10 + R() * (W - 20), y = 30 + R() * (H - 60);
+    if (boxes.some(([a, b, c, d]) => x > a - size / 2 && x < c + size / 2 && y > b - size / 2 && y < d + size / 2)) continue;
+    const m = size / 2 + 10;   // keep the roads and tracks clear
+    if (roads.h.some(([a, b, ly]) => Math.abs(y - ly) < m && x > a - m && x < b + m) || roads.v.some(([lx, a, b]) => Math.abs(x - lx) < m && y > a - m && y < b + m)) continue;
+    if (avoid.some(([ax, ay]) => Math.hypot(x - ax, y - ay) < 34)) continue;
+    out.push({ id, x, y, size, flip: R() < 0.5 });
+  }
+  scatterCache.set(key, out);
+  return out;
+}
+function drawRegion(g, s, lv, things, t, col, sel) {
+  const P = placeOf(s, lv), base = P.c, ground = rpic(GROUND[P.kind] ?? 'g-grey');
+  const spot = lv.kind === 'gregion' ? null : scrollSpots(s.seed).find((p) => p.lv.kind === lv.kind && p.lv.w === lv.w && (p.lv.i ?? 0) === (lv.i ?? 0));
+  if (ground) {   // painted ground, shifted per region so neighbors don't line up; darker in the dark theme
+    let pat = pats.get(ground); if (!pat) { pat = g.createPattern(ground, 'repeat'); pats.set(ground, pat); }
+    const off = hash(s.seed, 'ground-off', P.key) % TILE;
+    pat.setTransform(new DOMMatrix().translate(off, off * 0.7).scale(TILE / ground.naturalWidth));
+    g.fillStyle = pat; g.fillRect(0, 0, W, H);
+    if (col.dark) { g.fillStyle = 'rgba(8,12,18,0.3)'; g.fillRect(0, 0, W, H); }
+  } else {
+    const n = noise2(hash(s.seed, 'ground', P.key));
+    for (let y = 0; y < H; y += 20) for (let x = 0; x < W; x += 20) {
+      const v = n(x / 160, y / 160), k = col.dark ? 0.5 + v * 0.3 : 1.05 + v * 0.3;
+      g.fillStyle = `rgb(${base.map((c) => Math.min(255, Math.round(c * k))).join(',')})`;
+      g.fillRect(x, y, 20, 20);
+    }
+  }
+  // roads between the plots, where you've built; in the wild, one old track each way (through the scroll's crossing, if one lies here)
+  const road = rpic('road-h'), cross = rpic('road-x'), track = rpic('track-h');
+  let roads = { h: [], v: [], nodes: [] };
+  if (P.lit && road && cross) {
+    roads = roadsOf(things);
+    for (const [x, y0, y1] of roads.v) vstrip(g, road, x, y0, y1, ROAD);
+    for (const [x0, x1, y] of roads.h) strip(g, road, x0, x1, y, ROAD);
+    for (const [x, y] of roads.nodes) g.drawImage(cross, x - ROAD / 2, y - ROAD / 2, ROAD, ROAD);
+  } else if (P.lit) {
     g.strokeStyle = col.dark ? '#3a4452' : '#a9b3bf'; g.lineWidth = 6;
-    for (let c = 0; c <= GRID.cols; c++) { const x = GRID.x0 + c * GRID.cw - 7; g.beginPath(); g.moveTo(x, GRID.y0 - 20); g.lineTo(x, GRID.y0 + GRID.rows * GRID.ch + 6); g.stroke(); }
-    for (let r = 0; r <= GRID.rows; r++) { const y = GRID.y0 + r * GRID.ch - 7; g.beginPath(); g.moveTo(GRID.x0 - 20, y); g.lineTo(GRID.x0 + GRID.cols * GRID.cw + 6, y); g.stroke(); }
+    for (let c = 0; c <= GRID.cols; c++) { const x = lineX(c); g.beginPath(); g.moveTo(x, ROAD_Y0); g.lineTo(x, ROAD_Y1); g.stroke(); }
+    for (let r = 0; r <= GRID.rows; r++) { const y = lineY(r); g.beginPath(); g.moveTo(ROAD_X0, y); g.lineTo(ROAD_X1, y); g.stroke(); }
+  } else if (track && P.kind !== 'gas') {
+    const R = rng(hash(s.seed, 'tracks', P.key)), c = spot?.c ?? 1 + Math.floor(R() * 6), r = spot?.r ?? 1 + Math.floor(R() * 4);
+    roads = { h: [[0, W, lineY(r)]], v: [[lineX(c), 0, H]], nodes: [] };
+    g.globalAlpha = 0.85; vstrip(g, track, lineX(c), 0, H, TRACK); strip(g, track, 0, W, lineY(r), TRACK); g.globalAlpha = 1;
+  }
+  if (ground) for (const k of scatterOf(s, P, things, spot ? [[lineX(spot.c), lineY(spot.r)]] : [], roads)) {
+    const im = rpic(k.id); if (!im) continue;
+    const w = k.size, h = (w * im.naturalHeight) / im.naturalWidth;
+    if (k.flip) { g.save(); g.translate(k.x, k.y); g.scale(-1, 1); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); } else g.drawImage(im, k.x - w / 2, k.y - h / 2, w, h);
   }
   for (const th of things) {
     if (th.lm) { drawLandmark(g, th, t, col); if (th === sel) { g.strokeStyle = col.accent; g.lineWidth = 3; g.strokeRect(th.x - 2, th.y - 2, th.w + 4, th.h + 4); } label(g, th.label.length > 22 ? th.label.slice(0, 21) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12); continue; }
-    g.fillStyle = col.dark ? 'rgba(10,14,20,0.55)' : 'rgba(255,255,255,0.6)';
-    g.fillRect(th.x, th.y, th.w, th.h);
+    const pad = th.key === 'grandma' ? null : rpic(lv.kind === 'wregion' ? 'pad-colony' : 'pad');   // the plot's foundation (Grandma's house stands on her lawn)
+    if (pad) { g.drawImage(pad, th.x, th.y, th.w, th.h); if (col.dark) { g.fillStyle = 'rgba(8,12,18,0.25)'; g.fillRect(th.x + 4, th.y + 4, th.w - 8, th.h - 8); } }
+    else if (th.key !== 'grandma' || !rpic(GROUND[P.kind] ?? 'g-grey')) { g.fillStyle = col.dark ? 'rgba(10,14,20,0.55)' : 'rgba(255,255,255,0.6)'; g.fillRect(th.x, th.y, th.w, th.h); }
     if (th.key === 'grandma') { if (!drawPiece(g, 'house', th)) drawHouse(g, th, col, t); }
     else if (th.key === 'landing') { if (!drawPiece(g, 'landing', th)) drawDome(g, th, t); }
     else drawPlot(g, s, th, col, t);
