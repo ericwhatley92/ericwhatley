@@ -9,7 +9,7 @@ import { NEWS, MILESTONES, AMBIENT, SIM_NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, RESET_PRICE, OVERFLOW_DIV, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS } from '../content/ages.js';
-import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount } from '../content/achievements.js';
+import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, uneeds } from '../content/multiverse.js';
 
@@ -457,7 +457,12 @@ function award(s, id) {
   if (ACHIEVEMENTS[id].news) queueNews(s, 'ach:' + id);
   return true;
 }
-export function egg(s, id) { return ACHIEVEMENTS[id]?.egg ? (award(s, id) ? null : 'Already found.') : 'Not an egg.'; }
+export function egg(s, id) {
+  if (!ACHIEVEMENTS[id]?.egg) return 'Not an egg.';
+  if (!award(s, id)) return 'Already found.';
+  if (ACHIEVEMENTS[id].scroll && SCROLL_IDS.every((x) => s.ach.includes(x))) award(s, 'm_scrolls');   // the last scroll: all of them read
+  return null;
+}
 
 // ── events
 function events(s) {

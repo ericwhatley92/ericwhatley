@@ -12,6 +12,7 @@ import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, 
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
+import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
@@ -513,6 +514,14 @@ export function paneShop(s) {
     <h3>For your chip</h3><p class="small muted">Bling for the chip. Wear any mix; it shows on your civilization report too.</p><div class="coslist">${B}</div>
     <h3>Looks</h3><div class="coslist">${C}</div>`;
 }
+// the Crumb Scrolls (content/scrolls.js): the ones you've found, to read in order; the rest, a hint of where
+function scrollShelf(s) {
+  const n = SCROLLS.filter((x) => s.ach.includes(x.id)).length;
+  return `<h3>The Crumb Scrolls · ${n}/${SCROLLS.length} <span class="muted small">(old scrolls, half buried where roads cross: zoom into regions on the map to look)</span></h3>
+    <div class="scrolls">${SCROLLS.map((x, i) => s.ach.includes(x.id)
+      ? `<div class="scroll own"><b>${SC_ROMAN[i]}. ${esc(x.title)}</b><p>${esc(x.text)}</p></div>`
+      : `<div class="scroll"><b>${SC_ROMAN[i]}. ???</b><span>${x.where === 'home' ? 'Close to home.' : x.where === 'earth' ? 'Somewhere on Earth.' : 'Somewhere beyond Earth.'}</span></div>`).join('')}</div>`;
+}
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
@@ -523,7 +532,8 @@ export function paneRecords(s, ctx) {
       return `<div class="ach ${own ? 'own' : ''} ${A.egg ? 'egg' : ''}" title="${esc(secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc)}"><b>${esc(secret ? '???' : A.name)}</b><span>${esc(secret ? (A.egg ? 'Easter egg' : 'Hidden') : A.desc)}</span></div>`;
     }).join('')}</div>
     ${`<h3>Discoveries · ${found.length}/${DISC_IDS.length} <span class="muted small">(found on the map; they pay nothing, they’re just there)</span></h3>
-    <div class="achs">${DISC_IDS.map((id) => { const A = ACHIEVEMENTS[id], own = found.includes(id); return `<div class="ach disc ${own ? 'own' : ''}" title="${esc(own ? A.desc : 'Somewhere on the map.')}">${own ? `<img class="spr" src="/assets/recursion/sprites/disc-${id}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">` : ''}<b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : 'Not found yet')}</span></div>`; }).join('')}</div>`}
+    <div class="achs">${DISC_IDS.map((id) => { const A = ACHIEVEMENTS[id], own = found.includes(id); return `<div class="ach disc ${own ? 'own' : ''}" title="${esc(own ? A.desc : 'Somewhere on the map.')}">${own ? (id === 'm_scrolls' ? '<span class="spr glyph" aria-hidden="true">📜</span>' : `<img class="spr" src="/assets/recursion/sprites/disc-${id}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">`) : ''}<b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : id === 'm_scrolls' ? 'Find every scroll' : 'Not found yet')}</span></div>`; }).join('')}</div>`}
+    ${scrollShelf(s)}
     <h3>Statistics</h3>
     <dl class="stats">
       <dt>Compute this run</dt><dd class="mono" data-live="computeRun"></dd>

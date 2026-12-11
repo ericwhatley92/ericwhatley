@@ -21,6 +21,7 @@ export const TROPHIES = [
 ];
 // Polymath: the five first chains (c1–c5, i1–i5, n1–n5, h1–h5, t1–t5), as they were before the trees branched
 import { NODES, NODE_IDS } from './tree.js';
+import { SCROLLS, SCROLL_IDS, ROMAN } from './scrolls.js';
 const KNOW_ALL = NODE_IDS.filter((id) => !NODES[id].cur && !NODES[id].group);
 const POLY = ['c', 'i', 'n', 'h', 't'].flatMap((k) => [1, 2, 3, 4, 5].map((n) => k + n));
 export const ACHIEVEMENTS = {
@@ -202,10 +203,14 @@ export const ACHIEVEMENTS = {
   m_dev: { map: true, hidden: true, egg: true, name: 'The Developer', desc: 'A server on no invoice, with this game’s “source” on it.' },
   m_cookie: { map: true, hidden: true, egg: true, name: 'Cookie Protocol', desc: 'An ancient intelligence that only makes cookies. Grandma has notes.' },
   m_observer: { map: true, hidden: true, egg: true, name: 'The Observer', desc: 'Something that watched while you were away, and knows for how long.' },
+  m_scrolls: { map: true, hidden: true, name: 'The Crumb Scrolls', desc: 'Every scroll found and read. You know what she knows. Mostly.' },
+  // the scrolls themselves (content/scrolls.js): found on the map, read in Records; not counted as discoveries
+  ...Object.fromEntries(SCROLLS.map((x, i) => [x.id, { map: true, scroll: true, hidden: true, egg: true, name: `Scroll ${ROMAN[i]}: ${x.title}`, desc: x.text }])),
   m_always: { map: true, hidden: true, egg: true, name: 'It Was Always You', desc: 'Inside one of your simulations: a galaxy, a star, an Earth, a house, and on the desk a computer running this game.' },
 };
 // ACH_IDS: the achievements (the map's discoveries are listed apart, in DISC_IDS)
 export const ACH_IDS = Object.keys(ACHIEVEMENTS).filter((id) => !ACHIEVEMENTS[id].map);
-export const DISC_IDS = Object.keys(ACHIEVEMENTS).filter((id) => ACHIEVEMENTS[id].map);
+export const DISC_IDS = Object.keys(ACHIEVEMENTS).filter((id) => ACHIEVEMENTS[id].map && !ACHIEVEMENTS[id].scroll);
+export { SCROLL_IDS };
 // achievements earned, not counting discoveries: what the bonus, the trophy shelf and the totals use
 export const achCount = (s) => s.ach.reduce((n, id) => n + (ACHIEVEMENTS[id]?.map ? 0 : 1), 0);

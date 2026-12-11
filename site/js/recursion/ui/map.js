@@ -9,7 +9,8 @@ import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY, GALAXIES, GALAXY_IDS, AGES } f
 import { FOCUS } from '../content/multiverse.js';
 import { num, flop, dur, pct } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
-import { ACHIEVEMENTS } from '../content/achievements.js';
+import { ACHIEVEMENTS, SCROLL_IDS } from '../content/achievements.js';
+import { SCROLLS } from '../content/scrolls.js';
 import { globeImage, makeTex, cloudTex, earthTex, project, earthRegions, texAt } from './globe.js';
 import { lookOf, regionsOf, nameOf, systemOf, starOf, universeOf, galaxyShape } from './cosmos.js';
 import { drawSprite, drawPiece, drawIcon } from './sprites.js';
@@ -394,8 +395,24 @@ const facCell = (shown, i) => {
   return { x: x0 + (i % cols) * cw, y: FAC.y0 + Math.floor(i / cols) * ch, cw, ch };
 };
 const babelPage = (seed) => { const R = rng(hash(seed, 'babel')), A = 'abcdefghijklmnopqrstuvwxyz    ,.'; return Array.from({ length: 3 }, () => Array.from({ length: 38 }, () => A[Math.floor(R() * A.length)]).join('')).join(' / '); };
+// the Crumb Scrolls (content/scrolls.js), placed by your seed: the first at a crossroads of the home region,
+// eight in other regions of Earth (a third of them), three on colony worlds, one to a world. Each lies where
+// roads would cross (c 1-6, r 1-4), never on a plot, and shows without zooming in, so a region is worth a look.
+export function scrollSpots(seed) {
+  const R = rng(hash(seed, 'scrolls')), deal = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const earth = deal(Array.from({ length: 23 }, (_, k) => k + 1)), worlds = deal(WORLD_IDS);
+  let e = 0, w = 0;
+  return SCROLLS.map((x) => {
+    const lv = x.where === 'home' ? { kind: 'region' } : x.where === 'earth' ? { kind: 'region', i: earth[e++] } : { kind: 'wregion', w: worlds[w++], i: 1 + Math.floor(R() * (WORLD_REGIONS - 1)) };
+    return { id: x.id, lv, c: 1 + Math.floor(R() * 6), r: 1 + Math.floor(R() * 4) };
+  });
+}
+export const scrollsFound = (s) => SCROLL_IDS.filter((id) => s.ach.includes(id)).length;
 export function discoveries(s, lv, away = 0) {
   const out = [], d = (id, x, y, r, glyph, more = {}) => out.push({ key: id, disc: id, x, y, r, glyph, label: ACHIEVEMENTS[id].name, info: ACHIEVEMENTS[id].desc, ...more });
+  if (lv.kind === 'region' || lv.kind === 'wregion')
+    for (const p of scrollSpots(s.seed)) if (p.lv.kind === lv.kind && p.lv.w === lv.w && (p.lv.i ?? 0) === (lv.i ?? 0))
+      d(p.id, GRID.x0 + p.c * GRID.cw - 7, GRID.y0 + p.r * GRID.ch - 7, 18, '📜', { scroll: true, info: 'An old scroll, half buried where the roads cross. Read them all in Records.', extra: ACHIEVEMENTS[p.id].desc });
   if (lv.kind === 'region' && !lv.i) {
     const corners = [{ c: 0, r: 0 }, { c: 6, r: 0 }, { c: 0, r: 4 }, { c: 6, r: 4 }], k = cellRect(corners[hash(s.seed, 'hello') % 4]);
     d('m_hello', k.x + 16, k.y + 18, 9, '🖥', { minZ: 1.6, extra: '> HELLO, WORLD_' });
@@ -431,7 +448,7 @@ function drawDiscs(g, s, things, t, col, sel) {
   }
 }
 const LEVEL_TEXT = {
-  earth: (s) => `Your Earth, drawn from your seed. ${litRegions(s)} of 24 regions lit by what you’ve built.`,
+  earth: (s) => `Your Earth, drawn from your seed. ${litRegions(s)} of 24 regions lit by what you’ve built. Old scrolls lie at crossroads in some regions, near and far: ${scrollsFound(s)} of ${SCROLL_IDS.length} found.`,
   region: (s, lv) => (!lv.i ? 'Grandma’s house and some of every kind you’ve built, one plot per kind. Zoom into one to see inside.' : lv.i < litRegions(s) ? 'Some of your buildings, spread out from home. Zoom into one to see inside.' : 'Wild country: nobody has built here yet.'),
   system: (s) => `Sol. ${s.settled.length} of ${WORLD_IDS.length} worlds settled.`,
   world: (s, lv) => `${WORLDS[lv.w].name}, drawn from your seed.`,

@@ -22,7 +22,8 @@ import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
 import { layoutTree } from '../ui/treeview.js';
-import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen } from '../ui/map.js';
+import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen, scrollSpots } from '../ui/map.js';
+import { SCROLL_IDS } from '../content/scrolls.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, panePower, mapActions } from '../ui/render.js';
 
@@ -881,6 +882,16 @@ test('the map discoveries: each one can be found, and finding them pays nothing'
     const dev = ['rack', 'datacenter', 'campus', 'workstation'].map((id) => ({ kind: 'facility', id }));
     for (const id of DISC_IDS) {
       if (id === 'm_always') { map.show({ kind: 'nest', step: 'desk' }); ok(map.pick('screen'), 'the screen isn’t on the desk'); continue; }
+      if (id === 'm_scrolls') {   // every scroll, each at its crossroads, seen without zooming in; the last one brings the set
+        const spots = scrollSpots(s.seed);
+        eq(spots.length, 12, 'twelve scrolls'); eq(new Set(spots.map((p) => JSON.stringify(p.lv))).size, 12, 'two scrolls share a region');
+        eq(spots.filter((p) => p.lv.kind === 'region' && p.lv.i).length, 8, 'eight scrolls out in Earth’s regions');
+        for (const p of spots) { ok(!s.ach.includes('m_scrolls'), 'the set came before the last scroll'); map.show(p.lv); map.zoom(1); ok(map.pick(p.id), `${p.id} can’t be found in ${JSON.stringify(p.lv)}`); }
+        ok(SCROLL_IDS.every((x) => s.ach.includes(x)) && s.ach.includes('m_scrolls'), 'finding every scroll didn’t bring The Crumb Scrolls');
+        ok(!ACH_IDS.includes('m_scrolls') && SCROLL_IDS.every((x) => !DISC_IDS.includes(x) && !ACH_IDS.includes(x)), 'a scroll counts as a discovery or an achievement');
+        eq(S.egg(s, 'm_scrolls'), 'Not an egg.', 'the set can be claimed without the scrolls');
+        continue;
+      }
       if (id === 'm_dev') { ok(dev.some((lv) => { map.show(lv); return map.pick('m_dev'); }), 'The Developer is in no facility'); continue; }
       const [lv, z] = where[id]; ok(lv, `${id} has no place in the test`);
       map.show(lv); map.zoom(1);
@@ -1148,7 +1159,7 @@ test('regions (map v2): buildings spread across lit regions, every region opens,
     const shared = parts.findIndex((r, i) => i && r.length);
     ok(map.show({ kind: 'region', i: shared }).some((k) => parts[shared].some((x) => x.id === k)), 'a lit region shows its share');
     const wild = map.show({ kind: 'region', i: 23 });
-    ok(wild.length > 0 && wild.every((k) => /^lm\d/.test(k)), `a wild region has only landmarks: ${wild}`);
+    ok(wild.length > 0 && wild.every((k) => /^(lm\d|sc_)/.test(k)), `a wild region has only landmarks (and perhaps a scroll): ${wild}`);
     eq(parentOf({ kind: 'facility', id: 'rack', i: shared }, s), { kind: 'region', i: shared }, 'a facility backs out to its own region');
     ok(map.show({ kind: 'wregion', w: 'mars', i: 5 }).length > 0, 'a wild Martian region opens');
     eq(S.fingerprint(s), before, 'looking changed the state');

@@ -284,6 +284,7 @@ function drawPanels() {
   // toasts for new achievements (and the map's discoveries, which aren't counted toward the shelf)
   while (lastAch < s.ach.length) {
     const a = ACHIEVEMENTS[s.ach[lastAch++]];
+    if (a.scroll) { toast(`📜 ${a.name}. Read it in Records, with the others you find.`, 'good', 6000); sfx.ach(); continue; }
     if (a.map) { toast(`🔭 Discovery: ${a.name}. ${a.desc}`, 'good', 6000); sfx.ach(); continue; }
     toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach();
     const n = s.ach.slice(0, lastAch).filter((id) => !ACHIEVEMENTS[id]?.map).length, T = TROPHIES.find((x) => x.at === n);
