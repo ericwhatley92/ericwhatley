@@ -14,9 +14,11 @@ export const PLANS = {
   baseline: () => treePlan('old'),
   leftopen: () => ({ ...treePlan('greedy'), cps: (t, s) => (s.t < 600 ? 3 : 0), every: 30, sparks: false, mig: false,
     singWhen: (s, g) => s.age < 7 && g >= Math.max(1, s.prestige.shardsAll * 3) }),
-  // V4 (Age VIII's pace): greedy, but it never Migrates and stops Singularities once in Age V, so it
-  // pushes on through the ages the way Eric did, and the hours from Age VIII to The Local Mind show
-  // and from Age VI on it stops distilling too (an eager distill there restarts at Age I, every time)
+  // steady: greedy, distilling and Singularities as usual (they move the data wall), but no Migration, so
+  // it keeps climbing the ages (Eric, 2026-12-11: distill and Singularity are how you push the wall)
+  steady: () => ({ ...treePlan('greedy'), mig: false }),
+  // V4's first try: no Migration, no Singularity once in Age V, no distill from Age VI on. It stalls walled
+  // in Age VI (without a reset the wall doesn't move); kept to show that
   push: () => ({ ...treePlan('greedy'), mig: false,
     distillWhen: (s, k) => s.age < 6 && k >= Math.max(3, s.prestige.knowledgeAll * 0.5),
     singWhen: (s, g) => s.age < 5 && s.prestige.ring < 5 && g >= Math.max(1, s.prestige.shardsAll * 0.5) }),
