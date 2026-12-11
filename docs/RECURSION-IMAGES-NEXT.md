@@ -1,5 +1,11 @@
 # RECURSION: images to make next (2026-12-10)
 
+**All in (2026-12-11).** Packs 8a, 8b, 5, 6 and 7 are converted (WebP: sprites and portraits 256 px,
+textures 1024 × 512 in assets/recursion/tex/, the backdrop a 1200 × 276 strip) and wired in: the Age VIII
+buildings and their backdrop; Sol's worlds as painted globes in the map's Solar System view, each world's
+globe and the lab pane's sky; generated planets from the six kinds (turned, mirrored and tinted per
+planet, a quarter of rocky ones hazy); the world cards' portraits. Kept below for the record.
+
 Everything still to generate, in order of what helps most. Each pack is self-contained: paste its
 quoted style block into ChatGPT first, then ask for one image per line of its table. Save each as the
 PNG filename shown, zip each pack, and drop the zips in chat, the same as packs 1–4. Claude crops,

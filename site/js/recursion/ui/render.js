@@ -177,7 +177,7 @@ function worldsCard(s) {
     const W = WORLDS[w], on = s.settled.includes(w), ids = COMPUTE_IDS.filter((id) => BUILDINGS[id].world === w);
     const n = ids.reduce((a, id) => a + (s.b[id] ?? 0), 0), got = ids.reduce((a, id) => a + (s.lagN[id] ?? 0), 0);
     const arrived = n ? Math.min(1, got / n) : 1;
-    return `<div class="world ${on ? 'on' : ''}">${icon(W.icon)}<div><b>${esc(W.name)}</b><span class="small muted">${esc(W.trait)} Light-lag ${dur(S.lagOf(s, w))}.</span>
+    return `<div class="world ${on ? 'on' : ''}"><img class="ic wpic" src="/assets/recursion/sprites/world-${w}.webp" alt="" width="48" height="48" loading="lazy" decoding="async"><div><b>${esc(W.name)}</b><span class="small muted">${esc(W.trait)} Light-lag ${dur(S.lagOf(s, w))}.</span>
       ${on ? `<span class="small">${n ? `${pct(arrived)} of its output has reached Earth` : 'Settled. Build its colonies below.'}</span><span class="lagbar" aria-hidden="true"><i style="--w:${(arrived * 100).toFixed(1)}%"></i></span>`
         : `<button type="button" class="btn primary btn-sm" data-settle="${w}" ${need('materials', S.settleCost(s, w))}>Settle · <span class="mono">${num(S.settleCost(s, w))}</span> materials</button>`}</div></div>`;
   }).join('')}</div>`;

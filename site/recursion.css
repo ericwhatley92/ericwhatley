@@ -37,6 +37,8 @@ body[data-age="4"] .core, body[data-age="5"] .core, body[data-age="6"] .core, bo
 .world.on { border-style: solid; border-color: var(--accent); }
 .world > div { display: flex; flex-direction: column; gap: 4px; }
 .world .ic { width: 30px; height: 30px; color: var(--accent); }
+.world .ic.wpic { width: 48px; height: 48px; }
+.world:not(.on) .wpic { filter: grayscale(0.6) brightness(0.8); }
 .lagbar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .lagbar i { display: block; height: 100%; width: var(--w); background: var(--accent); transition: width .5s; }
 .knownext { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; }

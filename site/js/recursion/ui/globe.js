@@ -26,11 +26,37 @@ export function earthTex() {
   return null;
 }
 
-// ── a texture made from a planet's look: rgba, TW × TH
+// ── painted texture maps (art pack 5: Sol's worlds; pack 6: one per kind of generated planet), loaded
+// once when first asked for. Until one is in, the planet keeps its procedural texture.
+const paints = new Map();
+function paintPx(name) {
+  if (typeof Image === 'undefined') return null;
+  let p = paints.get(name);
+  if (!p) {
+    p = { px: null }; paints.set(name, p);
+    const i = new Image();
+    i.onload = () => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d'); g.drawImage(i, 0, 0, TW, TH); p.px = g.getImageData(0, 0, TW, TH).data; };
+    i.src = `/assets/recursion/tex/tex-${name}.webp`;
+  }
+  return p.px;
+}
+// a painted map, varied for generated planets so no two look alike: turned (shift), mirrored, tinted
+function painted(base, look) {
+  const out = new Uint8ClampedArray(TW * TH * 4), sh = look.shift ?? 0, mir = !!look.mirror, [tr, tg, tb] = look.tint ?? [1, 1, 1];
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+    const sx = ((mir ? TW - 1 - x : x) + sh) % TW, s = (y * TW + sx) * 4, d = (y * TW + x) * 4;
+    out[d] = base[s] * tr; out[d + 1] = base[s + 1] * tg; out[d + 2] = base[s + 2] * tb; out[d + 3] = 255;
+  }
+  return out;
+}
+
+// ── a texture made from a planet's look: rgba, TW × TH (painted, when its painting has loaded)
 const texCache = new Map();
 export function makeTex(look) {
-  const key = JSON.stringify(look);
+  const base = look.paint ? paintPx(look.paint) : null;
+  const key = JSON.stringify(look) + (base ? '|p' : '');
   if (texCache.has(key)) return texCache.get(key);
+  if (base) { const t = painted(base, look); texCache.set(key, t); return t; }
   const n = noise2(look.noise ?? 1), m = noise2((look.noise ?? 1) ^ 0x5bd1e995), out = new Uint8ClampedArray(TW * TH * 4), sc = look.sc ?? 3;
   const W2 = TW / 2, H2 = TH / 2;   // made at half size, then doubled: plenty for a globe a few hundred pixels across
   const half = new Uint8ClampedArray(W2 * H2 * 4);
@@ -104,9 +130,11 @@ function table(N, tilt = TILT) {
 // the clouds on their own. lights: extra night lights { lat, lon, k } (your regions on worlds without a
 // night image). Cached by what's drawn, so a planet standing still costs nothing.
 const frames = new Map();
+const texIds = new WeakMap(); let texN = 0;
+const texId = (t) => { let i = texIds.get(t); if (i === undefined) texIds.set(t, (i = ++texN)); return i; };
 export function globeImage(key, N, rot, { tex, night = null, clouds = null, cloudRot = 0, lights = [], tilt = TILT } = {}) {
   const W = TW, q = Math.round((((rot / (Math.PI * 2)) % 1 + 1) % 1) * W), cq = Math.round((((cloudRot / (Math.PI * 2)) % 1 + 1) % 1) * W);
-  const fkey = `${key}|${N}|${q}|${cq}|${lights.length}|${tq(tilt)}|${tex.length}`;
+  const fkey = `${key}|${N}|${q}|${cq}|${lights.length}|${tq(tilt)}|${texId(tex)}`;   // a new texture (a painting arriving) redraws
   let f = frames.get(key);
   if (f?.fkey === fkey) return f.cv;
   if (!f || f.cv.width !== N) { const cv = document.createElement('canvas'); cv.width = cv.height = N; f = { cv, g: cv.getContext('2d'), img: null }; f.img = f.g.createImageData(N, N); frames.set(key, f); }

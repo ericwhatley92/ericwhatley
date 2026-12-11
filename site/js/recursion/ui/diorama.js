@@ -9,6 +9,8 @@
 // house sends hearts, with a little line (opts.say runs it past AI→SI). Click the bulb enough and it pops.
 // Nothing is bought from here and nothing in the game changes.
 import { look } from './look.js';
+import { globeImage, makeTex } from './globe.js';
+import { lookOf } from './cosmos.js';
 import { achCount } from '../content/achievements.js';
 const HEIGHT = 120, FPS = 24;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -132,6 +134,8 @@ export function startDiorama(canvas, read, opts = {}) {
   const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
   const dot = (x, y, r, col, a = 1) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha = 1; };
   const blink = (key, t, rate = 1.5) => hash(key + Math.floor(t * rate)) > 0.35;
+  // a world in the sky: a small turning globe, painted (art pack 5) once its texture has loaded
+  const globe = (s, id, x, y, r, t, a = 0.95) => { c.globalAlpha = a; c.drawImage(globeImage(`dio:${id}`, 48, t * 0.04 + hash(id) * 6, { tex: makeTex(lookOf(s.seed ?? 1, id)), tilt: 0.25 }), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
 
   // ── inside: the room the company started in
   function laptop(x, y, t, i, gaming) {
@@ -281,7 +285,7 @@ export function startDiorama(canvas, read, opts = {}) {
     for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);
     const b = s.b;
     if (s.age >= 4 || b.lunarfab) {   // the Moon, with factory lights as you build them
-      const mx = W - 46, my = 24; dot(mx, my, 13, '#cfd3da', 0.9); hit(b.lunarfab ? 'lunarfab' : 'moon', mx - 15, my - 15, 30, 30); dot(mx + 4, my - 3, 3, '#aab0ba', 0.8); dot(mx - 5, my + 4, 2, '#aab0ba', 0.8);
+      const mx = W - 46, my = 24; globe(s, 'moon', mx, my, 13, t); hit(b.lunarfab ? 'lunarfab' : 'moon', mx - 15, my - 15, 30, 30);
       for (let i = 0; i < Math.min(b.lunarfab ?? 0, 8); i++) dot(mx - 8 + hash('lf' + i) * 16, my - 6 + hash('lg' + i) * 12, 0.9, '#ffb547', blink('lf' + i, t, 2) ? 1 : 0.4);
     }
     for (let i = 0; i < Math.min(b.orbitaldc ?? 0, 6); i++) {   // orbital data centers crossing the sky
@@ -297,7 +301,7 @@ export function startDiorama(canvas, read, opts = {}) {
       worlds.forEach(([w, col, r, bid], i) => {
         if (!s.settled.includes(w)) return;
         const x = W * (0.12 + i * 0.13), y = 16 + (i % 2) * 10;
-        dot(x, y, r, col, 0.9); hit(b[bid] ? bid : 'world:' + w, x - 8, y - 8, 16, 16);
+        globe(s, w, x, y, r + 1, t); hit(b[bid] ? bid : 'world:' + w, x - 8, y - 8, 16, 16);
         if (b[bid]) dot(x + r * 0.4, y - r * 0.3, 0.9, '#fff', blink(w, t, 1.5) ? 1 : 0.3);
       });
       if (s.age >= 6) {   // the Sun, low on the left: the swarm circles it and the shells close around it

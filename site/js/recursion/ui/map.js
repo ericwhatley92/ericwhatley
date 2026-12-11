@@ -50,6 +50,14 @@ export function plotOrder(seed) {
 }
 // the Solar System: the planets on seeded orbits (Europa rides Jupiter, Titan rides Saturn)
 const ORBIT = { mercury: 80, earth: 140, mars: 200, europa: 280, titan: 350 };
+// the rest of Sol, for company: drawn on their own orbits, nothing to do there
+const EXTRA = { venus: 110, uranus: 410, neptune: 450 };
+const extras = (seed) => { const R = rng(hash(seed, 'orbits-extra')); return Object.entries(EXTRA).map(([id, o]) => { const a = R() * Math.PI * 2; return { id, x: W / 2 + Math.cos(a) * o, y: H / 2 + Math.sin(a) * o * 0.55 }; }); };
+// a small turning globe for the Solar System view, painted when its texture has loaded
+function ball(g, s, id, x, y, r, t, tilt = 0.3) {
+  const tex = id === 'earth' ? earthTex()?.day ?? makeTex(lookOf(s.seed, 'mars')) : makeTex(lookOf(s.seed, id));
+  g.drawImage(globeImage(`sys:${id}`, 64, (t || 0) * 0.00008 + (hash(s.seed, id) % 628) / 100, { tex, tilt }), x - r, y - r, r * 2, r * 2);
+}
 export function planets(seed) {
   const R = rng(hash(seed, 'orbits'));
   return ['mercury', 'earth', 'mars', 'europa', 'titan'].map((id) => { const a = R() * Math.PI * 2; return { id, a, x: W / 2 + Math.cos(a) * ORBIT[id], y: H / 2 + Math.sin(a) * ORBIT[id] * 0.55 }; });
@@ -514,7 +522,7 @@ function drawSystem(g, s, things, t, col, sel) {
   stars(g, s.seed, col, 220);
   const P = s.prestige, cx = W / 2, cy = H / 2;
   g.strokeStyle = col.dark ? 'rgba(150,170,200,0.18)' : 'rgba(60,80,110,0.25)'; g.lineWidth = 1;
-  for (const r of Object.values(ORBIT)) { g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); g.stroke(); }
+  for (const r of [...Object.values(ORBIT), ...Object.values(EXTRA)]) { g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); g.stroke(); }
   // the Sun, its Matrioshka shells and the swarm
   const sun = g.createRadialGradient(cx, cy, 4, cx, cy, 60);
   sun.addColorStop(0, '#fff6d0'); sun.addColorStop(0.45, '#ffc44d'); sun.addColorStop(1, 'rgba(255,170,40,0)');
@@ -532,13 +540,18 @@ function drawSystem(g, s, things, t, col, sel) {
     const k = ((t / 1000) / Math.max(4, WORLDS[th.key].lag / 20)) % 1;
     g.fillStyle = '#9fe3ff'; g.beginPath(); g.arc(th.x + (earth.x - th.x) * k, th.y + (earth.y - th.y) * k, 3, 0, 7); g.fill();
   }
+  for (const p of extras(s.seed)) { ball(g, s, p.id, p.x, p.y, p.id === 'venus' ? 6 : 9, t); g.globalAlpha = 0.5; label(g, p.id[0].toUpperCase() + p.id.slice(1), p.x, p.y - 20, col, 11); g.globalAlpha = 1; }
   for (const th of things) {
     if (th.key === 'sun') { if (th === sel) ring(g, th, col.accent, true); label(g, th.label, th.x, th.y + 54, col, 13); continue; }
-    const host = th.key === 'europa' ? '#c9a27a' : th.key === 'titan' ? '#dcc58e' : null;
-    if (host) { g.fillStyle = host; g.beginPath(); g.arc(th.x - 18, th.y, 14, 0, 7); g.fill(); if (th.key === 'titan') { g.strokeStyle = '#e8d8a8'; g.lineWidth = 2; g.beginPath(); g.ellipse(th.x - 18, th.y, 24, 6, -0.3, 0, 7); g.stroke(); } }
+    const host = th.key === 'europa' ? 'jupiter' : th.key === 'titan' ? 'saturn' : null;
+    if (host) {
+      if (host === 'saturn') { g.strokeStyle = 'rgba(232,216,168,0.55)'; g.lineWidth = 3; g.beginPath(); g.ellipse(th.x - 18, th.y, 26, 6, -0.3, Math.PI, 2 * Math.PI); g.stroke(); }
+      ball(g, s, host, th.x - 18, th.y, 14, t);
+      if (host === 'saturn') { g.strokeStyle = 'rgba(232,216,168,0.85)'; g.lineWidth = 3; g.beginPath(); g.ellipse(th.x - 18, th.y, 26, 6, -0.3, 0, Math.PI); g.stroke(); }
+    }
     const settled = th.key === 'earth' || s.settled.includes(th.key);
-    g.fillStyle = th.key === 'earth' ? '#3d8bd9' : `rgb(${SURF[th.key][0].join(',')})`;
-    g.beginPath(); g.arc(th.x, th.y, th.key === 'earth' ? 9 : 6, 0, 7); g.fill();
+    ball(g, s, th.key, th.x, th.y, th.key === 'earth' ? 9 : 6.5, t);
+    if (th.key === 'earth') ball(g, s, 'moon', th.x + 15, th.y - 7, 3, t);
     if (th.key === 'earth' && P.ring) { g.strokeStyle = 'rgba(255,210,120,0.9)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(th.x, th.y, 14, 4, -0.2, 0, 7); g.stroke(); }
     if (settled) ring(g, th, th.key === 'earth' ? col.accent : '#9fe3ff', th === sel); else if (th === sel) ring(g, th, col.accent, true);
     g.globalAlpha = settled ? 1 : 0.6; label(g, th.label, th.x, th.y - th.r - 10, col, 13); g.globalAlpha = 1;

@@ -44,7 +44,7 @@ function worldGround(seed, w) { const tex = makeTex(lookOf(seed, w)); return tex
 
 // the painted backdrops (docs/RECURSION-ART-RUN.md, pack 3), cropped to the band; drawn over the band once
 // loaded. Orbit, the Moon and the simulation void keep their photo or drawing.
-const PAINTED = new Set(['kitchen', 'room', 'hall', 'clean', 'works', 'city', 'field', 'belt', 'mars', 'mercury', 'europa', 'titan', 'sun', 'hole']);   // 'deep' (Age VIII) is drawn until its painting comes
+const PAINTED = new Set(['kitchen', 'room', 'hall', 'clean', 'works', 'city', 'field', 'belt', 'mars', 'mercury', 'europa', 'titan', 'sun', 'hole', 'deep']);
 export function drawScene(g, s, id, t, W, H) {
   const kind = SCENE[id] ?? 'hall', where = drawn(g, s, id, kind, t, W, H), art = PAINTED.has(kind) ? photo(`/assets/recursion/scenes/bg-${kind}.webp`) : null;
   if (art) {

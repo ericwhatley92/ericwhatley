@@ -90,13 +90,16 @@ const SOL_LOOK = {
   saturn: { kind: 'gas', a: [226, 204, 150], b: [190, 160, 110], sc: 1 }, uranus: { kind: 'icegiant', a: [160, 215, 225], b: [140, 200, 215], sc: 1 },
   neptune: { kind: 'icegiant', a: [70, 110, 220], b: [50, 80, 190], sc: 1 }, europa: { kind: 'ice', a: [222, 228, 236], b: [160, 118, 92], sc: 6 },
   titan: { kind: 'haze', a: [214, 150, 70], b: [170, 108, 46], sc: 2 },
+  moon: { kind: 'rocky', a: [170, 170, 168], b: [112, 112, 110], sc: 5 },
 };
 export function lookOf(seed, id, kind) {
   if (kind === 'earth') return { kind, earth: true, clouds: 0.5, spin: 0.6 };
-  if (SOL_LOOK[id]) return { ...SOL_LOOK[id], water: 0, bands: false, caps: SOL_LOOK[id].caps ?? 0, clouds: 0, spin: 0.5, noise: hash(seed, 'tex', id) };
+  if (SOL_LOOK[id]) return { ...SOL_LOOK[id], water: 0, bands: false, caps: SOL_LOOK[id].caps ?? 0, clouds: 0, spin: 0.5, noise: hash(seed, 'tex', id), paint: id };
   const K = KINDS[kind] ?? KINDS.rocky, R = rng(hash(seed, 'look', id)), jit = (c) => c.map((v) => Math.max(0, Math.min(255, Math.round(v * (0.85 + R() * 0.3)))));
   return { kind, a: jit(K.base[0]), b: jit(K.base[1]), sc: K.sc * (0.8 + R() * 0.4), water: K.water ?? 0, bands: !!K.bands, caps: kind !== 'lava' && kind !== 'gas' && R() < 0.5 ? 0.12 + R() * 0.15 : 0,
-    clouds: kind === 'ocean' ? 0.4 + R() * 0.3 : kind === 'gas' || kind === 'icegiant' ? 0 : R() * 0.2, spin: 0.3 + R() * 0.9, noise: hash(seed, 'tex', id) };
+    clouds: kind === 'ocean' ? 0.4 + R() * 0.3 : kind === 'gas' || kind === 'icegiant' ? 0 : R() * 0.2, spin: 0.3 + R() * 0.9, noise: hash(seed, 'tex', id),
+    // its painting (art pack 6), turned, mirrored and tinted by the seed; a quarter of rocky worlds are hazy instead
+    paint: `g-${kind === 'rocky' && R() < 0.25 ? 'haze' : KINDS[kind] ? kind : 'rocky'}`, shift: Math.floor(R() * 1024), mirror: R() < 0.5, tint: [0, 0, 0].map(() => Math.round((0.86 + R() * 0.28) * 100) / 100) };
 }
 
 // ── regions on a planet: spread by latitude and longitude (a golden spiral, jittered per seed). Earth's are
