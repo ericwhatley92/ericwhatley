@@ -33,9 +33,10 @@ export function snapshot(s, hour) {
 }
 
 self.onmessage = ({ data }) => {
-  const { build = 'greedy', seed = 1, hours = 150 } = data;
+  // state: start from a given state (e.g. a fixture's, to time one age) instead of a new game
+  const { build = 'greedy', seed = 1, hours = 150, state = null } = data;
   const plan = PLANS[build](), at = {}, log = [];
-  const s = S.newState(seed), t0 = s.playT, started = Date.now();
+  const s = state ?? S.newState(seed), t0 = s.playT, started = Date.now();
   for (let h = 1; h <= hours; h++) {
     run(seed, 3600, { ...plan, state: s, at, log, t0 });
     self.postMessage({ type: 'hour', build, seed, ms: Date.now() - started, ...snapshot(s, h) });

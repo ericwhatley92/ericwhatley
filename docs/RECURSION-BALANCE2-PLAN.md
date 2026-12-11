@@ -280,7 +280,16 @@ V1–V3 are in; the art pack and V4 are not.
 - **Story:** 9 headlines, 3 events, 5 achievements (one hidden), 2 glossary terms.
 - **Auto-colonize** sends ships to the nearest open galaxy first, before the probes eat the materials.
 - **Not yet:** V4 (a bot run through Age VIII to check the 15–25 hour target; prices are calibrated
-  from Age VII's ratios, not measured) and the art (prompts in docs/RECURSION-ART-RUN.md, pack 8).
+  from Age VII's ratios, not measured) and the art (prompts in docs/RECURSION-IMAGES-NEXT.md, pack 8).
+
+**V4 attempt (2026-12-10): the bot can't get there.** Two "push" runs (greedy, never Migrate, no
+Singularity past Age IV, no distill from Age VI on; test/balance-worker.js) reached Age VI by hour
+25–30, then sat walled at ~1e35 FLOP/s for 25 more hours: without distilling the data wall doesn't
+move, and distilling eagerly sends the run back to Age I. The age8-local fixture is no stand-in either
+(its compute rate is ~1e22/s against 1e60 buildings: resources were added, not an economy built).
+**What would measure it:** a real Age VII or VIII save. The worker takes `{ state }` now, so an
+export of Eric's save can be played forward from where it is. Until then the prices stay as
+calibrated.
 
 ## Order of work
 
