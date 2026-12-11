@@ -301,6 +301,13 @@ body.calm .spark { animation: none; }
 .buyn .btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .shelf-h { margin-top: 4px; }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 6px; }
+.shelf-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(170px, 210px); height: 84px; overflow-x: auto; overflow-y: hidden; align-items: stretch; padding-bottom: 4px; }
+.shelf-row .up { align-content: start; overflow: hidden; }
+.shelf-row .up span.muted { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shelf-empty { align-self: center; margin: 0; }
+.shelf-row:has(.shelf-empty) { grid-auto-columns: auto; }
+.shelf-h .muted { text-transform: none; letter-spacing: normal; font-weight: 400; margin-left: 6px; }
+.per-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .up { display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; align-items: center; text-align: left; font: inherit; color: var(--fg); background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; }
 .up > :not(.ic) { grid-column: 2; } .up .ic { grid-row: 1 / 4; color: var(--accent); }
 .up b { font-size: 12.5px; } .up span { font-size: 11.5px; }

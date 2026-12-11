@@ -118,9 +118,12 @@ export function paneBuild(s, r, ctx) {
   const ids = COMPUTE_IDS.filter((id) => S.buildingOpen(s, id));
   const next = COMPUTE_IDS.find((id) => !S.buildingOpen(s, id) && BUILDINGS[id].age <= MAX_AGE_V1);
   const autos = AUTOMATION.filter((a) => S.autoOpen(s, a.key) && s.auto[a.key]).map((a) => a.name);
-  const all = S.shelf(s), shelf = all.filter((id) => UPGRADES[id].kind !== 'click');
-  return `${kitchenCard(s)}${clickCard(s, all.filter((id) => UPGRADES[id].kind === 'click'))}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
-    ${shelf.length ? `<h3 class="shelf-h">Upgrades</h3><div class="shelf">${shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('')}</div>${shelf.length > SHELF_SHOWN ? `<p class="small muted">+${shelf.length - SHELF_SHOWN} more on the shelf; the cheapest show first.</p>` : ''}` : ''}
+  // the shelf keeps its place and its height (one row, scrolling sideways) once you've met upgrades, so
+  // buying them, by hand or by Auto-upgrade, never moves the buildings below (r11.1)
+  const shelf = S.shelf(s), tiles = shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('');
+  return `${kitchenCard(s)}${clickCard(s)}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
+    ${shelf.length || s.up.length ? `<h3 class="shelf-h">Upgrades <span class="small muted">${shelf.length ? `${shelf.length} on the shelf${shelf.length > SHELF_SHOWN ? `, the cheapest ${SHELF_SHOWN} shown` : ''}` : 'none on the shelf right now'}</span></h3>
+    <div class="shelf shelf-row">${tiles || '<p class="small muted shelf-empty">More appear as you buy buildings and breakthroughs.</p>'}</div>` : ''}
     ${s.age >= 4 ? ringCard(s) : ''}
     ${s.age >= 5 ? worldsCard(s) : ''}
     ${s.age >= 6 ? starCard(s) : ''}
@@ -134,11 +137,10 @@ export function paneBuild(s, r, ctx) {
 }
 // your clicks: what one is worth, how many this run, and the click upgrades (owned, and on offer). Not a
 // building: you can't buy more clicks, so it gets a card instead of a row (Eric chose this over a row).
-function clickCard(s, offer) {
+function clickCard(s) {
   const owned = s.up.filter((id) => UPGRADES[id]?.kind === 'click');
   return `<div class="ringcard clickcard">${icon('cursor')}<div><b>Your clicks</b> <span class="small mono">+<span data-live="clickEach"></span> a click · <span data-live="clicksRun"></span> this run</span>
-      <span class="small muted">${owned.length ? `Upgrades: ${owned.map((id) => `<span title="${esc(UPGRADES[id].desc)}">${esc(UPGRADES[id].name)}</span>`).join(', ')}.` : 'Click the chip or Generate compute. Click upgrades show up here as you go.'}</span></div>
-    ${offer.length ? `<div class="shelf">${offer.map((id) => upTile(s, id)).join('')}</div>` : ''}</div>`;
+      <span class="small muted">${owned.length ? `<span title="${esc(owned.map((id) => UPGRADES[id].name).join(', '))}">${owned.length} click upgrade${owned.length === 1 ? '' : 's'} owned</span>; more show up on the Upgrades shelf.` : 'Click the chip or Generate compute. Click upgrades show up on the Upgrades shelf as you go.'}</span></div></div>`;
 }
 // Age IV: the Orbital Ring, five segments bought with materials
 function ringCard(s) {
@@ -274,7 +276,7 @@ function buildingRow(s, r, id, buyN) {
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
   const ok = outKind(B);
   return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
-    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}${n && B.out ? ` · <span data-live="per:${id}"></span>` : ''}</span></div><span class="count mono">${n}</span></button>`;
+    ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}</span>${B.out ? `<span class="small muted per-line"${n ? ` data-live="per:${id}"` : ''}>${n ? '' : 'none yet'}</span>` : ''}</div><span class="count mono">${n}</span></button>`;
 }
 
 // ── Power
