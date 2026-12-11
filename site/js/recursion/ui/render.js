@@ -436,22 +436,40 @@ export function paneDistill(s) {
     <p class="small">Each tree is a graph: nodes need the ones before them, some need one of two, and keystones come in pairs (one or the other; take back to switch).</p>
     <div class="tree-sum">${CURS.filter((c) => c.open(s)).map((c) => {
       const ids = buyable(s, NODE_IDS.filter((id) => (NODES[id].cur ?? 'knowledge') === c.cur && !TREES[NODES[id].tree]?.later)), own = ids.filter((id) => P.tree.includes(id)).length;
-      const can = ids.filter((id) => !S.nodeNeed(s, id)).length;
-      return `<button type="button" class="tree-card" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${can ? 'good' : 'muted'}">${can ? `${can} to buy →` : 'Open →'}</span></span></button>`;
+      // what can be bought: new nodes, and levels of the open-ended ones you own (those never run out)
+      const fresh = ids.filter((id) => !P.tree.includes(id) && !S.nodeNeed(s, id)).length, lv = ids.filter((id) => P.tree.includes(id) && !S.nodeNeed(s, id)).length;
+      const can = [fresh ? `${fresh} new` : '', lv ? `${lv} to level up` : ''].filter(Boolean).join(' · ');
+      return `<button type="button" class="tree-card" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${fresh ? 'good' : 'muted'}">${can ? `${can} →` : 'Open →'}</span></span></button>`;
     }).join('') || '<p class="small muted">Your first distillation opens the Knowledge tree.</p>'}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
     <h3>Automation</h3>
-    <div class="autos">${AUTOMATION.map((a) => {
-      const open = S.autoOpen(s, a.key);
-      const extra = a.key === 'buy' && open ? `<label class="small">keep <input type="number" min="0" max="90" step="5" value="${s.auto.reserve}" data-auto-num="reserve">% in reserve</label> <label class="small">research buildings: up to <input type="number" min="0" max="100" step="5" value="${S.autoNum(s, 'researchAt')}" data-auto-num="researchAt">% of compute</label>`
-        : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt"> <b><u>×</u></b> Knowledge earned</label><span class="small muted">Next auto-distill at <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned).</span>`
-        : a.key === 'power' && open ? `<label class="small">keep <input type="number" min="0" max="50" step="5" value="${S.autoNum(s, 'powerSpare')}" data-auto-num="powerSpare">% spare</label> <label class="small">spend up to <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'powerBudget')}" data-auto-num="powerBudget">% of capital a second on it</label>`
-        : a.key === 'train' && open ? `<label class="small">when a run costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'trainAt')}" data-auto-num="trainAt">% of compute</label>`
-        : a.key === 'shop' && open ? `<label class="small">when a venture costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'shopAt')}" data-auto-num="shopAt">% of spare capital</label><span class="small muted">Lower keeps more capital on hand; 100% spends every spare dollar.</span><span class="small" data-live="shopWhy"></span>`
-        : a.key === 'upgrades' && open ? `<label class="small">when one costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'upAt')}" data-auto-num="upAt">% of compute</label>` : '';
-      return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
-        <span class="small muted">${open ? esc(a.desc).replace(/multiple/, '<b><u>multiple</u></b>') : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at ${a.know} Knowledge earned (all time; you have ${S.knowEver(s)}).`}</span>${extra}</div>`;
-    }).join('')}</div>`;
+    ${autoPanel(s)}`;
+}
+// Automation: a card for each one that's open (its switch, what it does, its settings, and for
+// Auto-invest a status that keeps its height as the numbers move), then the ones still to unlock
+function autoSettings(s, key) {
+  const v = (k) => (k === 'reserve' ? s.auto.reserve : k === 'distillAt' ? s.auto.distillAt : S.autoNum(s, k));
+  const row = (k, min, max, step, label, after) => `<label class="auto-row"><span>${label}</span><span class="auto-in"><input type="number" min="${min}" max="${max}" step="${step}" value="${v(k)}" data-auto-num="${k}">${after}</span></label>`;
+  switch (key) {
+    case 'buy': return row('reserve', 0, 90, 5, 'Keep in reserve', '%') + row('researchAt', 0, 100, 5, 'Research buildings: up to', '% of compute');
+    case 'train': return row('trainAt', 1, 100, 5, 'Train when a run costs at most', '% of compute');
+    case 'upgrades': return row('upAt', 1, 100, 5, 'Buy when one costs at most', '% of compute');
+    case 'power': return row('powerSpare', 0, 50, 5, 'Keep spare capacity', '%') + row('powerBudget', 1, 100, 5, 'Spend at most', '% of capital a second');
+    case 'shop': return row('shopAt', 1, 100, 5, 'Buy when a venture costs at most', '% of spare capital')
+      + `<p class="small muted">Lower keeps more capital on hand; 100% spends every spare dollar.</p><div class="auto-live small mono">${SHOP_LINES.map((k) => `<span data-live="${k}"></span>`).join('')}</div>`;
+    case 'distill': return row('distillAt', 0.1, 100, 0.1, 'Distill when the gain is at least', '× Knowledge earned')
+      + `<p class="small muted">Next auto-distill at <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned).</p>`;
+    default: return '';
+  }
+}
+function autoPanel(s) {
+  const open = AUTOMATION.filter((a) => S.autoOpen(s, a.key)), shut = AUTOMATION.filter((a) => !S.autoOpen(s, a.key));
+  const card = (a) => { const on = !!s.auto[a.key], set = autoSettings(s, a.key);
+    return `<div class="auto${on ? ' on' : ''}${a.key === 'shop' ? ' wide' : ''}"><label class="auto-head"><input type="checkbox" data-auto="${a.key}" ${on ? 'checked' : ''}> <b>${esc(a.name)}</b><span class="auto-pill">${on ? 'On' : 'Off'}</span></label>
+      <p class="small muted">${esc(a.desc).replace(/multiple/, '<b><u>multiple</u></b>')}</p>${set ? `<div class="auto-set">${set}</div>` : ''}</div>`; };
+  const why = (a) => (a.mig ? 'your first Great Migration' : a.sing ? 'your first Singularity' : `${a.know} Knowledge earned`);
+  return `<div class="autos">${open.map(card).join('') || '<p class="small muted">Your first distillation opens the first automation.</p>'}</div>
+    ${shut.length ? `<p class="small muted auto-later"><b>Still to unlock:</b> ${shut.map((a) => `${esc(a.name)} (at ${why(a)})`).join(' · ')}. You have ${num(S.knowEver(s), 0)} Knowledge earned, all time.</p>` : ''}`;
 }
 
 function singularityBox(s) {
@@ -717,13 +735,16 @@ export function paneRecords(s, ctx) {
 // ── numbers that change every frame
 function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.behind ? Math.min(1, k.x / (s.prestige.knowledgeAll + 1)) : k.perSec >= KNOW_FAST ? 1 : k.frac; }
 // Auto-invest's card: what's spare, what's held back and why, and when the next venture is bought
-function shopWhy(s, r) {
-  const h = S.shopHold(s, r), id = S.nextVenture(s), at = S.autoNum(s, 'shopAt') / 100;
-  if (h.short) return 'Spare now: $0. Power is short (draw is over 90% of capacity), and power comes first: nothing is invested until there’s more capacity.';
-  const why = [h.held ? `${money(h.held)} held for ${TECH[h.tech].name}` : '', h.power ? `${money(h.power)} for Auto-power` : ''].filter(Boolean);
-  const next = !id ? ' Every venture is bought.' : ` Next: ${VENTURES[id].name}, ${money(S.ventureCost(s, id))}, bought once spare reaches ${money(S.ventureCost(s, id) / at)}.`;
-  const later = h.later ? ` Saving for ${TECH[h.later].name} (${money(TECH[h.later].capital)}) starts at ${money(TECH[h.later].capital / 2)}.` : '';
-  return `Spare now: ${money(h.spare)} of ${money(s.res.capital)}${why.length ? ` (${why.join(', ')})` : ''}.${next}${later}`;
+const SHOP_LINES = ['shopSpare', 'shopHeld', 'shopNext', 'shopLater'];
+function shopLines(s, r) {
+  const h = S.shopHold(s, r), id = S.nextVenture(s), at = S.autoNum(s, 'shopAt') / 100, L = {};
+  if (h.short) return { shopSpare: 'Spare: $0', shopHeld: 'Power is short (draw over 90% of capacity).', shopNext: 'Power comes first: nothing is invested', shopLater: 'until there’s more capacity.' };
+  const held = [h.held ? `${money(h.held)} for ${TECH[h.tech].name}` : '', h.power ? `${money(h.power)} for Auto-power` : ''].filter(Boolean);
+  L.shopSpare = `Spare: ${money(h.spare)} of ${money(s.res.capital)}`;
+  L.shopHeld = `Held: ${held.length ? held.join(', ') : 'nothing'}`;
+  L.shopNext = !id ? 'Next: every venture is bought.' : `Next: ${VENTURES[id].name}, ${money(S.ventureCost(s, id))}, at ${money(S.ventureCost(s, id) / at)} spare`;
+  L.shopLater = h.later ? `Saving for ${TECH[h.later].name} starts at ${money(TECH[h.later].capital / 2)}` : '\u00a0';
+  return L;
 }
 export function live(s, r, extra) {
   const kp = S.knowProgress(s, r.compute);
@@ -733,7 +754,7 @@ export function live(s, r, extra) {
   const k = S.knowledgePending(s), g = S.shardGain(s) + S.overflowShards(s);
   return {
     ...per,
-    shopWhy: S.autoOpen(s, 'shop') ? shopWhy(s, r) : '',
+    ...(S.autoOpen(s, 'shop') ? shopLines(s, r) : {}),
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
     migBtn: `Begin The Great Migration for +${num(S.legacyGain(s), 0)} Legacy`,

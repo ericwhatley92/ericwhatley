@@ -17,6 +17,17 @@ const wallOf = (k, sh = 0) => WALL_BASE * (1 + k) ** WALL_K * (1 + sh) ** WALL_K
 
 // each section: the age it belongs to (VI on are spoilers), a title, and its body
 const SECTIONS = [
+  { age: 1, id: 'units', title: 'How big the numbers get', body: () => {
+    // the symbols come from the game's own formatter, so this table always matches what the game shows
+    const WORDS = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion', 'decillion'];
+    const sym = (fmt, i, unit = '') => fmt(10 ** (3 * i)).replace(/^1(\.00)? ?/, '').replace(unit, '').trim();
+    const rows = WORDS.slice(1).map((w, k) => { const i = k + 1, fs = sym(flop, i, 'FLOP'), ns = sym(num, i);
+      const shown = (s, unit) => (/e/.test(s) ? 'scientific' : /^[,\d]/.test(s) ? `1${s}${unit && ' ' + unit}` : s + unit);   // under a million the game writes the number out
+      return `<tr><td class="mono">10<sup>${3 * i}</sup></td><td>${/^o/.test(w) ? 'an' : 'a'} ${w}</td><td class="mono">${shown(fs, 'FLOP')}</td><td class="mono">${shown(ns, '')}</td></tr>`; }).join('');
+    return `<p>Compute is counted in FLOP (one calculation) with the metric prefixes, each a thousand times the last. Everything else (Knowledge, materials, capital) uses short names. Past the last name (QFLOP for compute, Dc for the rest) the game switches to scientific notation: <span class="mono">1.00e36</span> means 1 followed by 36 zeros.</p>
+    <table class="mp-t"><thead><tr><th>Power of ten</th><th>In words</th><th>Compute</th><th>Everything else</th></tr></thead><tbody>${rows}</tbody></table>
+    ${ex(`1 YFLOP is a thousand ZFLOP, a million EFLOP, 10<sup>24</sup> FLOP. Going from ${flop(1e24)} to ${flop(1e27)} is ×1,000, and from ${flop(1e24)} to ${flop(1e30)} ×1,000,000. Each new prefix on your counter is three more zeros.`)}`;
+  } },
   { age: 1, id: 'compute', title: 'Compute', body: () => {
     const L = BUILDINGS.laptop, n = 60, tiers = TIERS.filter((t) => n >= t).length, gen = 3;
     return `<p>Every building makes compute a second. Owning ${TIERS.slice(0, 3).join(', ')}, ${TIERS.slice(3).join(', ')} of one building doubles its output each time.</p>

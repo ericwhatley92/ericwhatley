@@ -323,9 +323,21 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .prestige.sing { margin-top: 12px; border-color: #b48cff; }
 .node:disabled:not(.own) { opacity: .5; cursor: not-allowed; }
 .node:hover:not(:disabled) { border-color: var(--accent); }
-.autos { display: grid; gap: 8px; }
-.auto { display: grid; gap: 2px; }
-.auto.locked { opacity: .5; }
+.autos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.auto { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); }
+.auto.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.auto.wide { grid-column: 1 / -1; }
+.auto p { margin: 0; }
+.auto-head { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.auto-pill { margin-left: auto; font-size: .75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.auto.on .auto-pill { color: var(--good); border-color: var(--good); }
+.auto-set { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.auto-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .85rem; }
+.auto-in { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--muted); }
+.auto-in input { width: 4.5em; text-align: right; }
+.auto-live { display: grid; padding: 6px 8px; border-radius: 6px; background: var(--card); }
+.auto-live > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auto-later { margin-top: 10px; }
 
 .achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .ach { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: grid; opacity: .5; font-size: 12.5px; }
@@ -675,6 +687,9 @@ body.mathpage { overflow-y: auto; }
 .mp-sec h2 { font-size: 1.15rem; margin: 0 0 6px; }
 .mp-f { background: var(--card2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 10px 12px; margin: 10px 0; font-size: 0.88rem; line-height: 1.8; overflow-x: auto; }
 .mp-ex { margin: 8px 0 0; }
+.mp-t { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .9rem; }
+.mp-t th, .mp-t td { text-align: left; padding: 4px 10px; border-bottom: 1px solid var(--line); }
+.mp-t th { color: var(--muted); font-weight: 600; }
 .mp-spoil { margin: 14px 0; }
 .mp-spoil > summary { cursor: pointer; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
 .mp-spoil[open] > summary { margin-bottom: -4px; }

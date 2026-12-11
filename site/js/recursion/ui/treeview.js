@@ -249,7 +249,7 @@ export function startTreeView(dlg, getState) {
     }
     const side2 = `${now}|${sel}`;
     if (side2 !== sideSig) { sideSig = side2; const f = document.activeElement?.dataset?.node; side.innerHTML = panel(s); if (f) side.querySelector(`[data-node="${f}"]`)?.focus(); }
-    L.lanes.forEach((ln, i) => { const ids = buyable(s, ln.ids), own = ids.filter((id) => P.tree.includes(id)).length, can = ids.filter((id) => nodeState(s, id).includes('can')).length; for (const el of dlg.querySelectorAll(`[data-lane-n="${i}"]`)) { const t = `${own}/${ids.length}${can ? ` · ${can} to buy` : ''}`; if (el.textContent !== t) el.textContent = t; } });
+    L.lanes.forEach((ln, i) => { const ids = buyable(s, ln.ids), own = ids.filter((id) => P.tree.includes(id)).length, fresh = ids.filter((id) => nodeState(s, id) === 'can').length, lv = ids.filter((id) => nodeState(s, id) === 'own can').length; for (const el of dlg.querySelectorAll(`[data-lane-n="${i}"]`)) { const t = `${own}/${ids.length}${fresh ? ` · ${fresh} new` : ''}${lv ? ` · ${lv} to level up` : ''}`; if (el.textContent !== t) el.textContent = t; } });
   }
 
   function panel(s) {
