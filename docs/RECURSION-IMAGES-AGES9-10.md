@@ -1,11 +1,12 @@
 # RECURSION: images for Ages IX–X and the ending (2026-12-11)
 
+**All in (2026-12-11).** Converted to WebP (sprites 256 px, the backdrops 1200 × 276 strips cut from the
+band above the horizon, the kitchen 960 × 640) and wired in: the five buildings' sprites, `web` and `last`
+scene kinds in ui/scenes.js, and the kitchen painting at the top of the ending card. Kept below for the record.
+
 Pack 13: 8 images. Each pack is self-contained: paste its quoted style block into ChatGPT first, then ask
 for one image per line of its table. Save each as the PNG filename shown, zip each pack, and drop the zips
 in chat, the same as the other packs. Claude crops, converts to WebP and wires them in.
-
-Until these exist the five new buildings show as small icons in the Build tab and as simple drawings on
-the map (UNPAINTED in ui/art.js), and the kitchen and the stars going out are text only.
 
 ---
 

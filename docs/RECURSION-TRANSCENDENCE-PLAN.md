@@ -45,7 +45,8 @@ design for it. The open questions for Eric are at the end.
   from lists only (Singularity at ×N Shards, Migration at ×N Legacy, the fold's focus, Transcend at N Axioms).
 - **Daily Conjectures** (`trans.daily`): `dailyOf(date)` picks a Theorem, a tier I–III and three Laws from
   the date (the page passes it in); +1 Axiom once a day, a streak, your Ruleset sits it out.
-- Art: `docs/RECURSION-IMAGES-AGES9-10.md` (pack 13); until then the new buildings are drawn.
+- Art: `docs/RECURSION-IMAGES-AGES9-10.md` (pack 13, all in): the five buildings, the cosmic web and Last
+  Age backdrops, and the kitchen at the end.
 - The bot (`test/bot.js`) folds once every galaxy is reached, Transcends once, then plays Ages IX–X and
   takes the cookie. Pacing numbers for Ages IX–X: see "Build 2 pacing" in RECURSION-BALANCE2-PLAN.md.
 

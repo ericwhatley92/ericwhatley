@@ -191,7 +191,7 @@ function webCard(s) {
 export function kitchenCard(s) {
   if (!s.cosmos.ended) return '';
   const e = S.endingOf(s), E = ENDINGS[e], d = s.trans.depth;
-  return `<div class="kitchen"><p class="kicker">The end${d ? `, ${d} Recursion${d === 1 ? '' : 's'} deep` : ''}</p><h2>Grandma’s kitchen</h2><p>${esc(KITCHEN)}</p>
+  return `<div class="kitchen"><img class="kitchen-pic" src="/assets/recursion/scenes/kitchen-end.webp" alt="Grandma’s kitchen at night: cookies on the table, the lamp on, no stars in the window" width="960" height="640" loading="lazy" decoding="async"><p class="kicker">The end${d ? `, ${d} Recursion${d === 1 ? '' : 's'} deep` : ''}</p><h2>Grandma’s kitchen</h2><p>${esc(KITCHEN)}</p>
     <p class="small muted">Your Ruleset will choose the epilogue: <b>${esc(E.name)}</b>${s.trans.endings.includes(e) ? ' (seen before)' : ''}. Taking the cookie goes one Recursion deeper: a Transcendence for <b>${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}</b> (×2 for the cookie), every Axiom gain after it ×${1 + (d + 1) / 2}, and one more Theorem tier. Nothing is wiped that a Transcendence doesn’t wipe.</p>
     <div class="row"><button type="button" class="btn primary big" data-cookie>🍪 Take the cookie</button><span class="small muted">Not yet? Keep playing. The kitchen will wait.</span></div></div>`;
 }

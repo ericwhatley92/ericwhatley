@@ -14,7 +14,7 @@ export const SCENE = {
   marsfab: 'mars', sunforge: 'mercury', abyss: 'europa', titanlab: 'titan',
   starlifter: 'sun', shellnode: 'sun', starhive: 'sun', bhcore: 'hole', simciv: 'void',
   shipyard: 'deep', dmcollector: 'deep', relay: 'deep', voidstation: 'deep',
-  filtap: 'deep', maxwell: 'deep', revcomp: 'deep', ember: 'deep', archive: 'deep',
+  filtap: 'web', maxwell: 'web', revcomp: 'web', ember: 'last', archive: 'last',
   grid: 'field', gas: 'field', solar: 'field', nuclear: 'field', robosolar: 'field', fusion: 'field',
 };
 export const BAND = 230;   // the backdrop's height; the floor is below it
@@ -45,7 +45,7 @@ function worldGround(seed, w) { const tex = makeTex(lookOf(seed, w)); return tex
 
 // the painted backdrops (docs/RECURSION-ART-RUN.md, pack 3), cropped to the band; drawn over the band once
 // loaded. Orbit, the Moon and the simulation void keep their photo or drawing.
-const PAINTED = new Set(['kitchen', 'room', 'hall', 'clean', 'works', 'city', 'field', 'belt', 'mars', 'mercury', 'europa', 'titan', 'sun', 'hole', 'deep']);
+const PAINTED = new Set(['kitchen', 'room', 'hall', 'clean', 'works', 'city', 'field', 'belt', 'mars', 'mercury', 'europa', 'titan', 'sun', 'hole', 'deep', 'web', 'last']);
 export function drawScene(g, s, id, t, W, H) {
   const kind = SCENE[id] ?? 'hall', where = drawn(g, s, id, kind, t, W, H), art = PAINTED.has(kind) ? photo(`/assets/recursion/scenes/bg-${kind}.webp`) : null;
   if (art) {
@@ -136,7 +136,7 @@ function drawn(g, s, id, kind, t, W, H) {
       g.strokeStyle = 'rgba(255,214,120,0.6)'; g.lineWidth = 3; g.beginPath(); g.arc(W / 2, 110, 94, 0, 7); g.stroke();
       return 'space';
     }
-    case 'deep': {   // between the galaxies: almost nothing, and a few whole galaxies far off
+    case 'deep': case 'web': case 'last': {   // between the galaxies (the web and the Last Age draw this until their paintings load): almost nothing, and a few whole galaxies far off
       g.fillStyle = '#030308'; g.fillRect(0, 0, W, H); starsIn(g, W, H, s.seed, 40);
       for (const [x, y, rx, ry, a, c] of [[180, 90, 120, 34, -0.3, '255,214,170'], [620, 60, 70, 22, 0.4, '190,200,255'], [860, 150, 46, 14, -0.1, '255,200,220']]) {
         const gl = g.createRadialGradient(x, y, 2, x, y, rx); gl.addColorStop(0, `rgba(${c},0.9)`); gl.addColorStop(0.3, `rgba(${c},0.35)`); gl.addColorStop(1, `rgba(${c},0)`);

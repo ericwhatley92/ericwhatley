@@ -651,6 +651,7 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .ringcard .bar.entropy { display: block; width: 100%; margin: 4px 0; }
 .ringcard.entropy.warn { border-color: #ffb347; } .ringcard.entropy.bad { border-color: var(--bad); }
 .kitchen { border: 1px solid #ffb347; border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; background: color-mix(in srgb, #ffb347 10%, var(--card)); }
+.kitchen-pic { display: block; width: 100%; height: auto; border-radius: 8px; margin: 0 0 12px; }
 .kitchen h2 { margin: 2px 0 8px; } .kitchen .row { gap: 12px; align-items: center; flex-wrap: wrap; }
 #cf-body { white-space: pre-line; }
 /* r11.0: the Manifold (hex lattice), the Machine, the daily */
