@@ -370,7 +370,9 @@ casual numbers are a guide to how long a relaxed player takes.
 - **"Interested in the math?" (Eric, 2026-12-11).** Buttons where formulas show up (Distill, Singularity,
   the data wall, entropy, the Multiverse…) open a page that sets out every formula the game uses: what
   each term is, the constants (from content/, so it can't drift), and a worked example with the player's
-  own numbers. Not started.
+  own numbers. **Done (2026-12-11), simpler, as Eric asked:** one "∑ The math" button in the header beside
+  Share opens `/recursion-math` in a new tab: every formula with a worked example (no live numbers), built by
+  `js/recursion/ui/mathpage.js` from the constants in content/. Ages VI–X are folded behind spoiler toggles.
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):

@@ -664,3 +664,18 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .hex:hover, .hex:focus-visible { outline: none; filter: brightness(1.4); }
 .machine { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 12px; }
 .theorem.daily { border-color: #ffb347; }
+
+/* the math page (recursion-math.html): every formula, with an example */
+body.mathpage { overflow-y: auto; }
+.mp { max-width: 860px; margin: 0 auto; padding: 16px 20px 64px; line-height: 1.55; }
+.mp h1 { margin: 12px 0 8px; }
+.mp-toc ol { columns: 2; column-gap: 32px; padding-left: 1.4em; margin: 16px 0 24px; }
+.mp-toc a { color: var(--accent); }
+.mp-sec { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 14px 0; scroll-margin-top: 16px; }
+.mp-sec h2 { font-size: 1.15rem; margin: 0 0 6px; }
+.mp-f { background: var(--card2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 10px 12px; margin: 10px 0; font-size: 0.88rem; line-height: 1.8; overflow-x: auto; }
+.mp-ex { margin: 8px 0 0; }
+.mp-spoil { margin: 14px 0; }
+.mp-spoil > summary { cursor: pointer; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+.mp-spoil[open] > summary { margin-bottom: -4px; }
+@media (max-width: 600px) { .mp-toc ol { columns: 1; } }
