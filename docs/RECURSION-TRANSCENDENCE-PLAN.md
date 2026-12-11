@@ -61,12 +61,16 @@ design for it. The open questions for Eric are at the end.
   materials. The bot does the same.
 - Reversible Computers' share was inside the log (90% cut entropy by 1/62); it now scales the rate. Demons
   floor at ×0.25, Reversible at 75%.
-- Prices (were all instant): filaments 1e64 ×2; Taps 1e62, Demons 3e62, Reversible 1e63, Embers 1e65,
-  Archive 3e65; research 1e68 (Demons) to 3e72 (The Last Proof); entropy k 1.2e-4 (about 10% an hour
-  early in Age IX, 2–4% once Demons are up). With these the bot wired 4 filaments in its first 2 hours.
-- **Still open:** the Engine (materials 1e10 ×100 a stage, a guess: a fresh run earns ~1e6/s and the bot
-  distills every ~30 min, so no stage was built in 2 hours), Age X and the ending have not been reached
-  by the bot yet. Next: longer runs (`balance-worker.js` takes `tune` overrides and `states: true`).
+- Prices (were all instant): filaments 1e64 ×2.5; Taps 1e62, Demons 3e62, Reversible 1e63, Embers 1e65,
+  Archive 3e65; research 1e68 (Demons) to 3e72 (The Last Proof); the Engine 1e9 materials ×60 a stage;
+  entropy k 1.6e-4.
+- **The arc with these (bot, from hour 9 of an Era):** Age IX hours 9–16 (filaments 2, 6, 10, 12 by its
+  hours 1–4; Engine stages at hours 1, 5, 6, 6.5, 7), Age X at hour 16, the hour under 99% and The Last
+  Proof by hour 17, then the cookie. Entropy tops out near 40% for a player who buys Demons and
+  Reversible Computers (about 10% an hour early in Age IX, 2–3% once they're up, ×3 in the Last Age).
+  So about 17 hours from a first Transcendence to the ending.
+- Tuning tools: `balance-worker.js` takes `tune` overrides (`'FILAMENTS.grow': 2.5`, `'BEK.cost': 1e9`,
+  `'ENT.k': …`) and `states: true`; snapshots carry filaments, bek, entropy, entRate, dark, hold, ended.
 
 ## Why it can't be another multiplier
 

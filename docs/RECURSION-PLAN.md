@@ -367,6 +367,10 @@ casual numbers are a guide to how long a relaxed player takes.
   **Done (r7.0–r8.0):** open-ended nodes in every Shard and Legacy lane, repeatable prices that grow
   with resets, unspent Knowledge overflowing into Shards, the Knowledge compute bonus bent. Still open:
   nothing. The size of Knowledge in the late ages is structural; Eric chose to leave it (2026-12-10).
+- **"Interested in the math?" (Eric, 2026-12-11).** Buttons where formulas show up (Distill, Singularity,
+  the data wall, entropy, the Multiverse…) open a page that sets out every formula the game uses: what
+  each term is, the constants (from content/, so it can't drift), and a worked example with the player's
+  own numbers. Not started.
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):
