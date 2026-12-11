@@ -1,0 +1,140 @@
+# the-prophecy.yml: the most important pipeline in this repository.
+#
+# Facts:
+#   1. It never runs on commits, pushes or pull requests. Only by hand:
+#      Actions → "The Prophecy" → Run workflow.
+#   2. It runs exactly once, ever. Every job checks that this is run #1, first attempt.
+#      Run it again and it politely does nothing. You had your chance.
+#   3. It deploys nothing, tests nothing and changes nothing. It has no secrets and no
+#      permissions. It's a pipeline the way a painting of a pipe is a pipe.
+#
+# The real deploy is Vercel, on push to main. The real tests run in your browser at
+# /js/ascend/test/ and /js/recursion/test/.
+
+name: The Prophecy
+
+on:
+  workflow_dispatch:
+    inputs:
+      oath:
+        description: 'Type the oath ("i have read the prophecy")'
+        required: true
+        default: 'i have not read the prophecy'
+
+permissions: {}   # it can't touch anything, by design
+
+concurrency:
+  group: the-one-and-only
+  cancel-in-progress: false
+
+env:
+  CONFIDENCE: unreasonably high
+  FRIDAY: 'false'   # do not change. we don't deploy on Fridays.
+
+jobs:
+  wake-up:
+    name: 😴 Hit snooze
+    # once, ever: run number 1, first attempt, and the oath spoken correctly
+    if: github.run_number == 1 && github.run_attempt == 1 && inputs.oath == 'i have read the prophecy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "The pipeline has been summoned. The pipeline would like five more minutes."
+          echo "Fine. Fine. I'm up."
+
+  coffee:
+    name: ☕ Brew coffee
+    needs: wake-up
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "Grinding beans..."
+          echo "Coffee level raised to 11. Productivity +40%. Hands now slightly shaky."
+
+  vibe-check:
+    name: ✨ Check the vibes
+    needs: coffee
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "Reading the room..."
+          echo "Mercury is not in retrograde. Probably."
+          echo "Vibes: immaculate. Confidence: $CONFIDENCE."
+
+  build-nothing:
+    name: 🏗️ Compile the website
+    needs: vibe-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "This site has zero dependencies and no build step."
+          echo "Compiling nothing at maximum speed..."
+          echo "Compiled 0 files in 0.000s. A new personal best."
+          echo "Reticulating splines... done. Nobody knows what that means. Moving on."
+
+  test-the-tests:
+    name: 🧪 Test that tests exist
+    needs: build-nothing
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          [ "true" = "true" ] && echo "✓ Reality holds. For now."
+          echo "✓ The tests would pass if we ran them. Trust me."
+      - name: The flaky test
+        continue-on-error: true
+        run: echo "This test passes on Tuesdays and when nobody is watching. Today it chooses to pass."
+
+  security-theater:
+    name: 🎭 Security theater
+    needs: build-nothing
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "Scanning for secrets..."
+          echo "Found 1 secret: the password is hunter2. (It's all asterisks to us.)"
+          echo "Kidding. This is a static site. It doesn't even have a database."
+          echo "Threat model: someone drinks the last coffee and doesn't make more."
+          echo "Likelihood: high. Impact: critical. Mitigation: a strongly worded sticky note."
+
+  negotiate-with-production:
+    name: 🤝 Ask production nicely
+    needs: [test-the-tests, security-theater]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - if: env.FRIDAY != 'true'
+        run: |
+          echo "Dear Production, may we come in?"
+          echo "Production says: only if you promise not to run sudo rm -rf /"
+          echo "We promise. (See /os for what happens if you don't.)"
+
+  deploy-to-the-cloud:
+    name: ☁️ Deploy to the cloud (literally)
+    needs: negotiate-with-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "Deploying to the cloud..."
+          echo "    ☁️      ☁️   ☁️"
+          echo "  ☁️   ☁️        ☁️"
+          echo "Deployed to the cloud. The actual, literal one. It's raining websites now."
+          echo "(Real deploys happen on Vercel. This one just made it overcast.)"
+
+  retrospective:
+    name: 🪞 Blameless retro
+    needs: deploy-to-the-cloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "What went well: everything, because nothing happened."
+          echo "What could go better: nothing. It will never run again."
+          echo "Action items: none. The pipeline returns to its eternal slumber."
+          echo "🎉 The prophecy is fulfilled. Thank you for reading it."
