@@ -1177,17 +1177,20 @@ export const ventureLevel = (s, id) => s.ven?.[id] ?? 0;
 export const ventureCost = (s, id) => VENTURES[id].cost * VENTURES[id].grow ** ventureLevel(s, id);
 // Auto-invest: the shop's ventures, with capital nothing more pressing needs. Power comes first (nothing at
 // all while draw is over 90% of capacity), then the capital price of the next breakthrough that costs capital
-// once its research is a quarter there, then auto-power's share this second (while it still wants spare capacity). What's left is spare; a venture
+// once its research is a quarter there and you have half its price, then auto-power's share this second (while it still wants spare capacity). What's left is spare; a venture
 // is bought once it costs no more than shopAt% of it, the cheapest first (the bake sale not while clicking is off).
 // shopHold: where the capital is going, for the card (short: power is short; tech: the breakthrough held for)
 export function shopHold(s, r = rates(s)) {
   const short = r.draw > 0.9 * r.cap;
-  const tech = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && s.res.research >= 0.25 * techCost(s, id)).sort((a, b) => TECH[a].capital - TECH[b].capital)[0] ?? null;
+  // a breakthrough is saved for only once you have half its price: a far-off one (Fully reusable rockets'
+  // $5T, with $788B in hand) would otherwise hold back every dollar for hours (Eric)
+  const next = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && s.res.research >= 0.25 * techCost(s, id)).sort((a, b) => TECH[a].capital - TECH[b].capital)[0] ?? null;
+  const tech = next && s.res.capital >= 0.5 * TECH[next].capital ? next : null, later = tech ? null : next;
   const held = tech ? Math.min(s.res.capital, TECH[tech].capital) : 0;
   // Auto-power's share, only while it still wants spare capacity
   const growing = s.auto.power && autoOpen(s, 'power') && r.draw > 0 && r.cap < r.draw * (1 + Math.min(OC_FULL, autoNum(s, 'powerSpare') / 100));
   const power = growing ? Math.min(s.res.capital - held, s.res.capital * autoNum(s, 'powerBudget') / 100) : 0;
-  return { short, tech, held, power, spare: short ? 0 : Math.max(0, s.res.capital - held - power) };
+  return { short, tech, later, held, power, spare: short ? 0 : Math.max(0, s.res.capital - held - power) };
 }
 export const shopSpare = (s, r = rates(s)) => shopHold(s, r).spare;
 export const nextVenture = (s) => VENTURE_IDS.filter((id) => !(VENTURES[id].max && ventureLevel(s, id) >= VENTURES[id].max) && !(id === 'bakesale' && clicksOff(s)))
@@ -1400,11 +1403,18 @@ function automate(s, r) {
     if (id && UPGRADES[id].cost <= s.res.compute * autoNum(s, 'upAt') / 100) buyUpgrade(s, id);
   }
   if (A_.tree && autoOpen(s, 'tree')) {
-    const P = s.prestige;
+    // in the order you first bought them, each currency waiting on its own next node it can't afford yet.
+    // After a Great Migration the memory holds Shard nodes too, and Shards only come back with a Singularity:
+    // one of those first in line used to hold up every Knowledge node behind it (Eric). A node that can't be
+    // bought at all (the other half of a keystone pair) is skipped, not waited on.
+    const P = s.prestige, wait = new Set();
     for (const id of P.memory) {
+      const cur = NODES[id].cur ?? 'knowledge';
+      if (wait.has(cur)) continue;
       const want = NODES[id].repeat ? P.memLv[id] ?? 0 : 1;
       if (nodeLevel(s, id) >= want) continue;
-      if (treeBuy(s, id)) break;   // in order: wait for the next one you can't afford yet
+      const why = treeBuy(s, id);
+      if (why && /^Not enough|first\.$/.test(why)) wait.add(cur);
     }
   }
   if (A_.colonize && autoOpen(s, 'colonize')) {

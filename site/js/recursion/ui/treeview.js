@@ -224,7 +224,9 @@ export function startTreeView(dlg, getState) {
     const badge = N.group ? '<i class="tv-badge" title="Keystone: one of a pair">★</i>' : N.repeat ? '<i class="tv-badge" title="Endless: buy again and again">↻</i>' : '';
     return `<button type="button" class="tv-node lane-${laneAt(id).key}${g !== undefined ? ' bridge' : ''}" data-tv="${id}" style="${color}left:${p.x - NW / 2}px;top:${p.y - NH / 2}px;width:${NW}px;height:${NH}px">`
       + `<span class="tv-ic" aria-hidden="true">${N.icon ?? '•'}</span><span class="tv-tx"><b>${esc(N.name)}</b><span class="tv-sh">${esc(N.short ?? '')}</span></span>`
-      + `<span class="tv-st" data-tv-cost></span>${badge}${far}</button>`;
+      + `<span class="tv-st" data-tv-cost></span>${badge}${far}</button>`
+      // Buy on the card itself (Eric), a sibling since a button can't hold one; shown while you can afford it
+      + `<button type="button" class="tv-buy" data-qnode="${id}" style="left:${p.x + NW / 2 - 6}px;top:${p.y + NH / 2 - 10}px" hidden>Buy</button>`;
   }
 
   function refresh() {
@@ -240,6 +242,8 @@ export function startTreeView(dlg, getState) {
         b.classList.toggle('sel', id === sel);
         b.querySelector('[data-tv-cost]').textContent = st === 'own' ? '✓' : st === 'shut' ? '—' : `${N.repeat && lv ? `Lv ${lv} · ` : ''}${num(S.nodeCost(s, id))}`;
         b.setAttribute('aria-label', `${N.name}: ${N.short ?? N.desc}. ${STATE_WORD(st)}${st === 'own' ? '' : `, ${num(S.nodeCost(s, id))}`}.`);
+        const q = world.querySelector(`[data-qnode="${id}"]`);
+        if (q) { q.hidden = !st.includes('can'); q.textContent = `${N.repeat && lv ? 'Buy next' : 'Buy'} · ${num(S.nodeCost(s, id))}`; q.setAttribute('aria-label', `Buy ${N.name} for ${num(S.nodeCost(s, id))}`); }
       }
       for (const l of world.querySelectorAll('[data-e]')) { const [a, b] = l.dataset.e.split('>'); l.classList.toggle('lit', P.tree.includes(a) && P.tree.includes(b)); l.classList.toggle('near', P.tree.includes(a) && !P.tree.includes(b)); }
     }

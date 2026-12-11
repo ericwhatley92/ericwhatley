@@ -226,6 +226,7 @@ test('Auto-invest buys the cheapest venture with spare capital: power and capita
   // a breakthrough that costs capital, its research a quarter there: its price is held back
   s.res.capital = 1e6; s.res.research = TECH.smr.cost; ok(!s.tech.includes('smr'));
   const held = S.shopSpare(s, R(10, 100)); eq(held, 1e6 - TECH.smr.capital, 'Small modular reactors’ $200K held back');
+  { const c = s.res.capital; s.res.capital = 0.4 * TECH.smr.capital; const h0 = S.shopHold(s, R(10, 100)); eq([h0.tech, h0.later, h0.spare], [null, 'smr', s.res.capital], 'under half its price: nothing held yet, it says when'); s.res.capital = c; }
   // Auto-power's budget is held too
   s.auto.power = true; s.stats.knowEver = 100; eq(S.shopSpare(s, R(80, 100)), held - 1e6 * S.autoNum(s, 'powerBudget') / 100, 'auto-power’s share while it wants spare capacity');
   eq(S.shopSpare(s, R(10, 100)), held, 'and none once it has the spare it wants');
@@ -985,6 +986,11 @@ test('The Singularity: needs Superintelligence, resets Knowledge and four trees,
   S.advance(s, 2, 1);
   ok(P.tree.includes('c2'), 'Warm start was rebought');
   ok(!Save.validateState(s), Save.validateState(s));
+  // after a Great Migration the memory holds Shard nodes too; with no Shards, they mustn't hold up Knowledge ones
+  P.tree = []; P.lv = {}; P.shards = 0; P.memory = ['x1', 'c1', 'c2', 'i1']; P.memLv = {}; P.knowledge = 10;
+  S.advance(s, 2, 1);
+  ok(['c1', 'c2', 'i1'].every((id) => P.tree.includes(id)) && !P.tree.includes('x1'), `Knowledge nodes bought past the Shard one (${P.tree})`);
+  P.shards = 5; S.advance(s, 2, 1); ok(P.tree.includes('x1'), 'and the Shard one once Shards come');
 });
 
 // ── 5c. version 3: Age IV, the Orbital Age

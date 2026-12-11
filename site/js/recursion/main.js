@@ -12,6 +12,7 @@ import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
 import { FOCUS } from './content/multiverse.js';
 import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER } from './content/transcendence.js';
+import { NODES } from './content/tree.js';
 import * as R from './ui/render.js';
 import { chipSVG, auraFor } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
@@ -490,6 +491,11 @@ function wire() {
     else if (d.techpick) { labPick = d.techpick; dirty = true; }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
+    else if (d.qnode) {   // Buy on a tree card: a keystone asks first, since it locks its pair-mate
+      const N = NODES[d.qnode], mate = N?.group && Object.keys(NODES).find((o) => o !== d.qnode && NODES[o].group === N.group);
+      if (mate) confirmBox(`Take ${N.name}?`, `${N.desc}\n\nIt’s one or the other: taking it locks ${NODES[mate].name} until you redistribute.`, 'Take it', () => act(S.treeBuy, d.qnode));
+      else act(S.treeBuy, d.qnode);
+    }
     else if (d.trees) treeCtl.open(d.trees);
     else if (d.respec) {
       const cur = d.respec, unit = { knowledge: 'Knowledge', shards: 'Shards', legacy: 'Legacy' }[cur];

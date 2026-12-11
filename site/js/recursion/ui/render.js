@@ -722,7 +722,8 @@ function shopWhy(s, r) {
   if (h.short) return 'Spare now: $0. Power is short (draw is over 90% of capacity), and power comes first: nothing is invested until there’s more capacity.';
   const why = [h.held ? `${money(h.held)} held for ${TECH[h.tech].name}` : '', h.power ? `${money(h.power)} for Auto-power` : ''].filter(Boolean);
   const next = !id ? ' Every venture is bought.' : ` Next: ${VENTURES[id].name}, ${money(S.ventureCost(s, id))}, bought once spare reaches ${money(S.ventureCost(s, id) / at)}.`;
-  return `Spare now: ${money(h.spare)} of ${money(s.res.capital)}${why.length ? ` (${why.join(', ')})` : ''}.${next}`;
+  const later = h.later ? ` Saving for ${TECH[h.later].name} (${money(TECH[h.later].capital)}) starts at ${money(TECH[h.later].capital / 2)}.` : '';
+  return `Spare now: ${money(h.spare)} of ${money(s.res.capital)}${why.length ? ` (${why.join(', ')})` : ''}.${next}${later}`;
 }
 export function live(s, r, extra) {
   const kp = S.knowProgress(s, r.compute);
