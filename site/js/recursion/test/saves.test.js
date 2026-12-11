@@ -674,7 +674,7 @@ test('Ages IX–X: filaments and the Bekenstein Engine raise the ceiling; heat d
 });
 test('the Last Age: the stars fade, Ember Engines give some back, and The Last Proof needs an hour under 99%', async () => {
   const s = webReady(); S.research(s, 'cosmicweb');
-  s.prestige.filaments = 12; s.prestige.bek = 5; eq(S.research(s, 'universalmind'), null); eq(S.research(s, 'lastage'), null); eq(s.age, 10);
+  s.prestige.filaments = 12; s.prestige.bek = 5; s.res.research = 1e75; eq(S.research(s, 'universalmind'), null); eq(S.research(s, 'lastage'), null); eq(s.age, 10);
   s.cosmos.dark = 2 * 3600;
   closeTo(S.starlightLeft(s), 0.25, 1e-9, 'two hours: a quarter of the light');
   s.tech.push('embers'); s.b.ember = 10;
@@ -683,7 +683,7 @@ test('the Last Age: the stars fade, Ember Engines give some back, and The Last P
   s.cosmos.hold = 3600; s.cosmos.dark = Math.max(s.cosmos.dark, 3600);
   eq(S.research(s, 'lastproof'), null); ok(s.cosmos.ended, 'the end'); eq(s.trans.note?.kind, 'kitchen');
   // the hour resets at 99%
-  const h = webReady(44); S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage');
+  const h = webReady(44); h.res.research = 1e75; S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage');
   h.b.maxwell = 0; h.cosmos.entropy = 10; S.advance(h, 5); ok(h.cosmos.hold >= 4, 'counting');
   h.cosmos.entropy = 99.5; S.advance(h, 2); eq(h.cosmos.hold, 0, 'at 99% the hour starts over');
 });

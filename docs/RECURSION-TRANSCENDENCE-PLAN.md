@@ -48,7 +48,25 @@ design for it. The open questions for Eric are at the end.
 - Art: `docs/RECURSION-IMAGES-AGES9-10.md` (pack 13, all in): the five buildings, the cosmic web and Last
   Age backdrops, and the kitchen at the end.
 - The bot (`test/bot.js`) folds once every galaxy is reached, Transcends once, then plays Ages IX–X and
-  takes the cookie. Pacing numbers for Ages IX–X: see "Build 2 pacing" in RECURSION-BALANCE2-PLAN.md.
+  takes the cookie.
+
+**Build 2 pacing (r11.1, 2026-12-11), from bot runs replayed from Eric's save after one Transcendence:**
+
+- The bot needs about 9 hours to reach Age IX after a first Transcendence (5 Ages I–VIII climbs a run).
+- Late on, the **data wall binds, not the star ceiling** (Age IX entry: raw compute 4e66, wall 3e60, star
+  1e71), so filaments/Taps/the Engine did nothing. They now raise the wall too (`dataWall × webMul`).
+- **Auto-buy never saved up** for a filament (it spends every second's compute) and the swarm/probes ate
+  every second's materials: `webReserve` holds compute for the next filament once it's within 10 minutes of
+  compute, `bekSaving` pauses the materials sinks once the Engine's next stage is within 10 minutes of
+  materials. The bot does the same.
+- Reversible Computers' share was inside the log (90% cut entropy by 1/62); it now scales the rate. Demons
+  floor at ×0.25, Reversible at 75%.
+- Prices (were all instant): filaments 1e64 ×2; Taps 1e62, Demons 3e62, Reversible 1e63, Embers 1e65,
+  Archive 3e65; research 1e68 (Demons) to 3e72 (The Last Proof); entropy k 1.2e-4 (about 10% an hour
+  early in Age IX, 2–4% once Demons are up). With these the bot wired 4 filaments in its first 2 hours.
+- **Still open:** the Engine (materials 1e10 ×100 a stage, a guess: a fresh run earns ~1e6/s and the bot
+  distills every ~30 min, so no stage was built in 2 hours), Age X and the ending have not been reached
+  by the bot yet. Next: longer runs (`balance-worker.js` takes `tune` overrides and `states: true`).
 
 ## Why it can't be another multiplier
 

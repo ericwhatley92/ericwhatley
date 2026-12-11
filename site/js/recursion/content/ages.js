@@ -16,12 +16,12 @@ export const AGES = [
 export const MAX_AGE_V1 = 10;   // the last age that is built so far
 // ── Ages IX–X. Filaments of the cosmic web: twelve to wire, priced in compute, each ×1.5 the ceiling (and
 // Filament Taps +2% each per filament). The Bekenstein Engine: five stages, each ×4 the ceiling.
-export const FILAMENTS = { n: 12, cost: 1e59, grow: 3, ceil: 1.5, tap: 0.02 };
+export const FILAMENTS = { n: 12, cost: 1e64, grow: 2, ceil: 1.5, tap: 0.02 };   // r11.1 prices from the bot (were 1e59 ×3: all twelve in an hour)
 export const FILAMENT_NAMES = ['Sculptor Wall', 'Great Wall', 'Pisces–Cetus', 'Hercules', 'Laniakea', 'Perseus–Pisces', 'Shapley', 'Boötes rim', 'Sloan Wall', 'Horologium', 'Giant Arc', 'The far wall'];
-export const BEK = { stages: ['The event shell', 'The bound', 'The hologram', 'The last bit', 'The whole sky'], cost: 1e18, grow: 10, ceil: 4 };   // materials
+export const BEK = { stages: ['The event shell', 'The bound', 'The hologram', 'The last bit', 'The whole sky'], cost: 1e10, grow: 100, ceil: 4 };   // materials; r11.1: each stage needs a deeper run (were 1e18 ×10: out of reach)
 // Entropy (0–100%), from the Universal Age on: it rises with the log of compute a second (Maxwell's Demons
 // ×0.95 each; Reversible Computers' share adds none; ×3 in the Last Age). At 100%: heat death, a fold.
-export const ENT = { k: 4.6e-5, demon: 0.95, rev: 0.02, revMax: 0.9, last: 3, max: 100, hold: 99, holdFor: 3600 };
+export const ENT = { k: 1.2e-4, demon: 0.95, demonMin: 0.25, rev: 0.02, revMax: 0.75, last: 3, max: 100, hold: 99, holdFor: 3600 };
 // the Last Age: starlight halves every hour of the age (floor 1%); each Ember Engine gives back 3% of what's gone
 export const FADE = { half: 3600, floor: 0.01, ember: 0.03 };
 

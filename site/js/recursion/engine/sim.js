@@ -194,7 +194,9 @@ export function welcomeBack(s, away) { if (away > 0) s.flags.backUntil = s.t + M
 export const knowledgeMul = (s) => { const k = s.prestige.knowledgeAll; return 1 + KNOW_BONUS * (k <= KNOW_BEND ? k : KNOW_BEND * Math.sqrt(k / KNOW_BEND)); };
 export const shardMul = (s) => 1 + SHARD_COMPUTE * s.prestige.shardsAll;
 export const achMul = (s) => 1 + ACH_BONUS * achCount(s);   // discoveries (the map's) pay nothing
-export const dataWall = (s) => WALL_BASE * (1 + s.prestige.knowledgeAll) ** WALL_K * (1 + s.prestige.shardsAll) ** WALL_K * M(s, 'wall');
+// Ages IX–X: the cosmic web and the Bekenstein Engine raise the wall too (all the universe's data, up to the
+// bound on what a region can hold): late on, the wall binds and the star ceiling doesn't (r11.1)
+export const dataWall = (s) => WALL_BASE * (1 + s.prestige.knowledgeAll) ** WALL_K * (1 + s.prestige.shardsAll) ** WALL_K * M(s, 'wall') * (s.age >= 9 ? webMul(s) : 1);
 const age3Tech = (s) => s.tech.filter((id) => TECH[id].age === 3).length;
 // Age IV: launch windows (game time since the age began) and radiation in orbit
 export const launchOpen = (s) => s.age >= 4 && (s.t - s.ageT) % LAUNCH_EVERY < LAUNCH_OPEN;
@@ -219,8 +221,9 @@ export const bekCost = (s) => (s.prestige.bek < BEK.stages.length ? BEK.cost * B
 export const revShare = (s) => Math.min(ENT.revMax, ENT.rev * (s.b.revcomp ?? 0) * M(s, 'b:revcomp'));
 export function entropyRate(s, r = rates(s)) {
   if (s.age < 9 || r.compute <= 0) return 0;
-  const hot = r.compute * (1 - revShare(s));
-  return ENT.k * Math.log10(1 + hot) * M(s, 'entropy') * ENT.demon ** ((s.b.maxwell ?? 0) * M(s, 'b:maxwell')) * (s.age >= 10 ? ENT.last : 1);
+  // r11.1: the Reversible share scales the rate itself (inside the log, 90% reversible cut it by 1/62); the
+  // Demons stop at ×demonMin, so stacking them can't switch entropy off
+  return ENT.k * Math.log10(1 + r.compute) * (1 - revShare(s)) * M(s, 'entropy') * Math.max(ENT.demonMin, ENT.demon ** ((s.b.maxwell ?? 0) * M(s, 'b:maxwell'))) * (s.age >= 10 ? ENT.last : 1);
 }
 // Age VIII: the Local Group. The stars of the galaxies reached, the galaxies' traits, and the relays
 export const starsReached = (s) => s.prestige.reached.reduce((a, g) => a + GALAXIES[g].stars, 0);
@@ -1361,8 +1364,14 @@ export function localAuto(s) {
   for (let i = 0; i < 3; i++) { const g = nextGalaxy(s); if (!g || s.res.materials < shipCost(s) || sendShip(s, g)) break; }
 }
 // Ages IX–X auto (Auto-colonize, and the bot): the next filament while it costs under half your compute; the Engine when you can
+// Auto-buy (and the bot) save up for the next filament once it's within ten minutes of compute: it costs far
+// more than a second's compute, and auto-buy spends every second's, so it would never come (r11.1)
+export const webReserve = (s, r = rates(s)) => { const c = s.age >= 9 ? filamentCost(s) : Infinity; return c <= 600 * r.compute ? c : 0; };
+// and save materials for the Bekenstein Engine's next stage once it's within ten minutes of materials: the
+// swarm, the probes and the layers would spend every second's otherwise (r11.1)
+export const bekSaving = (s, r = rates(s)) => s.age >= 9 && bekCost(s) <= 600 * r.materials;
 export function webAuto(s) {
-  if (filamentCost(s) <= 0.5 * s.res.compute) wireFilament(s);
+  if (filamentCost(s) <= s.res.compute) wireFilament(s);
   if (s.res.materials >= bekCost(s)) buildBek(s);
 }
 export function cosmicBuy(s) {
@@ -1422,8 +1431,9 @@ function automate(s, r) {
     if (s.age >= 5) for (const w of WORLD_IDS) if (!s.settled.includes(w) && s.res.materials >= settleCost(s, w)) settle(s, w);
     if (s.age >= 8) localAuto(s);   // first of all: a seed ship is the one thing that can't wait
     if (s.age >= 9) webAuto(s);
-    if (s.age >= 7) cosmicAuto(s, r);   // first: the swarm is endless and would eat the materials
-    if (s.age >= 6) { if (s.res.materials >= layerCost(s)) buildLayer(s); for (let i = 0; i < 20 && (s.age < 7 || s.prestige.swarm < 60) && s.res.materials >= swarmCost(s); i++) launchSwarm(s); }
+    const saving = bekSaving(s, r);
+    if (s.age >= 7 && !saving) cosmicAuto(s, r);   // first: the swarm is endless and would eat the materials
+    if (s.age >= 6 && !saving) { if (s.res.materials >= layerCost(s)) buildLayer(s); for (let i = 0; i < 20 && (s.age < 7 || s.prestige.swarm < 60) && s.res.materials >= swarmCost(s); i++) launchSwarm(s); }
   }
   if (A_.buy && autoOpen(s, 'buy')) {
     if (s.age >= 7) cosmicBuy(s);
@@ -1431,12 +1441,13 @@ function automate(s, r) {
     if (dronesNeeded(s) && buildingCost(s, 'drones') <= s.res.compute * (1 - A_.reserve / 100)) buy(s, 'drones');
     if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
     const mat = materialsWanted(s) && bestMaterials(s);
-    if (mat && buildingCost(s, mat) <= s.res.compute * 0.3 * (1 - A_.reserve / 100)) buy(s, mat);
+    const web = webReserve(s, r);   // Ages IX–X: saving for the next filament
+    if (mat && buildingCost(s, mat) <= (s.res.compute - web) * 0.3 * (1 - A_.reserve / 100)) buy(s, mat);
     const lab = bestResearchB(s);
-    if (lab && buildingCost(s, lab) <= s.res.compute * autoNum(s, 'researchAt') / 100 * (1 - A_.reserve / 100)) buy(s, lab);
+    if (lab && buildingCost(s, lab) <= (s.res.compute - web) * autoNum(s, 'researchAt') / 100 * (1 - A_.reserve / 100)) buy(s, lab);
     for (let i = 0; i < 5; i++) {
       const id = bestBuy(s);
-      if (!id || buildingCost(s, id) > s.res.compute * (1 - A_.reserve / 100)) break;
+      if (!id || buildingCost(s, id) > s.res.compute * (1 - A_.reserve / 100) - web) break;
       buy(s, id);
     }
   }

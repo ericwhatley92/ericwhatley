@@ -106,7 +106,7 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (plan.power && r.draw > 0) { const p = S.bestPower(s, plan.gas && s.trust > 45); if (p && (r.draw > 0.85 * r.cap || (r.cap < 1.5 * r.draw && S.buildingCost(s, p) <= 0.25 * s.res.capital))) S.buy(s, p); }
     const tc = S.trainCost(s);
     if (plan.train && s.res.compute >= tc) S.train(s);
-    const reserve = plan.train && tc <= 120 * r.compute ? tc : 0;
+    const reserve = Math.max(plan.train && tc <= 120 * r.compute ? tc : 0, S.webReserve(s, r));   // r11.1: and the next filament
     if (plan.upgrades) for (const id of S.shelf(s)) if (UPGRADES[id].cost <= s.res.compute - reserve) S.buyUpgrade(s, id);
     if (S.oversightNeeded(s) && S.buildingCost(s, 'oversight') <= s.res.compute) S.buy(s, 'oversight');
     if (S.dronesNeeded(s) && S.buildingCost(s, 'drones') <= s.res.compute) S.buy(s, 'drones');
@@ -124,8 +124,9 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
         for (let more = true; more;) { more = false; for (const id of UNODE_IDS) if (!S.uBuy(s, id)) more = true; }
       }
     }
-    if (s.age >= 7) { S.cosmicAuto(s); S.cosmicBuy(s); }
-    if (s.age >= 6) {
+    const saving = S.bekSaving(s, r);   // r11.1: materials for the Bekenstein Engine come first once it's near
+    if (s.age >= 7) { if (!saving) S.cosmicAuto(s); S.cosmicBuy(s); }
+    if (s.age >= 6 && !saving) {
       if (s.res.materials >= S.layerCost(s)) { S.buildLayer(s); log.push(`${Math.round(s.playT - t0)}s layer ${s.prestige.layers}`); }
       while ((s.age < 7 || s.prestige.swarm < 60) && s.res.materials >= S.swarmCost(s)) S.launchSwarm(s);
     }
@@ -135,9 +136,9 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
       buyTree(s, plan);
     }
     const mat = S.materialsWanted(s) && S.bestMaterials(s);
-    if (mat && S.buildingCost(s, mat) <= s.res.compute * 0.3) S.buy(s, mat);
+    if (mat && S.buildingCost(s, mat) <= (s.res.compute - reserve) * 0.3) S.buy(s, mat);
     const lab = S.bestResearchB(s);   // like auto-buy's research track, at its default 30%
-    if (lab && S.buildingCost(s, lab) <= s.res.compute * 0.3) S.buy(s, lab);
+    if (lab && S.buildingCost(s, lab) <= (s.res.compute - reserve) * 0.3) S.buy(s, lab);
     for (let k = 0; k < 20; k++) {
       const id = S.bestBuy(s);
       if (!id || S.buildingCost(s, id) > s.res.compute - reserve) break;

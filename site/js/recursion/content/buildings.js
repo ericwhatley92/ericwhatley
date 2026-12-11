@@ -93,16 +93,16 @@ export const BUILDINGS = {
   voidstation: { kind: 'compute', age: 8, name: 'Void Station', cost: 3e59, out: 0, research: 1e18, draw: 0, icon: 'eye',
     desc: 'A laboratory in the empty space between galaxies, where nothing is in the way. Does research.' },
   // ── Age IX: the Universal Age (r11.0). The cosmic web, and entropy to keep down
-  filtap: { kind: 'compute', age: 9, name: 'Filament Tap', cost: 1e60, out: 0, tap: true, draw: 0, icon: 'ring',
+  filtap: { kind: 'compute', age: 9, name: 'Filament Tap', cost: 1e62, out: 0, tap: true, draw: 0, icon: 'ring',
     desc: 'Draws on a filament of the cosmic web, where the galaxies string together. Each one: ceiling +2% for every filament wired.' },
-  maxwell: { kind: 'compute', age: 9, name: 'Maxwell’s Demon', cost: 3e60, out: 0, demon: true, req: 'demons', draw: 0, icon: 'eye',
-    desc: 'A small, patient machine that sorts the fast from the slow. Each one: entropy rises ×0.95 as fast.' },
-  revcomp: { kind: 'compute', age: 9, name: 'Reversible Computer', cost: 1e61, out: 0, rev: true, req: 'reversible', draw: 0, icon: 'spiral',
-    desc: 'Computes without erasing anything, so it makes no heat. Each one: 2% more of your compute adds nothing to entropy (up to 90%).' },
+  maxwell: { kind: 'compute', age: 9, name: 'Maxwell’s Demon', cost: 3e62, out: 0, demon: true, req: 'demons', draw: 0, icon: 'eye',
+    desc: 'A small, patient machine that sorts the fast from the slow. Each one: entropy rises ×0.95 as fast (down to a quarter).' },
+  revcomp: { kind: 'compute', age: 9, name: 'Reversible Computer', cost: 1e63, out: 0, rev: true, req: 'reversible', draw: 0, icon: 'spiral',
+    desc: 'Computes without erasing anything, so it makes no heat. Each one: 2% more of your compute adds nothing to entropy (up to 75%).' },
   // ── Age X: the Last Age
-  ember: { kind: 'compute', age: 10, name: 'Ember Engine', cost: 1e63, out: 0, ember: true, req: 'embers', draw: 0, icon: 'sun',
+  ember: { kind: 'compute', age: 10, name: 'Ember Engine', cost: 1e65, out: 0, ember: true, req: 'embers', draw: 0, icon: 'sun',
     desc: 'Runs on the last warmth of dead stars. Each one gives back 3% of the starlight that’s gone.' },
-  archive: { kind: 'compute', age: 10, name: 'The Archive', cost: 3e63, out: 0, archive: true, req: 'archives', draw: 0, icon: 'eye',
+  archive: { kind: 'compute', age: 10, name: 'The Archive', cost: 3e65, out: 0, archive: true, req: 'archives', draw: 0, icon: 'eye',
     desc: 'Everything, written down where the dark can’t reach it. Each one: Knowledge ×1.1.' },
   // ── power (bought with capital)
   grid: { kind: 'power', age: 1, name: 'Grid contract', cost: 1200, cap: 2, icon: 'plug',
