@@ -5,7 +5,8 @@
 // the sphere itself so there's no seam. Clouds come from the seed. Draws only; never touches the game.
 import { noise2, rng, hash } from './seed.js';
 
-const TW = 1024, TH = 512;                       // textures
+const TW = 2048, TH = 1024;                      // textures: the paintings' own size, so a close-up globe stays sharp
+const CW = 512, CS = 2;                          // clouds and procedural noise: a quarter size (CS: shift), plenty for their soft shapes
 const TILT = 0.32;                               // how far the north pole leans toward you, unless turned
 const tq = (tilt) => Math.round(tilt * 20) / 20;   // tilts are drawn in steps, so the tables are reused
 const SUN = norm([-0.55, 0.32, 0.77]);            // light from the upper left, a little in front
@@ -56,9 +57,9 @@ export function makeTex(look) {
   const base = look.paint ? paintPx(look.paint) : null;
   const key = JSON.stringify(look) + (base ? '|p' : '');
   if (texCache.has(key)) return texCache.get(key);
-  if (base) { const t = painted(base, look); texCache.set(key, t); return t; }
+  if (base) { const t = painted(base, look); keep(key, t); return t; }
   const n = noise2(look.noise ?? 1), m = noise2((look.noise ?? 1) ^ 0x5bd1e995), out = new Uint8ClampedArray(TW * TH * 4), sc = look.sc ?? 3;
-  const W2 = TW / 2, H2 = TH / 2;   // made at half size, then doubled: plenty for a globe a few hundred pixels across
+  const W2 = TW >> CS, H2 = TH >> CS;   // made at a quarter size, then enlarged: plenty for noise
   const half = new Uint8ClampedArray(W2 * H2 * 4);
   for (let y = 0; y < H2; y++) {
     const lat = (0.5 - (y + 0.5) / H2) * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat);
@@ -69,10 +70,11 @@ export function makeTex(look) {
       half[k] = c[0]; half[k + 1] = c[1]; half[k + 2] = c[2]; half[k + 3] = 255;
     }
   }
-  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const s = ((y >> 1) * W2 + (x >> 1)) * 4, d = (y * TW + x) * 4; out[d] = half[s]; out[d + 1] = half[s + 1]; out[d + 2] = half[s + 2]; out[d + 3] = 255; }
-  texCache.set(key, out);
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const s = ((y >> CS) * W2 + (x >> CS)) * 4, d = (y * TW + x) * 4; out[d] = half[s]; out[d + 1] = half[s + 1]; out[d + 2] = half[s + 2]; out[d + 3] = 255; }
+  keep(key, out);
   return out;
 }
+function keep(key, t) { if (texCache.size >= 16) texCache.delete(texCache.keys().next().value); texCache.set(key, t); }   // 8 MB each: the 16 latest
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 function shade(L, v, lat) {
   const a = L.a ?? [128, 128, 128], b = L.b ?? [90, 90, 90], polar = Math.abs(lat) / (Math.PI / 2);
@@ -92,7 +94,7 @@ const cloudCache = new Map();
 export function cloudTex(seed, amount) {
   const key = `${seed}|${amount}`;
   if (cloudCache.has(key)) return cloudCache.get(key);
-  const n = noise2(hash(seed, 'clouds')), W2 = TW / 2, H2 = TH / 2, out = new Uint8ClampedArray(W2 * H2);
+  const n = noise2(hash(seed, 'clouds')), W2 = CW, H2 = CW / 2, out = new Uint8ClampedArray(W2 * H2);
   for (let y = 0; y < H2; y++) {
     const lat = (0.5 - (y + 0.5) / H2) * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat), band = 0.75 + 0.25 * Math.cos(lat * 6);
     for (let x = 0; x < W2; x++) {
@@ -143,7 +145,7 @@ export function globeImage(key, N, rot, { tex, night = null, clouds = null, clou
   for (let i = 0; i < T.idx.length; i++) {
     const tx = (Math.floor(T.lonf[i]) + q) % W, ty = T.row[i], s = (ty * W + tx) * 4, d = T.idx[i] * 4, l = T.lit[i];
     let r = tex[s], gg = tex[s + 1], b = tex[s + 2];
-    if (clouds) { const c = clouds[(ty >> 1) * (W >> 1) + (((Math.floor(T.lonf[i]) + cq) % W) >> 1)] / 255; r += (235 - r) * c; gg += (240 - gg) * c; b += (245 - b) * c; }
+    if (clouds) { const c = clouds[(ty >> CS) * CW + (((Math.floor(T.lonf[i]) + cq) % W) >> CS)] / 255; r += (235 - r) * c; gg += (240 - gg) * c; b += (245 - b) * c; }
     const day = 0.08 + 0.92 * l;
     r *= day; gg *= day; b *= day;
     if (night && l < 0.35) { const k = (night[ty * W + tx] / 255) * (1 - l / 0.35); r += 255 * k; gg += 196 * k; b += 120 * k; }
@@ -179,7 +181,7 @@ export function earthRegions(seed, n = 24) {
 export function texAt(tex, lat, lon) {
   const c = [0, 0, 0];
   let n = 0;
-  for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) {
+  for (let dy = -12; dy <= 12; dy += 6) for (let dx = -12; dx <= 12; dx += 6) {
     const x = ((Math.floor((lon / (Math.PI * 2) + 0.5) * TW) + dx) % TW + TW) % TW, y = Math.max(0, Math.min(TH - 1, Math.floor((0.5 - lat / Math.PI) * TH) + dy)), k = (y * TW + x) * 4;
     c[0] += tex[k]; c[1] += tex[k + 1]; c[2] += tex[k + 2]; n++;
   }

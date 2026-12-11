@@ -1125,8 +1125,8 @@ test('globes (map v2): planets turn, places on them follow, and the far side hid
   eq(JSON.stringify(G.earthRegions(5)), JSON.stringify(G.earthRegions(5)), 'Earth’s regions are stable for a seed');
   ok(JSON.stringify(G.earthRegions(5)) !== JSON.stringify(G.earthRegions(6)), 'and differ between seeds');
   const C = await import('../ui/cosmos.js'), tex = G.makeTex(C.lookOf(3, 'mars'));
-  eq(tex.length, 1024 * 512 * 4, 'a texture is 1024 × 512');
-  ok(tex[(256 * 1024 + 512) * 4] > tex[(256 * 1024 + 512) * 4 + 2], 'Mars is red');
+  eq(tex.length, 2048 * 1024 * 4, 'a texture is 2048 × 1024, the paintings’ own size');
+  ok(tex[(512 * 2048 + 1024) * 4] > tex[(512 * 2048 + 1024) * 4 + 2], 'Mars is red');
 });
 
 test('regions (map v2): buildings spread across lit regions, every region opens, and exploring is remembered', async () => {

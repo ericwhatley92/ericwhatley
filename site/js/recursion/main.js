@@ -589,7 +589,7 @@ function openArchive() {
 function toast(msg, kind = '', ms = 3500) {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.textContent = siify(msg, siFrac(s));
+  el.textContent = siify(msg, s ? siFrac(s) : 0);   // no state yet when a save fails to load at boot
   $('#toasts').append(el);
   while ($('#toasts').children.length > 4) $('#toasts').firstElementChild.remove();   // a burst of achievements stays readable
   setTimeout(() => el.remove(), ms);
