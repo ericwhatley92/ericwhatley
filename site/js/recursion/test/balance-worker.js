@@ -5,6 +5,14 @@
 //   w.onmessage = (e) => console.log(e.data); w.postMessage({ build: 'greedy', seed: 1, hours: 150 });
 import * as S from '../engine/sim.js';
 import { run, treePlan } from './bot.js';
+import { FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
+import { BUILDINGS } from '../content/buildings.js';
+import { TECH } from '../content/tech.js';
+// tune: price trials without editing content, e.g. { 'FILAMENTS.cost': 3e65, 'BUILDINGS.filtap.cost': 1e64 }
+const ROOTS = { FILAMENTS, BEK, ENT, FADE, BUILDINGS, TECH };
+function applyTune(tune) {
+  for (const [path, v] of Object.entries(tune ?? {})) { const k = path.split('.'); let o = ROOTS[k[0]]; for (const x of k.slice(1, -1)) o = o[x]; o[k.at(-1)] = v; }
+}
 
 // the builds: 'greedy' (every tree, best value first, resets eagerly) and 'leftopen', closer to how Eric
 // played: the page left open (clicks for the first 10 minutes of each run, then acts every 30 s), and a Singularity only when it would
@@ -46,7 +54,8 @@ export function snapshot(s, hour, log = []) {
 self.onmessage = ({ data }) => {
   // state: start from a given state (e.g. a fixture's, to time one age) instead of a new game;
   // states: send the whole state with each hour too, to replay from any of them
-  const { build = 'greedy', seed = 1, hours = 150, state = null, states = false } = data;
+  const { build = 'greedy', seed = 1, hours = 150, state = null, states = false, tune = null } = data;
+  applyTune(tune);
   const plan = PLANS[build](), at = {}, log = [];
   const s = state ?? S.newState(seed), t0 = s.playT, started = Date.now();
   for (let h = 1; h <= hours; h++) {

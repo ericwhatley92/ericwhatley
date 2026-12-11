@@ -1177,14 +1177,19 @@ export const ventureLevel = (s, id) => s.ven?.[id] ?? 0;
 export const ventureCost = (s, id) => VENTURES[id].cost * VENTURES[id].grow ** ventureLevel(s, id);
 // Auto-invest: the shop's ventures, with capital nothing more pressing needs. Power comes first (nothing at
 // all while draw is over 90% of capacity), then the capital price of the next breakthrough that costs capital
-// once its research is a quarter there, then auto-power's share this second. What's left is spare; a venture
+// once its research is a quarter there, then auto-power's share this second (while it still wants spare capacity). What's left is spare; a venture
 // is bought once it costs no more than shopAt% of it, the cheapest first (the bake sale not while clicking is off).
-export function shopSpare(s, r = rates(s)) {
-  if (r.draw > 0.9 * r.cap) return 0;
-  const tech = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && s.res.research >= 0.25 * techCost(s, id)).reduce((m, id) => Math.min(m, TECH[id].capital), Infinity);
-  const power = s.auto.power && autoOpen(s, 'power') ? s.res.capital * autoNum(s, 'powerBudget') / 100 : 0;
-  return Math.max(0, s.res.capital - (Number.isFinite(tech) ? tech : 0) - power);
+// shopHold: where the capital is going, for the card (short: power is short; tech: the breakthrough held for)
+export function shopHold(s, r = rates(s)) {
+  const short = r.draw > 0.9 * r.cap;
+  const tech = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && s.res.research >= 0.25 * techCost(s, id)).sort((a, b) => TECH[a].capital - TECH[b].capital)[0] ?? null;
+  const held = tech ? Math.min(s.res.capital, TECH[tech].capital) : 0;
+  // Auto-power's share, only while it still wants spare capacity
+  const growing = s.auto.power && autoOpen(s, 'power') && r.draw > 0 && r.cap < r.draw * (1 + Math.min(OC_FULL, autoNum(s, 'powerSpare') / 100));
+  const power = growing ? Math.min(s.res.capital - held, s.res.capital * autoNum(s, 'powerBudget') / 100) : 0;
+  return { short, tech, held, power, spare: short ? 0 : Math.max(0, s.res.capital - held - power) };
 }
+export const shopSpare = (s, r = rates(s)) => shopHold(s, r).spare;
 export const nextVenture = (s) => VENTURE_IDS.filter((id) => !(VENTURES[id].max && ventureLevel(s, id) >= VENTURES[id].max) && !(id === 'bakesale' && clicksOff(s)))
   .sort((a, b) => ventureCost(s, a) - ventureCost(s, b))[0] ?? null;
 export function shopAuto(s, r = rates(s)) {

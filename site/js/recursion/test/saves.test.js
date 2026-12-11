@@ -227,7 +227,9 @@ test('Auto-invest buys the cheapest venture with spare capital: power and capita
   s.res.capital = 1e6; s.res.research = TECH.smr.cost; ok(!s.tech.includes('smr'));
   const held = S.shopSpare(s, R(10, 100)); eq(held, 1e6 - TECH.smr.capital, 'Small modular reactors’ $200K held back');
   // Auto-power's budget is held too
-  s.auto.power = true; s.stats.knowEver = 100; eq(S.shopSpare(s, R(10, 100)), held - 1e6 * S.autoNum(s, 'powerBudget') / 100, 'auto-power’s share');
+  s.auto.power = true; s.stats.knowEver = 100; eq(S.shopSpare(s, R(80, 100)), held - 1e6 * S.autoNum(s, 'powerBudget') / 100, 'auto-power’s share while it wants spare capacity');
+  eq(S.shopSpare(s, R(10, 100)), held, 'and none once it has the spare it wants');
+  const h = S.shopHold(s, R(80, 100)); eq([h.tech, h.held, h.short], ['smr', TECH.smr.capital, false], 'the card’s breakdown');
   // the bake sale is skipped while clicking is off
   s.prestige.tree.push('c_k2'); ok(S.nextVenture(s) !== 'bakesale', 'no bake sale with Hands off');
   // and it runs in the game loop, and saves

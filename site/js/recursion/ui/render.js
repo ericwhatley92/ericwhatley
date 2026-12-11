@@ -447,7 +447,7 @@ export function paneDistill(s) {
         : a.key === 'distill' && open ? `<label class="small">when gain ≥ <input type="number" min="0.1" max="100" step="0.1" value="${s.auto.distillAt}" data-auto-num="distillAt"> <b><u>×</u></b> Knowledge earned</label><span class="small muted">Next auto-distill at <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned).</span>`
         : a.key === 'power' && open ? `<label class="small">keep <input type="number" min="0" max="50" step="5" value="${S.autoNum(s, 'powerSpare')}" data-auto-num="powerSpare">% spare</label> <label class="small">spend up to <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'powerBudget')}" data-auto-num="powerBudget">% of capital a second on it</label>`
         : a.key === 'train' && open ? `<label class="small">when a run costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'trainAt')}" data-auto-num="trainAt">% of compute</label>`
-        : a.key === 'shop' && open ? `<label class="small">when a venture costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'shopAt')}" data-auto-num="shopAt">% of spare capital</label><span class="small muted">Spare now: <b>${money(S.shopSpare(s))}</b>${S.nextVenture(s) ? ` · next: ${esc(VENTURES[S.nextVenture(s)].name)}, ${money(S.ventureCost(s, S.nextVenture(s)))}` : ''}</span>`
+        : a.key === 'shop' && open ? `<label class="small">when a venture costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'shopAt')}" data-auto-num="shopAt">% of spare capital</label><span class="small muted">Lower keeps more capital on hand; 100% spends every spare dollar.</span><span class="small" data-live="shopWhy"></span>`
         : a.key === 'upgrades' && open ? `<label class="small">when one costs ≤ <input type="number" min="1" max="100" step="5" value="${S.autoNum(s, 'upAt')}" data-auto-num="upAt">% of compute</label>` : '';
       return `<div class="auto ${open ? '' : 'locked'}"><label><input type="checkbox" data-auto="${a.key}" ${s.auto[a.key] ? 'checked' : ''} ${open ? '' : 'disabled'}> <b>${esc(a.name)}</b></label>
         <span class="small muted">${open ? esc(a.desc).replace(/multiple/, '<b><u>multiple</u></b>') : a.mig ? 'Unlocks with your first Great Migration.' : a.sing ? 'Unlocks with your first Singularity.' : `Unlocks at ${a.know} Knowledge earned (all time; you have ${S.knowEver(s)}).`}</span>${extra}</div>`;
@@ -716,6 +716,14 @@ export function paneRecords(s, ctx) {
 
 // ── numbers that change every frame
 function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.perSec >= KNOW_FAST ? 1 : k.frac; }
+// Auto-invest's card: what's spare, what's held back and why, and when the next venture is bought
+function shopWhy(s, r) {
+  const h = S.shopHold(s, r), id = S.nextVenture(s), at = S.autoNum(s, 'shopAt') / 100;
+  if (h.short) return 'Spare now: $0. Power is short (draw is over 90% of capacity), and power comes first: nothing is invested until there’s more capacity.';
+  const why = [h.held ? `${money(h.held)} held for ${TECH[h.tech].name}` : '', h.power ? `${money(h.power)} for Auto-power` : ''].filter(Boolean);
+  const next = !id ? ' Every venture is bought.' : ` Next: ${VENTURES[id].name}, ${money(S.ventureCost(s, id))}, bought once spare reaches ${money(S.ventureCost(s, id) / at)}.`;
+  return `Spare now: ${money(h.spare)} of ${money(s.res.capital)}${why.length ? ` (${why.join(', ')})` : ''}.${next}`;
+}
 export function live(s, r, extra) {
   const kp = S.knowProgress(s, r.compute);
   const per = {};
@@ -724,6 +732,7 @@ export function live(s, r, extra) {
   const k = S.knowledgePending(s), g = S.shardGain(s) + S.overflowShards(s);
   return {
     ...per,
+    shopWhy: S.autoOpen(s, 'shop') ? shopWhy(s, r) : '',
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
     migBtn: `Begin The Great Migration for +${num(S.legacyGain(s), 0)} Legacy`,
