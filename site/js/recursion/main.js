@@ -11,7 +11,7 @@ import { TROPHIES } from './content/achievements.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
 import { FOCUS } from './content/multiverse.js';
-import { THEOREMS, LAWS, HARMONIES, SCENE } from './content/transcendence.js';
+import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER } from './content/transcendence.js';
 import * as R from './ui/render.js';
 import { chipSVG, auraFor } from './ui/art.js';
 import { startBackground, treeDepth } from './ui/bg.js';
@@ -300,10 +300,15 @@ function drawPanels() {
   const note = s.trans.note;
   if (note) {
     s.trans.note = null;
-    const Th = THEOREMS[note.id], tier = ['I', 'II', 'III', 'IV', 'V'][(note.tier ?? 1) - 1];
+    const Th = THEOREMS[note.id], tier = R.roman(note.tier ?? 1);
     if (note.kind === 'proved') { toast(`∎ Proved: ${Th.name}, tier ${tier}.${note.law ? ` You know a new Law: ${LAWS[note.law].name}.` : ''} Back in your own universe.`, 'good', 7000); sfx.ach(); }
     else if (note.kind === 'failed') toast(`${Th.name}, tier ${tier}: ${note.why === 'abandoned' ? 'set down for now.' : `not proved. ${note.why}`} Back in your own universe, as you left it.`, note.why === 'abandoned' ? '' : 'bad', 6000);
     else if (note.kind === 'harmony') { toast(`🎶 Harmony found: ${HARMONIES[note.id].name}. ${HARMONIES[note.id].desc}`, 'good', 6000); sfx.ach(); }
+    else if (note.kind === 'dailyok') { toast(`∎ Today’s Conjecture proved: +1 Axiom. Streak: ${s.trans.daily.streak} day${s.trans.daily.streak === 1 ? '' : 's'}. Back in your own universe.`, 'good', 7000); sfx.ach(); }
+    else if (note.kind === 'dailyfail') toast(`Today’s Conjecture: ${note.why === 'abandoned' ? 'set down for now. You can try again today.' : `not proved. ${note.why}`} Back in your own universe, as you left it.`, note.why === 'abandoned' ? '' : 'bad', 6000);
+    else if (note.kind === 'kitchen') { sfx.ach(); tab = 'build'; drawPanels(); confirmBox('Grandma’s kitchen', KITCHEN, 'Stay a while', () => {}); }
+    else if (note.kind === 'heat') { toast('🌡 Heat death. The universe reached 100% entropy and folded by itself. A new one begins, as they do.', 'bad', 8000); toTop(); }
+    else if (note.kind === 'deeper') { const E = ENDINGS[note.ending]; confirmBox(E.name, `${E.text}\n\n${DEEPER[Math.min(note.depth, DEEPER.length) - 1]}`, 'Begin again', () => {}); toTop(); }
     lastAch = Math.min(lastAch, s.ach.length); persist();
   }
   // a seed ship that arrived (Age VIII)
@@ -500,11 +505,23 @@ function wire() {
     else if (d.ubuy) { if (!act(S.uBuy, d.ubuy)) sfx.upgrade(); }
     else if (d.abuy) { if (!act(S.aBuy, d.abuy)) sfx.upgrade(); }
     else if (d.law) act(S.toggleLaw, d.law);
+    else if (d.hex !== undefined) {
+      const c = +d.hex, i = s.multi.worlds.findIndex((w) => w.cell === c), p = R.hexPicked();
+      if (p === null) { if (i >= 0) R.pickHex(i); }
+      else { R.pickHex(null); if (i !== p) act(S.moveUniverse, p, c); }
+      dirty = true; drawPanels();
+    }
+    else if (d.daily) { const D = S.dailyOf(d.daily), Th = THEOREMS[D.id]; confirmBox(`Today’s Conjecture: ${Th.name}, tier ${R.roman(D.tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} And under today’s Laws, not yours: ${D.laws.map((l) => LAWS[l].name).join(', ')}. Prove it today for +1 Axiom; abandon whenever you like.`, 'Attempt it', () => { if (!act(S.startDaily, d.daily)) { persist(); toTop(); } }); }
+    else if ('filament' in d) { if (!act(S.wireFilament)) { sfx.upgrade(); toast(`Filament wired. Ceiling ×1.5.`, 'good', 3500); } }
+    else if ('bek' in d) { if (!act(S.buildBek)) { sfx.upgrade(); toast(`The Bekenstein Engine: a stage closes. Ceiling ×4.`, 'good', 3500); } }
+    else if ('cookie' in d) confirmBox('Take the cookie?', `This ends the Era, a Transcendence for ${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}, and goes one Recursion deeper: every Axiom gain after it ×${1 + (s.trans.depth + 1) / 2}, and one more Theorem tier. Your folded universes, Laws, Theorems, the Axiom tree and achievements stay, as they always do.`, 'Take it', () => {
+      if (!act(S.takeCookie)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); }
+    });
     else if ('transcend' in d) confirmBox('Transcend?', `You’ll gain ${S.axiomGain(s)} Axioms and end this Era. Everything a fold resets starts over, and Universal Knowledge and its tree too. Your folded universes, the Laws you know, the Theorems you’ve proved, the Axiom tree and your achievements stay. Then you write the laws of the next universe.`, 'Transcend', () => {
       const first = !s.trans.eras;
       if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', () => {}); else toast('✨ A new Era. Write its laws: the Ruleset, in the Distill tab.', 'good', 6000); }
     });
-    else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, tier ${['I', 'II', 'III', 'IV', 'V'][tier - 1]}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Prove it to come back with the reward; abandon whenever you like, and you come back with nothing lost.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
+    else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, tier ${R.roman(tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Prove it to come back with the reward; abandon whenever you like, and you come back with nothing lost.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
     else if ('abandon' in d) confirmBox('Abandon the Conjecture?', 'You go back to your own universe, exactly as you left it. You can try this tier again any time.', 'Go back', () => { act(S.abandonConj); persist(); });
     else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${num(S.legacyGain(s), 0)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toTop(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
@@ -528,6 +545,7 @@ function wire() {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
     else if (d.ufocus) act(S.setFocus, +d.ufocus, t.value);
+    else if (d.machine) act(S.setMachine, d.machine, t.value);
     else if (d.keepkey) { if (t.checked) R.foldDrop.delete(d.keepkey); else R.foldDrop.add(d.keepkey); }
     else if (d.autoNum) act(S.setAuto, d.autoNum, +t.value);
     else if (d.set) { settings[d.set] = t.checked; saveSettings(); applySettings(); dirty = true; shown.res = shown.pane = null; if (d.set === 'sound') sfx.buy(); }

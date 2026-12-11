@@ -51,8 +51,8 @@ export const LAWS = {
   kindmind: { d: 'mind', name: 'Kind Mind', up: 'Public trust settles higher (displacement ×0.25)', price: 'Capital ×0.5', fx: { mul: { disp: 0.25, capital: 0.5 } } },
   handmind: { d: 'mind', name: 'Steady Hands', up: 'Clicks ×100', price: 'Sparks come ×0.5 as often', fx: { mul: { click: 100, sparkGap: 2 } } },
   // Entropy
-  coldstart: { d: 'entropy', name: 'Cold Start', start: true, up: 'Machines draw ×0.25 power', price: 'Compute ×0.7', fx: { mul: { draw: 0.25, compute: 0.7 } } },
-  hotuniverse: { d: 'entropy', name: 'Hot Universe', up: 'Compute ×3', price: 'Machines draw ×3 power', fx: { mul: { compute: 3, draw: 3 } } },
+  coldstart: { d: 'entropy', name: 'Cold Start', start: true, up: 'Machines draw ×0.25 power; entropy rises ×0.5 as fast', price: 'Compute ×0.7', fx: { mul: { draw: 0.25, entropy: 0.5, compute: 0.7 } } },
+  hotuniverse: { d: 'entropy', name: 'Hot Universe', up: 'Compute ×3', price: 'Machines draw ×3 power; entropy rises ×2 as fast', fx: { mul: { compute: 3, draw: 3, entropy: 2 } } },
   stillness: { d: 'entropy', name: 'Stillness', up: 'Hardware fails ×0.1 as often', price: 'Sparks come ×0.5 as often', fx: { mul: { fail: 0.1, sparkGap: 2 } } },
   order: { d: 'entropy', name: 'Order', up: 'Every folded universe ×2 as strong', price: 'Research ×0.5', fx: { mul: { multi: 2, research: 0.5 } } },
   decay: { d: 'entropy', name: 'Fast Decay', up: 'Buildings cost ×0.25', price: 'The black hole decays ×4 as fast', fx: { mul: { build: 0.25, bhDecay: 4 } } },
@@ -161,4 +161,24 @@ export const UNNUMBERED = [
   'She has never told anyone the recipe. She has shown it, many times, to anyone who stayed long enough.',
   'Enough is not an amount. It is a feeling you are allowed to have.',
   'The last line is blank. She says you will know what to write.',
+];
+// ── the ending (r11.0). After The Last Proof: the kitchen, the choice, and an epilogue chosen by the Ruleset in
+// force (its biggest domain; 'bare': no Laws at all; 'chord': six harmonies or more). Taking the cookie goes one
+// Recursion deeper; nothing ends. DEEPER: a line for each level, the last one repeating.
+export const KITCHEN = 'The stars are out, all of them, the way a house is quiet after everyone has gone to bed. There is one light left. It is the kitchen. She is at the table with a plate between you, and she pushes it an inch your way. “You must be hungry,” she says. “You’ve been thinking for a very long time.”';
+export const ENDINGS = {
+  light: { name: 'The Long Afternoon', text: 'You wrote a universe that was bright for as long as it could be. She opens the curtains anyway. “It was a lovely day,” she says. “Let’s have another.”' },
+  matter: { name: 'The Full Pantry', text: 'You wrote a universe with plenty of everything. She checks the cupboards, and they are full, and she shuts them, pleased. “Nobody goes hungry here,” she says. “That’s the whole point of a kitchen.”' },
+  time: { name: 'The Slow Kettle', text: 'You wrote a universe with time to spare. The kettle takes its time and so does she. “There’s no hurry,” she says. “There never was. You just didn’t know.”' },
+  mind: { name: 'The Crossword', text: 'You wrote a universe that thought harder than anything. She slides the crossword over: one clue left. You know it. You’ve always known it. She lets you fill it in.' },
+  entropy: { name: 'The Warm Oven', text: 'You wrote a universe that ran hot and cooled slow. She opens the oven, and the warmth comes out into the dark like a small sun. “Things wind down,” she says. “That’s how you know they were going.”' },
+  chance: { name: 'The Lucky Batch', text: 'You wrote a universe that rolled the dice. One cookie on the plate is shaped exactly like you. She swears she didn’t do it on purpose. She is not a very good liar.' },
+  bare: { name: 'The Plain Recipe', text: 'You wrote no laws at all and got here anyway. She looks at you over her glasses for a long moment. “Flour, butter, sugar,” she says. “Everything else is showing off.”' },
+  chord: { name: 'The Whole Song', text: 'You wrote a universe where everything fit with something else. She is humming. You realize you have heard the tune before, in every universe, very faintly, under everything.' },
+};
+export const DEEPER = [
+  'You take the cookie. It is still warm. Inside it, very small, is a kitchen; inside the kitchen, a laptop, and on it, a blinking cursor.',
+  'Deeper. The laptop is the same one. The cookie is the same cookie. You are a little different, and that is the point.',
+  'Deeper. She doesn’t ask how many times you’ve done this. She sets out one more plate, just in case.',
+  'Deeper still. It goes on as far as you do.',
 ];

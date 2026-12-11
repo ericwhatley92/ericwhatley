@@ -14,6 +14,7 @@ export const SCENE = {
   marsfab: 'mars', sunforge: 'mercury', abyss: 'europa', titanlab: 'titan',
   starlifter: 'sun', shellnode: 'sun', starhive: 'sun', bhcore: 'hole', simciv: 'void',
   shipyard: 'deep', dmcollector: 'deep', relay: 'deep', voidstation: 'deep',
+  filtap: 'deep', maxwell: 'deep', revcomp: 'deep', ember: 'deep', archive: 'deep',
   grid: 'field', gas: 'field', solar: 'field', nuclear: 'field', robosolar: 'field', fusion: 'field',
 };
 export const BAND = 230;   // the backdrop's height; the floor is below it

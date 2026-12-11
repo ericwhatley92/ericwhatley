@@ -33,7 +33,11 @@ export function snapshot(s, hour) {
     compute: S.rates(s).compute, wall: S.dataWall(s), systems: P.systems ?? 0,
     reached: P.reached?.length ?? 0, ships: P.ships?.length ?? 0, relays: s.b.relay ?? 0, localmind: s.tech.includes('localmind'), materials: s.res.materials,
     // the Age VII goal's other two parts, and what pays for its research
-    hawking: S.hawking(s), bhhot: s.ach.includes('bhhot'), galmind: s.tech.includes('galmind'), bhcore: s.b.bhcore ?? 0, research: s.res.research, researchRate: S.rates(s).research };
+    hawking: S.hawking(s), bhhot: s.ach.includes('bhhot'), galmind: s.tech.includes('galmind'), bhcore: s.b.bhcore ?? 0, research: s.res.research, researchRate: S.rates(s).research,
+    // r11.0: the layers above, and Ages IX–X
+    folds: s.multi.folds, uk: s.multi.ukAll, eras: s.trans.eras, axioms: s.trans.axiomsAll, depth: s.trans.depth, proof: s.tech.includes('theproof'),
+    filaments: P.filaments, bek: P.bek, entropy: s.cosmos.entropy, entRate: S.entropyRate(s), dark: s.cosmos.dark, hold: s.cosmos.hold, ended: s.cosmos.ended,
+    techs: s.tech.filter((t) => ['cosmicweb', 'demons', 'reversible', 'universalmind', 'lastage', 'embers', 'archives', 'lastproof'].includes(t)).join(' ') };
 }
 
 self.onmessage = ({ data }) => {

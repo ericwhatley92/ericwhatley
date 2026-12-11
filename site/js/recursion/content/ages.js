@@ -9,8 +9,21 @@ export const AGES = [
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Capture half the Sun’s light with the Dyson swarm, complete all four Matrioshka layers, and research The Stellar Mind.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Spread to a billion star systems, run a black hole at Hawking ×10, and research The Galactic Mind.' },
   { n: 8, name: 'The Intergalactic Age', year: 100000, goal: 'Reach ten galaxies with seed ships, run 20 Galactic Relays, and research The Local Mind.' },
+  // r11.0, after a Transcendence (docs/RECURSION-TRANSCENDENCE-PLAN.md, Build 2)
+  { n: 9, name: 'The Universal Age', year: 1000000000, goal: 'Wire all twelve filaments of the cosmic web, complete the Bekenstein Engine, and research The Universal Mind.' },
+  { n: 10, name: 'The Last Age', year: 100000000000000, goal: 'Hold entropy under 99% for an hour as the stars go out, and research The Last Proof.' },
 ];
-export const MAX_AGE_V1 = 8;   // the last age that is built so far
+export const MAX_AGE_V1 = 10;   // the last age that is built so far
+// ── Ages IX–X. Filaments of the cosmic web: twelve to wire, priced in compute, each ×1.5 the ceiling (and
+// Filament Taps +2% each per filament). The Bekenstein Engine: five stages, each ×4 the ceiling.
+export const FILAMENTS = { n: 12, cost: 1e59, grow: 3, ceil: 1.5, tap: 0.02 };
+export const FILAMENT_NAMES = ['Sculptor Wall', 'Great Wall', 'Pisces–Cetus', 'Hercules', 'Laniakea', 'Perseus–Pisces', 'Shapley', 'Boötes rim', 'Sloan Wall', 'Horologium', 'Giant Arc', 'The far wall'];
+export const BEK = { stages: ['The event shell', 'The bound', 'The hologram', 'The last bit', 'The whole sky'], cost: 1e18, grow: 10, ceil: 4 };   // materials
+// Entropy (0–100%), from the Universal Age on: it rises with the log of compute a second (Maxwell's Demons
+// ×0.95 each; Reversible Computers' share adds none; ×3 in the Last Age). At 100%: heat death, a fold.
+export const ENT = { k: 4.6e-5, demon: 0.95, rev: 0.02, revMax: 0.9, last: 3, max: 100, hold: 99, holdFor: 3600 };
+// the Last Age: starlight halves every hour of the age (floor 1%); each Ember Engine gives back 3% of what's gone
+export const FADE = { half: 3600, floor: 0.01, ember: 0.03 };
 
 // ── Age IV: the Orbital Ring megaproject, built in segments from materials. Each segment: compute ×1.5
 // and data wall ×2. All five is the Age IV goal.

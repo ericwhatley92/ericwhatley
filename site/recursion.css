@@ -646,3 +646,18 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .theorem .got { color: var(--good); }
 .conj-banner { border: 1px solid var(--accent); border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .scroll.unnumbered { grid-column: 1 / -1; }
+/* r11.0: Ages IX–X. Entropy runs from blue to red; the kitchen at the end */
+.bar.entropy i { background: linear-gradient(90deg, #7fd1ff, #ffb347 70%, var(--bad)); }
+.ringcard .bar.entropy { display: block; width: 100%; margin: 4px 0; }
+.ringcard.entropy.warn { border-color: #ffb347; } .ringcard.entropy.bad { border-color: var(--bad); }
+.kitchen { border: 1px solid #ffb347; border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; background: color-mix(in srgb, #ffb347 10%, var(--card)); }
+.kitchen h2 { margin: 2px 0 8px; } .kitchen .row { gap: 12px; align-items: center; flex-wrap: wrap; }
+#cf-body { white-space: pre-line; }
+/* r11.0: the Manifold (hex lattice), the Machine, the daily */
+.manifold { position: relative; margin: 6px 0 12px; max-width: 100%; }
+.hex { position: absolute; width: 46px; height: 54px; padding: 0; border: 0; background: color-mix(in srgb, var(--muted) 18%, transparent); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); font-size: 20px; cursor: pointer; }
+.hex.on { background: color-mix(in srgb, var(--accent) 35%, var(--card)); }
+.hex.picked { background: var(--accent); }
+.hex:hover, .hex:focus-visible { outline: none; filter: brightness(1.4); }
+.machine { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 12px; }
+.theorem.daily { border-color: #ffb347; }

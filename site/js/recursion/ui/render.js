@@ -7,13 +7,13 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { CURS, buyable } from './treeview.js';
-import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS } from '../content/multiverse.js';
+import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS, HEX_CELLS, hexNeighbors, pairOf } from '../content/multiverse.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL, FILAMENTS, FILAMENT_NAMES, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
-import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED } from '../content/transcendence.js';
+import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED, KITCHEN, ENDINGS, DEEPER } from '../content/transcendence.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
@@ -32,6 +32,7 @@ export function resources(s, r) {
   rows.push(`<div class="rs"><button type="button" class="term" data-term="power">Power</button><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
   if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><button type="button" class="term" data-term="wall">Data wall</button><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="trust">Public trust</button><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
+  if (s.age >= 9) rows.push(`<div class="rs"><button type="button" class="term" data-term="entropy">Entropy</button><b class="mono" data-live="entropy"></b><span class="bar entropy" title="At 100%, heat death: the universe folds by itself."><i data-bar="entropy"></i></span><span class="muted small mono" data-live="entRate"></span></div>`);
   if (s.age >= 3) rows.push(`<div class="rs"><button type="button" class="term" data-term="align">Alignment</button><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
   if (s.age >= 4) {
     rows.push(`<div class="rs"><button type="button" class="term" data-term="materials">Materials</button><b class="mono" data-live="materials"></b><span class="muted small mono" data-live="materialsRate"></span></div>`);
@@ -60,12 +61,16 @@ export function goalChecks(s) {
             ? [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')], ['Stellar engineering', s.tech.includes('stellar')]]
             : s.age === 7
               ? [[`A billion star systems (${num(s.prestige.systems, 0)})`, s.prestige.systems >= GAL_GOAL, s.prestige.systems > 0 ? Math.min(1, Math.log(1 + s.prestige.systems) / Math.log(1 + GAL_GOAL)) : 0], ['A black hole at Hawking ×10', s.ach.includes('bhhot')], ['The Galactic Mind', s.tech.includes('galmind')], ['Intergalactic seed ships', s.tech.includes('seedships')]]
+            : s.age === 9
+              ? [[`Wire the cosmic web (${s.prestige.filaments}/${FILAMENTS.n} filaments)`, s.prestige.filaments >= FILAMENTS.n, part(s.prestige.filaments, FILAMENTS.n)], [`The Bekenstein Engine (${s.prestige.bek}/${BEK.stages.length})`, s.prestige.bek >= BEK.stages.length, part(s.prestige.bek, BEK.stages.length)], ['The Universal Mind', s.tech.includes('universalmind')], ['The Long Dark', s.tech.includes('lastage')]]
+            : s.age === 10
+              ? [[`An hour under ${ENT.hold}% entropy (${dur(Math.min(ENT.holdFor, s.cosmos.hold))})`, s.cosmos.hold >= ENT.holdFor, part(s.cosmos.hold, ENT.holdFor)], ['The Last Proof', s.tech.includes('lastproof')]]
             : s.age === 8
               ? [[`Reach ten galaxies (${s.prestige.reached.length}/${LG_GOAL})`, s.prestige.reached.length >= LG_GOAL, part(s.prestige.reached.length, LG_GOAL)], [`20 Galactic Relays (${s.b.relay ?? 0}/20)`, (s.b.relay ?? 0) >= 20, part(s.b.relay ?? 0, 20)], ['The Local Mind', s.tech.includes('localmind')]]
             : [[`Half the Sun’s light (${Math.round(S.sunlight(s) * 100)}%)`, s.prestige.swarm >= SWARM_HALF, part(s.prestige.swarm, SWARM_HALF)], [`Matrioshka layers (${s.prestige.layers}/${LAYERS.length})`, s.prestige.layers >= LAYERS.length, part(s.prestige.layers, LAYERS.length)], ['The Stellar Mind', s.tech.includes('stellarmind')], ['Interstellar probes', s.tech.includes('probes')]];
 }
 export const ageProgress = (s) => { const c = goalChecks(s); return c.reduce((a, [, ok, f]) => a + (ok ? 1 : f ?? 0), 0) / c.length; };
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 // the age track: every age you've reached (in any run), a line that fills with this age's goal, and one
 // unnamed dot for what comes next. Ages further on stay hidden.
 export function ageTrack(s) {
@@ -77,7 +82,7 @@ export function ageTrack(s) {
     html += `<span class="at-line"><i style="width:${fill}%"></i></span>`;
   }
   const last = top >= AGES.length - 1;   // past the last age: Universal Recursion, not another age
-  html += `<span class="at-age next" title="${last ? 'Universal Recursion: after the last age, fold the universe and start a new one (the Distill tab).' : top >= MAX_AGE_V1 ? 'More ages are coming; your save will carry over.' : 'The next age. Reach it to find out.'}"><i class="at-dot"></i><span class="at-name"><b>${last ? '∞' : ROMAN[top + 1]}</b> ?</span></span>`;
+  html += `<span class="at-age next" title="${last ? 'After the last age: The Last Proof, a kitchen, and a Recursion deeper.' : top >= MAX_AGE_V1 ? 'More ages are coming; your save will carry over.' : 'The next age. Reach it to find out.'}"><i class="at-dot"></i><span class="at-name"><b>${last ? '∞' : ROMAN[top + 1]}</b> ?</span></span>`;
   return html;
 }
 export function goal(s) {
@@ -114,13 +119,14 @@ export function paneBuild(s, r, ctx) {
   const next = COMPUTE_IDS.find((id) => !S.buildingOpen(s, id) && BUILDINGS[id].age <= MAX_AGE_V1);
   const autos = AUTOMATION.filter((a) => S.autoOpen(s, a.key) && s.auto[a.key]).map((a) => a.name);
   const all = S.shelf(s), shelf = all.filter((id) => UPGRADES[id].kind !== 'click');
-  return `${clickCard(s, all.filter((id) => UPGRADES[id].kind === 'click'))}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
+  return `${kitchenCard(s)}${clickCard(s, all.filter((id) => UPGRADES[id].kind === 'click'))}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
     ${shelf.length ? `<h3 class="shelf-h">Upgrades</h3><div class="shelf">${shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('')}</div>${shelf.length > SHELF_SHOWN ? `<p class="small muted">+${shelf.length - SHELF_SHOWN} more on the shelf; the cheapest show first.</p>` : ''}` : ''}
     ${s.age >= 4 ? ringCard(s) : ''}
     ${s.age >= 5 ? worldsCard(s) : ''}
     ${s.age >= 6 ? starCard(s) : ''}
     ${s.age >= 7 ? cosmicCard(s) : ''}
     ${s.age >= 8 ? localCard(s) : ''}
+    ${s.age >= 9 ? webCard(s) : ''}
     <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
     <div class="list blist">${ids.map((id, i) => (i === 0 || BUILDINGS[ids[i - 1]].age !== BUILDINGS[id].age ? ageSep(BUILDINGS[id].age) : '') + buildingRow(s, r, id, ctx.buyN)).join('')}
     ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
@@ -162,6 +168,32 @@ function cosmicCard(s) {
   <div class="ringcard">${icon('ring')}<div><b>The black hole</b> <span class="small mono" data-live="hawk"></span>
       <span class="small muted">${P.bh > 0 ? `Smaller runs hotter and evaporates faster. ${s.b.bhcore ? `Your ${s.b.bhcore} Black-hole Computer${s.b.bhcore === 1 ? '' : 's'} turn it into ceiling ×${num(S.bhMul(s), 1)}.` : 'Black-hole Computers turn its heat into a higher ceiling.'} Feeding it costs ${BH.feedSec} seconds of compute and adds 1 mass; under mass 1 it’s gone in a flash of compute. <span data-live="bhLife"></span>` : `None right now. Make one from ${num(BH.make)} materials: it starts at mass ${BH.seed} and shrinks as it radiates.`}</span></div>
     ${P.bh > 0 ? `<button type="button" class="btn primary btn-sm" data-bhfeed ${need('compute', S.feedCost(s))}>Feed it · <span class="mono">${flop(S.feedCost(s))}</span></button>` : `<button type="button" class="btn primary btn-sm" data-bhmake ${need('materials', BH.make)}>Make one · <span class="mono">${num(BH.make)}</span></button>`}</div>`;
+}
+// Ages IX–X: entropy, the cosmic web, the Bekenstein Engine; in the Last Age, the stars going out
+function webCard(s) {
+  const P = s.prestige, C = s.cosmos, fDone = P.filaments >= FILAMENTS.n, bDone = P.bek >= BEK.stages.length;
+  const fil = FILAMENT_NAMES.map((n, i) => `<i class="${i < P.filaments ? 'on' : ''}" title="${esc(n)}"></i>`).join('');
+  const bek = BEK.stages.map((n, i) => `<i class="${i < P.bek ? 'on' : ''}" title="${esc(n)}"></i>`).join('');
+  const hot = C.entropy >= 90 ? ' bad' : C.entropy >= 70 ? ' warn' : '';
+  return `<div class="ringcard entropy${hot}">${icon('eye')}<div><b>Entropy</b> <span class="small mono"><span data-live="entropy"></span> · <span data-live="entRate"></span></span>
+      <span class="bar entropy" aria-hidden="true"><i data-bar="entropy"></i></span>
+      <span class="small muted">The universe’s clock: it rises with the log of your compute a second${s.age >= 10 ? ', three times as fast now' : ''}. At 100%, heat death: this universe folds by itself. Maxwell’s Demons slow it; Reversible Computers make compute that adds none.${s.age >= 10 ? ` Hold it under ${ENT.hold}% for an hour to prove The Last Proof: <b data-live="hold"></b> so far.` : ''}</span></div></div>
+  ${s.age >= 10 ? `<div class="ringcard">${icon('sun')}<div><b>The stars are going out</b> <span class="small mono"><span data-live="starlight"></span> of the starlight left</span>
+      <span class="small muted">Starlight halves every ${dur(FADE.half)} of the Last Age, down to ${Math.round(FADE.floor * 100)}%, and the ceiling with it. Each Ember Engine gives back ${Math.round(FADE.ember * 100)}% of what’s gone.</span></div></div>` : ''}
+  <div class="ringcard">${icon('ring')}<div><b>The cosmic web</b> <span class="segs" aria-label="${P.filaments} of ${FILAMENTS.n} filaments">${fil}</span>
+      <span class="small muted">${fDone ? 'Every filament wired. The whole sky hums.' : `Next: ${esc(FILAMENT_NAMES[P.filaments])}. Each filament: ceiling ×${FILAMENTS.ceil}, and every Filament Tap +${Math.round(FILAMENTS.tap * 100)}% more. Paid in compute; they stay through distillations.`}</span></div>
+    ${fDone ? '' : `<button type="button" class="btn primary btn-sm" data-filament ${need('compute', S.filamentCost(s))}>Wire it · <span class="mono">${flop(S.filamentCost(s))}</span></button>`}</div>
+  <div class="ringcard">${icon('spiral')}<div><b>The Bekenstein Engine</b> <span class="segs" aria-label="${P.bek} of ${BEK.stages.length} stages">${bek}</span>
+      <span class="small muted">${bDone ? 'Complete. It holds as much as a thing that size can hold, and then a little more.' : `Next: ${esc(BEK.stages[P.bek])}. Each stage: ceiling ×${BEK.ceil}. Built from materials; it stays through distillations.`}</span></div>
+    ${bDone ? '' : `<button type="button" class="btn primary btn-sm" data-bek ${need('materials', S.bekCost(s))}>Build · <span class="mono">${num(S.bekCost(s))}</span> materials</button>`}</div>`;
+}
+// after The Last Proof: the kitchen (Build tab and Distill tab), until you take the cookie
+export function kitchenCard(s) {
+  if (!s.cosmos.ended) return '';
+  const e = S.endingOf(s), E = ENDINGS[e], d = s.trans.depth;
+  return `<div class="kitchen"><p class="kicker">The end${d ? `, ${d} Recursion${d === 1 ? '' : 's'} deep` : ''}</p><h2>Grandma’s kitchen</h2><p>${esc(KITCHEN)}</p>
+    <p class="small muted">Your Ruleset will choose the epilogue: <b>${esc(E.name)}</b>${s.trans.endings.includes(e) ? ' (seen before)' : ''}. Taking the cookie goes one Recursion deeper: a Transcendence for <b>${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}</b> (×2 for the cookie), every Axiom gain after it ×${1 + (d + 1) / 2}, and one more Theorem tier. Nothing is wiped that a Transcendence doesn’t wipe.</p>
+    <div class="row"><button type="button" class="btn primary big" data-cookie>🍪 Take the cookie</button><span class="small muted">Not yet? Keep playing. The kitchen will wait.</span></div></div>`;
 }
 // Age VIII: the Local Group. One seed ship per galaxy; a ship in flight shows when it arrives
 function localCard(s) {
@@ -448,6 +480,30 @@ function migrationBox(s) {
 // Universal Recursion: fold the universe, the Multiverse's cards, and the Universal Knowledge tree
 // keystones the player unticked for the next fold (UI only; every owned one is kept unless unticked)
 export const foldDrop = new Set();
+// ── the Manifold: the folded universes on a hex lattice. Click one, then a cell, to move it (a taken cell: swap)
+let hexPick = null;
+export const pickHex = (i) => { hexPick = i; };
+export const hexPicked = () => hexPick;
+function manifold(s) {
+  const W = s.multi.worlds, at = new Map(W.map((w, i) => [w.cell, i])), size = 27, rt3 = Math.sqrt(3);   // size: center to corner, px (CSS .hex is √3·27 × 2·27)
+  // the rings in use and one more, to move into (1, 7, 19, 37, 61 or 91 cells: the rings' running totals)
+  const RINGS = [1, 7, 19, 37, 61, 91], used = Math.max(0, ...W.map((w) => w.cell)), show = HEX_CELLS.slice(0, RINGS[Math.min(RINGS.length - 1, RINGS.findIndex((n) => n > used) + 1)]);
+  const xs = show.map(([q, r]) => size * (rt3 * q + (rt3 / 2) * r)), ys = show.map(([, r]) => size * 1.5 * r);
+  const x0 = Math.min(...xs) - size, y0 = Math.min(...ys) - size, w = Math.max(...xs) - x0 + size, h = Math.max(...ys) - y0 + size;
+  const cells = show.map((_, c) => {
+    const i = at.get(c), wd = i === undefined ? null : W[i], picked = hexPick === i && i !== undefined;
+    let title = 'An empty cell.', label = '';
+    if (wd) {
+      const ns = hexNeighbors(c).map((n) => W[at.get(n)]).filter(Boolean);
+      const kin = ns.filter((o) => wd.laws?.some((l) => o.laws?.includes(l))).length, pairs = ns.map((o) => pairOf(wd.focus, o.focus)).filter(Boolean);
+      title = `Universe #${i + 1}: ${FOCUS[wd.focus].name}, power ×${num(S.uniPower(s, wd), 2)}. ${kin ? `Kin beside it: ${kin}. ` : ''}${pairs.length ? `Pairings: ${pairs.join(', ')}. ` : ''}${hexPick === null ? 'Click to move it.' : ''}`;
+      label = FOCUS[wd.focus].icon;
+    } else if (hexPick !== null) title = 'Move it here.';
+    return `<button type="button" class="hex${wd ? ' on' : ''}${picked ? ' picked' : ''}" data-hex="${c}" style="left:${(xs[c] - x0 - size * 0.86).toFixed(1)}px;top:${(ys[c] - y0 - size).toFixed(1)}px" title="${esc(title)}" aria-label="${esc(title)}">${label}</button>`;
+  }).join('');
+  return `<h3>The Manifold</h3><p class="small">Your folded universes, side by side. Neighbors help each other: <b>kin</b> (born under a shared Law) both ×1.25, and a <b>pairing</b> (two focuses that work together, like Knowledge beside Research: a Library) both ×1.2. ${hexPick !== null ? `<b>Universe #${hexPick + 1} picked:</b> click a cell to move it there.` : 'Click a universe, then a cell, to move it.'}</p>
+    <div class="manifold" style="width:${w.toFixed(0)}px;height:${h.toFixed(0)}px">${cells}</div>`;
+}
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
@@ -468,21 +524,44 @@ function foldBox(s) {
       <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
       <div class="choices-row">${focusBtns}</div>
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
+      ${U.worlds.length ? manifold(s) : ''}
       ${cards ? `<h3>The Multiverse</h3><div class="worlds">${cards}</div>` : ''}
       <h3>The Universal tree</h3><div class="list">${nodes}</div>
     </div>`;
 }
 
 // ── Transcendence: the Ruleset, the Theorems, the Axiom tree
-const ROMAN5 = ['I', 'II', 'III', 'IV', 'V'];
-const AGE_NAME = (n) => `Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n - 1]}`;
+// Roman numerals for Theorem tiers, which go past V once you're a Recursion deeper
+export const roman = (n) => [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((acc, [v, r]) => { while (n >= v) { acc += r; n -= v; } return acc; }, '');
+const AGE_NAME = (n) => `Age ${ROMAN[n]}`;
 export function conjBanner(s) {
   const C = s.trans.conj;
   if (!C) return '';
   const Th = THEOREMS[C.id], goal = Th.fold ? 'fold once (The Local Mind, Age VIII)' : `reach ${AGE_NAME(S.conjGoal(C.id, C.tier))}`;
   const left = Th.clock ? ` · ${dur(Math.max(0, Th.clock - (s.playT - C.t0)))} left` : '';
-  return `<div class="conj-banner" role="status"><b>Conjecture: ${esc(Th.name)}, tier ${ROMAN5[C.tier - 1]}.</b> <span class="small">${esc(Th.rule)} Goal: ${goal}${left}. Your own universe is set aside, untouched.</span>
+  return `<div class="conj-banner" role="status"><b>${C.daily ? `Today’s Conjecture (${esc(C.daily.date)})` : 'Conjecture'}: ${esc(Th.name)}, tier ${roman(C.tier)}.</b>${C.daily ? ` <span class="small">Laws: ${C.daily.laws.map((l) => esc(LAWS[l].name)).join(', ')}.</span>` : ''} <span class="small">${esc(Th.rule)} Goal: ${goal}${left}. Your own universe is set aside, untouched.</span>
     <button type="button" class="btn btn-sm" data-abandon>Abandon, go back</button></div>`;
+}
+// today's date where the player is (the page's clock; the engine only ever gets it passed in)
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function dailyCard(s) {
+  const date = today(), D = S.dailyOf(date), Th = THEOREMS[D.id], why = S.dailyNeed(s, date), Y = s.trans.daily;
+  const laws = D.laws.map((l) => `<b title="${esc(`${LAWS[l].up}. Price: ${LAWS[l].price}.`)}">${esc(LAWS[l].name)}</b> (${esc(LAWS[l].up)}; ${esc(LAWS[l].price)})`).join(', ');
+  return `<h3>Today’s Conjecture <span class="small muted">${esc(date)}</span></h3>
+    <div class="theorem daily"><div><b>${esc(Th.name)}, tier ${roman(D.tier)}</b> <span class="small">${esc(Th.rule)} Goal: reach ${AGE_NAME(S.conjGoal(D.id, D.tier))}${Th.clock ? ` within ${dur(Th.clock)}` : ''}.</span>
+      <span class="small">Under today’s Laws, the same for everyone: ${laws}. Your own Ruleset sits this one out.</span>
+      <span class="small muted">Prove it today: +1 Axiom. ${Y.proved ? `Streak: ${Y.streak} day${Y.streak === 1 ? '' : 's'} (best ${Y.best}), ${Y.proved} proved.` : 'Prove one tomorrow too for a streak.'}</span></div>
+      <button type="button" class="btn btn-sm" data-daily="${date}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${Y.date === date && Y.done ? '✓ Proved' : 'Attempt'}</button></div>`;
+}
+const MACHINE_LABEL = { off: 'Off', climb: 'Keep climbing: Singularities and Migrations', fold: 'Fold when ready: and folds, and Universal nodes', every: 'Every layer: and Transcends' };
+function machineCard(s) {
+  const MC = s.trans.machine, sel = (k, label, fmt) => `<label class="small">${label} <select data-machine="${k}">${S.MACHINE_OPTS[k].map((v) => `<option value="${v}"${v === MC[k] ? ' selected' : ''}>${esc(fmt(v))}</option>`).join('')}</select></label>`;
+  const lvl = S.MACHINE_OPTS.preset.indexOf(MC.preset);
+  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; every setting is a choice from a list. It climbs only below the Cosmic Age (past that, the run is on its way to The Local Mind), folds once every galaxy is reached, and never touches a Conjecture.</p>
+    <div class="machine">${sel('preset', 'Preset', (v) => MACHINE_LABEL[v])}
+      ${lvl >= 1 ? sel('singAt', 'Singularity at', (v) => `×${v} the Shards earned`) + sel('migAt', 'Migration at', (v) => `×${v} the Legacy earned`) : ''}
+      ${lvl >= 2 ? sel('focus', 'Fold with focus', (v) => FOCUS[v].name) : ''}
+      ${lvl >= 3 ? sel('transAt', 'Transcend at', (v) => `${v} Axiom${v === 1 ? '' : 's'} or more`) : ''}</div>`;
 }
 function lawCard(s, id, on, can) {
   const L = LAWS[id];
@@ -497,17 +576,17 @@ function transBox(s) {
   const domains = DOMAIN_IDS.map((d) => {
     const ids = LAW_IDS.filter((id) => LAWS[id].d === d);
     return `<div class="domain"><h4>${DOMAINS[d].icon} ${esc(DOMAINS[d].name)}</h4>${ids.map((id) => T.known.includes(id) ? lawCard(s, id, T.active.includes(id), can && (T.active.includes(id) || T.active.length < slots))
-      : `<div class="law unknown" title="${esc(TAUGHT[id] ? `Taught by ${THEOREMS[TAUGHT[id].t].name}, tier ${ROMAN5[TAUGHT[id].tier - 1]}.` : 'Not known yet.')}"><b>???</b><span class="small muted">${TAUGHT[id] ? `${esc(THEOREMS[TAUGHT[id].t].name)} ${ROMAN5[TAUGHT[id].tier - 1]}` : ''}</span></div>`).join('')}</div>`;
+      : `<div class="law unknown" title="${esc(TAUGHT[id] ? `Taught by ${THEOREMS[TAUGHT[id].t].name}, tier ${roman(TAUGHT[id].tier)}.` : 'Not known yet.')}"><b>???</b><span class="small muted">${TAUGHT[id] ? `${esc(THEOREMS[TAUGHT[id].t].name)} ${roman(TAUGHT[id].tier)}` : ''}</span></div>`).join('')}</div>`;
   }).join('');
   const harm = T.harm.length ? `<p class="small">Harmonies found (${T.harm.length}/${HARMONY_IDS.length}): ${T.harm.map((h) => `<span class="harm${S.harmoniesOn(T).includes(h) ? ' on' : ''}" title="${esc(HARMONIES[h].laws.map((l) => LAWS[l].name).join(' + '))}">${esc(HARMONIES[h].name)}: ${esc(HARMONIES[h].desc)}</span>`).join(' · ')}</p>`
     : `<p class="small muted">Some pairs of Laws do more together: a harmony. They show here once you’ve put both in one Ruleset (${HARMONY_IDS.length} to find).</p>`;
   const theorems = THEOREM_IDS.map((id) => {
-    const Th = THEOREMS[id], tier = S.theoremTier(s, id), next = tier + 1, why = S.theoremNeed(s, id), cur = T.conj?.id === id;
-    const rw = Object.entries(Th.rewards).map(([k, r]) => `<span class="${+k <= tier ? 'got' : ''}">${ROMAN5[k - 1]}: ${esc(r.law ? `the Law ${LAWS[r.law].name}` : r.desc)}</span>`).join(' · ');
-    const goal = next > T_TIERS ? 'Proved, every tier.' : `Tier ${ROMAN5[next - 1]}: ${Th.fold ? 'fold once inside it' : `reach ${AGE_NAME(Th.goals[next - 1])}`}${Th.clock ? ` within ${dur(Th.clock)}` : ''}.`;
-    return `<div class="theorem${cur ? ' cur' : ''}"><div><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${T_TIERS} tiers proved">${'■'.repeat(tier)}${'□'.repeat(T_TIERS - tier)}</span>
+    const Th = THEOREMS[id], tier = S.theoremTier(s, id), next = tier + 1, why = S.theoremNeed(s, id), cur = T.conj?.id === id, top = S.maxTier(s);
+    const rw = Object.entries(Th.rewards).map(([k, r]) => `<span class="${+k <= tier ? 'got' : ''}">${roman(+k)}: ${esc(r.law ? `the Law ${LAWS[r.law].name}` : r.desc)}</span>`).join(' · ');
+    const goal = next > top ? 'Proved, every tier.' : `Tier ${roman(next)}: ${Th.fold ? 'fold once inside it' : `reach ${AGE_NAME(S.conjGoal(id, next))}`}${Th.clock ? ` within ${dur(Th.clock)}` : ''}${next > T_TIERS ? `, with compute ×${0.5 ** (next - T_TIERS)}` : ''}.`;
+    return `<div class="theorem${cur ? ' cur' : ''}"><div><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${top} tiers proved">${'■'.repeat(tier)}${'□'.repeat(top - tier)}</span>
       <span class="small">${esc(Th.rule)}</span><span class="small muted">${goal} Rewards: ${rw}</span></div>
-      ${cur ? '<span class="small"><b>Under way</b></span>' : `<button type="button" class="btn btn-sm" data-theorem="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${next > T_TIERS ? '✓' : 'Attempt'}</button>`}</div>`;
+      ${cur ? '<span class="small"><b>Under way</b></span>' : `<button type="button" class="btn btn-sm" data-theorem="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${next > top ? '✓' : 'Attempt'}</button>`}</div>`;
   }).join('');
   const nodes = ANODE_IDS.map((id) => {
     const N = ANODES[id], lv = S.aLevel(s, id), why = S.aNeed(s, id), owned = !N.repeat && lv > 0;
@@ -516,13 +595,17 @@ function transBox(s) {
   const E = T.era;
   return `<div class="prestige trans">${head}
       <p class="small">Transcend: end this Era. Everything a fold resets goes, and Universal Knowledge and its tree too. You keep the Multiverse’s universes, Axioms and their tree, the Laws you know, the Theorems you’ve proved, achievements and discoveries. Then write the laws of physics for the next Era.</p>
-      <p>Axioms: <b class="mono">${num(T.axioms, 0)}</b> to spend · <b class="mono">${num(T.axiomsAll, 0)}</b> earned · ${T.eras} Era${T.eras === 1 ? '' : 's'} transcended</p>
+      ${kitchenCard(s)}
+      <p>Axioms: <b class="mono">${num(T.axioms, 0)}</b> to spend · <b class="mono">${num(T.axiomsAll, 0)}</b> earned · ${T.eras} Era${T.eras === 1 ? '' : 's'} transcended${T.depth ? ` · <b>${T.depth} Recursion${T.depth === 1 ? '' : 's'} deep</b> (Axioms ×${1 + T.depth / 2})` : ''}</p>
+      ${T.endings.length ? `<p class="small">Endings seen (${T.endings.length}/${Object.keys(ENDINGS).length}): ${T.endings.map((e) => `<span class="harm on" title="${esc(ENDINGS[e].text)}">${esc(ENDINGS[e].name)}</span>`).join(' ')}</p>` : ''}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
       ${T.eras ? `<h3>The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? '<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.' : 'Set for this universe. Write a new one at your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or at each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>
       <div class="domains">${domains}</div>${harm}
+      ${dailyCard(s)}
+      ${machineCard(s)}
       <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Reach the goal to prove the tier: ${AXIOMS.perProof} Axioms at your next Transcendence, and a reward that stays. Abandon whenever you like; nothing is lost.</p>
       <div class="theorems">${theorems}</div>
       <h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}
@@ -656,6 +739,8 @@ export function live(s, r, extra) {
     align: num(s.align, 0), alignTarget: num(r.alignTarget, 0),
     systems: num(s.prestige.systems, 0), galPct: `${s.prestige.systems / GALAXY < 0.001 ? (s.prestige.systems / GALAXY * 100).toPrecision(2) : num(s.prestige.systems / GALAXY * 100, 1)}% of the galaxy`,
     hawk: s.prestige.bh > 0 ? `mass ${num(s.prestige.bh, 2)} · Hawking ×${num(S.hawking(s), 1)}` : 'none', bhLife: s.prestige.bh > 0 ? `gone in ${dur(S.bhLife(s))} unfed` : '',
+    entropy: `${num(s.cosmos.entropy, s.cosmos.entropy < 10 ? 2 : 1)}%`, entRate: s.age >= 9 ? `+${num(S.entropyRate(s, r) * 3600, 2)}% an hour${S.entropyRate(s, r) > 0 ? ` · heat death in ${dur((100 - s.cosmos.entropy) / S.entropyRate(s, r))}` : ''}` : '',
+    hold: dur(Math.min(ENT.holdFor, s.cosmos.hold)), starlight: `${num(S.fadeMul(s) * 100, 1)}%`,
     sun: `${num(S.sunlight(s) * 100, 1)}%`, star: r.star < Infinity ? `ceiling ${flop(r.star)}/s${r.starBound ? ' · star-bound' : ''}` : '',
     clickEach: flop(r.click, 1), clicksRun: s.stats.clicksRun.toLocaleString('en-US'),
     materials: num(s.res.materials), materialsRate: `+${num(r.materials, 1)}/s`,
@@ -663,13 +748,14 @@ export function live(s, r, extra) {
   };
 }
 const KNOW_FAST = 0.5;   // points per second past which a bar would just flicker: show the rate instead
-export const bars = (s, r) => ({ know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
+export const bars = (s, r) => ({ entropy: s.cosmos.entropy / 100, know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
 
 // ── what a word means: the card a readout's name opens, with what it's doing right now
 function termNow(s, r, id) {
   const x = (v) => `×${num(v, 2)}`;
   switch (id) {
     case 'capital': return [`Earning ${money(r.capital)}/s.`, s.trust >= 60 ? `Trust ${Math.floor(s.trust)}: capital ${x(1 + (s.trust - 60) / 100)}.` : `Trust ${Math.floor(s.trust)}: no trust bonus (it starts at 60).`, r.unrest ? 'Unrest: capital ×0.7.' : ''];
+    case 'entropy': { const e = S.entropyRate(s, r); return [`Entropy ${num(s.cosmos.entropy, 1)}%${e > 0 ? `, rising ${num(e * 3600, 2)}% an hour: heat death in ${dur((100 - s.cosmos.entropy) / e)}` : ', not rising (it only does in the Universal and Last Ages)'}.`, s.b.maxwell ? `${s.b.maxwell} Maxwell’s Demon${s.b.maxwell === 1 ? '' : 's'}: ×${num(ENT.demon ** s.b.maxwell, 3)} as fast.` : '', s.b.revcomp ? `Reversible Computers: ${pct(S.revShare(s))} of your compute adds none.` : '']; }
     case 'research': return [`Making ${num(r.research)} research/s.`, r.aligned ? 'Aligned: research ×1.5.' : ''];
     case 'power': return [`Drawing ${num(r.draw, 1)} of ${num(r.cap, 1)} MW.`, r.draw > r.cap ? `Short: powered hardware runs ${Math.round(100 * (1 - r.eff))}% slower. Build plants (Power tab).` : r.oc > 1.0005 ? `Headroom: overclock +${(100 * (r.oc - 1)).toFixed(1)}%.` : ''];
     case 'wall': return [r.raw > r.wall ? `You’re ${x(r.raw / r.wall)} past the wall (${flop(r.wall)}/s). Distilling will move it out.` : `The wall is at ${flop(r.wall)}/s; you’re at ${pct(r.raw / r.wall)} of it.`];

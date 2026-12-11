@@ -6,6 +6,7 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { NODES } from '../content/tree.js';
+import { UNODE_IDS } from '../content/multiverse.js';
 
 export const REASONABLE = { cps: 3, power: true, gas: true, research: true, train: true, pickEvent: 'best', sparks: true, upgrades: true };
 export const NEGLECT_POWER = { ...REASONABLE, power: false };
@@ -112,6 +113,17 @@ export function run(seed = 1, seconds = 3600, plan = REASONABLE) {
     if (s.age >= 4 && s.res.materials >= S.ringCost(s)) { S.buildRing(s); log.push(`${Math.round(s.playT - t0)}s ring ${s.prestige.ring}`); }
     if (s.age >= 5) for (const w of ['mars', 'mercury', 'europa', 'titan']) if (!s.settled.includes(w) && s.res.materials >= S.settleCost(s, w)) { S.settle(s, w); log.push(`${Math.round(s.playT - t0)}s settle ${w}`); }
     if (s.age >= 8) S.localAuto(s);
+    // r11.0: the layers above. Before a Transcendence: fold once every galaxy is reached, Transcend once The Proof
+    // is done. After one: into Ages IX–X (the web, the Engine, Demons by price) and the cookie at the end.
+    if (plan.layers !== false) {
+      if (s.age >= 9) S.webAuto(s);
+      if (s.cosmos.ended) { log.push(`${Math.round(s.playT - t0)}s COOKIE depth ${s.trans.depth + 1}`); S.takeCookie(s); }
+      else if (s.tech.includes('theproof') && !s.trans.eras && !s.trans.conj) { log.push(`${Math.round(s.playT - t0)}s TRANSCEND +${S.axiomGain(s)} axioms`); S.transcend(s); }
+      else if (!s.trans.eras && s.tech.includes('localmind') && S.foldGain(s) >= 1 && !S.nextGalaxy(s) && !s.prestige.ships.length) {
+        log.push(`${Math.round(s.playT - t0)}s FOLD +${S.foldGain(s)} uk`); S.fold(s, ['compute', 'research', 'know', 'uk'][s.multi.folds % 4]);
+        for (let more = true; more;) { more = false; for (const id of UNODE_IDS) if (!S.uBuy(s, id)) more = true; }
+      }
+    }
     if (s.age >= 7) { S.cosmicAuto(s); S.cosmicBuy(s); }
     if (s.age >= 6) {
       if (s.res.materials >= S.layerCost(s)) { S.buildLayer(s); log.push(`${Math.round(s.playT - t0)}s layer ${s.prestige.layers}`); }

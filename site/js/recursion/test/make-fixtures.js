@@ -31,6 +31,7 @@ export function summary(s) {
     ...(s.v >= 8 ? { folds: s.multi.folds, uk: Number(s.multi.uk.toPrecision(9)), utree: [...s.multi.tree].sort(), worlds: s.multi.worlds.map((w) => `${w.seed}:${w.age}:${w.gal}:${w.focus}`) } : {}),
     ...(s.v >= 9 ? { keys: [...s.multi.keys] } : {}),
     ...(s.v >= 10 ? { axioms: s.trans.axioms, eras: s.trans.eras, laws: [...s.trans.active], known: [...s.trans.known].sort(), theorems: { ...s.trans.theorems }, atree: [...s.trans.tree].sort(), conj: s.trans.conj?.id ?? null } : {}),
+    ...(s.v >= 11 ? { filaments: s.prestige.filaments, bek: s.prestige.bek, entropy: Number(s.cosmos.entropy.toPrecision(9)), dark: Math.round(s.cosmos.dark), ended: s.cosmos.ended, depth: s.trans.depth, endings: [...s.trans.endings] } : {}),
   };
 }
 
@@ -134,6 +135,23 @@ function scenarios() {
   S.startConj(conj, 'austerity');
   S.advance(conj, 300, 1);
   out.push(['conjecture', conj]);
+  // v11: the Universal Age: the web half wired, a stage of the Engine, entropy rising
+  const uni = structuredClone(tr);
+  uni.age = 8; uni.tech.push('localmind'); uni.res.research = 1e66; uni.res.compute = 1e62; uni.res.materials = 1e20;
+  S.research(uni, 'cosmicweb'); for (let i = 0; i < 6; i++) S.wireFilament(uni); S.buildBek(uni);
+  uni.b.maxwell = 4; uni.tech.push('demons'); uni.b.workstation = 60; uni.gen = 20; uni.cosmos.entropy = 12.5;
+  S.advance(uni, 300, 1);
+  out.push(['universal', uni]);
+  // v11: the Last Age, the stars half gone; then a Recursion deeper (the cookie taken once)
+  const last = structuredClone(uni);
+  last.prestige.filaments = 12; last.prestige.bek = 5; last.res.research = 1e68;
+  S.research(last, 'universalmind'); S.research(last, 'lastage'); last.cosmos.dark = 3600;
+  S.advance(last, 300, 1);
+  out.push(['last-age', last]);
+  const deep = structuredClone(last);
+  deep.cosmos.hold = 3600; deep.cosmos.dark = 4000; S.research(deep, 'lastproof'); S.takeCookie(deep); deep.trans.note = null;
+  S.advance(deep, 120, 1);
+  out.push(['deeper', deep]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

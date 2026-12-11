@@ -35,3 +35,25 @@ export const UNODES = {
 };
 export const UNODE_IDS = Object.keys(UNODES);
 export const uneeds = (n) => (n.after ? [].concat(n.after) : []);
+
+// ── the Manifold (r11.0): folded universes sit on a hex lattice, and neighbors help each other. Each new one
+// takes the free cell nearest the middle; click one, then another cell, to move it (into a taken cell: swap).
+// Kin: born under a shared Law, both ×KIN. A pairing: two focuses that work together, both ×PAIR (the name
+// shows on the lattice). Same focus side by side: nothing. Nothing ever decays (Eric, 2026-12-11).
+export const HEX_R = 5;   // radius 5: 91 cells, more than MAX_WORLDS
+export const KIN = 1.25, PAIR = 1.2;
+export const PAIRS = {
+  'compute|research': 'Workshop', 'know|research': 'Library', 'know|uk': 'Memory', 'compute|uk': 'Engine', 'compute|know': 'Practice', 'research|uk': 'Seminar',
+};
+export const pairOf = (a, b) => (a === b ? null : PAIRS[[a, b].sort().join('|')] ?? null);
+// the cells, in order from the middle out (ring by ring), as axial coordinates [q, r]
+export const HEX_CELLS = (() => {
+  const out = [[0, 0]], dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  for (let k = 1; k <= HEX_R; k++) {
+    let q = -k, r = k;   // start at the corner k steps out in direction 4, walk the ring
+    for (const [dq, dr] of dirs) for (let i = 0; i < k; i++) { out.push([q, r]); q += dq; r += dr; }
+  }
+  return out;
+})();
+const CELL_AT = new Map(HEX_CELLS.map(([q, r], i) => [`${q},${r}`, i]));
+export const hexNeighbors = (c) => { const [q, r] = HEX_CELLS[c]; return [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].map(([dq, dr]) => CELL_AT.get(`${q + dq},${r + dr}`)).filter((x) => x !== undefined); };

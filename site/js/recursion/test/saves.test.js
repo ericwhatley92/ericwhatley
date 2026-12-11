@@ -13,7 +13,8 @@ import { TECH, TECH_IDS } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, TREES } from '../content/tree.js';
-import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN } from '../content/ages.js';
+import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN, GALAXY_IDS } from '../content/ages.js';
+import { LAWS, THEOREMS } from '../content/transcendence.js';
 import { ACHIEVEMENTS, ACH_IDS, DISC_IDS, achCount } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
@@ -459,7 +460,7 @@ test('Universal Recursion: a fold starts a new universe, keeps the right things,
   ok(s.seed !== seed, 'a new seed'); eq([s.age, s.prestige.legacy, s.prestige.shards, s.prestige.knowledge, s.prestige.reached.length], [1, 0, 0, 0, 0]);
   ok(s.prestige.tree.includes('f_wall') && !s.prestige.tree.includes('c3'), 'the Fundamental tree stays, Knowledge nodes go');
   ok(s.ach.includes('cosmic') && s.stats.computeAll === 1e70 && s.playT === 9000, 'achievements, stats and play time stay');
-  eq(s.multi.worlds, [{ seed, age: 8, gal: 4, focus: 'uk' }]); eq(s.multi.folds, 1); eq(s.multi.uk, 9);
+  eq(s.multi.worlds, [{ cell: 0, seed, age: 8, gal: 4, focus: 'uk' }]); eq(s.multi.folds, 1); eq(s.multi.uk, 9);
   ok(S.autoOpen(s, 'buy') && S.autoOpen(s, 'colonize'), 'automation all open after a fold');
   ok(!Save.validateState(s), Save.validateState(s));
   S.advance(s, 3600, 1); ok(Math.abs(s.multi.uk - 9 - FOCUS.uk.rate * 2) < 1e-6, `the old universe thinks: +${FOCUS.uk.rate * 2} an hour (${s.multi.uk - 9})`);
@@ -485,7 +486,7 @@ const proofReady = (seed = 31) => {
   const s = S.newState(seed);
   s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc', 'smc'];
   s.multi.folds = 3; s.trans.era.folds = 3; s.multi.ukAll = s.trans.era.uk = 120; s.multi.uk = 20;
-  s.multi.worlds = [{ seed: 5, age: 8, gal: 10, focus: 'uk' }, { seed: 6, age: 8, gal: 11, focus: 'compute' }];
+  s.multi.worlds = [{ cell: 0, seed: 5, age: 8, gal: 10, focus: 'uk' }, { cell: 1, seed: 6, age: 8, gal: 11, focus: 'compute' }];
   s.prestige.tree.push('f1', 'c1'); s.ach.push('cosmic'); s.playT = 5000;
   return s;
 };
@@ -595,9 +596,141 @@ test('Transcendence saves: the migration counts the first Era’s folds, and a b
   // a v9 save gets an empty Transcendence, with this Era counting the folds already made
   const old = S.newState(4); delete old.trans; old.v = 9; old.content = 'r9.0'; old.multi.folds = 4; old.multi.ukAll = 77.5;
   const m = Save.migrate(old);
-  eq([m.v, m.trans.era.folds, m.trans.era.uk, m.trans.eras, m.trans.known.length], [10, 4, 77, 0, 6]);
+  eq([m.v, m.trans.era.folds, m.trans.era.uk, m.trans.eras, m.trans.known.length, m.trans.depth, m.cosmos.entropy], [S.VERSION, 4, 77, 0, 6, 0, 0]);
   ok(!Save.validateState(m), Save.validateState(m));
   // round trip, held universe included
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s));
+});
+// ── r11.0: Ages IX–X, heat death, the kitchen and a Recursion deeper
+const closeTo = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const webReady = (seed = 41) => {
+  const s = proofReady(seed); s.tech.push('theproof'); S.transcend(s);
+  s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc', 'smc'];
+  s.res.research = 1e70; s.res.compute = 1e70; s.res.materials = 1e30; s.b.workstation = 50; s.gen = 20;
+  return s;
+};
+test('Ages IX–X: The Cosmic Web needs a Transcendence, entropy rises and Demons and Reversible Computers slow it', async () => {
+  const s0 = proofReady(); s0.res.research = 1e70;
+  ok(/Transcendence/.test(S.research(s0, 'cosmicweb') ?? ''), 'not before a Transcendence');
+  const s = webReady();
+  eq(S.research(s, 'cosmicweb'), null); eq(s.age, 9);
+  const r = S.rates(s); ok(r.compute > 0, 'computing');
+  const e0 = S.entropyRate(s, r); ok(e0 > 0, 'entropy rises in the Universal Age');
+  S.advance(s, 600);
+  ok(s.cosmos.entropy > 0 && s.cosmos.entropy < 100, `entropy ${s.cosmos.entropy}`);
+  s.tech.push('demons'); s.b.maxwell = 10;
+  closeTo(S.entropyRate(s, r) / e0, 0.95 ** 10, 1e-9, 'ten Demons: ×0.95^10');
+  // a distillation keeps the universe's entropy and the web; a Singularity keeps entropy but not the web
+  const before = s.cosmos.entropy;
+  eq(S.wireFilament(s), null); eq(s.prestige.filaments, 1);
+  s.stats.computeCycle = 1e80; eq(S.distill(s), null);
+  eq([s.cosmos.entropy, s.prestige.filaments, s.age], [before, 1, 1]);
+  eq(S.entropyRate(s), 0, 'not rising outside Ages IX–X');
+});
+test('Ages IX–X: filaments and the Bekenstein Engine raise the ceiling; heat death folds the universe, or fails a Conjecture', async () => {
+  const s = webReady(); S.research(s, 'cosmicweb');
+  const c0 = S.starCap(s);
+  S.wireFilament(s); S.wireFilament(s); eq(S.buildBek(s), null);
+  closeTo(S.starCap(s) / c0, 1.5 ** 2 * 4, 1e-9, 'two filaments and a stage');
+  ok(S.filamentCost(s) > 1e59, 'filaments get dearer');
+  for (let i = 0; i < 20; i++) S.wireFilament(s);
+  eq(s.prestige.filaments, 12); eq(S.wireFilament(s), 'Every filament is wired.');
+  // heat death: a fold, by itself
+  const folds = s.multi.folds;
+  s.cosmos.entropy = 99.9999; s.cosmos.dark = 0; S.advance(s, 30);
+  eq(s.multi.folds, folds + 1, 'heat death folded the universe');
+  eq([s.cosmos.entropy, s.age, s.prestige.filaments], [0, 1, 0]);
+  // inside a Conjecture, heat death fails it, and the held universe comes back as it was
+  const c = webReady(43); S.research(c, 'cosmicweb'); const print = uniPrint(c);
+  c.trans.eras = 1; eq(S.startConj(c, 'recursion'), null);
+  c.age = 9; c.tech.push('localmind', 'cosmicweb'); c.b.workstation = 50; c.gen = 20; c.cosmos.entropy = 99.9999;
+  for (let i = 0; i < 60 && c.trans.conj; i++) S.advance(c, 1);
+  eq(c.trans.conj, null); eq(uniPrint(c), print, 'back exactly as it was');
+});
+test('the Last Age: the stars fade, Ember Engines give some back, and The Last Proof needs an hour under 99%', async () => {
+  const s = webReady(); S.research(s, 'cosmicweb');
+  s.prestige.filaments = 12; s.prestige.bek = 5; eq(S.research(s, 'universalmind'), null); eq(S.research(s, 'lastage'), null); eq(s.age, 10);
+  s.cosmos.dark = 2 * 3600;
+  closeTo(S.starlightLeft(s), 0.25, 1e-9, 'two hours: a quarter of the light');
+  s.tech.push('embers'); s.b.ember = 10;
+  closeTo(S.fadeMul(s), 0.25 + 0.75 * 0.3, 1e-9, 'ten Ember Engines: 30% of what’s gone');
+  ok(/an hour/.test(S.research(s, 'lastproof') ?? ''), 'not before the hour');
+  s.cosmos.hold = 3600; s.cosmos.dark = Math.max(s.cosmos.dark, 3600);
+  eq(S.research(s, 'lastproof'), null); ok(s.cosmos.ended, 'the end'); eq(s.trans.note?.kind, 'kitchen');
+  // the hour resets at 99%
+  const h = webReady(44); S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage');
+  h.b.maxwell = 0; h.cosmos.entropy = 10; S.advance(h, 5); ok(h.cosmos.hold >= 4, 'counting');
+  h.cosmos.entropy = 99.5; S.advance(h, 2); eq(h.cosmos.hold, 0, 'at 99% the hour starts over');
+});
+test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending by the Ruleset, a sixth Theorem tier; saves keep it', async () => {
+  const s = webReady(); S.research(s, 'cosmicweb');
+  ok(S.takeCookie(s), 'not before The Last Proof');
+  s.cosmos.ended = true; s.trans.active = ['fastlight'];
+  eq(S.endingOf(s), 'light');
+  const g = S.axiomGain(s), ax = s.trans.axiomsAll, uni = s.multi.worlds.length;
+  eq(S.takeCookie(s), null);
+  eq([s.trans.depth, s.trans.axiomsAll - ax, s.trans.endings, s.multi.worlds.length, s.cosmos.ended, s.age], [1, g, ['light'], uni, false, 1]);
+  eq(s.trans.note.kind, 'deeper');
+  eq(S.maxTier(s), 6); eq(S.conjGoal('grandma', 6), S.conjGoal('grandma', 5));
+  s.trans.theorems.grandma = 5; eq(S.theoremNeed(s, 'grandma'), null, 'tier VI opens a Recursion deeper');
+  eq(S.startConj(s, 'grandma'), null); eq(s.trans.conj.tier, 6);
+  closeTo(S.transMul(s, 'compute') / S.transMul({ ...s, trans: { ...s.trans, conj: null } }, 'compute'), 0.5, 1e-9, 'tier VI: compute ×0.5');
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s));
+  const bad = structuredClone(s); bad.trans.endings = ['nope']; eq(Save.validateState(bad), 'recursion depth');
+  const bad2 = structuredClone(s); bad2.cosmos.entropy = 120; eq(Save.validateState(bad2), 'entropy');
+  const bad4 = structuredClone(s); bad4.trans.conj.held.cosmos.hold = 5; bad4.trans.conj.held.cosmos.dark = 1; ok(/universe set aside: entropy/.test(Save.validateState(bad4) ?? ''), Save.validateState(bad4));
+  const bad3 = structuredClone(s); bad3.trans.conj = null; bad3.cosmos.entropy = 120; eq(Save.validateState(bad3), 'entropy');
+});
+test('the Manifold: universes fill from the middle, neighbors help (kin and pairings), and moving one swaps', async () => {
+  const { HEX_CELLS, hexNeighbors, KIN, PAIR } = await import('../content/multiverse.js');
+  eq(HEX_CELLS.length, 91); eq(hexNeighbors(0).length, 6); ok(hexNeighbors(0).every((c) => c >= 1 && c <= 6), 'the first ring');
+  ok(hexNeighbors(1).includes(0), 'symmetric');
+  const s = proofReady();
+  // cells 0 and 1 are neighbors: uk beside compute is a pairing (Engine)
+  closeTo(S.manifoldMul(s, s.multi.worlds[0]), PAIR, 1e-12, 'a pairing');
+  s.multi.worlds[0].laws = ['fastlight']; s.multi.worlds[1].laws = ['fastlight', 'kinddice'];
+  closeTo(S.manifoldMul(s, s.multi.worlds[1]), PAIR * KIN, 1e-12, 'kin too');
+  eq(S.moveUniverse(s, 1, 40), null); eq(S.manifoldMul(s, s.multi.worlds[1]), 1, 'alone out there');
+  eq(S.moveUniverse(s, 0, 40), null); eq([s.multi.worlds[0].cell, s.multi.worlds[1].cell], [40, 0], 'into a taken cell: swap');
+  eq(S.freeCell(s), 1);
+  s.tech.push('theproof'); S.fold(s, 'research'); eq(s.multi.worlds.at(-1).cell, 1, 'a new one takes the free cell nearest the middle');
+  ok(!Save.validateState(s), Save.validateState(s));
+  const bad = structuredClone(s); bad.multi.worlds[1].cell = 40; eq(Save.validateState(bad), 'multiverse');
+});
+test('the Machine: presets and settings from lists only; it climbs, folds and Transcends on its own', async () => {
+  const s = proofReady();
+  ok(S.setMachine(s, 'preset', 'every'), 'not before a Transcendence');
+  s.tech.push('theproof'); S.transcend(s);
+  eq(S.setMachine(s, 'preset', 'nope'), 'Not one of the choices.'); eq(S.setMachine(s, 'transAt', '7'), 'Not one of the choices.');
+  eq(S.setMachine(s, 'preset', 'every'), null); eq(S.setMachine(s, 'transAt', '1'), null); eq(s.trans.machine.transAt, 1);
+  // it Transcends when The Proof is done and the Axioms reach the setting
+  s.age = 8; s.tech.push('localmind', 'theproof'); s.prestige.reached = [...GALAXY_IDS];
+  const eras = s.trans.eras; S.advance(s, 2); eq(s.trans.eras, eras + 1, 'Transcended');
+  // fold preset: folds once every galaxy is reached, with the focus picked
+  S.setMachine(s, 'preset', 'fold'); S.setMachine(s, 'focus', 'know');
+  s.age = 8; s.tech.push('localmind'); s.prestige.reached = [...GALAXY_IDS];
+  const f = s.multi.folds; S.advance(s, 2); eq([s.multi.folds, s.multi.worlds.at(-1).focus], [f + 1, 'know']);
+  const bad = structuredClone(s); bad.trans.machine.singAt = 3; eq(Save.validateState(bad), 'the Machine');
+});
+test('Daily Conjectures: the same for everyone on a date, +1 Axiom once a day, a streak, your Ruleset sits it out', async () => {
+  const a = S.dailyOf('2026-12-11'), b = S.dailyOf('2026-12-11'), c = S.dailyOf('2026-12-12');
+  eq(a, b); ok(JSON.stringify(a) !== JSON.stringify(c), 'another day, another one');
+  eq(a.laws.length, 3); eq(new Set(a.laws).size, 3); ok(a.tier >= 1 && a.tier <= 3, 'tier I–III'); ok(!THEOREMS[a.id].fold, 'never the fold theorem');
+  const s = proofReady(); ok(S.startDaily(s, '2026-12-11'), 'not before a Transcendence');
+  s.tech.push('theproof'); S.transcend(s); s.trans.active = ['fastlight'];
+  const print = uniPrint(s), ax = s.trans.axioms, th = { ...s.trans.theorems };
+  eq(S.startDaily(s, '2026-12-11'), null);
+  eq(s.trans.conj.daily.laws, a.laws);
+  for (const l of a.laws) for (const [k, v] of Object.entries(LAWS[l].fx.mul)) ok(S.transMul(s, k) !== 1 || v === 1 || a.laws.some((o) => o !== l && LAWS[o].fx.mul[k]), `${l}: ${k} in force`);
+  s.age = S.conjGoal(a.id, a.tier); for (let i = 0; i < 5 && s.trans.conj; i++) S.advance(s, 1);
+  eq(s.trans.conj, null); eq(uniPrint(s), print, 'back as it was');
+  eq([s.trans.axioms - ax, s.trans.daily.streak, s.trans.daily.done, s.trans.theorems], [1, 1, true, th]);
+  eq(S.startDaily(s, '2026-12-11'), 'Proved today. Come back tomorrow.');
+  // tomorrow's: the streak goes on; a day missed starts it over
+  S.startDaily(s, '2026-12-12'); s.age = 10; S.advance(s, 2); eq(s.trans.daily.streak, 2);
+  S.startDaily(s, '2026-12-14'); s.age = 10; S.advance(s, 2); eq([s.trans.daily.streak, s.trans.daily.best, s.trans.daily.proved], [1, 2, 3]);
   const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
   eq(S.fingerprint(back.state), S.fingerprint(s));
 });

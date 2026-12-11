@@ -7,7 +7,7 @@ The roadmap names it: **Transcendence**, paying **Axioms**, resetting "everythin
 multiverse"; with "the Fundamental tree, the ending, and New Game+ rules chosen from Axioms". This is the
 design for it. The open questions for Eric are at the end.
 
-## Built so far (2026-12-11, save v10, content r10.0)
+## Built so far (2026-12-11, save v11, content r11.0)
 
 **T1–T3, the playable core**, in `content/transcendence.js`, `engine/sim.js` (Transcendence section),
 `engine/save.js` (migration 9 → 10, `validateTrans`), `ui/render.js` (`transBox`, `conjBanner`), `main.js`:
@@ -27,9 +27,27 @@ design for it. The open questions for Eric are at the end.
   2-hour clock, ×1.5 cost growth, no events or sparks, no clicking, starlight ×0.01, capital ×0.01, no
   Knowledge/Legacy tree, fold-inside-to-prove, light-lag ×10, events ×10, power draw ×10.
 
-**Not built yet:** T4 the Manifold (folded universes are still the list, each card naming the laws it was
-born under), T5–T6 Entropy, Ages IX–X and the ending, T7 the Machine's policies, T8 Daily Conjectures,
-T9 balance (no bot build plays Transcendence yet; the Theorem goals and Law numbers are first guesses).
+**Build 2 (2026-12-11, save v11, content r11.0): T4–T8**, per "Eric's answers" and "Build 2 spec" below:
+
+- **Ages IX–X** (`content/ages.js` FILAMENTS/BEK/ENT/FADE, five buildings, eight research): The Cosmic Web
+  after a Transcendence; entropy (`s.cosmos`, kept through distillations, not a fold) rising with the log
+  of compute, ×0.95 per Maxwell's Demon, 2% of compute per Reversible Computer adding none (up to 90%),
+  ×3 in the Last Age; heat death at 100% folds the universe (or fails a Conjecture); twelve filaments
+  (compute) and the Bekenstein Engine's five stages (materials) raise the ceiling; in the Last Age the
+  starlight halves every hour (Ember Engines give some back) and The Last Proof needs an hour under 99%.
+- **The ending:** the kitchen (a card on the Build and Distill tabs, a scene), "Take the cookie": a
+  Transcendence with Axioms ×2, one Recursion deeper (`trans.depth`: Axioms ×(1 + depth ÷ 2), a Theorem
+  tier past V each level, compute ×0.5 per tier past V), an epilogue chosen by the Ruleset (eight,
+  `trans.endings`), DEEPER lines. Nothing is wiped that a Transcendence doesn't wipe.
+- **The Manifold** (`content/multiverse.js` HEX_CELLS, 91 cells): `worlds[i].cell`, filled from the middle;
+  kin ×1.25 and six pairings ×1.2 per neighbor; click a universe, then a cell, to move or swap.
+- **The Machine** (`trans.machine`): Off / Keep climbing / Fold when ready / Every layer, with settings
+  from lists only (Singularity at ×N Shards, Migration at ×N Legacy, the fold's focus, Transcend at N Axioms).
+- **Daily Conjectures** (`trans.daily`): `dailyOf(date)` picks a Theorem, a tier I–III and three Laws from
+  the date (the page passes it in); +1 Axiom once a day, a streak, your Ruleset sits it out.
+- Art: `docs/RECURSION-IMAGES-AGES9-10.md` (pack 13); until then the new buildings are drawn.
+- The bot (`test/bot.js`) folds once every galaxy is reached, Transcends once, then plays Ages IX–X and
+  takes the cookie. Pacing numbers for Ages IX–X: see "Build 2 pacing" in RECURSION-BALANCE2-PLAN.md.
 
 ## Why it can't be another multiplier
 
@@ -299,3 +317,51 @@ deepen it; T7–T8 make it last.
 4. **The Manifold's aging:** do you like a garden that needs tending, or would it nag? (The alternative:
    universes never decay, and Entropy-focus universes just add a bonus.)
 5. **The Machine:** dropdown rules as above, or simpler presets (pick a playstyle)?
+
+## Eric's answers and the decisions (2026-12-11)
+
+1. **The ending → New Game+, and it recurses.** Eric: "I don't really want anyone's save wiped. I'd rather
+   the game be infinitely recursive so it's on theme." Taking the cookie never ends or wipes a save. It
+   closes the Era (a Transcendence, Axioms ×2) and goes one **Recursion deeper**: `trans.depth` +1. Every
+   depth: Axioms ×(1 + depth ÷ 2), Theorem tiers past V open (tier VI, VII, … the goal of tier V, in a
+   Conjecture that starts with compute ×0.5 per tier past V: endless, each a little harder), and a new
+   line of the epilogue. The kitchen is always there at the end of Age X, one level down each time.
+2. **Theorems stay separate universes** ("whatever makes sense"). Trying one costs nothing, so players try
+   them, and trying is how Laws are learned; the tension is in the rules and the clocks, not in risk.
+3. **Daily challenges: examples first** (Eric asked for some). Build the Transcended one now (T8):
+   - *Daily Conjecture* (Transcended): today's Theorem and tier under today's three Laws, the same for
+     everyone (the date is the seed). Prove it today: +1 Axiom, a streak, a share line.
+   - Lighter ideas for every player, for later: *Today's weather* (one Law-like modifier on the day's
+     runs, e.g. "Solar storm: orbital hardware ×2, failures ×2"); *Grandma's errand* (a small target for
+     the day, e.g. "reach 1e12 FLOP/s before your next distill", for a cookie); *Headline of the day* (a
+     daily event with a choice, remembered in the archive). Grandma's daily cookie already exists.
+4. **Folded universes don't fade.** There's no coherent reason in the lore: a folded universe is a finished
+   proof, and a proof doesn't wear out. Entropy is the clock of the universe you're in, only. The
+   Manifold's depth comes from where you place universes, not from upkeep.
+5. **The Machine: presets with dropdowns, nothing typed.** Pick a playstyle; each has two or three
+   settings chosen from lists.
+
+## Build 2 spec (2026-12-11, save v11 / content r11.0)
+
+- **Age IX, the Universal Age** (opens after a Transcendence: research *The Cosmic Web* once The Local
+  Mind is awake). **Entropy** (0–100%) starts to rise with the log of compute a second; at 100% the
+  universe reaches heat death and folds by itself (paid as a fold, focus UK). New: **Filaments** (12 to
+  wire, each ×1.5 ceiling, priced in compute, ×3 each), buildings *Filament Tap* (compute), *Maxwell's
+  Demon* (entropy rate −5% each, multiplicative), *Reversible Computer* (compute that adds no entropy),
+  the **Bekenstein Engine** megaproject (5 stages, each ×4 ceiling). Goal: 12 filaments, the Engine
+  complete, research *The Universal Mind*.
+- **Age X, the Last Age** (research *The Last Age*). Starlight fades (×0.5 every hour of the age, floor
+  1%); entropy rises ×3. Buildings *Ember Engine* (compute from dead stars: grows as starlight fades),
+  *The Archive* (Knowledge ×1.1 each). Goal: hold entropy under 99% for an hour of the age, and research
+  *The Last Proof*: then the kitchen, and the choice.
+- **The ending:** "Take the cookie" (epilogue, chosen by your Ruleset: one per domain, one for no Laws,
+  one for six harmonies or more; the Endings shelf in Records; the achievement *Enough*; a Recursion
+  deeper) or "Not yet" (keep playing; the kitchen waits in the Transcendence panel).
+- **The Manifold (T4):** folded universes on a hex lattice (19 cells, 37 and 61 from the Axiom tree),
+  each new one in the next free cell; click two to swap. Neighbors: *Kin* (born under a shared Law: both
+  ×1.25 power) and six *pairings* by focus (e.g. Knowledge beside Research: *Library*, both ×1.5).
+- **The Machine (T7):** opens at the first Transcendence. Presets: Off · *Keep climbing* (Singularity at
+  ×N Shards, Migration at ×N Legacy) · *Fold when ready* (that, plus fold as soon as The Local Mind
+  allows, with a focus, and buy the cheapest Universal node) · *Every layer* (that, plus Transcend when
+  the Proof is done and Axioms ≥ a threshold). Each setting is a dropdown.
+- **Daily Conjecture (T8)** as above. **T9:** the bot gets a Transcendence plan.

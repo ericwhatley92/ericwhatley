@@ -8,14 +8,14 @@ import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT, SIM_NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, RESET_PRICE, OVERFLOW_DIV, DISTILL_MIN, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV, SHARD_COMPUTE } from '../content/tree.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
-import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS } from '../content/ages.js';
+import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
-import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, uneeds } from '../content/multiverse.js';
-import { LAWS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
+import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
+import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
 
-export const VERSION = 10;              // save format
-export const CONTENT_VERSION = 'r10.0'; // content set (buildings, tech, events, …)
+export const VERSION = 11;              // save format
+export const CONTENT_VERSION = 'r11.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -33,7 +33,7 @@ export function newState(seed) {
     v: VERSION, content: CONTENT_VERSION, seed, rng: { r: seed },
     t: 0, playT: 0, acc: 0,
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [], treeV: 2 },
-    prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0, ships: [], reached: [] },
+    prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0, ships: [], reached: [], filaments: 0, bek: 0 },
     auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false, ...AUTO_NUMS_DEFAULT },
     spark: { next: FIRST_SPARK, until: 0 },
     ach: [],
@@ -42,6 +42,7 @@ export function newState(seed) {
     settled: [],   // Age V: worlds settled; like the Ring, they stay through distillations
     multi: newMulti(),   // Universal Recursion: the folded universes and Universal Knowledge; kept through everything
     trans: newTrans(),   // Transcendence: Axioms, Laws, Theorems; kept through everything
+    cosmos: newCosmos(),   // Ages IX–X: this universe's entropy and its dark; kept through distillations, not a fold
   };
   resetRun(s);
   return s;
@@ -50,7 +51,15 @@ export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, wo
 // Transcendence (r10.0). era: what this Era has done (folds, theorem tiers proved, UK earned) for its Axioms;
 // write: the Ruleset can be rewritten (a new Era, or a fold with Amendments) until the first distillation;
 // conj: a Conjecture under way ({ id, tier, t0, held: the universe set aside }); note: news for the UI
-export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null });
+export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } });
+// the Machine (r11.0): automation for the prestige layers, as presets with settings picked from lists (no rules to
+// write: Eric). preset: off | climb (Singularities and Migrations) | fold (also folds, and buys Universal nodes) |
+// every (also Transcends). singAt / migAt: when the gain is that many times what you've earned; transAt: Axioms
+export const MACHINE_DEFAULT = { preset: 'off', singAt: 2, migAt: 2, focus: 'uk', transAt: 10 };
+export const MACHINE_OPTS = { preset: ['off', 'climb', 'fold', 'every'], singAt: [1, 2, 5, 10, 100], migAt: [1, 2, 5, 10], focus: ['uk', 'compute', 'research', 'know'], transAt: [1, 5, 10, 25, 100] };
+// r11.0. entropy: 0–100 (%); dark: seconds of the Last Age so far (the stars fade with it); hold: seconds in a
+// row of the Last Age with entropy under ENT.hold; ended: The Last Proof is done and the kitchen is waiting
+export const newCosmos = () => ({ entropy: 0, dark: 0, hold: 0, ended: false });
 // a keystone of a Knowledge tree (one of an exclusive pair): one per tree can be kept through a fold (r9.0)
 export const isKeystone = (id) => !!NODES[id]?.group && !NODES[id].cur;
 export const keystoneChoices = (s) => s.prestige.tree.filter(isKeystone);
@@ -87,7 +96,7 @@ function memo(s) {
   for (const k in s.prestige.lv) lv += s.prestige.lv[k];
   let ven = 0;
   for (const k in s.ven ?? {}) ven += s.ven[k];
-  const U = s.multi, T = s.trans, uni = `${s.age}|${s.prestige.reached.length}|${U.tree.length}|${Object.values(U.lv).reduce((a, n) => a + n, 0)}|${U.worlds.map((w) => w.focus).join()}|${T.active.join()}|${T.tree.length}|${Object.values(T.lv).reduce((a, n) => a + n, 0)}|${Object.values(T.theorems).join()}|${T.conj?.id ?? ''}`;
+  const U = s.multi, T = s.trans, uni = `${s.age}|${s.prestige.reached.length}|${U.tree.length}|${Object.values(U.lv).reduce((a, n) => a + n, 0)}|${U.worlds.map((w) => `${w.focus}@${w.cell}`).join()}|${T.conj?.daily ? T.conj.daily.laws.join() : ''}|${T.conj?.tier ?? 0}|${T.active.join()}|${T.tree.length}|${Object.values(T.lv).reduce((a, n) => a + n, 0)}|${Object.values(T.theorems).join()}|${T.conj?.id ?? ''}`;
   let c = cache.get(s);
   if (!c || c.uni !== uni || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.lay !== s.prestige.layers || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
     c = { uni, ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map(), when: new Map() };
@@ -198,7 +207,20 @@ export const settleCost = (s, w) => WORLDS[w].settle * M(s, 'settlecost') * M(s,
 // Age VI: the swarm's share of the Sun's light, and the ceiling it sets
 export const sunlight = (s) => 1 - Math.exp(-s.prestige.swarm / SWARM.k);
 // in the Cosmic Age the ceiling is the galaxy's: the star's, × (1 + systems)^GAL_EXP × breakthroughs
-export const starCap = (s) => STAR_FLOP * (STAR_FLOOR + sunlight(s)) * M(s, 'star') * (s.age >= 7 ? galMul(s) * M(s, 'galaxy') * bhMul(s) : 1) * (s.age >= 8 ? localMul(s) : 1);
+export const starCap = (s) => STAR_FLOP * (STAR_FLOOR + sunlight(s)) * M(s, 'star') * (s.age >= 7 ? galMul(s) * M(s, 'galaxy') * bhMul(s) : 1) * (s.age >= 8 ? localMul(s) : 1) * (s.age >= 9 ? webMul(s) : 1);
+// Ages IX–X: the cosmic web's filaments (and the taps on them), the Bekenstein Engine, and in the Last Age the stars going out
+export const webMul = (s) => FILAMENTS.ceil ** s.prestige.filaments * (1 + FILAMENTS.tap * (s.b.filtap ?? 0) * M(s, 'b:filtap') * s.prestige.filaments) * BEK.ceil ** s.prestige.bek * M(s, 'web') * (s.age >= 10 ? fadeMul(s) : 1);
+export const starlightLeft = (s) => Math.max(FADE.floor, 0.5 ** (s.cosmos.dark / FADE.half));
+export const fadeMul = (s) => { const f = starlightLeft(s); return f + (1 - f) * Math.min(1, FADE.ember * (s.b.ember ?? 0) * M(s, 'b:ember')); };
+export const filamentCost = (s) => (s.prestige.filaments < FILAMENTS.n ? FILAMENTS.cost * FILAMENTS.grow ** s.prestige.filaments * M(s, 'filcost') : Infinity);
+export const bekCost = (s) => (s.prestige.bek < BEK.stages.length ? BEK.cost * BEK.grow ** s.prestige.bek * M(s, 'matcost') : Infinity);
+// entropy, % a second: the log of the compute that makes heat (Reversible Computers' share makes none)
+export const revShare = (s) => Math.min(ENT.revMax, ENT.rev * (s.b.revcomp ?? 0) * M(s, 'b:revcomp'));
+export function entropyRate(s, r = rates(s)) {
+  if (s.age < 9 || r.compute <= 0) return 0;
+  const hot = r.compute * (1 - revShare(s));
+  return ENT.k * Math.log10(1 + hot) * M(s, 'entropy') * ENT.demon ** ((s.b.maxwell ?? 0) * M(s, 'b:maxwell')) * (s.age >= 10 ? ENT.last : 1);
+}
 // Age VIII: the Local Group. The stars of the galaxies reached, the galaxies' traits, and the relays
 export const starsReached = (s) => s.prestige.reached.reduce((a, g) => a + GALAXIES[g].stars, 0);
 export const localMul = (s) => (1 + starsReached(s) / GALAXY) ** LG_EXP * M(s, 'local') * (1 + RELAY_CEIL * (s.b.relay ?? 0) * M(s, 'b:relay') * s.prestige.reached.length);
@@ -290,6 +312,7 @@ export function step(s, dt = STEP) {
   s.trust = clamp(s.trust + (r.trustTarget - s.trust) * (1 - Math.exp(-dt / 30)), 0, 100);
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
   if (s.age >= 7) cosmic(s, r, dt);
+  if (s.age >= 9) universe(s, r, dt);
   if (s.prestige.ships.length) arrive(s);
   if (s.multi.worlds.length) trickle(s, dt);
   s.t += dt; s.playT += dt; s.acc += dt;
@@ -310,21 +333,57 @@ function cosmic(s, r, dt) {
     if (P.bh < 1) { P.bh = 0; addCompute(s, r.compute * BH.flash); s.stats.pops = (s.stats.pops ?? 0) + 1; }
   }
 }
+// Ages IX–X, each tick: entropy rises; in the Last Age the dark grows, and the hour under 99% is counted
+function universe(s, r, dt) {
+  const C = s.cosmos;
+  C.entropy = Math.min(ENT.max, C.entropy + entropyRate(s, r) * dt);
+  if (s.age >= 10) { C.dark += dt; C.hold = C.entropy < ENT.hold ? C.hold + dt : 0; }
+}
+// heat death: entropy at 100%. The universe folds by itself (focus UK); inside a Conjecture, the Conjecture fails
+function heatDeath(s) {
+  if (s.trans.conj) { endConj(s, false, 'Heat death.'); return; }
+  const before = s.multi.folds;
+  if (fold(s, 'uk') || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return; }   // can't fold (no gain): it lingers at the edge
+  s.trans.note = { kind: 'heat' };
+}
 // ── Transcendence: the Ruleset's Laws and their harmonies, the Axiom tree, the Theorems proved, and a Conjecture's constraint
 export const harmoniesOn = (T) => HARMONY_IDS.filter((h) => HARMONIES[h].laws.every((l) => T.active.includes(l)));
 export function transMul(s, key) {
-  const T = s.trans;
+  const T = s.trans, act = T.conj?.daily ? T.conj.daily.laws : T.active;   // a Daily Conjecture: today's three Laws, not your Ruleset
   let m = 1;
-  for (const id of T.active) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m *= v; }
-  for (const h of harmoniesOn(T)) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
+  for (const id of act) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m *= v; }
+  for (const h of harmoniesOn({ active: act })) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
   for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (T.lv[id] ?? 0) : v; }
   for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m *= v; }
-  if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m *= v; if (key === 'wall' && T.tree.includes('a_conj')) m *= ANODES.a_conj.conjWall; }
+  if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m *= v; if (key === 'wall' && T.tree.includes('a_conj')) m *= ANODES.a_conj.conjWall; if (key === 'compute' && T.conj.tier > T_TIERS) m *= 0.5 ** (T.conj.tier - T_TIERS); }   // past tier V (a Recursion deeper): harder each tier
   return m;
 }
 export const conjIs = (s, id) => s.trans?.conj?.id === id;
 // Universal Recursion: folded universes with the UK focus keep thinking
-export const uniPower = (s, w) => (1 + UNI_POWER * w.gal) * M(s, 'multi');
+export const uniPower = (s, w) => (1 + UNI_POWER * w.gal) * M(s, 'multi') * manifoldMul(s, w);
+// the Manifold: kin (a shared Law) ×KIN and pairings (focuses that work together) ×PAIR, for each neighbor
+export function manifoldMul(s, w) {
+  if (w.cell === undefined) return 1;
+  let m = 1;
+  for (const c of hexNeighbors(w.cell)) {
+    const o = s.multi.worlds.find((x) => x.cell === c);
+    if (!o) continue;
+    if (w.laws?.some((l) => o.laws?.includes(l))) m *= KIN;
+    if (pairOf(w.focus, o.focus)) m *= PAIR;
+  }
+  return m;
+}
+export const freeCell = (s) => HEX_CELLS.findIndex((_, c) => !s.multi.worlds.some((w) => w.cell === c));
+export function moveUniverse(s, i, cell) {
+  const w = s.multi.worlds[i];
+  if (!w) return 'No such universe.';
+  if (!Number.isInteger(cell) || cell < 0 || cell >= HEX_CELLS.length) return 'No such cell.';
+  const o = s.multi.worlds.find((x) => x.cell === cell);
+  if (o === w) return null;
+  if (o) o.cell = w.cell;
+  w.cell = cell;
+  return null;
+}
 export const ukRate = (s) => s.multi.worlds.reduce((a, w) => a + (w.focus === 'uk' ? FOCUS.uk.rate * uniPower(s, w) : 0), 0);   // an hour
 function trickle(s, dt) { const x = (ukRate(s) * dt) / 3600; s.multi.uk += x; s.multi.ukAll += x; }
 // time the page was closed that the lab didn't simulate (offline progress is the Temporal tree's, at its
@@ -356,6 +415,7 @@ function second(s, r) {
   if (s.mods.some((m) => m.until >= 0 && m.until <= s.t)) s.mods = s.mods.filter((m) => m.until < 0 || m.until > s.t);
   s.stats.bestRate = Math.max(s.stats.bestRate, r.compute);
   if (s.trans.conj && conjCheck(s)) return;   // a Conjecture ended: the universe set aside is back, untouched this second
+  if (s.cosmos.entropy >= ENT.max) { heatDeath(s); return; }
   sparks(s);
   events(s);
   for (const id of ACH_IDS) { const a = ACHIEVEMENTS[id]; if (!a.egg && !s.ach.includes(id) && a.check(s)) award(s, id); }
@@ -622,6 +682,9 @@ export function research(s, id) {
   if (id === 'stellar' && s.age < 6) { s.age = 6; s.ageT = s.t; }
   if (id === 'probes' && s.age < 7) { s.age = 7; s.ageT = s.t; }
   if (id === 'seedships' && s.age < 8) { s.age = 8; s.ageT = s.t; }
+  if (id === 'cosmicweb' && s.age < 9) { s.age = 9; s.ageT = s.t; }
+  if (id === 'lastage' && s.age < 10) { s.age = 10; s.ageT = s.t; }
+  if (id === 'lastproof' && !s.cosmos.ended) { s.cosmos.ended = true; s.trans.note = { kind: 'kitchen' }; }
   return null;
 }
 // ── Age IV: the Orbital Ring, a megaproject built in segments from materials
@@ -682,6 +745,26 @@ export function sendShip(s, g) {
   P.ships.push({ g, at: s.playT + travelOf(s, g) });
   return null;
 }
+// ── Ages IX–X: wire a filament (compute; twelve) or build the next stage of the Bekenstein Engine (materials; five).
+// Like the Age VII–VIII projects they stay through distillations and go with a Singularity.
+export function wireFilament(s) {
+  if (s.age < 9) return 'Opens in the Universal Age.';
+  if (s.prestige.filaments >= FILAMENTS.n) return 'Every filament is wired.';
+  const c = filamentCost(s);
+  if (s.res.compute < c) return 'Not enough compute.';
+  s.res.compute -= c;
+  s.prestige.filaments++;
+  return null;
+}
+export function buildBek(s) {
+  if (s.age < 9) return 'Opens in the Universal Age.';
+  if (s.prestige.bek >= BEK.stages.length) return 'The Engine is complete.';
+  const c = bekCost(s);
+  if (s.res.materials < c) return 'Not enough materials.';
+  s.res.materials -= c;
+  s.prestige.bek++;
+  return null;
+}
 export const probeCost = (s) => PROBE.cost * PROBE.grow ** s.prestige.probes * M(s, 'matcost');
 export function launchProbe(s) {
   if (s.age < 7) return 'Opens in the Cosmic Age.';
@@ -713,7 +796,7 @@ export function feedBlackHole(s, r) {
 export const ackWon = (s) => { s.flags.wonSeen = true; return null; };
 
 // ── prestige layer 1: Model Distillation
-export const knowGain = (s) => M(s, 'know') * (1 + A(s, 'knowDepth'));
+export const knowGain = (s) => M(s, 'know') * (1 + A(s, 'knowDepth')) * 1.1 ** (s.b.archive ?? 0);
 export const knowledgeTotal = (s) => Math.floor(Math.cbrt(s.stats.computeCycle / KNOW_DIV) * knowGain(s) + 1e-9);
 // progress toward the next Knowledge point (0–1, even in points), and points per second at this compute rate
 export function knowProgress(s, rate) {
@@ -754,7 +837,7 @@ export function singularity(s) {
   P.tree = P.tree.filter(stay);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => stay(id)));
   grant(s);
-  P.knowledge = 0; P.knowledgeAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; s.settled = [];
+  P.knowledge = 0; P.knowledgeAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; P.filaments = 0; P.bek = 0; s.settled = [];
   keepThrough(s);
   s.stats.computeCycle = 0;
   resetRun(s);
@@ -783,7 +866,7 @@ export function greatMigration(s) {
   P.tree = P.tree.filter(stay);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => stay(id)));
   grant(s);
-  P.knowledge = 0; P.knowledgeAll = 0; P.shards = 0; P.shardsAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; s.settled = [];
+  P.knowledge = 0; P.knowledgeAll = 0; P.shards = 0; P.shardsAll = 0; P.probes = 0; P.systems = 0; P.bh = 0; P.ships = []; P.reached = []; P.filaments = 0; P.bek = 0; s.settled = [];
   keepThrough(s);
   s.stats.computeCycle = 0;
   resetRun(s);
@@ -805,7 +888,7 @@ export function fold(s, focus = 'uk', keys = keystoneChoices(s)) {
   U.keys = keystoneChoices(s).filter((id) => keys.includes(id));
   const keep = (id) => NODES[id]?.cur === 'legacy' || (keepX && NODES[id]?.tree === 'expansionist') || U.keys.includes(id);
   if (U.worlds.length >= MAX_WORLDS) U.worlds.shift();
-  U.worlds.push({ seed: s.seed, age: s.age, gal: P.reached.length, focus, ...(s.trans.active.length ? { laws: [...s.trans.active] } : {}) });
+  U.worlds.push({ cell: freeCell(s), seed: s.seed, age: s.age, gal: P.reached.length, focus, ...(s.trans.active.length ? { laws: [...s.trans.active] } : {}) });
   U.folds++; U.uk += g; U.ukAll += g;
   s.trans.era.folds++; s.trans.era.uk += g;
   if (s.trans.tree.includes('a_rewrite')) s.trans.write = true;
@@ -845,14 +928,14 @@ export function uBuy(s, id) {
 // universes, achievements, the Laws known, the Theorems proved and the Axiom tree.
 const aHas = (s, prop) => s.trans.tree.filter((id) => ANODES[id][prop]).map((id) => ANODES[id][prop]);
 export function axiomGain(s) {
-  if (!has(s, 'theproof') || s.trans.conj) return 0;
+  if ((!has(s, 'theproof') && !s.cosmos?.ended) || s.trans.conj) return 0;
   const E = s.trans.era, proofMul = aHas(s, 'proofMul').reduce((a, v) => a * v, 1), axMul = aHas(s, 'axMul').reduce((a, v) => a * v, 1);
   const raw = AXIOMS.perProof * E.proofs * proofMul + AXIOMS.perFold * E.folds + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + E.uk)) + (s.trans.eras ? 0 : AXIOMS.first);
-  return Math.max(1, Math.floor(raw * axMul));
+  return Math.max(1, Math.floor(raw * axMul * (1 + (s.trans.depth ?? 0) / 2) * (s.cosmos?.ended ? 2 : 1)));
 }
 export function transcend(s) {
   if (s.trans.conj) return 'Not inside a Conjecture.';
-  if (!has(s, 'theproof')) return 'Needs The Proof first.';
+  if (!has(s, 'theproof') && !s.cosmos.ended) return 'Needs The Proof first.';
   const g = axiomGain(s), T = s.trans, U = s.multi;
   T.axioms += g; T.axiomsAll += g; T.eras++;
   T.era = { folds: 0, proofs: 0, uk: 0 }; T.write = true;
@@ -866,6 +949,28 @@ export function transcend(s) {
   Object.assign(s.stats, { computeCycle: 0, computeRun: 0, clicksRun: 0, streak: 0 });
   s.news.cur = null; s.news.queue = [];
   resetRun(s);
+  return null;
+}
+// ── the ending (r11.0). After The Last Proof, Grandma's kitchen: take the cookie and go a Recursion deeper
+// (a Transcendence with Axioms ×2; depth +1, which raises every Axiom gain after it and opens a Theorem tier),
+// or not yet. Nothing is ever wiped that a Transcendence doesn't. The ending: the epilogue the Ruleset earned.
+export function endingOf(s) {
+  const T = s.trans, act = T.active;
+  if (!act.length) return 'bare';
+  if (harmoniesOn(T).length >= 6) return 'chord';
+  const n = {};
+  for (const id of act) { const d = LAWS[id]?.d; if (d) n[d] = (n[d] ?? 0) + 1; }
+  return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+}
+export function takeCookie(s) {
+  if (!s.cosmos.ended) return 'Not yet: The Last Proof first.';
+  if (s.trans.conj) return 'Not inside a Conjecture.';
+  const T = s.trans, e = endingOf(s);
+  const why = transcend(s);
+  if (why) return why;
+  if (!T.endings.includes(e)) T.endings.push(e);
+  T.depth++;
+  T.note = { kind: 'deeper', depth: T.depth, ending: e };
   return null;
 }
 export const lawSlots = (s) => BASE_SLOTS + aHas(s, 'slots').reduce((a, v) => a + v, 0);
@@ -909,17 +1014,43 @@ export function aBuy(s, id) {
 // Theorem's rule. Reach the tier's goal to prove it; abandon (or break the rule) to go back as you were.
 const CONJ_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT', 'trans']);
 export const theoremTier = (s, id) => s.trans.theorems[id] ?? 0;
-export const conjGoal = (id, tier) => THEOREMS[id].goals[tier - 1];
+export const conjGoal = (id, tier) => THEOREMS[id].goals[Math.min(tier, T_TIERS) - 1];
+export const maxTier = (s) => T_TIERS + (s.trans.depth ?? 0);   // each Recursion deeper opens one more tier
 export function theoremNeed(s, id) {
   const T = s.trans;
   if (!THEOREMS[id]) return 'Unknown.';
   if (!T.eras) return 'Transcend first.';
   if (T.conj) return 'One Conjecture at a time.';
-  if (theoremTier(s, id) >= T_TIERS) return 'Proved, every tier.';
+  if (theoremTier(s, id) >= maxTier(s)) return 'Proved, every tier.';
   return null;
 }
-export function startConj(s, id) {
-  const why = theoremNeed(s, id);
+// ── Daily Conjectures (r11.0): today's Theorem and tier under today's three Laws, the same for everyone (the
+// date is the seed; the page passes the date in, the engine never reads a clock). Prove it today: +1 Axiom, and
+// a streak if you proved yesterday's too. Your own Ruleset sits it out; the tiers you've proved don't change.
+const hashStr = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+const dayNum = (d) => { const [y, m, dd] = d.split('-').map(Number); const a = Math.floor((14 - m) / 12), Y = y + 4800 - a, Mo = m + 12 * a - 3; return dd + Math.floor((153 * Mo + 2) / 5) + 365 * Y + Math.floor(Y / 4) - Math.floor(Y / 100) + Math.floor(Y / 400); };
+export const DAILY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export function dailyOf(date) {
+  const h = hashStr(`recursion:${date}`), ths = THEOREM_IDS.filter((id) => !THEOREMS[id].fold), laws = [];
+  for (let k = 1; laws.length < 3; k++) { const l = LAW_IDS[hashStr(`${date}:${k}`) % LAW_IDS.length]; if (!laws.includes(l)) laws.push(l); }
+  return { date, id: ths[h % ths.length], tier: 1 + (h >>> 8) % 3, laws };
+}
+export function dailyNeed(s, date) {
+  const T = s.trans;
+  if (!DAILY_RE.test(date ?? '')) return 'No date.';
+  if (!T.eras) return 'Transcend first.';
+  if (T.conj) return 'One Conjecture at a time.';
+  if (T.daily.date === date && T.daily.done) return 'Proved today. Come back tomorrow.';
+  return null;
+}
+export function startDaily(s, date) {
+  const why = dailyNeed(s, date);
+  if (why) return why;
+  const D = dailyOf(date);
+  return startConj(s, D.id, D);
+}
+export function startConj(s, id, daily = null) {
+  const why = daily ? null : theoremNeed(s, id);
   if (why) return why;
   const T = s.trans, held = {};
   for (const k in s) if (!CONJ_KEEP.has(k)) held[k] = structuredClone(s[k]);
@@ -927,7 +1058,7 @@ export function startConj(s, id) {
   const legacy = s.prestige.tree.filter((n) => NODES[n]?.cur === 'legacy'), lv = Object.fromEntries(Object.entries(s.prestige.lv).filter(([n]) => legacy.includes(n)));
   for (const k in fresh) if (!CONJ_KEEP.has(k)) s[k] = fresh[k];
   if (!THEOREMS[id].bare) Object.assign(s.prestige, { tree: legacy, lv });   // the Fundamental tree comes along (not into Amnesia)
-  T.conj = { id, tier: theoremTier(s, id) + 1, t0: s.playT, held };
+  T.conj = daily ? { id, tier: daily.tier, t0: s.playT, held, daily: { date: daily.date, laws: [...daily.laws] } } : { id, tier: theoremTier(s, id) + 1, t0: s.playT, held };
   s.spark.next = s.playT + fresh.spark.next;
   s.news.cur = null; s.news.queue = [];
   grant(s); resetRun(s);
@@ -939,6 +1070,16 @@ export function endConj(s, proved, why = '') {
   if (!C) return 'No Conjecture under way.';
   for (const k in C.held) s[k] = C.held[k];
   T.conj = null;
+  if (C.daily) {
+    const D = T.daily, date = C.daily.date;
+    if (proved) {
+      D.streak = D.date && D.done && dayNum(date) - dayNum(D.date) === 1 ? D.streak + 1 : D.date === date && D.done ? D.streak : 1;
+      D.date = date; D.done = true; D.best = Math.max(D.best, D.streak); D.proved++;
+      T.axioms++; T.axiomsAll++;
+    }
+    T.note = { kind: proved ? 'dailyok' : 'dailyfail', id: C.id, tier: C.tier, why };
+    return null;
+  }
   if (proved) {
     T.theorems[C.id] = C.tier; T.era.proofs++;
     const law = THEOREMS[C.id].rewards[C.tier]?.law;
@@ -1184,8 +1325,13 @@ export const nextGalaxy = (s) => GALAXY_IDS.filter((g) => !s.prestige.reached.in
 export function localAuto(s) {
   for (let i = 0; i < 3; i++) { const g = nextGalaxy(s); if (!g || s.res.materials < shipCost(s) || sendShip(s, g)) break; }
 }
+// Ages IX–X auto (Auto-colonize, and the bot): the next filament while it costs under half your compute; the Engine when you can
+export function webAuto(s) {
+  if (filamentCost(s) <= 0.5 * s.res.compute) wireFilament(s);
+  if (s.res.materials >= bekCost(s)) buildBek(s);
+}
 export function cosmicBuy(s) {
-  for (const id of ['starhive', 'bhcore', 'simciv', 'shipyard', 'relay', 'voidstation']) for (let i = 0; i < 5 && buildingOpen(s, id) && buildingCost(s, id) <= 0.05 * s.res.compute; i++) buy(s, id);
+  for (const id of ['starhive', 'bhcore', 'simciv', 'shipyard', 'relay', 'voidstation', 'filtap', 'maxwell', 'revcomp', 'ember', 'archive']) for (let i = 0; i < 5 && buildingOpen(s, id) && buildingCost(s, id) <= 0.05 * s.res.compute; i++) buy(s, id);
 }
 function automate(s, r) {
   const A_ = s.auto;
@@ -1232,6 +1378,7 @@ function automate(s, r) {
     if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
     if (s.age >= 5) for (const w of WORLD_IDS) if (!s.settled.includes(w) && s.res.materials >= settleCost(s, w)) settle(s, w);
     if (s.age >= 8) localAuto(s);   // first of all: a seed ship is the one thing that can't wait
+    if (s.age >= 9) webAuto(s);
     if (s.age >= 7) cosmicAuto(s, r);   // first: the swarm is endless and would eat the materials
     if (s.age >= 6) { if (s.res.materials >= layerCost(s)) buildLayer(s); for (let i = 0; i < 20 && (s.age < 7 || s.prestige.swarm < 60) && s.res.materials >= swarmCost(s); i++) launchSwarm(s); }
   }
@@ -1250,12 +1397,35 @@ function automate(s, r) {
       buy(s, id);
     }
   }
+  if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj && machine(s)) return;
   if (A_.distill && autoOpen(s, 'distill')) {
     const k = knowledgePending(s);
     if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll)) distill(s);
   }
 }
 
+// the Machine: true when it reset something (the rest of this second's automation waits for the next)
+export function setMachine(s, key, val) {
+  const opts = MACHINE_OPTS[key];
+  if (!opts) return 'Unknown setting.';
+  if (!s.trans.eras) return 'The Machine opens after your first Transcendence.';
+  const v = opts.find((o) => String(o) === String(val));
+  if (v === undefined) return 'Not one of the choices.';
+  s.trans.machine[key] = v;
+  return null;
+}
+function machine(s) {
+  const MC = s.trans.machine, P = s.prestige, lvl = MACHINE_OPTS.preset.indexOf(MC.preset);
+  // every preset climbs, but only below the Cosmic Age: past it the run is on its way to The Local Mind
+  if (s.age < 7 && has(s, 'solarmind') && legacyGain(s) >= Math.max(1, MC.migAt * P.legacyAll) && !greatMigration(s)) return true;
+  if (s.age < 7 && has(s, 'asi') && shardGain(s) + overflowShards(s) >= Math.max(1, MC.singAt * P.shardsAll) && !singularity(s)) return true;
+  if (lvl >= 3 && has(s, 'theproof') && axiomGain(s) >= MC.transAt && !transcend(s)) return true;
+  if (lvl >= 2) {
+    for (let more = true; more;) { more = false; const id = UNODE_IDS_.filter((u) => !uNeed(s, u)).sort((a, b) => uCost(s, a) - uCost(s, b))[0]; if (id && !uBuy(s, id)) more = true; }
+    if (has(s, 'localmind') && foldGain(s) >= 1 && !nextGalaxy(s) && !P.ships.length && !fold(s, MC.focus)) return true;
+  }
+  return false;
+}
 // ── for the page
 export const year = (s) => { const a = AGES[s.age], next = AGES[s.age + 1]; return Math.min(a.year + Math.floor((s.t - s.ageT) / 600), next ? next.year - 1 : Infinity); };
 // a short hash of the whole state: two saves with the same fingerprint are the same game

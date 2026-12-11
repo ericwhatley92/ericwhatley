@@ -2,18 +2,18 @@
 // IndexedDB holds the game and rotating recovery points; export writes a gzipped, checksummed file;
 // import verifies, migrates and validates before loading. Saves never expire: migrations[v] upgrades
 // a save from version v to v + 1, and shipped migrations are never edited.
-import { VERSION, CONTENT_VERSION } from './sim.js';
+import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE } from './sim.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS, SIM_NEWS } from '../content/news.js';
 import { NODES, prereqOk, lockedBy } from '../content/tree.js';
-import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH, GALAXIES, GALAXY_IDS } from '../content/ages.js';
+import { POLICIES, RING, WORLDS, LAYERS, GALAXY, BH, GALAXIES, GALAXY_IDS, FILAMENTS, BEK } from '../content/ages.js';
 import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
-import { UNODES, FOCUS, MAX_WORLDS } from '../content/multiverse.js';
-import { LAWS, HARMONIES, THEOREMS, TIERS as T_TIERS, ANODES } from '../content/transcendence.js';
+import { UNODES, FOCUS, MAX_WORLDS, HEX_CELLS } from '../content/multiverse.js';
+import { LAWS, HARMONIES, THEOREMS, TIERS as T_TIERS, ANODES, ENDINGS as ENDING_TEXT } from '../content/transcendence.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
 export const FORMAT = 'recursion-save';
@@ -162,6 +162,20 @@ export const migrations = {
       conj: null, era: { folds: s.multi.folds, proofs: 0, uk: Math.floor(s.multi.ukAll) }, write: false, note: null };
     return s;
   },
+  // v10 → v11 (content r11.0): Ages IX–X and the ending. Filaments wired and the Bekenstein Engine's stages
+  // (kept through distillations, like the galaxies), this universe's entropy and dark, and how many Recursions
+  // deep you are, with the endings seen. A Conjecture's held universe gets the same.
+  10: (s) => {
+    s.v = 11; s.content = 'r11.0';
+    const up = (x) => { Object.assign(x.prestige, { filaments: 0, bek: 0 }); x.cosmos = { entropy: 0, dark: 0, hold: 0, ended: false }; };
+    up(s);
+    // a Conjecture's held universe is a whole state, version and all: every migration from here on updates it too
+    const H = s.trans.conj?.held;
+    if (H?.prestige) { up(H); if ('v' in H) { H.v = 11; H.content = 'r11.0'; } }
+    Object.assign(s.trans, { depth: 0, endings: [], machine: { preset: 'off', singAt: 2, migAt: 2, focus: 'uk', transAt: 10 }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } });
+    s.multi.worlds.forEach((w, i) => { w.cell = i; });   // the Manifold: in order, from the middle out
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -177,18 +191,24 @@ export function migrate(state, table = migrations, target = VERSION) {
 
 // ── structural checks on anything loaded from outside
 // Transcendence; a Conjecture's held universe is checked as a whole state of its own
-const NOTE_KINDS = new Set(['proved', 'failed', 'harmony']);
+const NOTE_KINDS = new Set(['proved', 'failed', 'harmony', 'dailyok', 'dailyfail']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper']);   // the plain ones carry no id
+const ENDINGS = new Set(Object.keys(ENDING_TEXT));
 function validateTrans(s) {
   const T = s.trans, nat = (x) => Number.isInteger(x) && x >= 0, obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
   if (!obj(T) || !fin(T.axioms) || T.axioms < 0 || !fin(T.axiomsAll) || T.axiomsAll < T.axioms - 1e-6 || !nat(T.eras)) return 'transcendence';
   if (!idsOf(T.tree, ANODES) || !obj(T.lv) || Object.entries(T.lv).some(([id, n]) => !ANODES[id]?.repeat || !nat(n) || !T.tree.includes(id))) return 'axiom tree';
   if (!idsOf(T.known, LAWS) || !idsOf(T.active, LAWS) || T.active.some((id) => !T.known.includes(id)) || T.active.length > 12 || !idsOf(T.harm, HARMONIES)) return 'laws';
-  if (!obj(T.theorems) || Object.entries(T.theorems).some(([id, n]) => !THEOREMS[id] || !Number.isInteger(n) || n < 1 || n > T_TIERS)) return 'theorems';
+  if (!nat(T.depth) || T.depth > 1000 || !Array.isArray(T.endings) || T.endings.some((e) => !ENDINGS.has(e)) || new Set(T.endings).size !== T.endings.length) return 'recursion depth';
+  const top = T_TIERS + T.depth, MC = T.machine, D = T.daily;
+  if (!obj(MC) || Object.keys(MC).length !== Object.keys(MACHINE_OPTS).length || Object.entries(MC).some(([k, v]) => !MACHINE_OPTS[k]?.includes(v))) return 'the Machine';
+  if (!obj(D) || !(D.date === '' || DAILY_RE.test(D.date)) || typeof D.done !== 'boolean' || !nat(D.streak) || !nat(D.best) || !nat(D.proved) || D.streak > D.best || D.best > D.proved) return 'daily';
+  if (!obj(T.theorems) || Object.entries(T.theorems).some(([id, n]) => !THEOREMS[id] || !Number.isInteger(n) || n < 1 || n > top)) return 'theorems';
   if (!obj(T.era) || !nat(T.era.folds) || !nat(T.era.proofs) || !fin(T.era.uk) || T.era.uk < 0 || typeof T.write !== 'boolean') return 'transcendence';
-  if (T.note !== null && !(obj(T.note) && NOTE_KINDS.has(T.note.kind) && typeof T.note.id === 'string')) return 'transcendence';
+  if (T.note !== null && !(obj(T.note) && ((NOTE_KINDS.has(T.note.kind) && typeof T.note.id === 'string') || NOTE_PLAIN.has(T.note.kind)))) return 'transcendence';
   const C = T.conj;
   if (C !== null) {
-    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > T_TIERS || !fin(C.t0) || !obj(C.held) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
+    if (C?.daily !== undefined && !(obj(C.daily) && DAILY_RE.test(C.daily.date) && idsOf(C.daily.laws, LAWS) && C.daily.laws.length === 3)) return 'conjecture';
+    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > top || !fin(C.t0) || !obj(C.held) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
     const back = validateState({ ...s, ...C.held, trans: { ...T, conj: null } });
     if (back) return `conjecture (the universe set aside: ${back})`;
   }
@@ -203,7 +223,7 @@ export function validateState(s) {
   if (typeof s.content !== 'string') return 'content';
   if (!Number.isInteger(s.seed) || s.seed < 0 || !s.rng || !Number.isInteger(s.rng.r)) return 'random state';
   if (!nn(s.t) || !nn(s.playT) || !nn(s.acc) || s.acc > 1.01 || !nn(s.ageT) || s.ageT > s.t + 1e-6) return 'time';
-  if (!Number.isInteger(s.age) || s.age < 1 || s.age > 8) return 'age';
+  if (!Number.isInteger(s.age) || s.age < 1 || s.age > 10) return 'age';
   if (!s.res || ['compute', 'capital', 'research', 'robots', 'materials'].some((k) => !nn(s.res[k]))) return 'resources';
   if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
@@ -213,11 +233,15 @@ export function validateState(s) {
   if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > 1e4 || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
   if (!idsOf(G.reached, GALAXIES) || !Array.isArray(G.ships) || G.ships.length > GALAXY_IDS.length || G.ships.some((x) => !GALAXIES[x?.g] || !fin(x.at) || G.reached.includes(x.g))
     || new Set(G.ships.map((x) => x.g)).size !== G.ships.length) return 'seed ships';
+  if (!Number.isInteger(G.filaments) || G.filaments < 0 || G.filaments > FILAMENTS.n || !Number.isInteger(G.bek) || G.bek < 0 || G.bek > BEK.stages.length) return 'cosmic web';
+  const K = s.cosmos;
+  if (!K || typeof K !== 'object' || !(fin(K.entropy) && K.entropy >= 0 && K.entropy <= 100) || !nn(K.dark) || !nn(K.hold) || K.hold > K.dark + 1e-6 || typeof K.ended !== 'boolean') return 'entropy';
   const U = s.multi;
   if (!U || typeof U !== 'object' || !Number.isInteger(U.folds) || U.folds < 0 || !fin(U.uk) || U.uk < 0 || !fin(U.ukAll) || U.ukAll < U.uk - 1e-6
     || !idsOf(U.tree, UNODES) || !U.lv || typeof U.lv !== 'object' || Object.entries(U.lv).some(([id, n]) => !UNODES[id]?.repeat || !Number.isInteger(n) || n < 0 || !U.tree.includes(id))
     || !Array.isArray(U.worlds) || U.worlds.length > MAX_WORLDS || U.worlds.length > U.folds
-    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 8 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus] || (w.laws !== undefined && !idsOf(w.laws, LAWS)))
+    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 10 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus] || (w.laws !== undefined && !idsOf(w.laws, LAWS)) || !(Number.isInteger(w.cell) && w.cell >= 0 && w.cell < HEX_CELLS.length))
+    || new Set(U.worlds.map((w) => w.cell)).size !== U.worlds.length
     || !idsOf(U.keys, NODES) || U.keys.some((id) => !NODES[id].group || NODES[id].cur || !s.prestige.tree.includes(id))) return 'multiverse';
   const why = validateTrans(s);
   if (why) return why;
@@ -236,7 +260,7 @@ export function validateState(s) {
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
   if (st.siPick !== undefined && !(st.siPick === 'now' || st.siPick === 'later') || (st.siPick !== undefined && st.siAt == null)) return 'stats';
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
-  if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 8)) return 'stats';
+  if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 10)) return 'stats';
   if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';
   if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id)))))) return 'cosmetics';
   if (st.treeV !== undefined && st.treeV !== 2) return 'stats';
