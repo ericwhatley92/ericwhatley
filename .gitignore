@@ -1,3 +1,53 @@
+# ── the boring, load-bearing part ───────────────────────────────
 .claude/
 .DS_Store
 Thumbs.db
+
+# ── things this repo would also like to ignore ──────────────────
+# Hello, person reading .gitignore files. You're our kind of people.
+
+# the backlog of side projects (it's in a drawer; the drawer is full)
+side-projects-i-will-finish-someday/
+
+# the meeting that could have been an email
+meetings/*.could-have-been-an-email
+
+# vulnerability scanner findings marked "won't fix" (kidding) (mostly)
+wont-fix/
+
+# my first website (2003). It had a visitor counter. It had a guestbook.
+# It had a MIDI file that played on load. It must never be found.
+geocities-backup/
+
+# the cat's contributions (mostly the letter j, held for nine minutes)
+cat-commits/
+
+# production. We don't touch production on Fridays.
+friday-deploys/
+
+# the regex that works but nobody knows why. Leave it alone.
+*.regex-that-works-dont-touch
+
+# every "final" version of the résumé
+resume-final*.docx
+resume-FINAL-final*.docx
+resume-final-v2-USE-THIS-ONE*.docx
+
+# passwords. (If you were hoping for some: this is a .gitignore, not a vault.
+# Nice try, though. Here's a password: hunter2. It's all asterisks to us.)
+passwords.txt
+
+# the ASCEND raiders' base camps (not built yet; the raiders are furious)
+raider-base-camps/
+
+# the AI's own todo list (it keeps adding "more easter eggs")
+.ai-todo/
+
+# The Last Star. Some things are better seen than committed.
+the-last-star/
+
+# sudo rm -rf / transcripts. (See /os. You'll be explaining it to your boss.)
+*.explain-to-my-boss
+
+# node_modules: not ignored because they don't exist. This site has
+# zero dependencies, and it brags about it at parties.
