@@ -177,7 +177,12 @@ function patchKids(to, from) {
   }
   for (let i = a.length - 1; i >= b.length; i--) a[i].remove();
 }
-function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset; const key = f && (f.buy ?? f.research ?? f.node ?? f.choose ?? f.auto ?? f.tab); morph(el, html); shown[id] = html; if (key) el.querySelector(`[data-buy="${key}"],[data-research="${key}"],[data-node="${key}"],[data-choose="${key}"],[data-auto="${key}"]`)?.focus(); } }
+function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset;
+  // put focus back on the same control: same attribute, same value. (Matching the value alone sent the focus
+  // from the Distill tab to the Auto-distill checkbox, data-auto="distill", and scrolled the page down to it.)
+  const k = f && ['buy', 'research', 'node', 'choose', 'auto'].find((a) => f[a] !== undefined);
+  morph(el, html); shown[id] = html;
+  if (k && !el.contains(document.activeElement)) el.querySelector(`[data-${k}="${CSS.escape(f[k])}"]`)?.focus({ preventScroll: true }); } }
 // ── the world beside the game: life in the gutters, the cards' frames, and the moments of a reset
 let bgCtl = null, lifeCtl = null, curWorld = null, resetsOf = null, resets = null;
 function pokeLife(kind, reward) {
