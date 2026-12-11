@@ -76,6 +76,7 @@ function resetRun(s) {
   s.events.active = null; s.events.done = []; s.events.next = FIRST_EVENT;
   // what the specialization trees start every run with
   for (const id of s.prestige.tree) applyStart(s, id);
+  unstick(s);
 }
 // a node's head start; also given at once when the node is bought mid-run, so it never waits for the next reset
 function applyStart(s, id) {
@@ -404,6 +405,7 @@ function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats
 
 function second(s, r) {
   if (s.stats.treeV !== 2) treeRefund(s);
+  unstick(s);
   if (!(s.stats.maxAge >= s.age)) s.stats.maxAge = Math.max(s.age, maxAge(s));
   // the decree, AI is now SI (ui/si.js): at the end of the AGI Age, as the Superintelligence Age begins (Eric;
   // it used to wait for Superintelligence itself, the end of Age III)
@@ -637,8 +639,13 @@ export function buyUpgrade(s, id) {
   s.stats.streak = 0;
   return null;
 }
+export const clicksOff = (s) => hasNode(s, 'noClick') || conjIs(s, 'uncomputable');
+// clicking off and nothing that computes (Hands off kept through a fold without Warm start; The Uncomputable,
+// whose universe starts bare): one of Grandma's laptops, or the run could never begin. Every second too, so a
+// save stuck before r11.1 frees itself.
+function unstick(s) { if (clicksOff(s) && !Object.values(s.b).some((n) => n > 0)) s.b.oldlaptop = 1; }
 export function click(s) {
-  if (hasNode(s, 'noClick') || conjIs(s, 'uncomputable')) return 0;
+  if (clicksOff(s)) return 0;
   const r = rates(s);
   let v = r.click;
   // the trees: critical clicks (×10), fast clicks stacking (combo), clicks that also do research

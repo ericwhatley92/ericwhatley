@@ -683,6 +683,20 @@ test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending 
   const bad4 = structuredClone(s); bad4.trans.conj.held.cosmos.hold = 5; bad4.trans.conj.held.cosmos.dark = 1; ok(/universe set aside: entropy/.test(Save.validateState(bad4) ?? ''), Save.validateState(bad4));
   const bad3 = structuredClone(s); bad3.trans.conj = null; bad3.cosmos.entropy = 120; eq(Save.validateState(bad3), 'entropy');
 });
+test('clicking off never strands a run: Hands off kept through a fold, and The Uncomputable, start with a laptop', async () => {
+  // the bot found it: Hands off is a keystone, kept through a fold, but Warm start before it isn't
+  const s = proofReady(); s.prestige.tree.push('c_k2'); s.multi.keys = ['c_k2'];
+  eq(S.fold(s, 'compute', ['c_k2']), null); ok(s.prestige.tree.includes('c_k2'), 'the keystone came along');
+  eq(S.click(s), 0, 'no clicking'); eq(s.b.oldlaptop, 1, 'one of Grandma’s laptops');
+  for (let i = 0; i < 600; i++) S.step(s, 1);
+  ok((s.b.oldlaptop ?? 0) + (s.b.laptop ?? 0) > 1 || s.res.compute >= 14, `it gets going (${JSON.stringify(s.b)}, ${s.res.compute})`);
+  // a save stuck before the fix frees itself within a second
+  s.b = {}; s.res.compute = 0; S.step(s, 1); eq(s.b.oldlaptop, 1, 'unstuck on load');
+  const u = proofReady(); u.tech.push('theproof'); eq(S.transcend(u), null); eq(S.startConj(u, 'uncomputable'), null);
+  eq(u.b.oldlaptop ?? 0, 1, 'The Uncomputable starts with one too');
+  S.abandonConj(u);
+});
+
 test('the Manifold: universes fill from the middle, neighbors help (kin and pairings), and moving one swaps', async () => {
   const { HEX_CELLS, hexNeighbors, KIN, PAIR } = await import('../content/multiverse.js');
   eq(HEX_CELLS.length, 91); eq(hexNeighbors(0).length, 6); ok(hexNeighbors(0).every((c) => c >= 1 && c <= 6), 'the first ring');
