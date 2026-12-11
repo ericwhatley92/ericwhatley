@@ -415,7 +415,7 @@ const modName = (k) => MOD_NAMES[k] ?? (k.startsWith('b:') ? BUILDINGS[k.slice(2
 // ── Distill: prestige, the trees, automation
 export function paneDistill(s) {
   const P = s.prestige, k = S.knowledgePending(s), total = S.knowledgeTotal(s);
-  const nextAt = ((total + 1) / S.knowGain(s)) ** 3 * KNOW_DIV;
+  const nextAt = ((Math.max(total, P.knowledgeAll) + 1) / S.knowGain(s)) ** 3 * KNOW_DIV;   // the next point that counts
   const off = S.offlineRule(s);
   return `${conjBanner(s)}<div class="prestige">
       <p class="kicker">Prestige · layer 1 of 5</p><h2>Model Distillation</h2>
@@ -715,7 +715,7 @@ export function paneRecords(s, ctx) {
 }
 
 // ── numbers that change every frame
-function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.perSec >= KNOW_FAST ? 1 : k.frac; }
+function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.behind ? Math.min(1, k.x / (s.prestige.knowledgeAll + 1)) : k.perSec >= KNOW_FAST ? 1 : k.frac; }
 // Auto-invest's card: what's spare, what's held back and why, and when the next venture is bought
 function shopWhy(s, r) {
   const h = S.shopHold(s, r), id = S.nextVenture(s), at = S.autoNum(s, 'shopAt') / 100;
@@ -737,7 +737,8 @@ export function live(s, r, extra) {
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
     migBtn: `Begin The Great Migration for +${num(S.legacyGain(s), 0)} Legacy`,
-    knowNext: kp.perSec >= KNOW_FAST ? `+${num(kp.perSec * 60)} Knowledge a minute` : `${pct(kp.frac)} of the way to the next point${kp.perSec > 0 ? `, about ${dur((1 - kp.frac) / kp.perSec)} away` : ''}`,
+    knowNext: kp.behind ? `Catching up: this run is at ${num(kp.x, 0)} of the ${num(s.prestige.knowledgeAll, 0)} you’ve earned${kp.perSec > 0 ? `, about ${dur(kp.behind / kp.perSec)} to go` : ''}. Your Knowledge × is lower than when you last distilled (Compound interest grows with each breakthrough and starts over each run), so nothing new counts until then.`
+      : kp.perSec >= KNOW_FAST ? `+${num(kp.perSec * 60)} Knowledge a minute` : `${pct(kp.frac)} of the way to the next point${kp.perSec > 0 ? `, about ${dur((1 - kp.frac) / kp.perSec)} away` : ''}`,
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,
     research: num(s.res.research), researchRate: `+${num(r.research)}/s`,

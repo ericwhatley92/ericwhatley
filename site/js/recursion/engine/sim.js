@@ -808,10 +808,13 @@ export const ackWon = (s) => { s.flags.wonSeen = true; return null; };
 // ── prestige layer 1: Model Distillation
 export const knowGain = (s) => M(s, 'know') * (1 + A(s, 'knowDepth')) * 1.1 ** (s.b.archive ?? 0);
 export const knowledgeTotal = (s) => Math.floor(Math.cbrt(s.stats.computeCycle / KNOW_DIV) * knowGain(s) + 1e-9);
-// progress toward the next Knowledge point (0–1, even in points), and points per second at this compute rate
+// progress toward the next Knowledge point (0–1, even in points), and points per second at this compute rate.
+// behind: how far this cycle's total is under what's already been earned (the × can be lower than at the last
+// distill: Compound interest grows with each breakthrough and starts over), which must be made up first
 export function knowProgress(s, rate) {
   const cc = s.stats.computeCycle, x = Math.cbrt(cc / KNOW_DIV) * knowGain(s);
-  return { frac: x - Math.floor(x + 1e-9), perSec: cc > 0 ? (knowGain(s) / 3) * Math.cbrt(1 / KNOW_DIV) * cc ** (-2 / 3) * rate : 0 };
+  const behind = Math.max(0, s.prestige.knowledgeAll - Math.floor(x + 1e-9));
+  return { x, behind, frac: x - Math.floor(x + 1e-9), perSec: cc > 0 ? (knowGain(s) / 3) * Math.cbrt(1 / KNOW_DIV) * cc ** (-2 / 3) * rate : 0 };
 }
 export const knowledgePending = (s) => Math.max(0, knowledgeTotal(s) - s.prestige.knowledgeAll);
 export function distill(s) {
