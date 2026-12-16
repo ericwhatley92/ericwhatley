@@ -13,6 +13,7 @@ import { globeImage, makeTex } from './globe.js';
 import { lookOf } from './cosmos.js';
 import { achCount } from '../content/achievements.js';
 const HEIGHT = 120, FPS = 24;
+const STRIPS = ['room', 'garage', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];   // the backdrop for each age, I to X
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
   return (h >>> 0) / 4294967296; };
@@ -139,7 +140,7 @@ export function startDiorama(canvas, read, opts = {}) {
   // painted props (art packs 9-11, docs/RECURSION-IMAGES-LAB.md): each stands where its drawing stood, the animation
   // stays drawn on top, and a prop keeps its drawing until its picture has loaded
   const PICS = {};
-  const pic = (n) => { let im = PICS[n]; if (!im) { im = PICS[n] = new Image(); im.onload = () => { stillKey = ''; }; im.src = `/assets/recursion/${n.startsWith('hz-') ? 'scenes' : 'room'}/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };
+  const pic = (n) => { let im = PICS[n]; if (!im) { im = PICS[n] = new Image(); im.onload = () => { stillKey = ''; }; im.src = `/assets/recursion/${n.startsWith('hz-') || n.startsWith('strip-') ? 'scenes' : 'room'}/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };
   const wid = (n, h) => { const im = pic(n); return im ? (h * im.naturalWidth) / im.naturalHeight : 0; };
   const put = (n, x, y, h) => { const im = pic(n); if (!im) return 0; const w = wid(n, h); c.drawImage(im, x, y - h, w, h); return w; };   // standing on y, left edge x
   const tile = (n, y, h, tw = h) => { const im = pic(n); if (!im) return false; for (let x = 0; x < W; x += tw) c.drawImage(im, x, y, tw + 0.5, h); return true; };
@@ -183,7 +184,8 @@ export function startDiorama(canvas, read, opts = {}) {
   }
   function indoor(b, t) {
     box(0, 0, W, HEIGHT, '#1a1613');
-    if (tile('r-wall', 0, HEIGHT - 20)) { c.globalAlpha = 0.55; box(0, 0, W, HEIGHT - 20, '#0d0a08'); c.globalAlpha = 1; }   // the old wallpaper, dim: one bare bulb lights this room
+    if (tile('strip-room', 0, HEIGHT, HEIGHT * 10)) { c.globalAlpha = 0.35; box(0, 0, W, HEIGHT, '#0d0a08'); c.globalAlpha = 1; }   // the painted room (art pack 14a), dim: one bare bulb
+    else if (tile('r-wall', 0, HEIGHT - 20)) { c.globalAlpha = 0.55; box(0, 0, W, HEIGHT - 20, '#0d0a08'); c.globalAlpha = 1; }   // the old wallpaper, dim: one bare bulb lights this room
     else {
       c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 1;
       for (let k = 0; k < 7; k++) { const x = hash('crack' + k) * W, y = 10 + hash('cy' + k) * 50; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y + 9); c.lineTo(x + 2, y + 18); c.lineTo(x + 9, y + 26); c.stroke(); }
@@ -362,11 +364,13 @@ export function startDiorama(canvas, read, opts = {}) {
     const L = look(), g = c.createLinearGradient(0, 0, 0, HEIGHT);   // the sky shifts through the age with the page's colors
     g.addColorStop(0, L.top); g.addColorStop(1, L.bot);
     c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT);
-    if (tile(s.age >= 6 ? 'hz-stars' : s.age >= 4 ? 'hz-orbit' : 'hz-city', 0, HEIGHT, HEIGHT * 4)) { c.globalAlpha = 0.3; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }   // the far horizon (art pack 11), tinted toward the age's sky
+    const strip = tile(`strip-${STRIPS[Math.max(1, Math.min(STRIPS.length, s.age)) - 1]}`, 0, HEIGHT, HEIGHT * 10);   // one painted backdrop per age (art pack 14a)
+    if (strip) { c.globalAlpha = 0.15; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }
+    else if (tile(s.age >= 6 ? 'hz-stars' : s.age >= 4 ? 'hz-orbit' : 'hz-city', 0, HEIGHT, HEIGHT * 4)) { c.globalAlpha = 0.3; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }   // the far horizon (art pack 11), tinted toward the age's sky
     const h = c.createLinearGradient(0, HEIGHT * 0.45, 0, HEIGHT);   // a horizon glow that grows as the age goes on
     h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(1, L.glow);
     c.globalAlpha = 0.06 + 0.16 * L.p; c.fillStyle = h; c.fillRect(0, HEIGHT * 0.45, W, HEIGHT * 0.55); c.globalAlpha = 1;
-    for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);
+    if (!(strip && s.age <= 2)) for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);   // no stars on the garage ceiling
     const b = s.b;
     if (s.age >= 4 || b.lunarfab) {   // the Moon, with factory lights as you build them
       const mx = W - 46, my = 24; globe(s, 'moon', mx, my, 13, t); hit(b.lunarfab ? 'lunarfab' : 'moon', mx - 15, my - 15, 30, 30);

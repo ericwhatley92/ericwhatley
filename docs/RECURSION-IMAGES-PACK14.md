@@ -24,7 +24,7 @@ brands anywhere.
 
 ---
 
-## Pack 14a: the story strip (9 images, opaque, wide)
+## Pack 14a: the story strip (9 images, opaque, wide) (done, 2026-12-16)
 
 The long thin scene under the chip, one backdrop per stretch of the game. The game draws your machines in
 front of them, so they hold only the setting. Claude cuts a 1200 × 120 band from each.
@@ -48,7 +48,7 @@ front of them, so they hold only the setting. Claude cuts a 1200 × 120 band fro
 
 ---
 
-## Pack 14b: galaxies (17 images)
+## Pack 14b: galaxies (17 images) (done, 2026-12-16)
 
 The Milky Way you spread through in the Cosmic Age, the Local Group you send seed ships to, and the kinds of
 galaxy that fill the universe view. Our own galaxy is a top-down portrait (the game puts your star systems on
@@ -80,7 +80,7 @@ top of it); the others are small portraits on transparent backgrounds.
 
 ---
 
-## Pack 14c: stars, the Sun and the black hole (9 images, transparent)
+## Pack 14c: stars, the Sun and the black hole (9 images, transparent) (done, 2026-12-16)
 
 The Sun in the Solar System view, the stars of the systems you open in the galaxy, and the black hole of the
 Cosmic Age. The game spins and scales them.
@@ -102,7 +102,7 @@ Cosmic Age. The game spins and scales them.
 
 ---
 
-## Pack 14d: planet textures (13 images, opaque)
+## Pack 14d: planet textures (13 images, opaque) (done, 2026-12-16)
 
 Wrapped around the spinning globes, so each must be a flat map of the whole surface: left edge meets right
 edge, the top row is the north pole and the bottom the south. These replace the 1024 × 512 textures with

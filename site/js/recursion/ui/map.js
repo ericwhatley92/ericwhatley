@@ -573,9 +573,9 @@ function drawSystem(g, s, things, t, col, sel) {
   g.strokeStyle = col.dark ? 'rgba(150,170,200,0.18)' : 'rgba(60,80,110,0.25)'; g.lineWidth = 1;
   for (const r of [...Object.values(ORBIT), ...Object.values(EXTRA)]) { g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); g.stroke(); }
   // the Sun, its Matrioshka shells and the swarm
-  const sun = g.createRadialGradient(cx, cy, 4, cx, cy, 60);
-  sun.addColorStop(0, '#fff6d0'); sun.addColorStop(0.45, '#ffc44d'); sun.addColorStop(1, 'rgba(255,170,40,0)');
-  g.fillStyle = sun; g.beginPath(); g.arc(cx, cy, 60, 0, 7); g.fill();
+  const sunPic = spic('star-sun');
+  if (sunPic) spaceImg(g, sunPic, cx, cy, 118, 118, t * 0.00002);
+  else { const sun = g.createRadialGradient(cx, cy, 4, cx, cy, 60); sun.addColorStop(0, '#fff6d0'); sun.addColorStop(0.45, '#ffc44d'); sun.addColorStop(1, 'rgba(255,170,40,0)'); g.fillStyle = sun; g.beginPath(); g.arc(cx, cy, 60, 0, 7); g.fill(); }
   for (let i = 0; i < (P.layers ?? 0); i++) { g.strokeStyle = `rgba(255,214,120,${0.55 - i * 0.1})`; g.lineWidth = 2.5; g.setLineDash([3, 3]); g.beginPath(); g.arc(cx, cy, 40 + i * 9, 0, 7); g.stroke(); }
   g.setLineDash([]);
   const sw = Math.min(160, Math.ceil(Math.sqrt(P.swarm ?? 0) * 6));
@@ -614,7 +614,8 @@ function drawWorld(g, s, lv, things, t, col, sel) {
   for (const th of things) regionMark(g, th, t, col, sel);
 }
 function drawGalaxy(g, s, things, t, col, sel) {
-  const G = galaxy(s.seed), lit = litStars(s.prestige.systems ?? 0);
+  const G = galaxy(s.seed), lit = litStars(s.prestige.systems ?? 0), mw = spic('gal-milkyway');
+  if (mw && col.dark) spaceImg(g, mw, W / 2, H / 2, 760, 760 * 0.62, 0, 0.75, true);
   const core = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, 120);
   core.addColorStop(0, 'rgba(255,240,210,0.9)'); core.addColorStop(1, 'rgba(255,220,170,0)');
   g.fillStyle = core; g.beginPath(); g.ellipse(W / 2, H / 2, 120, 80, 0, 0, 7); g.fill();
@@ -636,9 +637,12 @@ function drawGalaxy(g, s, things, t, col, sel) {
   }
   for (const th of things) {
     if (th.key === 'bh') {
-      const m = Math.min(1, s.prestige.bh / 50), r0 = 5 + m * 8;
-      g.strokeStyle = 'rgba(255,160,80,0.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(th.x, th.y, r0 * 2.2, r0 * 0.7, (t / 3000) % 7, 0, 7); g.stroke();
-      g.fillStyle = '#000'; g.beginPath(); g.arc(th.x, th.y, r0, 0, 7); g.fill();
+      const m = Math.min(1, s.prestige.bh / 50), r0 = 5 + m * 8, bp = spic('blackhole');
+      if (bp) spaceImg(g, bp, th.x, th.y, r0 * 6, r0 * 6, Math.sin(t / 4000) * 0.15);
+      else {
+        g.strokeStyle = 'rgba(255,160,80,0.8)'; g.lineWidth = 3; g.beginPath(); g.ellipse(th.x, th.y, r0 * 2.2, r0 * 0.7, (t / 3000) % 7, 0, 7); g.stroke();
+        g.fillStyle = '#000'; g.beginPath(); g.arc(th.x, th.y, r0, 0, 7); g.fill();
+      }
     }
     if (th.key === 'sims') { const n = Math.min(12, s.b.simciv); for (let i = 0; i < n; i++) { const x = th.x - 14 + (i % 4) * 9, y = th.y - 8 + Math.floor(i / 4) * 9, k = 0.5 + 0.5 * Math.sin(t / 500 + i); g.fillStyle = `rgba(160,220,255,${0.5 + 0.4 * k})`; g.fillRect(x, y, 6, 6); } }
     if (th.key === 'hives') { const R = rng(hash(s.seed, 'hives')), n = Math.min(14, 2 + Math.ceil(Math.log2(1 + s.b.starhive))); g.fillStyle = '#ffb454'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(th.x + (R() - 0.5) * 34, th.y + (R() - 0.5) * 22, 2.4, 0, 7); g.fill(); } }
@@ -710,8 +714,9 @@ function drawStar(g, s, lv, things, t, col, sel) {
   const sys = systemOf(s.seed, lv.gi, lv.si), st = sys.star, cx = W / 2, cy = H / 2, sr = 20 + 14 * Math.min(2, st.size);
   g.strokeStyle = col.dark ? 'rgba(150,170,200,0.18)' : 'rgba(60,80,110,0.25)'; g.lineWidth = 1;
   for (const th of things) if (th.rr) { g.beginPath(); g.ellipse(cx, cy, th.rr, th.rr * 0.55, 0, 0, 7); g.stroke(); }
-  const glow = g.createRadialGradient(cx, cy, 2, cx, cy, sr * 2.2); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.35, st.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, sr * 2.2, 0, 7); g.fill();
+  const sp = spic(starPic(s.seed, lv.gi, lv.si, st));
+  if (sp) spaceImg(g, sp, cx, cy, sr * 3.4, sr * 3.4, t * 0.00002);
+  else { const glow = g.createRadialGradient(cx, cy, 2, cx, cy, sr * 2.2); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.35, st.color); glow.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, sr * 2.2, 0, 7); g.fill(); }
   for (const th of things) {
     if (th.key === 'sun') { if (th === sel) ring(g, th, col.accent, true); label(g, th.label, cx, cy + sr * 2.2 + 8, col, 13); continue; }
     const q = sys.planets[+th.key.slice(1)];
@@ -733,7 +738,8 @@ function drawGPlanet(g, s, lv, things, t, col, sel) {
 }
 // another galaxy: its shape, its stars (pickable once you zoom in)
 function drawOGalaxy(g, s, lv, things, t, col, sel) {
-  const G = galaxyStars(s.seed, lv.gi), sh = G.shape;
+  const G = galaxyStars(s.seed, lv.gi), sh = G.shape, u = universeOf(s.seed)[lv.gi], op = u && spic(galPic(u, lgShown(s) && localGroup(s.seed).get(lv.gi), s.seed));
+  if (op) spaceImg(g, op, W / 2, H / 2, 720, 720 * (sh.type === 'elliptical' ? 0.7 : sh.tilt + 0.15), 0, 0.7);
   const core = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, 110); core.addColorStop(0, `hsla(${sh.hue - 170},80%,90%,0.9)`); core.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = core; g.beginPath(); g.ellipse(W / 2, H / 2, 110, 110 * sh.tilt + 20, 0, 0, 7); g.fill();
   for (const st of G.stars) { g.fillStyle = `hsl(${sh.hue + (st.m - 0.5) * 60},60%,${60 + st.m * 30}%)`; g.globalAlpha = 0.3 + st.m * 0.5; g.fillRect(st.x - 0.8, st.y - 0.8, 1.6, 1.6); }
@@ -788,11 +794,16 @@ function drawUniverse(g, s, things, t, col, sel) {
   const U = universeOf(s.seed);
   for (const th of things) {
     const u = U[th.key === 'milkyway' ? 0 : +th.key.slice(2)], sh = u.shape, r = th.r;
+    // paintings for yours and the named Local Group only: hundreds of the same spiral would read as stickers
+    const gp = (th.lg || u.gi === 0) && spic(galPic(u, th.lg, s.seed));
+    if (gp) { const w = r * 5; spaceImg(g, gp, th.x, th.y, w, w * (sh.type === 'elliptical' ? 0.8 : Math.min(1, sh.tilt + 0.25)), (hash(s.seed, 'urot', u.gi) % 628) / 100, 1, u.gi === 0); }
+    if (!gp) {
     g.save(); g.translate(th.x, th.y); g.rotate((hash(s.seed, 'urot', u.gi) % 628) / 100);
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.6); gr.addColorStop(0, `hsla(${sh.hue - 170},80%,92%,0.95)`); gr.addColorStop(0.4, `hsla(${sh.hue},60%,70%,0.5)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r * 1.6, r * 1.6 * (sh.type === 'elliptical' ? 0.7 : sh.tilt), 0, 0, 7); g.fill();
     if ((sh.type === 'spiral' || sh.type === 'barred') && r > 6) { g.strokeStyle = `hsla(${sh.hue},70%,80%,0.35)`; g.lineWidth = 1; for (let a = 0; a < sh.arms; a++) { g.beginPath(); for (let f = 0; f <= 1; f += 0.1) { const ang = (a / sh.arms) * 6.28 + f * sh.twist, rr = f * r * 1.5; g.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr * sh.tilt); } g.stroke(); } }
     g.restore();
+    }
     if (th.key === 'milkyway' || th.on || th === sel) ring(g, { ...th, r: r * 1.8 }, th.key === 'milkyway' || th.on ? col.accent : 'rgba(255,214,120,0.8)', th === sel);
   }
   // labels: yours, the one picked, then the Local Group's, skipping any that would land on one already drawn
@@ -812,6 +823,33 @@ function label(g, text, x, y, col, size = 15) {
 // roads where you've built (old tracks in the wild), pads under the plots, and a scatter of small things
 // placed by the seed. Each is drawn once its picture has loaded; until then, the drawing below.
 const RPICS = new Map();
+// pack 14 (2026-12-16): painted galaxies, stars, the Sun and the black hole (assets/recursion/space/). Drawn
+// over the generated dots, never instead of them: everything still comes from your seed; each falls back to
+// the drawn version until its picture has loaded
+const SPICS = new Map();
+const spic = (n) => {
+  if (typeof Image === 'undefined') return null;
+  let i = SPICS.get(n);
+  if (!i) { i = new Image(); i.src = `/assets/recursion/space/${n}.webp`; SPICS.set(n, i); }
+  return i.complete && i.naturalWidth ? i : null;
+};
+// a picture centred at (x, y), w wide, squashed to h, turned by rot; 'lighter' lets a black sky vanish into ours
+function spaceImg(g, im, x, y, w, h, rot = 0, alpha = 1, add = false) {
+  g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.globalAlpha = alpha; if (add) g.globalCompositeOperation = 'lighter';
+  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+}
+// which painted star a seeded star wears: by spectral type, and a rare few remnants and giants (looks only)
+function starPic(seed, gi, si, st) {
+  if (st.sol) return 'star-sun';
+  const k = hash(seed, 'remnant', gi, si) % 1000;
+  if (k < 6) return 'star-neutron';
+  if (k < 30) return 'star-dwarf';
+  if (k < 70 && (st.type === 'M' || st.type === 'K')) return 'star-giant';
+  return { M: 'star-red', K: 'star-orange', G: 'star-sun', F: 'star-white', A: 'star-white', B: 'star-blue' }[st.type] ?? 'star-sun';
+}
+// which painted galaxy: the Local Group by name, the rest by shape
+const galPic = (u, lg, seed) => (lg ? `gal-${lg}` : u.gi === 0 ? 'gal-milkyway'
+  : { spiral: 'gal-spiral', barred: 'gal-spiral', irregular: 'gal-irregular' }[u.shape.type] ?? (hash(seed, 'lenticular', u.gi) % 3 ? 'gal-elliptical' : 'gal-lenticular'));
 const rpic = (n) => {
   if (typeof Image === 'undefined') return null;
   let i = RPICS.get(n);
