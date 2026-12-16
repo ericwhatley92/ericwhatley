@@ -211,6 +211,21 @@ export function localGroup(seed) {
   return lgCache.get(seed);
 }
 const lgShown = (s) => S.maxAge(s) >= 8;
+// the Local Group, drawn: the nearest galaxies are a clump right by ours (they're the nearest), too tight for
+// twelve paintings and names, so the map spreads them on a spiral around the Milky Way, nearest first, each
+// keeping roughly its own side. Looks only: travel times still come from the trip lengths. Unnamed galaxies
+// that would sit on one of them are left off the map
+function lgSpots(s, U) {
+  const out = new Map();
+  out.crowds = () => false;
+  if (!lgShown(s)) return out;
+  const home = galaxyAt(U[0]), lg = [...localGroup(s.seed).keys()], R = rng(hash(s.seed, 'lg-spiral'));
+  let a = R() * 6.283;
+  lg.forEach((gi, i) => { a += 2.399; const r = 78 + i * 15; out.set(gi, { x: home.x + Math.cos(a) * r * 1.25, y: home.y + Math.sin(a) * r * 0.8 }); });
+  const taken = [home, ...out.values()];
+  out.crowds = (u) => u.gi !== 0 && !out.has(u.gi) && taken.some((p) => { const q = galaxyAt(u); return Math.hypot(q.x - p.x, q.y - p.y) < 34; });
+  return out;
+}
 
 // ── turning planets (MV2): how far each globe has turned, kept while the page is open (not saved). A planet
 // first faces its home region (Earth) or its first colony (the other worlds).
@@ -277,7 +292,8 @@ function thingsOf(s, lv, r) {
     return out;
   }
   if (lv.kind === 'universe') {
-    return universeOf(s.seed).map((u) => { const at = galaxyAt(u);
+    const U = universeOf(s.seed), spots = lgSpots(s, U);
+    return U.filter((u) => !spots.crowds(u)).map((u) => { const at = spots.get(u.gi) ?? galaxyAt(u);
       return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: u.name, child: { kind: 'galaxy' }, info: `Yours. You hold ${num(s.prestige.systems ?? 0)} of its star systems.` }
         : lgThing(s, u, at) ?? { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, child: { kind: 'ogalaxy', gi: u.gi }, info: `${({ spiral: 'A spiral', barred: 'A barred spiral', elliptical: 'An elliptical', irregular: 'An irregular' })[u.shape.type]} galaxy. Not yours: every star in it is wild.` }; });
   }
