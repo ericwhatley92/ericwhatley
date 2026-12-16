@@ -7,7 +7,7 @@ import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { CURS, buyable } from './treeview.js';
-import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS, HEX_CELLS, hexNeighbors, pairOf } from '../content/multiverse.js';
+import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS, HEX_CELLS, hexNeighbors, pairOf, KIN, PAIR } from '../content/multiverse.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL, FILAMENTS, FILAMENT_NAMES, BEK, ENT, FADE } from '../content/ages.js';
@@ -555,10 +555,23 @@ function manifold(s) {
   return `<h3>The Manifold</h3><p class="small">Your folded universes, side by side. Neighbors help each other: <b>kin</b> (born under a shared Law) both ×1.25, and a <b>pairing</b> (two focuses that work together, like Knowledge beside Research: a Library) both ×1.2. ${hexPick !== null ? `<b>Universe #${hexPick + 1} picked:</b> click a cell to move it there.` : 'Click a universe, then a cell, to move it.'}</p>
     <div class="manifold" style="width:${w.toFixed(0)}px;height:${h.toFixed(0)}px">${cells}</div>`;
 }
+// why a universe's power is what it is: its neighbors on the Manifold (kin and pairings), for the card
+function manifoldWhy(s, w) {
+  if (w.cell === undefined) return '';
+  const W = s.multi.worlds, why = [];
+  for (const c of hexNeighbors(w.cell)) {
+    const o = W.find((x) => x.cell === c);
+    if (!o) continue;
+    const n = W.indexOf(o) + 1, p = pairOf(w.focus, o.focus);
+    if (p) why.push(`${p} with #${n} ×${PAIR}`);
+    if (w.laws?.some((l) => o.laws?.includes(l))) why.push(`kin with #${n} ×${KIN}`);
+  }
+  return why.length ? ` (the Manifold: ${why.join(', ')})` : '';
+}
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
-  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
+  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}${esc(manifoldWhy(s, w))}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
       <span class="small">${esc(FOCUS[w.focus].desc)} ${w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} an hour.` : `${esc(FOCUS[w.focus].name)} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}.`}</span>
       <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
   const keys = S.keystoneChoices(s).map((id) => `<label class="small"><input type="checkbox" data-keepkey="${id}" ${foldDrop.has(id) ? '' : 'checked'}> ${esc(NODES[id].icon)} ${esc(NODES[id].name)} <span class="muted">(${esc(TREES[NODES[id].tree].name)})</span></label>`).join(' ');
