@@ -8,6 +8,7 @@ export const STAGES = [
   { g: 8, label: 'ORBITAL MIND' }, { g: 9, label: 'LIGHT-LAG MESH' }, { g: 9, label: 'STELLAR ENGINE' },
   { g: 10, label: 'GALACTIC MIND' }, { g: 10, label: 'SEED MIND' }, { g: 11, label: 'COSMIC WEB' }, { g: 12, label: 'LAST LIGHT' },
 ];
+// the die's surface (art pack 15b) is the deepest layer reached: die-1 distilled … die-5 Transcended
 // prestige marks: what every reset you have ever done leaves on the chip, for good (they never reset, and they
 // stack), so a glance tells how far someone has come. m: { d: distills, s: singularities, m: migrations,
 // f: folds, e: Transcendences (eras) }; each layer adds its own piece, and a readout along the top of the die
@@ -88,6 +89,7 @@ export function chipSVG(stage = 1, bling = [], aura = '', marks = {}) {
     ${rings}
     <g class="pins">${pins}</g>
     <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>
+    ${M.tier ? `<clipPath id="dieclip"><rect x="65" y="35" width="230" height="230" rx="19"/></clipPath><image class="die-tex" href="/assets/recursion/core/die-${M.tier}.webp" x="65" y="35" width="230" height="230" preserveAspectRatio="xMidYMid slice" clip-path="url(#dieclip)"/>` : ''}
     ${M.front}
     <rect class="core" x="100" y="70" width="160" height="160" rx="10"/>
     <g transform="translate(0,-30)">${cells}</g>

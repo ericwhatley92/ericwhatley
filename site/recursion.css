@@ -21,10 +21,12 @@ body[data-age="7"] { --accent: #67e8f9; --accent-ink: #062a30; --cell: #0e3a42; 
 :root[data-theme="light"] body[data-age="7"] { --accent: #0e7490; --accent-ink: #fff; --cell: #b9ecf3; }
 :root[data-theme="light"] body[data-age="6"] { --accent: #a16207; --accent-ink: #fff; --cell: #f5e3a8; }
 :root[data-theme="light"] body[data-age="5"] { --accent: #c2410c; --accent-ink: #fff; --cell: #f6cdbd; }
-/* Age IV: a NASA photo of city lights from orbit, faint, behind everything */
-body[data-age="4"] .core, body[data-age="5"] .core, body[data-age="6"] .core, body[data-age="7"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 55%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg');
+/* the card behind the chip: a painting for each age (art pack 15a), faded into the card toward the bottom */
+section.core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 40%, transparent), var(--card) 72%), var(--core-bg, none);
   background-size: 100% 100%, 100% auto; background-position: 0 0, center top; background-repeat: no-repeat; }
-:root[data-theme="light"] body[data-age="4"] .core, :root[data-theme="light"] body[data-age="5"] .core, :root[data-theme="light"] body[data-age="6"] .core, :root[data-theme="light"] body[data-age="7"] .core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 80%, transparent), var(--card) 62%), url('/assets/recursion/orbit-city-lights.jpg'); }
+:root[data-theme="light"] section.core { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--card) 78%, transparent), var(--card) 72%), var(--core-bg, none); }
+body[data-age="1"] { --core-bg: url('/assets/recursion/core/core-1.webp'); } body[data-age="2"] { --core-bg: url('/assets/recursion/core/core-2.webp'); } body[data-age="3"] { --core-bg: url('/assets/recursion/core/core-3.webp'); } body[data-age="4"] { --core-bg: url('/assets/recursion/core/core-4.webp'); } body[data-age="5"] { --core-bg: url('/assets/recursion/core/core-5.webp'); }
+body[data-age="6"] { --core-bg: url('/assets/recursion/core/core-6.webp'); } body[data-age="7"] { --core-bg: url('/assets/recursion/core/core-7.webp'); } body[data-age="8"] { --core-bg: url('/assets/recursion/core/core-8.webp'); } body[data-age="9"] { --core-bg: url('/assets/recursion/core/core-9.webp'); } body[data-age="10"] { --core-bg: url('/assets/recursion/core/core-10.webp'); }
 .ringcard { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; margin: 0 0 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 .ringcard > div { display: flex; flex-direction: column; gap: 2px; }
@@ -479,6 +481,8 @@ body.calm .chip .aura-seeds .ship, body.calm .chip .aura-web circle, body.calm .
 .chip svg.tier3 .pins line, .chip svg.tier4 .pins line, .chip svg.tier5 .pins line { stroke: #d9b25a; }
 .chip .m-fold { fill: none; stroke: var(--accent); stroke-width: 2; }
 .chip .m-era circle { fill: none; stroke: #ffe27a; stroke-width: 1; opacity: .35; } .chip .m-era path { stroke: #ffe27a; stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.chip .die-tex { opacity: .55; pointer-events: none; }
+:root[data-theme="light"] .chip .die-tex { opacity: .3; }
 .chip svg.tier5 .die { fill: color-mix(in srgb, #0b0614 70%, var(--card2)); }
 .chip .m-read { fill: var(--accent); font: 600 10.5px 'JetBrains Mono', monospace; letter-spacing: .06em; opacity: .9; }
 

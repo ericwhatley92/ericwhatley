@@ -28,7 +28,7 @@ converts to WebP and wires them in. No real logos, names or brands anywhere.
 
 ---
 
-## Pack 15a: the backdrop behind the chip, one per age (10 images, opaque, wide)
+## Pack 15a: the backdrop behind the chip, one per age (10 images, opaque, wide) (done, 2026-12-16)
 
 These fill the top of the card that holds the chip. The game fades each one into the card's color toward the
 bottom and draws the chip over the middle, so the middle must stay calm and dark.
@@ -53,7 +53,7 @@ bottom and draws the chip over the middle, so the middle must stay calm and dark
 
 ---
 
-## Pack 15b: the die's surface, one per prestige tier (5 images, opaque, square)
+## Pack 15b: the die's surface, one per prestige tier (5 images, opaque, square) (done, 2026-12-16)
 
 A texture laid inside the chip's die at low strength, so the chip itself shows how deep you've gone. The
 counts readout and marks are drawn over it.
