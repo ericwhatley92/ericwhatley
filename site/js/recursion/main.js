@@ -286,8 +286,9 @@ function drawPanels() {
   // the look follows the lab: the chip's stage, the age's colors, and how hot the place is running
   const stage = R.chipStage(s);
   const aura = auraFor(curWorld?.age ?? s.age);
-  const bling = `${stage}|${s.cos?.chip ?? []}|${aura}`;
-  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? [], aura); }
+  const marks = R.chipMarks(s);
+  const bling = `${stage}|${s.cos?.chip ?? []}|${aura}|${Object.values(marks)}`;
+  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? [], aura, marks); }
   document.body.dataset.age = String(s.age);
   updateLook(s, COSMETICS[s.cos?.skin]?.color ?? null);   // the age's colors, blended by how far through it you are; a shop skin replaces the accent
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));

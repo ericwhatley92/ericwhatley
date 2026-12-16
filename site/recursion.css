@@ -457,6 +457,30 @@ body.scene-big .core { z-index: 61; }
 .chip .aura-galaxy { transform-origin: 180px 150px; animation: chip-orbit 60s linear infinite; }
 .chip .aura-galaxy path { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: .16; stroke-dasharray: 1 9; }
 body.calm .chip .sat-orbit, body.calm .chip .aura-echo, body.calm .chip .aura-star .corona, body.calm .chip .aura-galaxy { animation: none; }
+/* Ages VIII–X around the chip: seed ships leaving, the cosmic web, the last embers */
+.chip .aura-seeds path { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 6; opacity: .3; }
+.chip .aura-seeds ellipse { fill: var(--accent); opacity: .3; }
+.chip .aura-seeds .ship { fill: #ffe36b; animation: chip-seed 9s linear infinite; }
+.chip .aura-seeds .s1 { animation-delay: -2.2s; --sx: 150px; --sy: -90px; } .chip .aura-seeds .s2 { animation-delay: -4.5s; --sx: -156px; --sy: 100px; } .chip .aura-seeds .s3 { animation-delay: -6.7s; --sx: 160px; --sy: 86px; }
+@keyframes chip-seed { from { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } to { transform: translate(var(--sx, -150px), var(--sy, -110px)); opacity: 0; } }
+.chip .aura-web path { stroke: var(--accent); stroke-width: 1.2; fill: none; opacity: .22; }
+.chip .aura-web circle { fill: var(--accent); opacity: .5; animation: chip-knot 5s ease-in-out infinite alternate; }
+.chip .aura-web circle:nth-child(3n) { animation-delay: -2s; }
+@keyframes chip-knot { from { opacity: .2; } to { opacity: .7; } }
+.chip .aura-last .ember-glow { fill: #ff5a36; opacity: .07; }
+.chip .aura-last .ember { fill: #ff7a4a; animation: chip-ember 6s ease-in-out infinite alternate; }
+.chip .aura-last .e1 { animation-delay: -1.5s; } .chip .aura-last .e2 { animation-delay: -3s; } .chip .aura-last .e3 { animation-delay: -4.5s; }
+@keyframes chip-ember { from { opacity: .15; } to { opacity: .8; } }
+body.calm .chip .aura-seeds .ship, body.calm .chip .aura-web circle, body.calm .chip .aura-last .ember { animation: none; }
+/* prestige marks (ui/art.js marksSVG): they stay for good and stack, one look per layer reached */
+.chip .m-trace { fill: none; stroke: var(--accent); stroke-width: 1.6; opacity: .35; }
+.chip .m-sing circle { fill: #05050a; stroke: #b48cff; stroke-width: 2; } .chip .m-sing .h { fill: none; stroke: #e9d8ff; stroke-width: 1; opacity: .7; }
+.chip .m-migr circle { fill: #ffd24a; }
+.chip svg.tier3 .pins line, .chip svg.tier4 .pins line, .chip svg.tier5 .pins line { stroke: #d9b25a; }
+.chip .m-fold { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chip .m-era circle { fill: none; stroke: #ffe27a; stroke-width: 1; opacity: .35; } .chip .m-era path { stroke: #ffe27a; stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.chip svg.tier5 .die { fill: color-mix(in srgb, #0b0614 70%, var(--card2)); }
+.chip .m-read { fill: var(--accent); font: 600 10.5px 'JetBrains Mono', monospace; letter-spacing: .06em; opacity: .9; }
 
 /* ── Lab: the tab counts first-time finds; the research map and the model lineage (ui/render.js paneLab) */
 .tab[data-count]::after { content: attr(data-count); position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 10px; line-height: 15px; font-weight: 700; text-align: center; }

@@ -4,7 +4,38 @@ import { GI } from './icons.js';
 export const STAGES = [
   { g: 3, label: 'i3 · 2013' }, { g: 4, label: 'GPU' }, { g: 5, label: 'ACCELERATOR' },
   { g: 6, label: 'AGI CORE' }, { g: 8, label: 'SELF-DESIGNED' },
+  // Ages IV–X: a stage each, so the chip keeps changing all the way out (render.js chipStage)
+  { g: 8, label: 'ORBITAL MIND' }, { g: 9, label: 'LIGHT-LAG MESH' }, { g: 9, label: 'STELLAR ENGINE' },
+  { g: 10, label: 'GALACTIC MIND' }, { g: 10, label: 'SEED MIND' }, { g: 11, label: 'COSMIC WEB' }, { g: 12, label: 'LAST LIGHT' },
 ];
+// prestige marks: what every reset you have ever done leaves on the chip, for good (they never reset, and they
+// stack), so a glance tells how far someone has come. m: { d: distills, s: singularities, m: migrations,
+// f: folds, e: Transcendences (eras) }; each layer adds its own piece, and a readout along the top of the die
+// gives the counts
+const TRACES = (() => {   // etched traces from the core out to the die's edge (distilled)
+  let p = '';
+  for (let i = 0; i < 6; i++) {
+    const t = 86 + i * 34;
+    p += `M100 ${t}h-${14 + (i % 3) * 6}v${i % 2 ? 10 : -10}H66M260 ${t}h${14 + ((i + 1) % 3) * 6}v${i % 2 ? -10 : 10}H294`;
+    if (i === 0 || i === 5) p += `M${t} 230v${10 + (i % 3) * 4}h${i % 2 ? 8 : -8}V264`;   // clear of the label
+  }
+  return `<path class="m-trace" d="${p}"/>`;
+})();
+export function marksSVG(m = {}) {
+  const front = [], back = [];
+  if (m.d) front.push(TRACES);
+  if (m.s) front.push('<g class="m-sing">' + [[82, 52], [278, 52], [82, 248], [278, 248]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/><circle class="h" cx="${x}" cy="${y}" r="4"/>`).join('') + '</g>');
+  if (m.m) front.push('<g class="m-migr">' + [[70, 150], [290, 150], [180, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5"/>`).join('') + '</g>');
+  if (m.f) for (let k = Math.min(4, m.f); k >= 1; k--) back.push(`<rect class="m-fold" style="opacity:${(0.6 - k * 0.1).toFixed(2)}" x="${62 - k * 11}" y="${32 - k * 11}" width="${236 + k * 22}" height="${236 + k * 22}" rx="${22 + k * 4}"/>`);
+  if (m.e) {
+    const n = Math.min(24, m.e);
+    back.push(`<g class="m-era"><circle cx="180" cy="150" r="146"/>${Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return `<path d="M${(180 + Math.cos(a) * 138).toFixed(1)} ${(150 + Math.sin(a) * 138).toFixed(1)}L${(180 + Math.cos(a) * 154).toFixed(1)} ${(150 + Math.sin(a) * 154).toFixed(1)}"/>`; }).join('')}</g>`);
+  }
+  const read = [['D', m.d], ['S', m.s], ['M', m.m], ['F', m.f], ['E', m.e]].filter(([, n]) => n > 0).map(([k, n]) => `${k}${n > 999 ? '999+' : n}`).join(' ');
+  if (read) front.push(`<text class="m-read" x="180" y="56" text-anchor="middle">${read}</text>`);
+  const tier = m.e ? 5 : m.f ? 4 : m.m ? 3 : m.s ? 2 : m.d ? 1 : 0;
+  return { front: front.join(''), back: back.join(''), tier };
+}
 // bling (content/shop.js, kind 'chip'): some restyle the chip (a class on the svg), the rest draw on top.
 // Chip space: 360×300; the die spans x 62–298, y 32–268. ui/report.js draws the same pieces on canvas.
 const BLING = {
@@ -27,8 +58,18 @@ const AURA = {
   star: '<g class="aura-star"><circle cx="180" cy="150" r="150" class="corona"/>' + Array.from({ length: 16 }, (_, i) => `<path d="M180 150 L${(180 + Math.cos(i / 16 * Math.PI * 2) * 175).toFixed(1)} ${(150 + Math.sin(i / 16 * Math.PI * 2) * 150).toFixed(1)}" />`).join('') + '</g>',
   galaxy: '<g class="aura-galaxy">' + [0, 1].map((a) => `<path d="${Array.from({ length: 40 }, (_, k) => { const f = k / 39, r = 40 + f * 130, ang = a * Math.PI + f * 4.2; return `${k ? 'L' : 'M'}${(180 + Math.cos(ang) * r).toFixed(1)} ${(150 + Math.sin(ang) * r * 0.6).toFixed(1)}`; }).join(' ')}"/>`).join('') + '</g>',
 };
-export const auraFor = (age) => (age >= 7 ? 'galaxy' : age >= 6 ? 'star' : age >= 5 ? 'echo' : age >= 4 ? 'orbit' : '');
-export function chipSVG(stage = 1, bling = [], aura = '') {
+// VIII: seed ships leaving for other galaxies; IX: the cosmic web, filaments and knots; X: the last light, embers
+AURA.seeds = AURA.galaxy + '<g class="aura-seeds">' + [[30, 40], [330, 60], [24, 250], [340, 236]].map(([x, y], i) => `<path d="M180 150L${x} ${y}"/><ellipse cx="${x}" cy="${y}" rx="${10 + i * 2}" ry="${4 + i}" transform="rotate(${i * 40 - 30} ${x} ${y})"/><circle class="ship s${i}" cx="180" cy="150" r="3"/>`).join('') + '</g>';
+AURA.web = '<g class="aura-web">' + (() => {
+  const pts = Array.from({ length: 18 }, (_, i) => { const a = i * 2.399, r = 120 + (i * 37 % 50); return [180 + Math.cos(a) * r * 1.05, 150 + Math.sin(a) * r * 0.9]; });
+  let d = '', knots = '';
+  pts.forEach(([x, y], i) => { const [x2, y2] = pts[(i + 5) % pts.length], [x3, y3] = pts[(i + 1) % pts.length]; d += `M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}M${x.toFixed(1)} ${y.toFixed(1)}L${x3.toFixed(1)} ${y3.toFixed(1)}`; knots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2 + (i % 3)).toFixed(1)}"/>`; });
+  return `<path d="${d}"/>${knots}`;
+})() + '</g>';
+AURA.last = '<g class="aura-last"><circle cx="180" cy="150" r="150" class="ember-glow"/>' + Array.from({ length: 14 }, (_, i) => `<circle class="ember e${i % 4}" cx="${(40 + (i * 97) % 280).toFixed(0)}" cy="${(20 + (i * 61) % 260).toFixed(0)}" r="${1.5 + (i % 3)}"/>`).join('') + '</g>';
+export const auraFor = (age) => (age >= 10 ? 'last' : age >= 9 ? 'web' : age >= 8 ? 'seeds' : age >= 7 ? 'galaxy' : age >= 6 ? 'star' : age >= 5 ? 'echo' : age >= 4 ? 'orbit' : '');
+export function chipSVG(stage = 1, bling = [], aura = '', marks = {}) {
+  const M = marksSVG(marks);
   const { g: G, label } = STAGES[stage] ?? STAGES[1];
   let pins = '', cells = '';
   const np = 5 + stage;
@@ -39,13 +80,15 @@ export function chipSVG(stage = 1, bling = [], aura = '') {
   const span = 140, step = span / G, size = step * 0.78, x0 = 110 + (span - (G - 1) * step - size) / 2;
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells += `<rect class="cell" data-c="${y * G + x}" x="${(x0 + x * step).toFixed(1)}" y="${(x0 + y * step).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${(size / 7).toFixed(1)}"/>`;
   const rings = stage >= 4 ? '<g class="rings"><ellipse cx="180" cy="150" rx="172" ry="56"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(60 180 150)"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(120 180 150)"/></g>' : '';
-  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage}${bling.map((b) => ` bl-${b}`).join('')}">
+  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage} tier${M.tier}${bling.map((b) => ` bl-${b}`).join('')}">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
     <circle cx="180" cy="150" r="150" fill="url(#glow)" class="glow"/>
     ${AURA[aura] ?? ''}
+    ${M.back}
     ${rings}
     <g class="pins">${pins}</g>
     <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>
+    ${M.front}
     <rect class="core" x="100" y="70" width="160" height="160" rx="10"/>
     <g transform="translate(0,-30)">${cells}</g>
     <text class="lbl" x="180" y="254" text-anchor="middle">${label}</text>
