@@ -9,6 +9,7 @@ import { BUILDINGS } from './content/buildings.js';
 import { VENTURES, COSMETICS } from './content/shop.js';
 import { TROPHIES } from './content/achievements.js';
 import { ACHIEVEMENTS } from './content/achievements.js';
+import { DISC_STORY } from './content/discoveries.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
 import { FOCUS } from './content/multiverse.js';
 import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER } from './content/transcendence.js';
@@ -79,7 +80,8 @@ async function boot() {
   // the map: reads the state, never writes it (ui/map.js)
   treeCtl = startTreeView($('#trees'), () => s);
   mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
-    discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); } },
+    // found: its scene opens (r11.1, Eric: "something should happen when you find them/click them")
+    discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); if (DISC_STORY[id]) storyBox(id); } },
     // the fog of exploration: regions you've walked into stay mapped (cosmetic; stats.seen)
     visit: (k) => { const a = (s.stats.seen ??= []); if (!a.includes(k) && a.length < 400) { a.push(k); dirty = true; persist(); } } });
   $('#dmap').addEventListener('click', () => mapCtl.open());
@@ -302,7 +304,7 @@ function drawPanels() {
   $('#event').hidden = !ev;
   put('event', ev);
   // tabs that open as the game does
-  const showTab = { society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, shop: s.gen >= 1 || s.prestige.distills > 0 };
+  const showTab = { projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, shop: s.gen >= 1 || s.prestige.distills > 0 };
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
@@ -313,7 +315,8 @@ function drawPanels() {
     }
   }
   const ctx = { settings, snaps, buyN: settings.buyN, lab: labInfo, hist: histInfo };
-  const view = { build: R.paneBuild, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, shop: R.paneShop, records: R.paneRecords }[tab];
+  if (tab in showTab && !showTab[tab]) tab = 'build';   // a reset closed it (Projects after a fold)
+  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, shop: R.paneShop, records: R.paneRecords }[tab];
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
@@ -446,6 +449,14 @@ async function persist() {
   catch (e) { $('#saved').textContent = `Not saved: ${e.message}`; }
 }
 async function refreshSnaps() { try { snaps = await Save.listSnapshots(); } catch { snaps = []; } dirty = true; }
+// a discovery's scene and Grandma's note on it (content/discoveries.js); from the map when found, from Records after
+function storyBox(id) {
+  const A = ACHIEVEMENTS[id], D = DISC_STORY[id];
+  if (!A || !D) return;
+  $('#fd-h').textContent = A.name; $('#fd-scene').textContent = D.scene; $('#fd-note').textContent = `Grandma: ${D.note}`;
+  $('#fd-pic').src = `/assets/recursion/sprites/disc-${id}.webp`;
+  const dlg = $('#found'); if (!dlg.open) dlg.showModal();
+}
 function confirmBox(title, body, yes, fn) {
   $('#cf-seed').hidden = true;
   $('#cf-h').textContent = title; $('#cf-body').textContent = body; $('#cf-yes').textContent = yes;
@@ -546,6 +557,9 @@ function wire() {
       else { R.pickHex(null); if (i !== p) act(S.moveUniverse, p, c); }
       dirty = true; drawPanels();
     }
+    else if (d.story) storyBox(d.story);
+    else if (d.autopreset) { if (!act(S.autoPreset, d.autopreset)) toast(`Automation: ${S.AUTO_PRESETS[d.autopreset].name}. ${S.AUTO_PRESETS[d.autopreset].desc}`, 'good', 5000); }
+    else if ('autodefaults' in d) { if (!act(S.autoDefaults)) toast('Automation numbers back to their defaults.', 'good', 3000); }
     else if (d.conjday) { const D = S.dailyOf(d.conjday), Th = THEOREMS[D.id]; confirmBox(`Today’s Conjecture: ${Th.name}, tier ${R.roman(D.tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} And under today’s Laws, not yours: ${D.laws.map((l) => LAWS[l].name).join(', ')}. Prove it today for +1 Axiom; abandon whenever you like.`, 'Attempt it', () => { if (!act(S.startDaily, d.conjday)) { persist(); toTop(); } }); }
     else if ('filament' in d) { if (!act(S.wireFilament)) { sfx.upgrade(); toast(`Filament wired. Ceiling ×1.5.`, 'good', 3500); } }
     else if ('bek' in d) { if (!act(S.buildBek)) { sfx.upgrade(); toast(`The Bekenstein Engine: a stage closes. Ceiling ×4.`, 'good', 3500); } }

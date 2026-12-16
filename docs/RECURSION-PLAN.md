@@ -377,6 +377,8 @@ casual numbers are a guide to how long a relaxed player takes.
   so you don't have to endlessly search the universe." Ideas: the Earth view marks regions that hold an
   unread scroll (a faint glint, or after the first scroll is read); a scroll counter per region on hover;
   Records lists "one more lies on Mars" style clues for the next unread one. The map stays optional.
+  **Done (2026-12-16):** on a globe or in the Solar System, a glinting scroll sits beside every region or world
+  holding an unread scroll; Records names the exact place of the next unread one.
 - **More to the planets (Eric, 2026-12-16).** "Should also iterate more on the planets and have more
   features." Colony worlds and seeded planets are mostly look-only: give them things to find and do
   (per-world builds or bonuses, landmarks, weather or day/night, events that happen there). Fold into
@@ -384,17 +386,27 @@ casual numbers are a guide to how long a relaxed player takes.
 - **A tab for progression builds (Eric, 2026-12-16).** The Orbital Ring, Dyson swarm and layers, the cosmic
   builds, filaments and the Bekenstein Engine, and whatever an age needs to advance should have their own
   tab, apart from Infrastructure, so the building list stops moving around them.
+  **Done (2026-12-16):** the Projects tab (from the Orbital Age): a checklist of what this age needs to reach
+  the next, then the Ring, worlds, swarm and layers, galaxy and black hole, seed ships, the web and the Engine.
 - **Auto-buy presets (Eric, 2026-12-16).** Work out the best automation settings and make them the
   default, with a "restore defaults" button; or presets for play styles (fastest prestige, idle and
   overnight, balanced). Measure each with the balance bot before shipping.
+  **Done (2026-12-16):** a search over every setting (all automation on, 1–4 game hours from Age I after a
+  Singularity, Ages III, V and VII, then 8 hours from Age III) found the numbers barely matter (each within
+  ~1.5× on Knowledge an hour) except auto-distill at 2× (the new default; 1× was slower). Spare power 0 and
+  research labs 0 looked better over an hour and worse or mixed over eight, so they stay. Presets: Hands off,
+  Hands on (chores only), Saver (50% reserve); plus Restore default numbers.
 - **Replace the drawn art with generated images (Eric, 2026-12-16).** The low-resolution drawn pictures
   (planets, galaxies, what's left of Grandma's house, the story strip) become generated images in the
-  style of the recent packs, as a self-contained prompt pack.
+  style of the recent packs, as a self-contained prompt pack. **Written:** docs/RECURSION-IMAGES-PACK14.md
+  (48 images in four packs: the story strip, galaxies, stars and the black hole, planet textures).
 - **Map discoveries that do something (Eric, 2026-12-16).** "What are you supposed to be able to do with
   the thing transmitting 42? Or the cookie? The great filter?" Today they're collectibles: finding one
   is an achievement-free Discovery with a line of story. Ideas: each opens a short scene or a news story
   thread, the set together unlocks something (a Records page, a cosmetic, a last Grandma note).
-  Done 2026-12-16: a click near one picks it before the star or planet under it.
+  Done 2026-12-16: a click near one picks it before the star or planet under it. Finding one opens its
+  scene with a note from Grandma (content/discoveries.js); Records keeps them to reread, hints where to look
+  for the rest, and adds her last note once all are found.
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):

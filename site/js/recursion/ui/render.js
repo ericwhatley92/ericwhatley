@@ -19,6 +19,8 @@ import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { num, flop, money, dur, pct } from '../engine/num.js';
 import { icon, sprite } from './art.js';
+import { scrollWhere } from './map.js';
+import { DISC_STORY, DISC_ALL_NOTE } from '../content/discoveries.js';
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const need = (cur, amt) => `data-need="${cur} ${amt}"`;
@@ -124,16 +126,28 @@ export function paneBuild(s, r, ctx) {
   return `${kitchenCard(s)}${clickCard(s)}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
     ${shelf.length || s.up.length ? `<h3 class="shelf-h">Upgrades <span class="small muted">${shelf.length ? `${shelf.length} on the shelf${shelf.length > SHELF_SHOWN ? `, the cheapest ${SHELF_SHOWN} shown` : ''}` : 'none on the shelf right now'}</span></h3>
     <div class="shelf shelf-row">${tiles || '<p class="small muted shelf-empty">More appear as you buy buildings and breakthroughs.</p>'}</div>` : ''}
+    ${s.age >= 4 ? `<p class="small muted proj-note">The Ring, the worlds and the age’s other big builds are on the <b>Projects</b> tab.</p>` : ''}
+    <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
+    <div class="list blist">${ids.map((id, i) => (i === 0 || BUILDINGS[ids[i - 1]].age !== BUILDINGS[id].age ? ageSep(BUILDINGS[id].age) : '') + buildingRow(s, r, id, ctx.buyN)).join('')}
+    ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
+    <p class="small muted">Owning ${TIERS.slice(0, 3).join(', ')}… of one building doubles its output each time, and so does each building upgrade. Laptops and workstations run off the wall socket; everything else needs power.${s.age >= 3 ? ' Auto-buy keeps alignment above 55 before it buys more self-improving machines, and buys Oversight Labs while it is under 60.' : ''}</p>`;
+}
+// Projects (r11.1, Eric: "the upgrades to do building like orbital stuff, and stuff required to advance to the
+// next age should have its own tab to avoid bouncing the buildings around"). From the Orbital Age: what this
+// age asks of you to move on, then its one-off builds (the Ring, the worlds, the swarm, the galaxy, ...).
+export const projectsOpen = (s) => s.age >= 4;
+export function paneProjects(s) {
+  const g = goalChecks(s), next = AGES[s.age + 1];
+  const goal = g.length ? `<div class="ringcard goalcard">${icon('rocket')}<div><b>${next ? `To reach Age ${ROMAN[s.age + 1]}: ${esc(next.name)}` : 'This age’s goal'}</b>
+      <ul class="goal-list">${g.map(([label, done, f]) => `<li class="${done ? 'done' : ''}">${done ? '✓' : '○'} ${esc(label)}${!done && f > 0 ? ` <span class="small muted">${Math.floor(f * 100)}%</span>` : ''}</li>`).join('')}</ul>
+      <span class="small muted">Breakthroughs are researched in the Lab; buildings are on the Build tab.</span></div></div>` : '';
+  return `${goal}
     ${s.age >= 4 ? ringCard(s) : ''}
     ${s.age >= 5 ? worldsCard(s) : ''}
     ${s.age >= 6 ? starCard(s) : ''}
     ${s.age >= 7 ? cosmicCard(s) : ''}
     ${s.age >= 8 ? localCard(s) : ''}
-    ${s.age >= 9 ? webCard(s) : ''}
-    <div class="row between"><h3>Infrastructure</h3>${buyBar(ctx.buyN)}</div>
-    <div class="list blist">${ids.map((id, i) => (i === 0 || BUILDINGS[ids[i - 1]].age !== BUILDINGS[id].age ? ageSep(BUILDINGS[id].age) : '') + buildingRow(s, r, id, ctx.buyN)).join('')}
-    ${next ? `<div class="item locked">${icon('lock')}<div><b>???</b><span class="small muted">${esc(lockReason(next))}</span></div></div>` : ''}</div>
-    <p class="small muted">Owning ${TIERS.slice(0, 3).join(', ')}… of one building doubles its output each time, and so does each building upgrade. Laptops and workstations run off the wall socket; everything else needs power.${s.age >= 3 ? ' Auto-buy keeps alignment above 55 before it buys more self-improving machines, and buys Oversight Labs while it is under 60.' : ''}</p>`;
+    ${s.age >= 9 ? webCard(s) : ''}`;
 }
 // your clicks: what one is worth, how many this run, and the click upgrades (owned, and on offer). Not a
 // building: you can't buy more clicks, so it gets a card instead of a row (Eric chose this over a row).
@@ -216,7 +230,7 @@ function worldsCard(s) {
     const n = ids.reduce((a, id) => a + (s.b[id] ?? 0), 0), got = ids.reduce((a, id) => a + (s.lagN[id] ?? 0), 0);
     const arrived = n ? Math.min(1, got / n) : 1;
     return `<div class="world ${on ? 'on' : ''}"><img class="ic wpic" src="/assets/recursion/sprites/world-${w}.webp" alt="" width="48" height="48" loading="lazy" decoding="async"><div><b>${esc(W.name)}</b><span class="small muted">${esc(W.trait)} Light-lag ${dur(S.lagOf(s, w))}.</span>
-      ${on ? `<span class="small">${n ? `${pct(arrived)} of its output has reached Earth` : 'Settled. Build its colonies below.'}</span><span class="lagbar" aria-hidden="true"><i style="--w:${(arrived * 100).toFixed(1)}%"></i></span>`
+      ${on ? `<span class="small">${n ? `${pct(arrived)} of its output has reached Earth` : 'Settled. Build its colonies on the Build tab.'}</span><span class="lagbar" aria-hidden="true"><i style="--w:${(arrived * 100).toFixed(1)}%"></i></span>`
         : `<button type="button" class="btn primary btn-sm" data-settle="${w}" ${need('materials', S.settleCost(s, w))}>Settle · <span class="mono">${num(S.settleCost(s, w))}</span> materials</button>`}</div></div>`;
   }).join('')}</div>`;
 }
@@ -237,7 +251,7 @@ export function mapActions(s, key, buyN) {
   }
   if (key === 'sol' && s.age >= 7) out.push(btn('data-probe', need('materials', S.probeCost(s)), `Launch a probe · <span class="mono">${num(S.probeCost(s))}</span> materials`));
   if ((key === 'bh' || key === 'core') && s.age >= 7) out.push(P.bh > 0 ? btn('data-bhfeed', need('compute', S.feedCost(s)), `Feed the black hole · <span class="mono">${flop(S.feedCost(s))}</span>`) : btn('data-bhmake', need('materials', BH.make), `Make a black hole · <span class="mono">${num(BH.make)}</span> materials`));
-  return out.length ? `<div class="map-acts">${out.join('')}<p class="small muted">The same as on the Build tab.</p></div>` : '';
+  return out.length ? `<div class="map-acts">${out.join('')}<p class="small muted">The same as on the Build and Projects tabs.</p></div>` : '';
 }
 function upTile(s, id) {
   const U = UPGRADES[id], B = U.building ? BUILDINGS[U.building] : null;
@@ -470,7 +484,9 @@ function autoPanel(s) {
     return `<div class="auto${on ? ' on' : ''}${a.key === 'shop' ? ' wide' : ''}"><label class="auto-head"><input type="checkbox" data-auto="${a.key}" ${on ? 'checked' : ''}> <b>${esc(a.name)}</b><span class="auto-pill">${on ? 'On' : 'Off'}</span></label>
       <p class="small muted">${esc(a.desc).replace(/multiple/, '<b><u>multiple</u></b>')}</p>${set ? `<div class="auto-set">${set}</div>` : ''}</div>`; };
   const why = (a) => (a.mig ? 'your first Great Migration' : a.sing ? 'your first Singularity' : `${a.know} Knowledge earned`);
-  return `<div class="autos">${open.map(card).join('') || '<p class="small muted">Your first distillation opens the first automation.</p>'}</div>
+  const presets = open.length ? `<div class="auto-presets"><span class="small"><b>Presets:</b></span>${Object.entries(S.AUTO_PRESETS).map(([id, P]) => `<button type="button" class="btn btn-sm" data-autopreset="${id}" title="${esc(P.desc)}">${esc(P.name)}</button>`).join('')}
+      <button type="button" class="btn btn-sm" data-autodefaults title="Puts every number back to its default (the measured best); leaves which automations are on alone">↺ Restore default numbers</button></div>` : '';
+  return `${presets}<div class="autos">${open.map(card).join('') || '<p class="small muted">Your first distillation opens the first automation.</p>'}</div>
     ${shut.length ? `<p class="small muted auto-later"><b>Still to unlock:</b> ${shut.map((a) => `${esc(a.name)} (at ${why(a)})`).join(' · ')}. You have ${num(S.knowEver(s), 0)} Knowledge earned, all time.</p>` : ''}`;
 }
 
@@ -684,10 +700,13 @@ export function paneShop(s) {
 // the Crumb Scrolls (content/scrolls.js): the ones you've found, to read in order; the rest, a hint of where
 function scrollShelf(s) {
   const n = SCROLLS.filter((x) => s.ach.includes(x.id)).length;
-  return `<h3>The Crumb Scrolls · ${n}/${SCROLLS.length} <span class="muted small">(old scrolls, half buried where roads cross: zoom into regions on the map to look)</span></h3>
+  // the next unread one says exactly where it lies (r11.1, Eric: no more searching the whole map); the map marks
+  // every region that holds one with a glinting scroll
+  const nextId = SCROLLS.find((x) => !s.ach.includes(x.id))?.id;
+  return `<h3>The Crumb Scrolls · ${n}/${SCROLLS.length} <span class="muted small">(old scrolls, half buried where roads cross: on the map, a glinting 📜 marks a region that holds one; zoom in to the crossroads)</span></h3>
     <div class="scrolls">${SCROLLS.map((x, i) => s.ach.includes(x.id)
       ? `<div class="scroll own"><b>${SC_ROMAN[i]}. ${esc(x.title)}</b><p>${esc(x.text)}</p></div>`
-      : `<div class="scroll"><b>${SC_ROMAN[i]}. ???</b><span>${x.where === 'home' ? 'Close to home.' : x.where === 'earth' ? 'Somewhere on Earth.' : 'Somewhere beyond Earth.'}</span></div>`).join('')}
+      : `<div class="scroll${x.id === nextId ? ' next' : ''}"><b>${SC_ROMAN[i]}. ???</b><span>${x.id === nextId ? esc(scrollWhere(s, x.id)) : x.where === 'home' ? 'Close to home.' : x.where === 'earth' ? 'Somewhere on Earth.' : 'Somewhere beyond Earth.'}</span></div>`).join('')}
     ${s.trans.eras ? `<div class="scroll own unnumbered"><b>The Unnumbered Scroll</b>${UNNUMBERED.slice(0, Math.min(s.trans.eras, UNNUMBERED.length)).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}</div>`;
 }
 export function paneRecords(s, ctx) {
@@ -699,8 +718,14 @@ export function paneRecords(s, ctx) {
       const A = ACHIEVEMENTS[id], own = s.ach.includes(id), secret = A.hidden && !own;
       return `<div class="ach ${own ? 'own' : ''} ${A.egg ? 'egg' : ''}" title="${esc(secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc)}"><b>${esc(secret ? '???' : A.name)}</b><span>${esc(secret ? (A.egg ? 'Easter egg' : 'Hidden') : A.desc)}</span></div>`;
     }).join('')}</div>
-    ${`<h3>Discoveries · ${found.length}/${DISC_IDS.length} <span class="muted small">(found on the map; they pay nothing, they’re just there)</span></h3>
-    <div class="achs">${DISC_IDS.map((id) => { const A = ACHIEVEMENTS[id], own = found.includes(id); return `<div class="ach disc ${own ? 'own' : ''}" title="${esc(own ? A.desc : 'Somewhere on the map.')}">${own ? (id === 'm_scrolls' ? '<span class="spr glyph" aria-hidden="true">📜</span>' : `<img class="spr" src="/assets/recursion/sprites/disc-${id}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">`) : ''}<b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : id === 'm_scrolls' ? 'Find every scroll' : 'Not found yet')}</span></div>`; }).join('')}</div>`}
+    <h3>Discoveries · ${found.length}/${DISC_IDS.length} <span class="muted small">(found on the map; they pay nothing. Press one you’ve found to read it again; the rest say where to look)</span></h3>
+    <div class="achs">${DISC_IDS.map((id) => {
+      const A = ACHIEVEMENTS[id], own = found.includes(id), D = DISC_STORY[id];
+      const pic = own ? (id === 'm_scrolls' ? '<span class="spr glyph" aria-hidden="true">📜</span>' : `<img class="spr" src="/assets/recursion/sprites/disc-${id}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">`) : '';
+      const body = `${pic}<b>${esc(own ? A.name : '???')}</b><span>${esc(own ? A.desc : id === 'm_scrolls' ? 'Find every scroll' : D?.hint ?? 'Not found yet')}</span>`;
+      return own && D ? `<button type="button" class="ach disc own" data-story="${id}" title="Read it again">${body}</button>` : `<div class="ach disc ${own ? 'own' : ''}">${body}</div>`;
+    }).join('')}</div>
+    ${DISC_IDS.every((id) => id === 'm_scrolls' || found.includes(id)) ? `<p class="fd-note">${esc(DISC_ALL_NOTE)}</p>` : ''}
     ${scrollShelf(s)}
     <h3>Statistics</h3>
     <dl class="stats">

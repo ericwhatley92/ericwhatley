@@ -408,6 +408,36 @@ export function scrollSpots(seed) {
   });
 }
 export const scrollsFound = (s) => SCROLL_IDS.filter((id) => s.ach.includes(id)).length;
+// hints (r11.1, Eric: "some visual hints on how to find the scrolls so you don't have to endlessly search the
+// universe"): a region on a globe, or a world in the Solar System, that holds a scroll you haven't read gets a
+// small glinting scroll beside its mark; zoom in and the scroll is at a crossroads, as ever
+function unreadIn(s, child) {
+  if (!child) return false;
+  return scrollSpots(s.seed).some((p) => !s.ach.includes(p.id) && (child.kind === 'world' ? p.lv.w === child.w
+    : p.lv.kind === child.kind && (p.lv.w ?? null) === (child.w ?? null) && (p.lv.i ?? 0) === (child.i ?? 0)));
+}
+// where a scroll lies, in words (Records names the next unread one's place)
+export function scrollWhere(s, id) {
+  const p = scrollSpots(s.seed).find((x) => x.id === id);
+  if (!p) return '';
+  if (p.lv.kind === 'wregion') return `On ${WORLDS[p.lv.w].name}, in ${regionName(s, p.lv.w, p.lv.i)}${s.settled.includes(p.lv.w) ? '' : ' (settle it first)'}.`;
+  return p.lv.i ? `On Earth, in ${regionName(s, null, p.lv.i)}.` : 'In the home region, at a crossroads near Grandma’s house.';
+}
+export const scrollHere = (s, th) => !th.disc && unreadIn(s, th.child);
+function drawScrollHints(g, s, things, t, px = 1) {   // px: map units per screen pixel, so the glint stays ~24 px at any zoom
+  const sc = rpic('scroll');
+  for (const th of things) {
+    if (!scrollHere(s, th)) continue;
+    const c = centerOf(th), r = th.w ? Math.min(th.w, th.h) / 2 : th.r ?? 10, k = 0.55 + 0.45 * Math.sin(t / 350 + c.x), u = Math.max(px, th.w ? 0.6 : 0);
+    const x = c.x + r * 0.8 + 12 * u, y = c.y - r * 0.8 - 12 * u;
+    g.save(); g.globalAlpha = 0.55 + 0.45 * k;
+    g.fillStyle = 'rgba(255,214,120,0.3)'; g.beginPath(); g.arc(x, y, 13 * u, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,214,120,0.9)'; g.lineWidth = 1.5 * u; g.beginPath(); g.arc(x, y, 13 * u * (1 + 0.15 * k), 0, 7); g.stroke();
+    if (sc) { const w = 20 * u, h = (w * sc.naturalHeight) / sc.naturalWidth; g.drawImage(sc, x - w / 2, y - h / 2, w, h); }
+    else { g.font = `${16 * u}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📜', x, y); }
+    g.restore();
+  }
+}
 export function discoveries(s, lv, away = 0) {
   const out = [], d = (id, x, y, r, glyph, more = {}) => out.push({ key: id, disc: id, x, y, r, glyph, label: ACHIEVEMENTS[id].name, info: ACHIEVEMENTS[id].desc, ...more });
   if (lv.kind === 'region' || lv.kind === 'wregion')
@@ -1059,6 +1089,7 @@ export function startMap(dlg, getState, opts = {}) {
     else if (lv.kind === 'funi') { if (s.multi.worlds[lv.i]) drawUniverse(g, { seed: s.multi.worlds[lv.i].seed }, base, t, col, sel); }
     else if (lv.kind === 'fearth') drawFEarth(g, s, lv, base, t, col);
     else drawFacility(g, s, lv, t, col);
+    drawScrollHints(g, s, base, t, (devicePixelRatio || 1) / f);
     drawDiscs(g, s, things, t, col, sel);
     if (fade) {
       const k = Math.min(1, (now - fade.t0) / 380);

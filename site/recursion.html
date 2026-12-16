@@ -83,6 +83,7 @@
   <section class="side" aria-label="Panels">
     <div class="tabs" role="tablist" aria-label="Panels" id="tabs">
       <button class="tab" role="tab" type="button" data-tab="build" aria-selected="true">Build</button>
+      <button class="tab" role="tab" type="button" data-tab="projects" aria-selected="false" hidden title="The age’s big one-off builds and what it takes to reach the next age">Projects</button>
       <button class="tab" role="tab" type="button" data-tab="power" aria-selected="false">Power</button>
       <button class="tab" role="tab" type="button" data-tab="lab" aria-selected="false">Lab</button>
       <button class="tab" role="tab" type="button" data-tab="society" aria-selected="false" hidden>Society</button>
@@ -159,6 +160,12 @@
   <p>Next: research <b>Fusion torch drives</b> to open <b>Age V, The Interplanetary Age</b>: Mercury, Mars, Europa and Titan.</p>
   <p class="small muted">Photo: the Earth setting behind the Moon, taken by the Artemis II crew from Orion. NASA.</p>
   <div class="row"><button class="btn primary" type="button" data-close>Keep going</button></div>
+</dialog>
+<dialog id="found" class="founddlg" aria-labelledby="fd-h">
+  <div class="fd-head"><img id="fd-pic" alt="" width="64" height="64"><div><p class="small muted">Discovery</p><h2 id="fd-h"></h2></div></div>
+  <p id="fd-scene"></p>
+  <p class="fd-note" id="fd-note"></p>
+  <div class="row"><button class="btn primary" type="button" data-close>Close</button><span class="small muted">Kept in Records, under Discoveries.</span></div>
 </dialog>
 <dialog id="confirm" aria-labelledby="cf-h">
   <h2 id="cf-h"></h2>

@@ -26,7 +26,7 @@ import { layoutTree } from '../ui/treeview.js';
 import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen, scrollSpots } from '../ui/map.js';
 import { SCROLL_IDS } from '../content/scrolls.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
-import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, panePower, mapActions } from '../ui/render.js';
+import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, paneProjects, panePower, mapActions } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -1148,18 +1148,18 @@ test('the map: seeded layouts are stable for a seed and differ between seeds', (
   ok(parseSeed('  ') === null && parseSeed('grandma') === parseSeed('grandma') && parseSeed('grandma') !== parseSeed('grandpa'), 'typed seeds hash');
 });
 
-test('every map action is the same command, cost and check as its Build- or Power-tab button', () => {
+test('every map action is the same command, cost and check as its Build-, Projects- or Power-tab button', () => {
   const cmd = /<button[^>]*? (data-(?:buy|ring|settle|swarm|layer|probe|bhmake|bhfeed)(?:="[^"]*")?)[^>]*?(data-need="[^"]*")/g;
   for (const age of [1, 4, 5, 6, 7]) for (const buyN of [1, 10, 'max']) for (const bh of [0, 6]) {
     const s = S.newState(3); s.age = age; s.settled = age >= 5 ? ['mars'] : [];
     for (const id of ['oldlaptop', 'rack', 'datacenter', 'grid', ...(age >= 4 ? ['orbitaldc'] : []), ...(age >= 5 ? ['marsfab'] : [])]) s.b[id] = 12;
     s.prestige.bh = age >= 7 ? bh : 0;
-    const build = paneBuild(s, S.rates(s), { buyN }) + panePower(s, S.rates(s), { buyN });   // power plants are on the Power tab
+    const build = paneBuild(s, S.rates(s), { buyN }) + paneProjects(s) + panePower(s, S.rates(s), { buyN });   // power plants are on the Power tab, the Ring and the rest on Projects
     const keys = ['oldlaptop', 'rack', 'grid', 'orbitaldc', 'marsfab', 'orbit', 'sun', 'sol', 'bh', 'core', 'mercury', 'titan'];
     let n = 0;
     for (const key of keys) for (const m of mapActions(s, key, buyN).matchAll(cmd)) {
       n++;
-      ok([...build.matchAll(/<button[^>]*>/g)].some(([tag]) => tag.includes(m[1]) && tag.includes(m[2])), `age ${age}, ×${buyN}: the map's ${m[1]} ${m[2]} isn't on the Build tab`);
+      ok([...build.matchAll(/<button[^>]*>/g)].some(([tag]) => tag.includes(m[1]) && tag.includes(m[2])), `age ${age}, ×${buyN}: the map's ${m[1]} ${m[2]} isn't on the Build, Projects or Power tab`);
     }
     ok(n >= 3, `age ${age}: the map offered only ${n} actions`);
   }

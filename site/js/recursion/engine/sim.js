@@ -34,7 +34,7 @@ export function newState(seed) {
     t: 0, playT: 0, acc: 0,
     stats: { computeAll: 0, computeCycle: 0, clicks: 0, events: 0, bought: 0, bestRate: 0, sparks: 0, runs: [], treeV: 2 },
     prestige: { distills: 0, knowledge: 0, knowledgeAll: 0, tree: [], lv: {}, sings: 0, shards: 0, shardsAll: 0, memory: [], memLv: {}, ring: 0, migrations: 0, legacy: 0, legacyAll: 0, swarm: 0, layers: 0, probes: 0, systems: 0, bh: 0, ships: [], reached: [], filaments: 0, bek: 0 },
-    auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 1, upgrades: false, tree: false, colonize: false, shop: false, ...AUTO_NUMS_DEFAULT },
+    auto: { buy: false, reserve: 0, train: false, research: false, power: false, event: false, distill: false, distillAt: 2, upgrades: false, tree: false, colonize: false, shop: false, ...AUTO_NUMS_DEFAULT },
     spark: { next: FIRST_SPARK, until: 0 },
     ach: [],
     news: { cur: null, next: 2, queue: [], recent: [], seen: [] },
@@ -1334,9 +1334,31 @@ export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledge
 export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (s.multi.folds > 0 || (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key))); };   // after a fold, all of it
 // the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
 // came later and are optional in a save (missing means the default), so no save version changed for them.
-export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 1], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30], shopAt: [1, 100, 25] };
+export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 2], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30], shopAt: [1, 100, 25] };
 const AUTO_NUMS_DEFAULT = { powerSpare: 50, powerBudget: 10, trainAt: 100, upAt: 10, researchAt: 30, shopAt: 25 };
 export const autoNum = (s, key) => s.auto[key] ?? AUTO_NUMS[key][2];
+// presets (r11.1, Eric: "figure out an optimal setup for auto buy and have it default to that. let user restore
+// to default ... prebuilt options"). Measured with every automation on, from Age I after a Singularity, Ages III,
+// V and VII, one to four game hours each: the settings barely matter (every value of every setting within ~1.5×
+// on Knowledge an hour), except auto-distilling at 2× what you've earned instead of 1×, which is now the default.
+// So the presets differ in what they leave to you, not in tuning. Each sets the numbers, and which automations
+// are on (only ever ones you've unlocked).
+const ALL_AUTO = ['buy', 'train', 'research', 'power', 'shop', 'upgrades', 'event', 'distill', 'colonize', 'tree'];
+export const AUTO_PRESETS = {
+  all: { name: 'Hands off', desc: 'Everything on, at the measured best settings. For idle and overnight play.', on: ALL_AUTO, nums: {} },
+  chores: { name: 'Hands on', desc: 'The chores run themselves (power, research, training, events, the tree, colonies); you buy buildings, upgrades and ventures and choose when to distill.', on: ['train', 'research', 'power', 'event', 'colonize', 'tree'], nums: {} },
+  saver: { name: 'Saver', desc: 'Everything on, but it keeps half your compute in reserve and only buys upgrades and ventures when they’re cheap: for saving up for something big yourself.', on: ALL_AUTO, nums: { reserve: 50, upAt: 5, shopAt: 10 } },
+};
+export const AUTO_DEFAULTS = { reserve: 0, distillAt: 2, ...AUTO_NUMS_DEFAULT };
+export function autoPreset(s, id) {
+  const P = AUTO_PRESETS[id];
+  if (!P) return 'Unknown preset.';
+  Object.assign(s.auto, AUTO_DEFAULTS, P.nums);
+  for (const k of ALL_AUTO) if (autoOpen(s, k)) s.auto[k] = P.on.includes(k);
+  return null;
+}
+// back to the default numbers; which automations are on stays as it is
+export function autoDefaults(s) { Object.assign(s.auto, AUTO_DEFAULTS); return null; }
 export function setAuto(s, key, val) {
   if (AUTO_NUMS[key]) {
     const [lo, hi] = AUTO_NUMS[key];
