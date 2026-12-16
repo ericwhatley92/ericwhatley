@@ -1649,13 +1649,14 @@ test('Auto-specialize remembers through a Migration, a Singularity before the Sh
   eq(S.fold(s, 'uk', []), null); eq(s.events.last.ev_test, 1, 'a fold forgot the event answers');
 });
 
-test('Max buys at most 1,000 at a time, never "Not enough." when you can afford more', () => {
+test('Max buys everything you can afford (past the old 1,000 limit), and the save stays valid', () => {
   const s = S.newState(9);
   s.res.compute = 1e300;
   const n = S.maxAfford(s, 'oldlaptop');
-  eq(n, S.MAX_BULK);
+  ok(n > 1000, `Max stopped at ${n}`);
   eq(S.buy(s, 'oldlaptop', 'max'), null);
-  eq(s.b.oldlaptop, S.MAX_BULK);
+  eq(s.b.oldlaptop, n);
+  eq(Save.validateState(s), null);
 });
 
 export async function run(report = () => {}) {
