@@ -654,11 +654,14 @@ export const currencyOf = (id) => (BUILDINGS[id].kind === 'power' ? 'capital' : 
 export const growthOf = (s) => (conjIs(s, 'hotel') ? GROWTH * 1.5 : GROWTH);
 export const bulkCost = (s, id, n) => { const g = growthOf(s); return buildingCost(s, id) * (g ** n - 1) / (g - 1) * (n >= 10 ? M(s, 'bulk') : 1); };
 // how many you can afford right now
+// at most MAX_BULK at a time (r11.1, Eric: late on Max could afford over 1,000, which buy() refused as "Not
+// enough." Now Max buys 1,000 and the next press buys more)
+export const MAX_BULK = 1000;
 export function maxAfford(s, id) {
   const c = buildingCost(s, id), have = s.res[currencyOf(id)];
   if (!(have >= c)) return 0;
   const g = growthOf(s);
-  let n = Math.floor(Math.log(1 + (have * (g - 1)) / c) / Math.log(g));
+  let n = Math.min(MAX_BULK, Math.floor(Math.log(1 + (have * (g - 1)) / c) / Math.log(g)));
   while (n > 1 && bulkCost(s, id, n) > have) n--;
   return Math.max(1, n);
 }
@@ -668,7 +671,7 @@ export function buy(s, id, n = 1) {
   const why = conjForbids(s, id);
   if (why) return why;
   if (n === 'max') n = maxAfford(s, id);
-  if (!Number.isInteger(n) || n < 1 || n > 1000) return 'Not enough.';
+  if (!Number.isInteger(n) || n < 1 || n > MAX_BULK) return n > MAX_BULK ? `At most ${MAX_BULK} at a time.` : 'Not enough.';
   const cost = bulkCost(s, id, n), cur = currencyOf(id);
   if (s.res[cur] < cost) return 'Not enough.';
   s.res[cur] = Math.max(0, s.res[cur] - cost);

@@ -1649,6 +1649,15 @@ test('Auto-specialize remembers through a Migration, a Singularity before the Sh
   eq(S.fold(s, 'uk', []), null); eq(s.events.last.ev_test, 1, 'a fold forgot the event answers');
 });
 
+test('Max buys at most 1,000 at a time, never "Not enough." when you can afford more', () => {
+  const s = S.newState(9);
+  s.res.compute = 1e300;
+  const n = S.maxAfford(s, 'oldlaptop');
+  eq(n, S.MAX_BULK);
+  eq(S.buy(s, 'oldlaptop', 'max'), null);
+  eq(s.b.oldlaptop, S.MAX_BULK);
+});
+
 export async function run(report = () => {}) {
   await fixtureTests();
   const res = { passed: 0, failed: [], total: tests.length };
