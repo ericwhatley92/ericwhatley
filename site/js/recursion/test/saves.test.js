@@ -1627,6 +1627,28 @@ test('the frames stay on the cards’ edges: never where text can be', () => {
   } finally { host.remove(); }
 });
 
+test('Auto-specialize remembers through a Migration, a Singularity before the Shards are back, and a fold; then levels', () => {
+  const s = S.newState(5), P = s.prestige;
+  s.auto.tree = true;
+  P.knowledge = P.knowledgeAll = 1e9; P.shards = P.shardsAll = 1e4;
+  for (const id of ['c1', 'c2', 'c3', 'c4', 'c5', 'c5', 'c5', 'x1', 'x2', 'x3', 'x4', 'x5', 'x5']) eq(S.treeBuy(s, id), null, id);
+  s.tech.push('solarmind'); P.shardsAll = 1e6; eq(S.greatMigration(s), null);   // (each reset starts the run over: the tech again)
+  s.tech.push('asi'); P.knowledgeAll = 1e12; P.knowledge = 0; eq(S.singularity(s), null);   // before any Shard node is back
+  ok(s.prestige.memory.includes('x5') && s.prestige.memLv.x5 === 2, 'a Singularity forgot the Shard nodes');
+  s.tech.push('localmind'); s.stats.computeCycle = 1e300; eq(S.fold(s, 'uk', []), null);
+  const Q = s.prestige;
+  ok(Q.memory.includes('c5') && Q.memLv.c5 === 3 && Q.memLv.x5 === 2, `a fold forgot the tree: ${JSON.stringify(Q.memLv)}`);
+  Q.knowledge = Q.knowledgeAll = 1e6; Q.shards = Q.shardsAll = 300;
+  S.advance(s, 40, 1);
+  for (const id of ['c4', 'c5', 'x4', 'x5']) ok(Q.tree.includes(id), `${id} wasn’t rebought`);
+  ok(Q.lv.c5 > 3 && Q.lv.x5 > 2, `levelled nodes weren’t raised with what was left: ${JSON.stringify(Q.lv)}`);
+  ok(S.nodeCost(s, 'c5') > Q.knowledge && S.nodeCost(s, 'x5') > Q.shards, 'something affordable was left unspent');
+  eq(Save.validateState(s), null);
+  // Auto-decide's answers outlast a fold too
+  s.events.last.ev_test = 1; s.tech.push('localmind'); s.stats.computeCycle = 1e300; s.prestige.knowledge = 0;
+  eq(S.fold(s, 'uk', []), null); eq(s.events.last.ev_test, 1, 'a fold forgot the event answers');
+});
+
 export async function run(report = () => {}) {
   await fixtureTests();
   const res = { passed: 0, failed: [], total: tests.length };

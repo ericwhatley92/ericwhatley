@@ -568,11 +568,13 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 function dailyCard(s) {
   const date = today(), D = S.dailyOf(date), Th = THEOREMS[D.id], why = S.dailyNeed(s, date), Y = s.trans.daily;
   const laws = D.laws.map((l) => `<b title="${esc(`${LAWS[l].up}. Price: ${LAWS[l].price}.`)}">${esc(LAWS[l].name)}</b> (${esc(LAWS[l].up)}; ${esc(LAWS[l].price)})`).join(', ');
+  // r11.1: its button was data-daily, the same as Grandma's treats, so taking a treat opened this and failed "No date." (Eric)
   return `<h3>Today’s Conjecture <span class="small muted">${esc(date)}</span></h3>
+    <p class="small muted">A new challenge every day, the same one for every player: a fresh universe under one Theorem’s rule and three set Laws instead of your Ruleset. <b>Attempt</b> sets your universe aside, exactly as it is (nothing in it is lost or spent), and starts the challenge; reach the goal for +1 Axiom and a day on your streak. Abandon whenever you like to go straight back. It doesn’t change your Theorem tiers.</p>
     <div class="theorem daily"><div><b>${esc(Th.name)}, tier ${roman(D.tier)}</b> <span class="small">${esc(Th.rule)} Goal: reach ${AGE_NAME(S.conjGoal(D.id, D.tier))}${Th.clock ? ` within ${dur(Th.clock)}` : ''}.</span>
       <span class="small">Under today’s Laws, the same for everyone: ${laws}. Your own Ruleset sits this one out.</span>
       <span class="small muted">Prove it today: +1 Axiom. ${Y.proved ? `Streak: ${Y.streak} day${Y.streak === 1 ? '' : 's'} (best ${Y.best}), ${Y.proved} proved.` : 'Prove one tomorrow too for a streak.'}</span></div>
-      <button type="button" class="btn btn-sm" data-daily="${date}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${Y.date === date && Y.done ? '✓ Proved' : 'Attempt'}</button></div>`;
+      <button type="button" class="btn btn-sm" data-conjday="${date}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${Y.date === date && Y.done ? '✓ Proved' : 'Attempt'}</button></div>`;
 }
 const MACHINE_LABEL = { off: 'Off', climb: 'Keep climbing: Singularities and Migrations', fold: 'Fold when ready: and folds, and Universal nodes', every: 'Every layer: and Transcends' };
 function machineCard(s) {

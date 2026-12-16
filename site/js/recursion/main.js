@@ -169,8 +169,20 @@ function drawFast() {
   if (on && sp.hidden) { sp.style.left = `${8 + Math.random() * 76}%`; sp.style.top = `${18 + Math.random() * 50}%`; sp.hidden = false; sfx.spark(); }
   else if (!on && !sp.hidden) sp.hidden = true;
   const st = $('#status'), label = r.regulated ? 'Regulated' : r.misaligned ? 'Misaligned' : r.draw > r.cap ? 'Power-limited' : r.unrest ? 'Unrest' : r.starBound ? (s.age >= 7 ? 'Galaxy-bound' : 'Star-bound') : r.walled ? 'Data wall' : 'Operational';
-  if (st.textContent !== label) { st.textContent = label; st.className = `pill ${label === 'Operational' ? '' : 'warnpill'}`; }
+  if (st.textContent !== label) { st.textContent = label; st.className = `pill ${label === 'Operational' ? '' : 'warnpill'}`; st.title = STATUS_TIP[label]; st.setAttribute('aria-label', `${label}: ${STATUS_TIP[label]}`); }
 }
+// what the status badge means and what to do about it (r11.1, Eric: "should have a tooltip explaining").
+// The worst problem shows; others may be there too.
+const STATUS_TIP = {
+  Operational: 'Nothing is holding your lab back right now.',
+  Regulated: 'Public trust is under 30: regulators cut compute by 25%. Raise trust: Public Relations, the trust policies, and answers to events that win people over.',
+  Misaligned: 'Alignment is under 30: compute ×0.6 and trust −10. Buy Oversight (auto-buy does when alignment is low) and ease off the machines that strain it.',
+  'Power-limited': 'Your hardware draws more power than you can supply, so powered machines run at the fraction you can feed. Build power plants (or turn on Auto-power).',
+  Unrest: 'Machines are doing over 30% of the work and trust is under 40: capital ×0.7. Raise trust, or slow the automation that displaces workers.',
+  'Star-bound': 'Your compute is near what the Sun can power (the star ceiling): past it, more hardware adds less and less. Raise the ceiling with Dyson collectors and Matrioshka layers.',
+  'Galaxy-bound': 'Your compute is near what your stars can power (the ceiling): past it, more hardware adds less and less. Raise it with collectors, layers and the Age’s own ceiling builds; claiming more of the galaxy helps.',
+  'Data wall': 'Compute past the data wall counts for less and less. Distilling earns Knowledge, which raises the wall; so do some research and specialization nodes.',
+};
 // patch a pane in place instead of replacing it: buttons stay the same elements, so a purchase
 // (auto-buy can make one every second) never swaps a button out from under the pointer mid-click
 function morph(el, html) {
@@ -534,7 +546,7 @@ function wire() {
       else { R.pickHex(null); if (i !== p) act(S.moveUniverse, p, c); }
       dirty = true; drawPanels();
     }
-    else if (d.daily) { const D = S.dailyOf(d.daily), Th = THEOREMS[D.id]; confirmBox(`Today’s Conjecture: ${Th.name}, tier ${R.roman(D.tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} And under today’s Laws, not yours: ${D.laws.map((l) => LAWS[l].name).join(', ')}. Prove it today for +1 Axiom; abandon whenever you like.`, 'Attempt it', () => { if (!act(S.startDaily, d.daily)) { persist(); toTop(); } }); }
+    else if (d.conjday) { const D = S.dailyOf(d.conjday), Th = THEOREMS[D.id]; confirmBox(`Today’s Conjecture: ${Th.name}, tier ${R.roman(D.tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} And under today’s Laws, not yours: ${D.laws.map((l) => LAWS[l].name).join(', ')}. Prove it today for +1 Axiom; abandon whenever you like.`, 'Attempt it', () => { if (!act(S.startDaily, d.conjday)) { persist(); toTop(); } }); }
     else if ('filament' in d) { if (!act(S.wireFilament)) { sfx.upgrade(); toast(`Filament wired. Ceiling ×1.5.`, 'good', 3500); } }
     else if ('bek' in d) { if (!act(S.buildBek)) { sfx.upgrade(); toast(`The Bekenstein Engine: a stage closes. Ceiling ×4.`, 'good', 3500); } }
     else if ('cookie' in d) confirmBox('Take the cookie?', `This ends the Era, a Transcendence for ${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}, and goes one Recursion deeper: every Axiom gain after it ×${1 + (s.trans.depth + 1) / 2}, and one more Theorem tier. Your folded universes, Laws, Theorems, the Axiom tree and achievements stay, as they always do.`, 'Take it', () => {

@@ -373,6 +373,28 @@ casual numbers are a guide to how long a relaxed player takes.
   own numbers. **Done (2026-12-11), simpler, as Eric asked:** one "∑ The math" button in the header beside
   Share opens `/recursion-math` in a new tab: every formula with a worked example (no live numbers), built by
   `js/recursion/ui/mathpage.js` from the constants in content/. Ages VI–X are folded behind spoiler toggles.
+- **Hints for finding the Crumb Scrolls (Eric, 2026-12-16).** "Some visual hints on how to find the scrolls
+  so you don't have to endlessly search the universe." Ideas: the Earth view marks regions that hold an
+  unread scroll (a faint glint, or after the first scroll is read); a scroll counter per region on hover;
+  Records lists "one more lies on Mars" style clues for the next unread one. The map stays optional.
+- **More to the planets (Eric, 2026-12-16).** "Should also iterate more on the planets and have more
+  features." Colony worlds and seeded planets are mostly look-only: give them things to find and do
+  (per-world builds or bonuses, landmarks, weather or day/night, events that happen there). Fold into
+  RECURSION-MAP2-PLAN.md.
+- **A tab for progression builds (Eric, 2026-12-16).** The Orbital Ring, Dyson swarm and layers, the cosmic
+  builds, filaments and the Bekenstein Engine, and whatever an age needs to advance should have their own
+  tab, apart from Infrastructure, so the building list stops moving around them.
+- **Auto-buy presets (Eric, 2026-12-16).** Work out the best automation settings and make them the
+  default, with a "restore defaults" button; or presets for play styles (fastest prestige, idle and
+  overnight, balanced). Measure each with the balance bot before shipping.
+- **Replace the drawn art with generated images (Eric, 2026-12-16).** The low-resolution drawn pictures
+  (planets, galaxies, what's left of Grandma's house, the story strip) become generated images in the
+  style of the recent packs, as a self-contained prompt pack.
+- **Map discoveries that do something (Eric, 2026-12-16).** "What are you supposed to be able to do with
+  the thing transmitting 42? Or the cookie? The great filter?" Today they're collectibles: finding one
+  is an achievement-free Discovery with a line of story. Ideas: each opens a short scene or a news story
+  thread, the set together unlocks something (a Records page, a cosmetic, a last Grandma note).
+  Done 2026-12-16: a click near one picks it before the star or planet under it.
 
 ## Saves and testing
 Copied from ASCEND (not shared code, so ASCEND stays untouched):

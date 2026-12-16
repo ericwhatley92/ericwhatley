@@ -891,8 +891,7 @@ export function singularity(s) {
   const P = s.prestige;
   P.shards += g; P.shardsAll += g; P.sings++;
   const stay = (id) => kept(id) || s.multi.keys.includes(id);   // and keystones kept from a fold
-  P.memory = P.tree.filter((id) => !stay(id));
-  P.memLv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !stay(id)));
+  remember(P, stay);
   P.tree = P.tree.filter(stay);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => stay(id)));
   grant(s);
@@ -912,6 +911,19 @@ function keepThrough(s) {
 // does, and also Shards, the Expansionist tree and the Ring, for Legacy. Legacy grows with the log of
 // the Shards earned, so the Shard snowball of one era is worth a steady few Legacy, not a runaway.
 export const legacyGain = (s) => (has(s, 'solarmind') ? Math.floor(Math.log2(1 + s.prestige.shardsAll / LEGACY_DIV) * (1 + LAYER_LEGACY * s.prestige.layers) * M(s, 'legacyGain')) : 0);
+// what Auto-specialize rebuys: everything you've owned that a reset took away, in the order you first bought
+// it, at the most levels you've had. Merged, not replaced (r11.1): a Singularity after a Migration used to
+// overwrite the memory while the Shard nodes were still unbought, and they were never rebought (Eric); a fold
+// and a Transcendence didn't keep it at all.
+function remember(P, stay) {
+  const mem = [...P.memory];
+  for (const id of P.tree) if (!mem.includes(id)) mem.push(id);
+  const lv = { ...P.memLv };
+  for (const id in P.lv) lv[id] = Math.max(lv[id] ?? 0, P.lv[id]);
+  const gone = (id) => !(stay(id) && P.tree.includes(id));   // kept nodes you still own needn't be remembered; unowned ones must
+  P.memory = mem.filter(gone);
+  P.memLv = Object.fromEntries(Object.entries(lv).filter(([id, n]) => n >= 1 && P.memory.includes(id)));
+}
 const keptMig = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NODES[id].cur === 'legacy';
 export function greatMigration(s) {
   if (!has(s, 'solarmind')) return 'Needs The Solar Mind first.';
@@ -920,8 +932,7 @@ export function greatMigration(s) {
   const P = s.prestige;
   P.legacy += g; P.legacyAll += g; P.migrations++;
   const stay = (id) => keptMig(id) || s.multi.keys.includes(id);
-  P.memory = P.tree.filter((id) => !stay(id));
-  P.memLv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !stay(id)));
+  remember(P, stay);
   P.tree = P.tree.filter(stay);
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => stay(id)));
   grant(s);
@@ -952,11 +963,13 @@ export function fold(s, focus = 'uk', keys = keystoneChoices(s)) {
   s.trans.era.folds++; s.trans.era.uk += g;
   if (s.trans.tree.includes('a_rewrite')) s.trans.write = true;
   s.stats.maxAge = Math.max(s.stats.maxAge ?? 0, maxAge(s));
+  remember(P, keep);
   const tree = P.tree.filter(keep), lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => keep(id)));
-  const shards = keepX ? { shards: P.shards, shardsAll: P.shardsAll } : {};
-  const fresh = newState(((s.seed ^ Math.imul(U.folds, 0x9e3779b1)) >>> 0) || 1);
+  const shards = keepX ? { shards: P.shards, shardsAll: P.shardsAll } : {}, { memory, memLv } = P;
+  const fresh = newState(((s.seed ^ Math.imul(U.folds, 0x9e3779b1)) >>> 0) || 1), evLast = s.events.last;
   for (const k in fresh) if (!RESET_KEEP.has(k)) s[k] = fresh[k];
-  Object.assign(s.prestige, { tree, lv }, shards);
+  s.events.last = evLast;   // Auto-decide's answers outlast a fold (r11.1: they used to be forgotten; Eric)
+  Object.assign(s.prestige, { tree, lv, memory, memLv }, shards);
   s.spark.next = s.playT + fresh.spark.next;
   Object.assign(s.stats, { computeCycle: 0, computeRun: 0, clicksRun: 0, streak: 0 });
   s.news.cur = null; s.news.queue = [];
@@ -1002,8 +1015,12 @@ export function transcend(s) {
   // the Multiverse keeps its universes; Universal Knowledge and its tree start over (with the Axiom tree's head start)
   const startUk = aHas(s, 'startUk').reduce((a, v) => a + v, 0);
   s.multi = { ...newMulti(), folds: U.folds, worlds: U.worlds, uk: startUk, ukAll: startUk };
-  const fresh = newState(((s.seed ^ Math.imul(U.folds + 7919 * T.eras, 0x9e3779b1)) >>> 0) || 1);
+  remember(s.prestige, () => false);
+  const { memory, memLv } = s.prestige;
+  const fresh = newState(((s.seed ^ Math.imul(U.folds + 7919 * T.eras, 0x9e3779b1)) >>> 0) || 1), evLast = s.events.last;
   for (const k in fresh) if (!RESET_KEEP.has(k)) s[k] = fresh[k];
+  s.events.last = evLast;   // and Auto-decide's answers
+  Object.assign(s.prestige, { memory, memLv });   // Auto-specialize remembers across Eras too
   s.spark.next = s.playT + fresh.spark.next;
   Object.assign(s.stats, { computeCycle: 0, computeRun: 0, clicksRun: 0, streak: 0 });
   s.news.cur = null; s.news.queue = [];
@@ -1473,6 +1490,18 @@ function automate(s, r) {
       if (nodeLevel(s, id) >= want) continue;
       const why = treeBuy(s, id);
       if (why && /^Not enough|first\.$/.test(why)) wait.add(cur);
+    }
+    // then, with everything remembered back, the rest goes into the levelled nodes you own (r11.1, Eric:
+    // Knowledge was left unspent): the cheapest next level each time, which spreads them about evenly
+    for (let i = 0; i < 20; i++) {
+      let best = null, bc = Infinity;
+      for (const id of P.tree) {
+        const N = NODES[id], cur = N.cur ?? 'knowledge';
+        if (!N.repeat || wait.has(cur)) continue;
+        const c = nodeCost(s, id);
+        if (c <= P[cur] && c < bc) { bc = c; best = id; }
+      }
+      if (!best || treeBuy(s, best)) break;
     }
   }
   if (A_.colonize && autoOpen(s, 'colonize')) {

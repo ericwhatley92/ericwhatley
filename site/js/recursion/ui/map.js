@@ -1085,8 +1085,13 @@ export function startMap(dlg, getState, opts = {}) {
   // so a mark a few pixels across is still easy to hit
   const hitAt = (sx, sy, ok = (t) => t.key !== 'floor') => {
     const w = toWorld(sx, sy), here = things.filter(ok);
-    const on = here.find((t) => hitThing(t, w.x, w.y)); if (on) return on;
     const reach = (20 * (devicePixelRatio || 1)) / (fit() * cam.z);
+    // a discovery first, anywhere within reach (r11.1, Eric: the paperclip and the library by Sol were hard to
+    // click: the star under them won). They're drawn on top, so they're picked on top.
+    let disc = null, dd = Infinity;
+    for (const t of here) { if (!t.disc) continue; const d = Math.hypot(t.x - w.x, t.y - w.y) - (t.r ?? 0); if (d < reach && d < dd) { disc = t; dd = d; } }
+    if (disc) return disc;
+    const on = here.find((t) => hitThing(t, w.x, w.y)); if (on) return on;
     let best = null, bd = Infinity;
     for (const t of here) { if (t.w) continue; const d = Math.hypot(t.x - w.x, t.y - w.y) - (t.r ?? 0); if (d < reach && d < bd) { best = t; bd = d; } }
     return best;

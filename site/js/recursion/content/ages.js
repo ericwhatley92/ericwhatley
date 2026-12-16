@@ -110,7 +110,7 @@ export const AUTOMATION = [
   { key: 'event', at: 8, know: 50, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
   { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
   { key: 'colonize', mig: 1, name: 'Auto-colonize', desc: 'Settles worlds, builds the Orbital Ring and the Matrioshka layers, and launches swarm collectors, as soon as you have the materials.' },
-  { key: 'tree', sing: 1, name: 'Auto-specialize', desc: 'After a Singularity, rebuys your specialization nodes and levels in the order you first bought them.' },
+  { key: 'tree', sing: 1, name: 'Auto-specialize', desc: 'After any reset (a Singularity, a Migration, a fold, a Transcendence), rebuys the specialization nodes you’ve owned, in the order you first bought them, up to the most levels you’ve had. Then whatever’s left goes into your levelled nodes, the cheapest next level first, so they rise about evenly.' },
 ];
 
 // ── Age VI: the Stellar Age. The star's output becomes the ceiling (the brake Age V lacked: in late
