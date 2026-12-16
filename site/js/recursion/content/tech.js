@@ -181,7 +181,7 @@ export const TECH = {
   // ── Transcendence (r10.0): after three folds, the last research of the Intergalactic Age
   theproof: { age: 8, name: 'The Proof', cost: 1e61, fx: {},
     need: (s) => (!s.tech.includes('localmind') ? 'Needs The Local Mind.' : (s.multi?.folds ?? 0) < 3 ? 'Needs three folds behind this universe.' : null),
-    desc: 'Everything you’ve folded, written down as one proof. Opens Transcendence (the Distill tab).' },
+    desc: 'Everything you’ve folded, written down as one proof. Opens Transcendence (the Prestige tab).' },
 };
 export const TECH_IDS = Object.keys(TECH);
 export const techNeed = (s, id) => {

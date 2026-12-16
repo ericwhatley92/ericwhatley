@@ -489,7 +489,7 @@ const LEVEL_TEXT = {
   star: (s, lv) => `${starOf(s.seed, lv.gi, lv.si).name}: a star of your seed's making. Zoom into a planet to land.`,
   gplanet: (s, lv) => `${gPlanet(s, lv).name}. Drag to turn it; every region is wild.`,
   gregion: () => 'Wild country: nobody has built here, and nobody may ever.',
-  multiverse: (s) => `The Multiverse: this universe and ${s.multi.worlds.length} folded one${s.multi.worlds.length === 1 ? '' : 's'}, still running. Their focus is set in the Distill tab.`,
+  multiverse: (s) => `The Multiverse: this universe and ${s.multi.worlds.length} folded one${s.multi.worlds.length === 1 ? '' : 's'}, still running. Their focus is set in the Prestige tab.`,
   funi: (s, lv) => `Universe #${lv.i + 1}, drawn from its own seed (${s.multi.worlds[lv.i]?.seed}). Its galaxies are different from yours.`,
   fearth: () => 'Their Earth, at night, as it was when they folded.',
   universe: () => 'The Universe: a few hundred galaxies near yours, in clusters, all from your seed. Yours is in the middle.',

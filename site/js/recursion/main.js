@@ -304,7 +304,7 @@ function drawPanels() {
   $('#event').hidden = !ev;
   put('event', ev);
   // tabs that open as the game does
-  const showTab = { projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, shop: s.gen >= 1 || s.prestige.distills > 0 };
+  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, shop: s.gen >= 1 || s.prestige.distills > 0 };
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
@@ -316,7 +316,7 @@ function drawPanels() {
   }
   const ctx = { settings, snaps, buyN: settings.buyN, lab: labInfo, hist: histInfo };
   if (tab in showTab && !showTab[tab]) tab = 'build';   // a reset closed it (Projects after a fold)
-  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, shop: R.paneShop, records: R.paneRecords }[tab];
+  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, specialize: R.paneSpecialize, auto: R.paneAuto, shop: R.paneShop, records: R.paneRecords }[tab];
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
@@ -568,7 +568,7 @@ function wire() {
     });
     else if ('transcend' in d) confirmBox('Transcend?', `You’ll gain ${S.axiomGain(s)} Axioms and end this Era. Everything a fold resets starts over, and Universal Knowledge and its tree too. Your folded universes, the Laws you know, the Theorems you’ve proved, the Axiom tree and your achievements stay. Then you write the laws of the next universe.`, 'Transcend', () => {
       const first = !s.trans.eras;
-      if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', () => {}); else toast('✨ A new Era. Write its laws: the Ruleset, in the Distill tab.', 'good', 6000); }
+      if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', () => {}); else toast('✨ A new Era. Write its laws: the Ruleset, in the Prestige tab.', 'good', 6000); }
     });
     else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, tier ${R.roman(tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Prove it to come back with the reward; abandon whenever you like, and you come back with nothing lost.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
     else if ('abandon' in d) confirmBox('Abandon the Conjecture?', 'You go back to your own universe, exactly as you left it. You can try this tier again any time.', 'Go back', () => { act(S.abandonConj); persist(); });

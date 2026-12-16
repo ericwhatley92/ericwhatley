@@ -89,8 +89,8 @@ export function ageTrack(s) {
 }
 export function goal(s) {
   const a = AGES[s.age], C = s.trans.conj;
-  if (C) { const Th = THEOREMS[C.id]; return `<b>Conjecture: ${esc(Th.name)}, tier ${['I', 'II', 'III', 'IV', 'V'][C.tier - 1]}.</b> · <span>${esc(Th.rule)} Goal: ${Th.fold ? 'fold once' : `reach Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][S.conjGoal(C.id, C.tier) - 1]}`}. Abandon it in the Distill tab.</span>`; }
-  if (s.tech.includes('theproof') && !s.trans.conj) return `<b>The Proof is written.</b> · <span>Transcend (the Distill tab): end the Era for Axioms, and write the laws of physics for the next one.</span>`;
+  if (C) { const Th = THEOREMS[C.id]; return `<b>Conjecture: ${esc(Th.name)}, tier ${['I', 'II', 'III', 'IV', 'V'][C.tier - 1]}.</b> · <span>${esc(Th.rule)} Goal: ${Th.fold ? 'fold once' : `reach Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][S.conjGoal(C.id, C.tier) - 1]}`}. Abandon it in the Prestige tab.</span>`; }
+  if (s.tech.includes('theproof') && !s.trans.conj) return `<b>The Proof is written.</b> · <span>Transcend (the Prestige tab): end the Era for Axioms, and write the laws of physics for the next one.</span>`;
   if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">Universal Recursion →</button>`;
   if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;
   if (s.age === 6 && s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Research Interstellar probes to reach the Cosmic Age, or begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers).</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
@@ -203,7 +203,7 @@ function webCard(s) {
       <span class="small muted">${bDone ? 'Complete. It holds as much as a thing that size can hold, and then a little more.' : `Next: ${esc(BEK.stages[P.bek])}. Each stage: ceiling ×${BEK.ceil}. Built from materials; it stays through distillations.`}</span></div>
     ${bDone ? '' : `<button type="button" class="btn primary btn-sm" data-bek ${need('materials', S.bekCost(s))}>Build · <span class="mono">${num(S.bekCost(s))}</span> materials</button>`}</div>`;
 }
-// after The Last Proof: the kitchen (Build tab and Distill tab), until you take the cookie
+// after The Last Proof: the kitchen (Build tab and Prestige tab), until you take the cookie
 export function kitchenCard(s) {
   if (!s.cosmos.ended) return '';
   const e = S.endingOf(s), E = ENDINGS[e], d = s.trans.depth;
@@ -447,7 +447,22 @@ export function paneDistill(s) {
     ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
     ${s.age >= 8 || s.multi.folds ? foldBox(s) : ''}
     ${s.multi.folds || s.trans.eras ? transBox(s) : ''}
-    <h3>Specialization</h3>
+    <p class="small muted">Spend Knowledge and the rest on the <b>Specialize</b> tab; automation is on the <b>Automation</b> tab.</p>`;
+}
+// r11.1 (Eric: "distill tab should be renamed, it's a misnomer at this point. it seems like specialization might
+// deserve its own tab as well as the automation"): Prestige (every reset layer), Specialize and Automation
+export const specializeOpen = (s) => s.prestige.distills > 0 || s.prestige.tree.length > 0 || s.prestige.sings > 0 || s.multi.folds > 0;
+export const autoTabOpen = (s) => AUTOMATION.some((a) => S.autoOpen(s, a.key)) || s.trans.eras > 0;
+export function paneAuto(s) {
+  return `<h3>Automation</h3>
+    ${autoPanel(s)}
+    ${s.trans.eras ? machineCard(s) : ''}`;
+}
+export function paneSpecialize(s) {
+  const P = s.prestige, off = S.offlineRule(s);
+  const have = [`<b class="mono">${num(P.knowledge, 0)}</b> Knowledge`, P.shardsAll ? `<b class="mono">${num(P.shards, 0)}</b> Shards` : '', P.legacyAll ? `<b class="mono">${num(P.legacy, 0)}</b> Legacy` : ''].filter(Boolean).join(' · ');
+  return `${conjBanner(s)}<h3>Specialization</h3>
+    <p>To spend: ${have}</p>
     ${S.respecRefund(s) ? `<p class="small">Want a different build? <button type="button" class="btn btn-sm" data-act="respec">↺ Redistribute Knowledge (${num(S.respecRefund(s))})</button> <span class="muted">${s.t < 60 ? 'Free now: this run has only just started.' : 'Restarts this run.'}</span></p>` : ''}
     <p class="small">Each tree is a graph: nodes need the ones before them, some need one of two, and keystones come in pairs (one or the other; take back to switch).</p>
     <div class="tree-sum">${CURS.filter((c) => c.open(s)).map((c) => {
@@ -458,8 +473,7 @@ export function paneDistill(s) {
       return `<button type="button" class="tree-card" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${fresh ? 'good' : 'muted'}">${can ? `${can} →` : 'Open →'}</span></span></button>`;
     }).join('') || '<p class="small muted">Your first distillation opens the Knowledge tree.</p>'}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
-    <h3>Automation</h3>
-    ${autoPanel(s)}`;
+`;
 }
 // Automation: a card for each one that's open (its switch, what it does, its settings, and for
 // Auto-invest a status that keeps its height as the numbers move), then the ones still to unlock
@@ -644,7 +658,7 @@ function transBox(s) {
         Folded universes remember the laws they were born under.</p>
       <div class="domains">${domains}</div>${harm}
       ${dailyCard(s)}
-      ${machineCard(s)}
+      <p class="small muted">The Machine, which runs the resets for you, is on the Automation tab.</p>
       <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Reach the goal to prove the tier: ${AXIOMS.perProof} Axioms at your next Transcendence, and a reward that stays. Abandon whenever you like; nothing is lost.</p>
       <div class="theorems">${theorems}</div>
       <h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}
