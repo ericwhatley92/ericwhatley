@@ -90,36 +90,84 @@ function applyStart(s, id) {
 
 // ── modifiers: every source of fx (breakthroughs, policies, upgrades, tree nodes, timed mods).
 // Looked up thousands of times a second, so the values are cached per state until anything they
-// depend on changes (the signature: time, and the size of every source).
+// depend on changes (the signature: time, and the size of every source). r11.1: the signature is checked
+// field by field against a stored copy instead of rebuilt as a string on every lookup; that string was
+// most of auto-buy's cost late on (0.8 µs a lookup, thousands a second; 3.4 ms a game second at Age IX).
 const cache = new WeakMap();
+const sumOf = (o) => { let a = 0; for (const k in o) a += o[k]; return a; };
+const countOf = (o) => { let n = 0; for (const k in o) n++; return n; };
+const sameObj = (copy, o, n) => { if (countOf(o) !== n) return false; for (const k in o) if (copy[k] !== o[k]) return false; return true; };
+const sameArr = (copy, a) => { if (copy.length !== a.length) return false; for (let i = 0; i < a.length; i++) if (copy[i] !== a[i]) return false; return true; };
+function fresh(c, s) {
+  const P = s.prestige, U = s.multi, T = s.trans, W = U.worlds;
+  if (c.age !== s.age || c.ach !== s.ach.length || c.ring !== P.ring || c.lay !== P.layers || c.tech !== s.tech.length || c.up !== s.up.length
+    || c.pol !== s.policies.length || c.tree !== P.tree.length || c.mods !== s.mods.length || c.leg !== P.legacyAll || c.reached !== P.reached.length
+    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null)) return false;
+  if (c.lv !== sumOf(P.lv) || c.ven !== sumOf(s.ven ?? {}) || c.ulv !== sumOf(U.lv) || c.tlv !== sumOf(T.lv)) return false;
+  if (!sameArr(c.active, T.active) || !sameObj(c.thm, T.theorems, c.thmN) || c.worlds.length !== W.length * 2) return false;
+  for (let i = 0; i < W.length; i++) if (c.worlds[2 * i] !== W[i].focus || c.worlds[2 * i + 1] !== W[i].cell) return false;
+  return true;
+}
+// r11.1: two layers. The stable part (everything but the nodes below) lasts until a source changes; the
+// per-step part is only the nodes that depend on time or counts (when, syn, ramp): rebuilt every step,
+// as all of it used to be. The same numbers either way.
+const isDyn = (id) => { const N = NODES[id]; return !!(N && (N.when || N.syn || N.ramp)); };
+function dynOf(s, c) { if (!c.d || c.d.t !== s.t) c.d = { t: s.t, mul: new Map(), add: new Map(), when: new Map() }; return c.d; }
 function memo(s) {
-  let lv = 0;
-  for (const k in s.prestige.lv) lv += s.prestige.lv[k];
-  let ven = 0;
-  for (const k in s.ven ?? {}) ven += s.ven[k];
-  const U = s.multi, T = s.trans, uni = `${s.age}|${s.prestige.reached.length}|${U.tree.length}|${Object.values(U.lv).reduce((a, n) => a + n, 0)}|${U.worlds.map((w) => `${w.focus}@${w.cell}`).join()}|${T.conj?.daily ? T.conj.daily.laws.join() : ''}|${T.conj?.tier ?? 0}|${T.active.join()}|${T.tree.length}|${Object.values(T.lv).reduce((a, n) => a + n, 0)}|${Object.values(T.theorems).join()}|${T.conj?.id ?? ''}`;
   let c = cache.get(s);
-  if (!c || c.uni !== uni || c.ven !== ven || c.ach !== s.ach.length || c.t !== s.t || c.ring !== s.prestige.ring || c.lay !== s.prestige.layers || c.tech !== s.tech.length || c.up !== s.up.length || c.pol !== s.policies.length || c.tree !== s.prestige.tree.length || c.lv !== lv || c.mods !== s.mods.length || c.leg !== s.prestige.legacyAll) {
-    c = { uni, ven, ach: s.ach.length, t: s.t, ring: s.prestige.ring, lay: s.prestige.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: s.prestige.tree.length, lv, mods: s.mods.length, leg: s.prestige.legacyAll, mul: new Map(), add: new Map(), when: new Map() };
+  if (!c || !fresh(c, s)) {
+    const P = s.prestige, U = s.multi, T = s.trans;
+    c = { age: s.age, ach: s.ach.length, ring: P.ring, lay: P.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: P.tree.length,
+      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0,
+      daily: T.conj?.daily?.laws ?? null, lv: sumOf(P.lv), ven: sumOf(s.ven ?? {}), ulv: sumOf(U.lv), tlv: sumOf(T.lv), active: [...T.active],
+      thm: { ...T.theorems }, thmN: countOf(T.theorems), worlds: U.worlds.flatMap((w) => [w.focus, w.cell]), mul: new Map(), add: new Map(), d: null,
+      dyn: P.tree.filter(isDyn) };
     cache.set(s, c);
   }
   return c;
 }
 export function M(s, key) {
   if (inWhen) return mulOf(s, key);
-  const c = memo(s);
-  let v = c.mul.get(key);
-  if (v === undefined) { v = mulOf(s, key); c.mul.set(key, v); }
+  const c = memo(s), d = dynOf(s, c);
+  let v = d.mul.get(key);
+  if (v === undefined) {
+    let st = c.mul.get(key);
+    if (st === undefined) { st = mulStatic(s, key); c.mul.set(key, st); }
+    v = st * mulDyn(s, key, c.dyn); d.mul.set(key, v);
+  }
   return v;
 }
 export function A(s, key) {
   if (inWhen) return addOf(s, key);
-  const c = memo(s);
-  let v = c.add.get(key);
-  if (v === undefined) { v = addOf(s, key); c.add.set(key, v); }
+  const c = memo(s), d = dynOf(s, c);
+  let v = d.add.get(key);
+  if (v === undefined) {
+    let st = c.add.get(key);
+    if (st === undefined) { st = addStatic(s, key); c.add.set(key, st); }
+    v = st + addDyn(s, key, c.dyn); d.add.set(key, v);
+  }
   return v;
 }
-function mulOf(s, key) {
+// uncached, for the tree conditions (M and A while one is being checked)
+const mulOf = (s, key) => mulStatic(s, key) * mulDyn(s, key, s.prestige.tree.filter(isDyn));
+const addOf = (s, key) => addStatic(s, key) + addDyn(s, key, s.prestige.tree.filter(isDyn));
+// the nodes that depend on time or counts: a condition (when) that holds, and every syn and ramp
+function mulDyn(s, key, ids) {
+  let m = 1;
+  for (const id of ids) {
+    const N = NODES[id];
+    if (N.when) { if (!nodeLive(s, N)) continue; const v = N.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (s.prestige.lv[id] ?? 0) : v; }
+    for (const y of N.syn ?? []) if (y.on === key) m *= 1 + y.x * synCount(s, y.per);
+    if (N.ramp?.on === key) m *= 1 + Math.min(N.ramp.max, (N.ramp.perMin * s.t) / 60);
+  }
+  return m;
+}
+function addDyn(s, key, ids) {
+  let a = 0;
+  for (const id of ids) { const N = NODES[id]; if (N.when && nodeLive(s, N)) a += (N.fx?.add?.[key] ?? 0) * (N.repeat ? s.prestige.lv[id] ?? 0 : 1); }
+  return a;
+}
+function mulStatic(s, key) {
   // Orbital Ring segments, in the Orbital Age only: carried into Ages I–III they made every early run
   // stronger, compute outran the data wall, and Knowledge ran away (found by the bot at hour 45)
   let m = RING_FX[key] && s.age >= 4 ? RING_FX[key] ** s.prestige.ring : 1;
@@ -131,13 +179,11 @@ function mulOf(s, key) {
   for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
   for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
-  for (const id of s.prestige.tree) {
+  for (const id of s.prestige.tree) {   // conditional nodes, syn and ramp: mulDyn
     const N = NODES[id];
-    if (!N || !nodeLive(s, N)) continue;
+    if (!N || N.when) continue;
     const v = N.fx?.mul?.[key];
     if (v !== undefined) m *= N.repeat ? v ** (s.prestige.lv[id] ?? 0) : v;
-    for (const y of N.syn ?? []) if (y.on === key) m *= 1 + y.x * synCount(s, y.per);
-    if (N.ramp?.on === key) m *= 1 + Math.min(N.ramp.max, (N.ramp.perMin * s.t) / 60);
   }
   for (const x of s.mods) if (x.key === key) m *= x.mul;
   for (const id in s.ven ?? {}) { const v = VENTURES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v ** s.ven[id]; }
@@ -145,12 +191,12 @@ function mulOf(s, key) {
   for (const T of TROPHIES) if (nAch >= T.at) { const v = T.fx.mul?.[key]; if (v !== undefined) m *= v; }
   return m;
 }
-function addOf(s, key) {
+function addStatic(s, key) {
   let a = 0;
   for (const id of s.tech) a += TECH[id]?.fx?.add?.[key] ?? 0;
   for (const id of s.policies) a += POLICIES[id]?.fx?.add?.[key] ?? 0;
   for (const id of s.up) a += UPGRADES[id]?.fx?.add?.[key] ?? 0;
-  for (const id of s.prestige.tree) { const N = NODES[id]; if (N && nodeLive(s, N)) a += (N.fx?.add?.[key] ?? 0) * (N.repeat ? s.prestige.lv[id] ?? 0 : 1); }
+  for (const id of s.prestige.tree) { const N = NODES[id]; if (N && !N.when) a += (N.fx?.add?.[key] ?? 0) * (N.repeat ? s.prestige.lv[id] ?? 0 : 1); }   // conditional ones: addDyn
   for (const id in s.ven ?? {}) a += (VENTURES[id]?.fx?.add?.[key] ?? 0) * s.ven[id];
   const nAch = achCount(s);
   for (const T of TROPHIES) if (nAch >= T.at) a += T.fx.add?.[key] ?? 0;
@@ -174,7 +220,7 @@ const WHEN = {
 function nodeLive(s, N) {
   if (!N.when) return true;
   if (inWhen) return false;
-  const c = memo(s);   // once per step per node, like the modifiers (the spare-power check adds up every building)
+  const c = dynOf(s, memo(s));   // once per step per node (the spare-power check adds up every building)
   let v = c.when.get(N);
   if (v === undefined) {
     inWhen = true;

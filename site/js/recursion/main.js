@@ -103,10 +103,10 @@ async function catchUpOffline(away) {
   $('#away-body').innerHTML = `<p>Catching up…</p>`;
   $('#away').showModal();
   let left = sim;
-  while (left > 0) {
-    const chunk = Math.min(left, 4000);
-    S.advance(s, chunk, 1);
-    left -= chunk;
+  while (left > 0) {   // a slice at a time (40 ms), so the page can draw "Catching up…" and stay responsive
+    const t0 = performance.now();
+    while (left > 0 && performance.now() - t0 < 40) { const chunk = Math.min(left, 25); S.advance(s, chunk, 1); left -= chunk; }
+    $('#away-body').innerHTML = `<p>Catching up… <span class="mono">${dur(left)}</span> of game time to go.</p>`;
     await new Promise((r) => setTimeout(r));
   }
   $('#away-body').innerHTML = `<p>The page was closed for <b>${dur(away)}</b>. The Temporal tree ran your lab at <b>${pct(rule.rate)}</b> speed for up to <b>${rule.hours} hours</b>, so <b>${dur(sim)}</b> of game time passed.</p>
@@ -114,14 +114,31 @@ async function catchUpOffline(away) {
     ${s.events.active ? '<p class="small">An event is waiting for your decision.</p>' : ''}`;
 }
 
-// ── the loop: fixed 100 ms steps; a long gap (a background tab) catches up in 1-second steps
-let last = performance.now(), acc = 0, lastPanel = 0;
+// ── the loop: fixed 100 ms steps; a long gap (a background tab, a locked computer) catches up in 1-second
+// steps, the same steps as ever, but a slice at a time between frames (r11.1): it used to run up to 20,000
+// of them in one go, minutes of a frozen page late in the game. While it runs, "Catching up…" shows.
+let last = performance.now(), acc = 0, lastPanel = 0, behind = 0, behindFrom = 0;
+const CATCH_MS = 40;   // simulation per frame while catching up; the rest of the frame draws
+function catchUp(now) {
+  if (!behind) behindFrom = acc;
+  const t0 = performance.now();
+  while (acc > 20 && performance.now() - t0 < CATCH_MS) { const n = Math.min(Math.floor(acc) - 1, 25); S.advance(s, n, 1); acc -= n; }
+  behind = acc > 20 ? acc : 0;
+  let el = document.getElementById('catchup');
+  if (behind && !el) { el = document.createElement('div'); el.id = 'catchup'; el.setAttribute('role', 'status'); el.innerHTML = '<div><b>Catching up…</b><span class="small mono" data-cu></span><span class="bar"><i data-cu-bar></i></span><span class="small muted">The lab kept running while you were away. Everything you missed is being played through, the same as if you’d watched.</span></div>'; document.body.append(el); }
+  if (el) {
+    if (!behind) el.remove();
+    else { el.querySelector('[data-cu]').textContent = `${dur(behind)} of game time to go`; el.querySelector('[data-cu-bar]').style.width = `${Math.round(100 * (1 - behind / behindFrom))}%`; }
+  }
+  dirty = true;
+}
 function frame(now) {
   acc += Math.max(0, (now - last) / 1000); last = now;
-  if (acc > 20) { const n = Math.min(Math.floor(acc), 20000); S.advance(s, n, 1); acc -= n; dirty = true; }
-  while (acc >= S.STEP) { S.step(s, S.STEP); acc -= S.STEP; }
+  if (acc > 20) catchUp(now);
+  else if (behind) { behind = 0; document.getElementById('catchup')?.remove(); }
+  while (acc >= S.STEP && acc <= 20) { S.step(s, S.STEP); acc -= S.STEP; }
   drawFast();
-  if (dirty || now - lastPanel > 250) { drawPanels(); lastPanel = now; dirty = false; }
+  if ((dirty && (!behind || now - lastPanel > 500)) || now - lastPanel > 250) { drawPanels(); lastPanel = now; dirty = false; }
   requestAnimationFrame(frame);
 }
 
