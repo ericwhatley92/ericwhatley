@@ -1139,6 +1139,9 @@ export function startConj(s, id, daily = null) {
   const legacy = s.prestige.tree.filter((n) => NODES[n]?.cur === 'legacy'), lv = Object.fromEntries(Object.entries(s.prestige.lv).filter(([n]) => legacy.includes(n)));
   for (const k in fresh) if (!CONJ_KEEP.has(k)) s[k] = fresh[k];
   if (!THEOREMS[id].bare) Object.assign(s.prestige, { tree: legacy, lv });   // the Fundamental tree comes along (not into Amnesia)
+  // and Auto-specialize's memory, as a Transcendence keeps it: without it the auto tree had nothing to rebuy in a
+  // Conjecture (Eric). Into Amnesia too: it starts with no nodes, but buying them back as you earn is fair play
+  Object.assign(s.prestige, { memory: [...held.prestige.memory], memLv: { ...held.prestige.memLv } });
   T.conj = daily ? { id, tier: daily.tier, t0: s.playT, held, daily: { date: daily.date, laws: [...daily.laws] } } : { id, tier: theoremTier(s, id) + 1, t0: s.playT, held };
   s.spark.next = s.playT + fresh.spark.next;
   s.news.cur = null; s.news.queue = [];
