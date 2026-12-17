@@ -505,6 +505,9 @@ body.calm .chip .aura-seeds .ship, body.calm .chip .aura-web circle, body.calm .
 .tnode.new::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--good); animation: tnew 1.6s ease-in-out infinite; }
 .tnode.on { outline: 2px solid var(--fg); outline-offset: 2px; }
 .tnode:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spot { animation: spot 2.4s ease-out 3; border-radius: 8px; }
+@keyframes spot { 0% { box-shadow: 0 0 0 0 var(--accent); } 30% { box-shadow: 0 0 0 4px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .spot { animation: none; outline: 2px solid var(--accent); outline-offset: 4px; } }
 @keyframes tnew { 50% { opacity: .25; transform: scale(1.15); } }
 body.calm .tnode.new::after { animation: none; }
 .tcard { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }

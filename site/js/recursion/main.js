@@ -202,9 +202,11 @@ function patchKids(to, from) {
     const owned = ['live', 'max'].find((k) => x.dataset[k] !== undefined);
     if (owned) { if (y.dataset[owned] === x.dataset[owned]) continue; x.replaceWith(y); continue; }
     const keepDisabled = x.hasAttribute('data-need') && y.hasAttribute('data-need');   // drawFast sets disabled from data-need
+    const spot = x.classList?.contains('spot');   // a highlight toRuleset() put on stays till it ends
     // a <details> the player opened stays open
     for (const { name } of [...x.attributes]) if (!y.hasAttribute(name) && !(keepDisabled && name === 'disabled') && !(name === 'open' && x.nodeName === 'DETAILS')) x.removeAttribute(name);
     for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value && !(keepDisabled && name === 'disabled')) x.setAttribute(name, value);
+    if (spot) x.classList.add('spot');
     patchKids(x, y);
   }
   for (let i = a.length - 1; i >= b.length; i--) a[i].remove();
@@ -235,6 +237,14 @@ function pokeLife(kind, reward) {
 function showTabs() {
   const el = $('#tabs'), top = el.getBoundingClientRect().top;
   if (top < 0 || top > innerHeight * 0.6) el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+// after a Transcendence: bring the Ruleset into view and light it up, since that's what you do next
+function toRuleset() {
+  const el = $('#ruleset'); if (!el) return;
+  el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  el.parentElement.querySelector('.domains')?.classList.add('spot');
+  el.classList.add('spot');
+  setTimeout(() => document.querySelectorAll('.spot').forEach((e) => e.classList.toggle('spot', false)), 7500);
 }
 const toTop = () => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 function resetMoment(kind) {
@@ -569,7 +579,7 @@ function wire() {
     });
     else if ('transcend' in d) confirmBox('Transcend?', `You’ll gain ${S.axiomGain(s)} Axioms and end this Era. Everything a fold resets starts over, and Universal Knowledge and its tree too. Your folded universes, the Laws you know, the Theorems you’ve proved, the Axiom tree and your achievements stay. Then you write the laws of the next universe.`, 'Transcend', () => {
       const first = !s.trans.eras;
-      if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', () => {}); else toast('✨ A new Era. Write its laws: the Ruleset, in the Prestige tab.', 'good', 6000); }
+      if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', toRuleset); else { toRuleset(); toast('✨ A new Era. Write its laws: pick Laws for the Ruleset, until your first distillation.', 'good', 6000); } }
     });
     else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, tier ${R.roman(tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Prove it to come back with the reward; abandon whenever you like, and you come back with nothing lost.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
     else if ('abandon' in d) confirmBox('Abandon the Conjecture?', 'You go back to your own universe, exactly as you left it. You can try this tier again any time.', 'Go back', () => { act(S.abandonConj); persist(); });

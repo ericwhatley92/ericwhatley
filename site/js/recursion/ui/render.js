@@ -666,7 +666,7 @@ function transBox(s) {
       ${T.endings.length ? `<p class="small">Endings seen (${T.endings.length}/${Object.keys(ENDINGS).length}): ${T.endings.map((e) => `<span class="harm on" title="${esc(ENDINGS[e].text)}">${esc(ENDINGS[e].name)}</span>`).join(' ')}</p>` : ''}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
-      ${T.eras ? `<h3>The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
+      ${T.eras ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? '<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.' : 'Set for this universe. Write a new one at your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or at each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>
       <div class="domains">${domains}</div>${harm}
