@@ -10,7 +10,7 @@ wires it in and takes `wind` out of `UNPAINTED`. No real logos, names or brands 
 
 ---
 
-## Pack 16a: the wind farm sprite (1 image)
+## Pack 16a: the wind farm sprite (1 image) (done, 2026-12-17)
 
 > Game asset, a single building on a transparent background, isometric 3/4 view from the front-left,
 > clean flat illustration with soft shading, limited palette, slightly toy-like proportions, no text,
