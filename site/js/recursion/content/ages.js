@@ -108,7 +108,7 @@ export const AUTOMATION = [
   { key: 'shop', at: 6, know: 35, name: 'Auto-invest', desc: 'Buys the cheapest venture in the shop with spare capital: what’s left after power when it runs short, the next breakthrough that costs capital (once you have half its price), and Auto-power’s share. It buys once a venture costs no more than the share of that spare capital you set.' },
   { key: 'upgrades', at: 4, know: 15, name: 'Auto-upgrade', desc: 'Buys the cheapest upgrade on the shelf once it costs no more than the share of your compute you set.' },
   { key: 'event', at: 8, know: 50, name: 'Auto-decide', desc: 'Answers an event the way you did last time, if that choice is still open.' },
-  { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills when the Knowledge gain reaches the multiple you set of what you have.' },
+  { key: 'distill', at: 10, know: 80, name: 'Auto-distill', desc: 'Distills once the Knowledge gain reaches the multiple you set of what you have, then (unless you switch it off) at the best moment after that: the most Knowledge per minute.' },
   { key: 'colonize', mig: 1, name: 'Auto-colonize', desc: 'Settles worlds, builds the Orbital Ring and the Matrioshka layers, and launches swarm collectors, as soon as you have the materials.' },
   { key: 'tree', sing: 1, name: 'Auto-specialize', desc: 'After any reset (a Singularity, a Migration, a fold, a Transcendence), rebuys the specialization nodes you’ve owned, in the order you first bought them, up to the most levels you’ve had. Then whatever’s left goes into your levelled nodes, the cheapest next level first, so they rise about evenly.' },
 ];

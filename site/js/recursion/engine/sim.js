@@ -698,8 +698,10 @@ export function buyUpgrade(s, id) {
 export const clicksOff = (s) => hasNode(s, 'noClick') || conjIs(s, 'uncomputable');
 // clicking off and nothing that computes (Hands off kept through a fold without Warm start; The Uncomputable,
 // whose universe starts bare): one of Grandma's laptops, or the run could never begin. Every second too, so a
-// save stuck before r11.1 frees itself.
-function unstick(s) { if (clicksOff(s) && !Object.values(s.b).some((n) => n > 0)) s.b.oldlaptop = 1; }
+// save stuck before r11.1 frees itself. And when the Machine reset the run (a Great Migration leaves nothing built
+// and no compute): hands off, nobody comes to click it awake, so a run it started sat in Age I for good
+const machineOn = (s) => s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj;
+function unstick(s) { if ((clicksOff(s) || (machineOn(s) && s.res.compute <= 0)) && !Object.values(s.b).some((n) => n > 0)) s.b.oldlaptop = 1; }
 export function click(s) {
   if (clicksOff(s)) return 0;
   const r = rates(s);
@@ -1370,6 +1372,7 @@ export function autoPreset(s, id) {
 // back to the default numbers; which automations are on stays as it is
 export function autoDefaults(s) { Object.assign(s.auto, AUTO_DEFAULTS); return null; }
 export function setAuto(s, key, val) {
+  if (key === 'peak') { s.auto.peak = !!val; return null; }   // Auto-distill's "best moment": a setting of it, not an automation
   if (AUTO_NUMS[key]) {
     const [lo, hi] = AUTO_NUMS[key];
     if (!(Number.isFinite(val) && val >= lo && val <= hi)) return `Between ${lo} and ${hi}.`;
@@ -1379,6 +1382,15 @@ export function setAuto(s, key, val) {
   if (!autoOpen(s, key)) return 'Not unlocked yet.';
   s.auto[key] = !!val;
   return null;
+}
+// Auto-distill's best moment (on unless switched off; Eric: "maybe the rate to distillation is a better
+// measure"): Knowledge multiplies, so what counts is its growth per second of the run, ln(1 + gain / earned) / run
+// time. That average peaks when the gain grows more slowly than it, and that's when to distill; the x setting
+// stays the least gain to wait for. Hands off with the Machine on, 90 min from Eric's save: 2 Great Migrations
+// and 30 Singularities, against none and 15 at a flat 2x and one and 23 at a flat 10x
+export function pastPeak(s, k = knowledgePending(s), r = rates(s)) {
+  const all = Math.max(1, s.prestige.knowledgeAll), now = knowProgress(s, r.compute).perSec / (all + k);
+  return now < Math.log1p(k / all) / Math.max(1, s.t);
 }
 // the infrastructure that adds the most compute per unit of cost (what auto-buy and the bot pick)
 export function bestBuy(s, r = rates(s)) {
@@ -1582,7 +1594,7 @@ function automate(s, r) {
   if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj && machine(s)) return;
   if (A_.distill && autoOpen(s, 'distill')) {
     const k = knowledgePending(s);
-    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll)) distill(s);
+    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll) && (A_.peak === false || pastPeak(s, k, r))) distill(s);
   }
 }
 

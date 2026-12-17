@@ -618,6 +618,7 @@ function wire() {
     else if (d.machine) act(S.setMachine, d.machine, t.value);
     else if (d.keepkey) { if (t.checked) R.foldDrop.delete(d.keepkey); else R.foldDrop.add(d.keepkey); }
     else if (d.autoNum) act(S.setAuto, d.autoNum, +t.value);
+    else if ('autoPeak' in d) act(S.setAuto, 'peak', t.checked);
     else if (d.set) { settings[d.set] = t.checked; saveSettings(); applySettings(); dirty = true; shown.res = shown.pane = null; if (d.set === 'sound') sfx.buy(); }
     else if (t.id === 'f-import' && t.files[0]) { doImport(t.files[0]); t.value = ''; }
   });

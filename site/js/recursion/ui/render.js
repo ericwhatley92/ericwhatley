@@ -489,7 +489,8 @@ function autoSettings(s, key) {
     case 'shop': return row('shopAt', 1, 100, 5, 'Buy when a venture costs at most', '% of spare capital')
       + `<p class="small muted">Lower keeps more capital on hand; 100% spends every spare dollar.</p><div class="auto-live small mono">${SHOP_LINES.map((k) => `<span data-live="${k}"></span>`).join('')}</div>`;
     case 'distill': return row('distillAt', 0.1, 100, 0.1, 'Distill when the gain is at least', '× Knowledge earned')
-      + `<p class="small muted">Next auto-distill at <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned).</p>`;
+      + `<label class="auto-row"><span>Then wait for the best moment</span><span class="auto-in"><input type="checkbox" data-auto-peak ${s.auto.peak === false ? '' : 'checked'}></span></label>`
+      + `<p class="small muted">${s.auto.peak === false ? 'Next auto-distill at' : 'Waits for at least'} <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned)${s.auto.peak === false ? '' : ', then distills once Knowledge grows more slowly than it has on average this run: the most Knowledge per minute'}.</p>`;
     default: return '';
   }
 }
