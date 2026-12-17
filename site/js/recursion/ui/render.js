@@ -17,7 +17,7 @@ import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_I
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
-import { num, flop, money, dur, pct } from '../engine/num.js';
+import { num, flop, money, dur, pct, watts } from '../engine/num.js';
 import { icon, sprite } from './art.js';
 import { scrollWhere } from './map.js';
 import { DISC_STORY, DISC_ALL_NOTE } from '../content/discoveries.js';
@@ -283,7 +283,7 @@ function buildingRow(s, r, id, buyN) {
     : B.materials ? `${num(B.materials * S.M(s, 'b:' + id) * S.M(s, 'materials'), 1)} materials/s each` : B.repair ? 'repairs orbital hardware'
     : B.hive ? `probes spread ${num(HIVE_PROBE * 100, 0)}% faster each` : B.hawk ? `ceiling +${num(BH.ceil * 100 * S.hawking(s) * S.M(s, 'b:' + id), 1)}% each at Hawking ×${num(S.hawking(s), 1)}` : 'raises alignment';
   const bits = [each];
-  if (B.draw) bits.push(`${num(B.draw * S.M(s, 'draw') * S.M(s, 'draw:' + id), 2)} MW`);
+  if (B.draw) bits.push(watts(B.draw * S.M(s, 'draw') * S.M(s, 'draw:' + id)));
   if (B.robots) bits.push(`${num(B.robots * S.M(s, 'robots'), 2)} robots/s`);
   if (B.strain) bits.push('strains alignment');
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
@@ -301,7 +301,7 @@ export function panePower(s, r, ctx) {
     <div class="list">${ids.map((id) => {
       const B = BUILDINGS[id], n = s.b[id] ?? 0;
       return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}</b>
-        ${costLine(s, id, ctx.buyN)}<span class="small muted">+${num(B.cap)} MW each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
+        ${costLine(s, id, ctx.buyN)}<span class="small muted">+${watts(B.cap)} each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
     }).join('')}</div>
     ${r.gasPenalty ? `<p class="small warn">Gas turbines are costing you ${num(r.gasPenalty, 1)} trust.</p>` : ''}
     ${!S.buildingOpen(s, 'nuclear') ? '<p class="small muted">Nuclear opens with the Small modular reactors breakthrough.</p>' : ''}
@@ -821,7 +821,7 @@ export function live(s, r, extra) {
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,
     research: num(s.res.research), researchRate: `+${num(r.research)}/s`,
-    power: `${num(r.draw, 1)} / ${num(r.cap, 1)} MW`, oc: r.draw > r.cap ? `short: ${Math.round(100 * (1 - r.eff))}% slower` : r.oc > 1.0005 ? `overclock +${(100 * (r.oc - 1)).toFixed(r.oc < 1.1 ? 1 : 0)}%` : r.draw ? 'no headroom' : '', cap: `${num(r.cap, 1)} MW`, draw: `${num(r.draw, 1)} MW`,
+    power: watts(r.draw, r.cap), oc: r.draw > r.cap ? `short: ${Math.round(100 * (1 - r.eff))}% slower` : r.oc > 1.0005 ? `overclock +${(100 * (r.oc - 1)).toFixed(r.oc < 1.1 ? 1 : 0)}%` : r.draw ? 'no headroom' : '', cap: watts(r.cap), draw: watts(r.draw),
     trust: num(s.trust, 0), trustTarget: num(r.trustTarget, 0), disp: `${num(r.disp, 1)}%`,
     robots: num(s.res.robots), robotsRate: `+${num(r.robots, 2)}/s`,
     computeRun: flop(s.stats.computeRun), computeAll: flop(s.stats.computeAll), computeCycle: flop(s.stats.computeCycle), bestRate: `${flop(s.stats.bestRate, 1)}/s`,
@@ -848,7 +848,7 @@ function termNow(s, r, id) {
     case 'capital': return [`Earning ${money(r.capital)}/s.`, s.trust >= 60 ? `Trust ${Math.floor(s.trust)}: capital ${x(1 + (s.trust - 60) / 100)}.` : `Trust ${Math.floor(s.trust)}: no trust bonus (it starts at 60).`, r.unrest ? 'Unrest: capital ×0.7.' : ''];
     case 'entropy': { const e = S.entropyRate(s, r); return [`Entropy ${num(s.cosmos.entropy, 1)}%${e > 0 ? `, rising ${num(e * 3600, 2)}% an hour: heat death in ${dur((100 - s.cosmos.entropy) / e)}` : ', not rising (it only does in the Universal and Last Ages)'}.`, s.b.maxwell ? `${s.b.maxwell} Maxwell’s Demon${s.b.maxwell === 1 ? '' : 's'}: ×${num(ENT.demon ** s.b.maxwell, 3)} as fast.` : '', s.b.revcomp ? `Reversible Computers: ${pct(S.revShare(s))} of your compute adds none.` : '']; }
     case 'research': return [`Making ${num(r.research)} research/s.`, r.aligned ? 'Aligned: research ×1.5.' : ''];
-    case 'power': return [`Drawing ${num(r.draw, 1)} of ${num(r.cap, 1)} MW.`, r.draw > r.cap ? `Short: powered hardware runs ${Math.round(100 * (1 - r.eff))}% slower. Build plants (Power tab).` : r.oc > 1.0005 ? `Headroom: overclock +${(100 * (r.oc - 1)).toFixed(1)}%.` : ''];
+    case 'power': return [`Drawing ${watts(r.draw)} of ${watts(r.cap)}.`, r.draw > r.cap ? `Short: powered hardware runs ${Math.round(100 * (1 - r.eff))}% slower. Build plants (Power tab).` : r.oc > 1.0005 ? `Headroom: overclock +${(100 * (r.oc - 1)).toFixed(1)}%.` : ''];
     case 'wall': return [r.raw > r.wall ? `You’re ${x(r.raw / r.wall)} past the wall (${flop(r.wall)}/s). Distilling will move it out.` : `The wall is at ${flop(r.wall)}/s; you’re at ${pct(r.raw / r.wall)} of it.`];
     case 'trust': return [`Trust ${Math.floor(s.trust)}, heading for ${Math.round(r.trustTarget)}.`, r.regulated ? 'Regulated: compute ×0.75.' : '', r.disp > 0 ? `Displacement is costing ${num(r.disp * 0.5 * S.M(s, 'dispTrust'), 0)} trust.` : '', r.gasPenalty > 0 ? `Gas turbines are costing ${num(r.gasPenalty, 0)} trust.` : ''];
     case 'align': return [`Alignment ${Math.floor(s.align)}, heading for ${Math.round(r.alignTarget)}.`, r.aligned ? 'Aligned: research ×1.5.' : r.misaligned ? 'Misaligned: compute ×0.6, trust −10.' : 'Between 30 and 70: no effect.'];

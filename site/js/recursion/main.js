@@ -2,7 +2,7 @@
 // turns input into engine commands, saves, and notices easter eggs. The engine is in engine/sim.js.
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
-import { setScientific, flop, dur, pct, num, money } from './engine/num.js';
+import { setScientific, flop, dur, pct, num, money, watts } from './engine/num.js';
 import { AGES, RING, WORLDS, LAYERS, GALAXIES, modelName } from './content/ages.js';
 import { TECH } from './content/tech.js';
 import { BUILDINGS } from './content/buildings.js';
@@ -659,7 +659,7 @@ function sceneLabel(id) {
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
   if (!B) return null;
   const r = S.rates(s), share = r.compute > 0 && r.per[id] ? ` · ${Math.max(0.1, (100 * r.per[id]) / r.compute).toFixed(r.per[id] / r.compute >= 0.1 ? 0 : 1)}% of your compute` : '';
-  const what = B.kind === 'power' ? ` · ${num(n * B.cap, 1)} MW` : B.materials && !B.out ? ' · makes materials' : B.research && !B.out ? ' · does research' : share;
+  const what = B.kind === 'power' ? ` · ${watts(n * B.cap)}` : B.materials && !B.out ? ' · makes materials' : B.research && !B.out ? ' · does research' : share;
   return siify(`${B.name} · ${n} owned${what}.`, siFrac(s));
 }
 let report = null;

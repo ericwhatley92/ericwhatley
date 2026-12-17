@@ -7,7 +7,7 @@ import * as S from '../engine/sim.js';
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.js';
 import { RING, WORLDS, WORLD_IDS, LAYERS, GALAXY, GALAXIES, GALAXY_IDS, AGES } from '../content/ages.js';
 import { FOCUS } from '../content/multiverse.js';
-import { num, flop, dur, pct } from '../engine/num.js';
+import { num, flop, dur, pct, watts } from '../engine/num.js';
 import { rng, hash, noise2 } from './seed.js';
 import { ACHIEVEMENTS, SCROLL_IDS } from '../content/achievements.js';
 import { SCROLLS } from '../content/scrolls.js';
@@ -266,7 +266,7 @@ function thingsOf(s, lv, r) {
       const B = BUILDINGS[id], all = s.b[id], part = n < all ? ` (${num(n)} of your ${num(all)} are here)` : '', f = n / all;
       out.push({ key: id, id, n, ...cellRect(order[j]), label: B.name, child: { kind: 'facility', id, ...(i ? { i } : {}) },
         info: w ? `${num(n)} built here${part} · ${num(s.lagN?.[id] ?? 0, 1)} of yours have reached Earth (light-lag)${r.per[id] ? ` · making ${flop(r.per[id] * f)}/s` : ''}`
-          : B.kind === 'power' ? `${num(n)} here${part} · ${num(n * B.cap)} MW of capacity` : `${num(n)} here${part} · ${r.per[id] ? `making ${flop(r.per[id] * f)}/s` : 'not making compute'}${B.draw ? ` · draws ${num(n * B.draw * S.M(s, 'draw'), 1)} MW` : ''}` });
+          : B.kind === 'power' ? `${num(n)} here${part} · ${watts(n * B.cap)} of capacity` : `${num(n)} here${part} · ${r.per[id] ? `making ${flop(r.per[id] * f)}/s` : 'not making compute'}${B.draw ? ` · draws ${num(n * B.draw * S.M(s, 'draw'), 1)} MW` : ''}` });
     });
     // landmarks: in the cells nobody has built on, farthest first (and the middle, away from home)
     const free = [...(i ? [{ c: 3, r: 2 }] : []), ...order.slice(plots.length).reverse()], list = LANDMARKS[P.kind] ?? LANDMARKS.grey;

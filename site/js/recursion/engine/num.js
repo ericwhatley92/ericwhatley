@@ -23,7 +23,22 @@ export const flop = (n, d = 0) => {
   const s = scaled(n, METRIC, d);
   return /[a-zA-Z]$/.test(s) ? `${s}FLOP` : `${s} FLOP`;
 };
-export const money = (n) => (n < 0 ? '−$' : '$') + scaled(Math.abs(n), SHORT, 0);
+// power: the game counts megawatts; shown in watts with a metric prefix and three figures (2.5 MW, 361 GW, 1.2 ZW).
+// Given a second value (the capacity), both use its prefix: "361 / 590 GW" fits where "360,862 / 589,520 MW" didn't.
+const fig = (v) => (v >= 100 || v === 0 ? Math.round(v).toString() : v >= 10 ? v.toFixed(1).replace(/\.0$/, '') : v.toFixed(2).replace(/\.?0+$/, ''));
+const wExp = (w) => Math.max(0, Math.floor(Math.log10(Math.max(w, 1)) / 3));
+export function watts(mw, ofMw) {
+  const w = Math.abs(mw) * 1e6, top = ofMw === undefined ? w : Math.max(w, Math.abs(ofMw) * 1e6);
+  if (!Number.isFinite(top)) return '∞ W';
+  const e = wExp(top);
+  if (sci || e >= METRIC.length) {
+    const ex = (x) => x.toExponential(2).replace('e+', 'e');
+    return ofMw === undefined ? `${ex(w)} W` : `${ex(w)} / ${ex(Math.abs(ofMw) * 1e6)} W`;
+  }
+  const f = (x) => fig(x / 10 ** (3 * e)), unit = `${METRIC[e]}W`;
+  return ofMw === undefined ? `${f(w)} ${unit}` : `${f(w)} / ${f(Math.abs(ofMw) * 1e6)} ${unit}`;
+}
+export const money =(n) => (n < 0 ? '−$' : '$') + scaled(Math.abs(n), SHORT, 0);
 export const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
 export function dur(sec) {
   sec = Math.max(0, Math.floor(sec));
