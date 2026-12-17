@@ -1436,13 +1436,24 @@ export function bestPower(s, allowGas = false, budget = Infinity) {
 // auto-power's pick: the plant you can afford with the fewest dollars per MW (prices rise 15% a purchase, so
 // this spreads across kinds by itself). When that plant is small next to what's wanted (more than 25 of
 // it), a bigger one within 1.5× of its price per MW wins instead.
-export function cheapestPower(s, budget, wantMW = 0) {
-  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && id !== 'gas' && buildingCost(s, id) <= budget);
+export function cheapestPower(s, budget, wantMW = 0, allowGas = false) {
+  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && (id !== 'gas' || allowGas) && buildingCost(s, id) <= budget);
   if (!ok.length) return null;
   const per = (id) => buildingCost(s, id) / BUILDINGS[id].cap;
   const best = ok.reduce((a, b) => (per(b) < per(a) ? b : a));
   if (wantMW <= 25 * BUILDINGS[best].cap) return best;
   return ok.filter((id) => per(id) <= 1.5 * per(best)).reduce((a, b) => (BUILDINGS[b].cap > BUILDINGS[a].cap ? b : a));
+}
+// auto-power buys gas turbines only while public trust would still settle above 60 (where the capital bonus
+// starts) with the gas penalty at its full cap. Turbines can't be sold and displacement keeps climbing through
+// a run, so the room has to be there for all of it: buying on a thinner margin pushed trust into regulation
+// later on (Eric). At the cap, another turbine costs no trust at all.
+export const GAS_TRUST_OK = 60;
+export function gasOk(s, r) {
+  const n = s.b.gas ?? 0, pen = (k) => Math.min(GAS_TRUST_CAP, -BUILDINGS.gas.trust * k);
+  if (pen(n + 1) <= pen(n)) return true;
+  // r is from the start of the tick; auto-power may have bought turbines since: the target without any gas
+  return r.trustTarget + r.gasPenalty - GAS_TRUST_CAP > GAS_TRUST_OK;
 }
 // Age VII, for auto-colonize and the bot: make a black hole and hold it hot (feed under mass 2.5: Hawking ×16),
 // then launch probes with what's left
@@ -1494,7 +1505,7 @@ function automate(s, r) {
       const short = r.draw > 0.9 * cap;
       if (!short && cap >= r.draw * (1 + spare)) break;
       const want = (short ? r.draw / 0.9 : r.draw * (1 + spare)) - cap;
-      const p = cheapestPower(s, short ? s.res.capital : Math.min(budget, s.res.capital), want);
+      const p = cheapestPower(s, short ? s.res.capital : Math.min(budget, s.res.capital), want, gasOk(s, r));
       if (!p) break;
       const c = buildingCost(s, p);
       if (buy(s, p)) break;
