@@ -11,6 +11,12 @@ export const OC_MAX = 0.25, OC_FULL = 0.5;
 // Power prices (capital) were raised 8× (grid) to 150× (fusion) in Dec 2026 so headroom costs something:
 // with the pacing bot, full overclock is held ~57% of the time, early runs are never short, and the
 // milestones moved under 2%.
+// Power gets cheaper the further you've ever been: ×perAge for each Age past the first you've reached, in this
+// run or any before it (never below floor). A first run keeps the limit; on a later one the early Ages'
+// power stops holding you back the way it did the first time (Eric, 2026-12-17). With the game's own
+// automation in a fresh universe, the first 75 minutes were power-short 52% of the time (hardware at 89%);
+// at ×0.8: 33% having seen Age II, 10% Age III, 6% Age V, 4% Age VIII. A first run's pacing didn't move.
+export const POWER_EASE = { perAge: 0.8, floor: 0.1 };
 export const TIERS = [25, 50, 100, 150, 200, 300, 400];   // owning this many doubles that building's output
 
 export const BUILDINGS = {

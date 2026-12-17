@@ -303,6 +303,7 @@ export function panePower(s, r, ctx) {
       return `<button type="button" class="item" data-buy="${id}" ${needFor(s, id, ctx.buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}</b>
         ${costLine(s, id, ctx.buyN)}<span class="small muted">+${watts(B.cap)} each${B.trust ? ` · ${B.trust} trust each` : ''}</span></div><span class="count mono">${n}</span></button>`;
     }).join('')}</div>
+    ${S.powerEase(s) < 1 ? `<p class="small muted">Power plants cost ×${S.powerEase(s).toPrecision(2)}: you’ve seen ${AGE_NAME(Math.max(s.age, s.stats.maxAge ?? 1))}, and power gets 20% cheaper for each Age past the first you’ve ever reached.</p>` : ''}
     ${r.gasPenalty ? `<p class="small warn">Gas turbines are costing you ${num(r.gasPenalty, 1)} trust.</p>` : ''}
     ${!S.buildingOpen(s, 'nuclear') ? '<p class="small muted">Nuclear opens with the Small modular reactors breakthrough.</p>' : ''}
     ${s.age >= 3 && !S.buildingOpen(s, 'fusion') ? '<p class="small muted">Fusion opens with the Fusion ignition breakthrough.</p>' : ''}`;

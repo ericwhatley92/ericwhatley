@@ -2,7 +2,7 @@
 // Math.random, Date or the DOM, so the same save plus the same commands gives the same future.
 // The page calls step(s, STEP) in fixed 100 ms steps, and the commands below for every player action.
 import { rand, pick } from './rng.js';
-import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX, OC_FULL } from '../content/buildings.js';
+import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX, OC_FULL, POWER_EASE } from '../content/buildings.js';
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS, MILESTONES, AMBIENT, SIM_NEWS } from '../content/news.js';
@@ -644,9 +644,11 @@ export const buildingOpen = (s, id) => { const B = BUILDINGS[id]; return !!B && 
 // a Conjecture's rule about buildings
 export const conjForbids = (s, id) => (conjIs(s, 'grandma') && BUILDINGS[id].kind === 'compute' && id !== 'oldlaptop' && id !== 'laptop' ? 'Grandma’s Lemma: only her old laptop and the gaming laptop.'
   : conjIs(s, 'dark') && BUILDINGS[id].kind === 'power' ? 'The Dark Theorem: no power plants.' : null);
+// power is cheaper the further you've ever been (content/buildings.js POWER_EASE): stats.maxAge outlives every reset
+export const powerEase = (s) => Math.max(POWER_EASE.floor, POWER_EASE.perAge ** (Math.max(s.age, s.stats.maxAge ?? 1) - 1));
 export function buildingCost(s, id, count = s.b[id] ?? 0) {
   const B = BUILDINGS[id];
-  return B.cost * (conjIs(s, 'hotel') ? (GROWTH * 1.5) : GROWTH) ** count * (B.kind === 'power' ? M(s, 'powercost') : M(s, 'build') * robotDiscount(s))
+  return B.cost * (conjIs(s, 'hotel') ? (GROWTH * 1.5) : GROWTH) ** count * (B.kind === 'power' ? M(s, 'powercost') * powerEase(s) : M(s, 'build') * robotDiscount(s))
     * (B.orbital ? M(s, 'orbcost') * (launchOpen(s) ? 0.5 : 1) : 1) * M(s, 'cost:' + id);
 }
 export const currencyOf = (id) => (BUILDINGS[id].kind === 'power' ? 'capital' : 'compute');
