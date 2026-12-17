@@ -1486,6 +1486,7 @@ export function webAuto(s) {
 export function cosmicBuy(s) {
   for (const id of ['starhive', 'bhcore', 'simciv', 'shipyard', 'relay', 'voidstation', 'filtap', 'maxwell', 'revcomp', 'ember', 'archive']) for (let i = 0; i < 5 && buildingOpen(s, id) && buildingCost(s, id) <= 0.05 * s.res.compute; i++) buy(s, id);
 }
+const BUY_CHEAP_S = 0.25;   // auto-buy's extra buys past five a second: together at most this many seconds of compute
 function automate(s, r) {
   const A_ = s.auto;
   if (A_.research && autoOpen(s, 'research')) {
@@ -1566,9 +1567,15 @@ function automate(s, r) {
     if (mat && buildingCost(s, mat) <= (s.res.compute - web) * 0.3 * (1 - A_.reserve / 100)) buy(s, mat);
     const lab = bestResearchB(s);
     if (lab && buildingCost(s, lab) <= (s.res.compute - web) * autoNum(s, 'researchAt') / 100 * (1 - A_.reserve / 100)) buy(s, lab);
-    for (let i = 0; i < 5; i++) {
-      const id = bestBuy(s);
-      if (!id || buildingCost(s, id) > s.res.compute * (1 - A_.reserve / 100) - web) break;
+    // five a second, and past that up to 50 more that together cost under a quarter of a second's compute: early
+    // in a run after a Transcendence everything is that cheap, and at five a second auto-buy fell far behind
+    // buying by hand (Eric's save: Age IV at 3.7 min, now 0.7; Age VII 3 min sooner). A bigger allowance (a
+    // whole second's compute) held up training where buildings cost more: Age IV 2 min later in a pre-
+    // Transcendence run, where this one is ~1 min sooner
+    for (let i = 0, extra = r.compute * BUY_CHEAP_S; i < 50; i++) {
+      const id = bestBuy(s), c = id && buildingCost(s, id);
+      if (!id || c > s.res.compute * (1 - A_.reserve / 100) - web || (i >= 5 && c > extra)) break;
+      if (i >= 5) extra -= c;
       buy(s, id);
     }
   }
