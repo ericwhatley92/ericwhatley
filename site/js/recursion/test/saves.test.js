@@ -1068,7 +1068,7 @@ test('content references resolve', () => {
   ok(Object.values(NEWS).every((n) => n.text.length > 10), 'empty headline');
   ok(Object.keys(NEWS).length >= 100, `expected at least 100 headlines (have ${Object.keys(NEWS).length})`);
   for (const id of TECH_IDS) ok(TECH[id].cost > 0 && TECH[id].desc, `${id}: cost or description`);
-  for (const id of BUILDING_IDS) ok(GI[BUILDINGS[id].icon], `${id}: icon ${BUILDINGS[id].icon} has no game-icons.net drawing`);
+  for (const id of BUILDING_IDS) ok(GI[BUILDINGS[id].icon], `${id}: icon ${BUILDINGS[id].icon} has no silhouette (ui/icons.js)`);
 });
 
 // ── 7. balance bands: a content change that breaks the pacing fails here

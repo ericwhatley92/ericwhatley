@@ -115,6 +115,11 @@ export const BUILDINGS = {
     desc: 'A bigger feed from the local utility. They ask what you need it for.' },
   gas: { kind: 'power', age: 1, name: 'Gas turbines', cost: 37500, cap: 15, trust: -0.6, icon: 'flame',
     desc: 'Fast to build, cheap to run. The neighbors notice. (−0.6 trust each, up to −15.)' },
+  // r11.2 (Eric, 2026-12-17): late Age I had nothing between gas ($37.5k, costs trust) and solar ($880k), so
+  // capacity could only grow through solar's rising price. In the benchmark (a fresh universe after a
+  // Transcendence, the game's own automation, having seen Age II) time short of power went 35% → 12%.
+  wind: { kind: 'power', age: 1, name: 'Wind farm', cost: 1e5, cap: 20, icon: 'wind',
+    desc: 'A ridge of turbines on leased farmland. The cows have stopped looking up.' },
   solar: { kind: 'power', age: 1, name: 'Solar farm', cost: 880000, cap: 60, icon: 'sun',
     desc: 'Clean, quiet, and very large. Batteries smooth out the night.' },
   nuclear: { kind: 'power', age: 1, name: 'Nuclear PPA', cost: 2.4e7, cap: 400, req: 'smr', icon: 'atom',

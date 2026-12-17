@@ -15,7 +15,7 @@ export const SCENE = {
   starlifter: 'sun', shellnode: 'sun', starhive: 'sun', bhcore: 'hole', simciv: 'void',
   shipyard: 'deep', dmcollector: 'deep', relay: 'deep', voidstation: 'deep',
   filtap: 'web', maxwell: 'web', revcomp: 'web', ember: 'last', archive: 'last',
-  grid: 'field', gas: 'field', solar: 'field', nuclear: 'field', robosolar: 'field', fusion: 'field',
+  grid: 'field', gas: 'field', wind: 'field', solar: 'field', nuclear: 'field', robosolar: 'field', fusion: 'field',
 };
 export const BAND = 230;   // the backdrop's height; the floor is below it
 

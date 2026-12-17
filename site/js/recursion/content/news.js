@@ -26,6 +26,7 @@ const LIST = [
   m('first_dc', (s) => b(s, 'datacenter') >= 1, 'First data center opens. Local birds report it is “warm, and very loud.”'),
   m('gen3', (s) => s.gen >= 3, 'New model passes the bar exam, then asks which bar.'),
   m('first_gas', (s) => b(s, 'gas') >= 1, 'AI lab installs gas turbines. Air quality app adds a new color.'),
+  m('first_wind', (s) => b(s, 'wind') >= 1, 'AI lab leases a wind farm. Turbines named after the board, by the board.'),
   m('first_solar', (s) => b(s, 'solar') >= 1, 'AI lab builds solar farm. Sheep hired to mow under the panels.'),
   m('gen5', (s) => s.gen >= 5, 'Model writes a novel. Critics call it “competent,” the worst thing a critic can say.'),
   m('first_campus', (s) => b(s, 'campus') >= 1, 'Hyperscale campus visible on satellite maps. Labeled “Large Gray Rectangle.”'),

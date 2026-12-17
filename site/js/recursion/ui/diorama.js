@@ -19,7 +19,7 @@ const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++)
   return (h >>> 0) / 4294967296; };
 const OUTDOOR = ['datacenter', 'campus', 'agents', 'lab', 'factory', 'agicloud', 'fab', 'theorem', 'oversight', 'sicluster', 'foundry', 'arcology'];
 // the skyline, left to right: [id, slot weight, most copies drawn]
-const GROUND = [['house', 0.7, 1], ['datacenter', 1.5, 4], ['campus', 1.5, 3], ['agents', 0.6, 4], ['gas', 0.7, 3], ['solar', 1, 5], ['nuclear', 0.8, 2],
+const GROUND = [['house', 0.7, 1], ['datacenter', 1.5, 4], ['campus', 1.5, 3], ['agents', 0.6, 4], ['gas', 0.7, 3], ['wind', 0.6, 4], ['solar', 1, 5], ['nuclear', 0.8, 2],
   ['robosolar', 1, 5], ['fusion', 0.8, 2], ['lab', 0.9, 3], ['factory', 1.3, 2], ['fab', 1, 3], ['theorem', 0.6, 4], ['oversight', 0.6, 3],
   ['sicluster', 0.8, 4], ['foundry', 1, 2], ['arcology', 1.1, 2]];
 
@@ -38,6 +38,7 @@ const QUIPS = {
   campus: ['Free snacks!', 'All-hands in 5', 'Ping-pong finals'],
   agents: ['On it', 'Task delegated', 'Delegating the delegating'],
   gas: ['Fwoomp', 'Smells like progress'],
+  wind: ['Whoosh', 'Breezy today'],
   solar: ['Photons acquired', 'Sunny side up'],
   nuclear: ['Glowing reviews', 'Splitting atoms, not hairs'],
   robosolar: ['Beep boop, sunlight', 'Panels placed'],
@@ -444,6 +445,8 @@ export function startDiorama(canvas, read, opts = {}) {
     agents: (x, w, y, n, t, i) => { box(x + w / 2 - 1, y - 30, 2, 30, '#39424e'); dot(x + w / 2, y - 31, 2, accent, blink('ag' + i, t, 1.2) ? 1 : 0.2); },
     gas: (x, w, y, n, t, i) => { box(x + 4, y - 26, 6, 26, '#3b3f46'); box(x, y - 10, w - 4, 10, '#2a2e35');
       for (let k = 0; k < 4; k++) { const p = (t * 0.3 + k / 4 + hash('g' + i)) % 1; dot(x + 7 + p * 8, y - 28 - p * 24, 2 + p * 4, '#8b949e', 0.25 * (1 - p)); } },
+    wind: (x, w, y, n, t, i) => { const cx = x + w / 2 - 2, hy = y - 30 - hash('wh' + i) * 6; box(cx - 1, hy, 2, y - hy, '#8b949e');
+      c.strokeStyle = '#c9d1d9'; c.lineWidth = 1.5; c.beginPath(); for (let b = 0; b < 3; b++) { const a = t * 2.2 + hash('wa' + i) * 6 + b * 2.094; c.moveTo(cx, hy); c.lineTo(cx + Math.cos(a) * 10, hy + Math.sin(a) * 10); } c.stroke(); },
     solar: (x, w, y, n, t, i) => { c.fillStyle = '#1d3a63'; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x + w - 4, y - 3); c.lineTo(x + w - 8, y - 10); c.lineTo(x + 4, y - 10); c.fill();
       const p = (t * 0.25 + hash('so' + i)) % 1; c.globalAlpha = 0.5; box(x + 4 + p * (w - 14), y - 10, 3, 7, '#9fc6ff'); c.globalAlpha = 1; },
     robosolar: (x, w, y, n, t, i) => { PIECES.solar(x, w, y, n, t, i); const p = (Math.sin(t * 0.8 + i) + 1) / 2; box(x + p * (w - 8), y - 14, 4, 4, '#c9d1d9'); },

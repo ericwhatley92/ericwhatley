@@ -124,8 +124,8 @@ const P = {
 };
 // a building's painted sprite, small (the Build tab's rows; the same pictures as the map's plots)
 // kinds whose painting hasn't been made yet keep their icon (docs/RECURSION-ART-RUN.md has the prompts)
-export const UNPAINTED = new Set([]);   // buildings shown as icons until their paintings come (Ages IX–X came in pack 13)
-export const sprite = (id, ic) => UNPAINTED.has(id) ? icon(ic) : `<img class="ic spr" src="/assets/recursion/sprites/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">`;
+export const UNPAINTED = new Set(['wind']);   // buildings shown as icons until their paintings come (Ages IX–X came in pack 13; the wind farm, pack 16)
+export const sprite = (id, ic) => UNPAINTED.has(id) ? icon(ic).replace('class="ic', 'class="ic spr unp') :`<img class="ic spr" src="/assets/recursion/sprites/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">`;
 // game-icons.net silhouettes where there is one; the older line drawings otherwise
 export const icon = (k) => (GI[k]
   ? `<svg class="ic gi" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="${GI[k]}"/></svg>`

@@ -15,6 +15,7 @@ any of them: save it as `site/assets/recursion/sprites/<id>.png` and add the id 
 
 | id | prompt |
 |---|---|
+| wind | Three white three-bladed wind turbines of different heights on a small grassy rise, one red light on top of the tallest, a little substation box at their feet (pack 16) |
 | oldlaptop | A grandmother's old beige laptop open on a wooden kitchen table, a green terminal on screen |
 | laptop | A black gaming laptop with an RGB keyboard glow |
 | workstation | A desktop GPU workstation tower with green lights and a monitor beside it |
