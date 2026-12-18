@@ -87,9 +87,16 @@ export function ageTrack(s) {
   html += `<span class="at-age next" title="${last ? 'After the last age: The Last Proof, a kitchen, and a Recursion deeper.' : top >= MAX_AGE_V1 ? 'More ages are coming; your save will carry over.' : 'The next age. Reach it to find out.'}"><i class="at-dot"></i><span class="at-name"><b>${last ? '∞' : ROMAN[top + 1]}</b> ?</span></span>`;
   return html;
 }
+// inside a Conjecture: what it asks, then the usual way to the next age (Eric: the checklist was gone, and the
+// banner above already says the rest)
 export function goal(s) {
-  const a = AGES[s.age], C = s.trans.conj;
-  if (C) { const Th = THEOREMS[C.id]; return `<b>Conjecture: ${esc(Th.name)}, tier ${['I', 'II', 'III', 'IV', 'V'][C.tier - 1]}.</b> · <span>${esc(Th.rule)} Goal: ${Th.fold ? 'fold once' : `reach Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][S.conjGoal(C.id, C.tier) - 1]}`}. Abandon it in the Prestige tab.</span>`; }
+  const C = s.trans.conj;
+  if (!C) return ageGoal(s);
+  const Th = THEOREMS[C.id];
+  return `<span class="small"><b>Conjecture</b>: ${Th.fold ? 'fold once' : `reach Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][S.conjGoal(C.id, C.tier) - 1]}`}.</span> ${ageGoal(s)}`;
+}
+function ageGoal(s) {
+  const a = AGES[s.age];
   if (s.tech.includes('theproof') && !s.trans.conj) return `<b>The Proof is written.</b> · <span>Transcend (the Prestige tab): end the Era for Axioms, and write the laws of physics for the next one.</span>`;
   if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">Universal Recursion →</button>`;
   if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;

@@ -1148,9 +1148,9 @@ export function startConj(s, id, daily = null) {
   // Plus every node you own at home, first, in the order you bought them: the ones a Singularity keeps (Night
   // shift, Background jobs…) were never in the memory, so nothing rebought them here, and the nodes that need them
   // never came (Eric: the tree didn't fill out in a Conjecture). Only for the Conjecture: the memory is held too
-  const H = held.prestige, memLv = { ...H.memLv };
-  for (const n in H.lv) memLv[n] = Math.max(memLv[n] ?? 0, H.lv[n]);
-  Object.assign(s.prestige, { memory: [...H.tree.filter((n) => !s.prestige.tree.includes(n)), ...H.memory.filter((n) => !H.tree.includes(n))], memLv });
+  const H = held.prestige, memory = [...H.tree.filter((n) => !s.prestige.tree.includes(n)), ...H.memory.filter((n) => !H.tree.includes(n))], memLv = {};
+  for (const n of memory) { const l = Math.max(H.memLv[n] ?? 0, H.lv[n] ?? 0); if (l >= 1) memLv[n] = l; }   // only what's in the list: the save check refuses the rest
+  Object.assign(s.prestige, { memory, memLv });
   T.conj = daily ? { id, tier: daily.tier, t0: s.playT, held, daily: { date: daily.date, laws: [...daily.laws] } } : { id, tier: theoremTier(s, id) + 1, t0: s.playT, held };
   s.spark.next = s.playT + fresh.spark.next;
   s.news.cur = null; s.news.queue = [];

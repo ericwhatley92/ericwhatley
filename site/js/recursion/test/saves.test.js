@@ -626,6 +626,21 @@ test('Transcendence saves: the migration counts the first Era’s folds, and a b
   const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
   eq(S.fingerprint(back.state), S.fingerprint(s));
 });
+test('a Conjecture remembers every node you own at home: Auto-specialize fills the tree out there, and it saves', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
+  const P = s.prestige; P.knowledge = P.knowledgeAll = 1e30; P.legacy = P.legacyAll = 1e6;
+  for (const id of ['t1', 't2', 'f1', 'f2', 'f3', 'f4', 'f5', 'f5']) S.treeBuy(s, id);
+  ok(P.tree.includes('t2') && P.lv.f5 === 2, `set up: ${P.tree} ${JSON.stringify(P.lv)}`);
+  eq(S.startConj(s, 'grandma'), null);
+  ok(!s.prestige.tree.includes('t2') && s.prestige.memory.includes('t1') && s.prestige.memory.includes('t2'), 'kept nodes are remembered for the Conjecture');
+  ok(!Save.validateState(s), `valid: ${Save.validateState(s)}`);
+  eq(S.setAuto(s, 'tree', true), null); s.prestige.knowledge = s.prestige.knowledgeAll = 1e30;
+  S.advance(s, 2, 1);
+  ok(['t1', 't2'].every((id) => s.prestige.tree.includes(id)), `rebought: ${s.prestige.tree}`);
+  ok(!Save.validateState(s), `valid: ${Save.validateState(s)}`);
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s));
+});
 // ── r11.0: Ages IX–X, heat death, the kitchen and a Recursion deeper
 const closeTo = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const webReady = (seed = 41) => {
