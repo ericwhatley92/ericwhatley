@@ -320,6 +320,7 @@ function drawPanels() {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
     const T = s.trans, dot = t.dataset.tab === 'distill' ? S.knowledgePending(s) >= 1
+      : t.dataset.tab === 'specialize' ? !t.hidden && S.treeReady(s)   // a node or a level you can buy
       : t.dataset.tab === 'fold' ? s.tech.includes('localmind') && S.foldGain(s) >= 1 && !T.conj
         : t.dataset.tab === 'trans' ? T.eras > 0 && T.write && !T.conj && T.active.length < Math.min(S.lawSlots(s), T.known.length) : false;   // a fold ready; a Ruleset to write
     t.classList.toggle('dot', dot && tab !== t.dataset.tab);

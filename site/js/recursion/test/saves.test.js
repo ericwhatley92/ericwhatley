@@ -1680,6 +1680,21 @@ test('the frames stay on the cards’ edges: never where text can be', () => {
   } finally { host.remove(); }
 });
 
+test('Auto-specialize levels an infinite node you never clicked once its path is open, and the Specialize dot shows what you can buy', () => {
+  const s = S.newState(5), P = s.prestige;
+  P.knowledge = P.knowledgeAll = 1e4;
+  ok(S.treeReady(s), 'Knowledge to spend: the dot shows');
+  for (const id of ['i1', 'i2', 'i3', 'i4']) eq(S.treeBuy(s, id), null, id);
+  ok(!P.tree.includes('i5'), 'Better curricula never bought by hand');
+  s.multi.folds = 1; s.auto.tree = true; S.advance(s, 5, 1);   // (a fold opens every automation)
+  ok(P.tree.includes('i5') && P.lv.i5 >= 1, `auto-specialize didn’t start on it: ${JSON.stringify(P.lv)}`);
+  P.knowledge = 0; ok(!S.treeReady(s), 'nothing affordable: no dot');
+  // a remembered level far out of reach (a Conjecture remembers home's hundreds) doesn't hold up the cheaper ones
+  for (const id of ['c1', 'c2', 'c3', 'c4', 'n1', 'n2', 'n3', 'n4']) { P.knowledge = 1e4; eq(S.treeBuy(s, id), null, id); }
+  P.knowledge = 1e4; eq(S.treeBuy(s, 'c5'), null); P.memory = [...P.tree]; P.memLv = { c5: 300 };
+  const n5 = P.lv.n5 ?? 0; P.knowledge = 1e5; S.advance(s, 3, 1);
+  ok((P.lv.n5 ?? 0) > n5, `Fresh data wasn’t levelled while c5 waited for level 300: ${JSON.stringify(P.lv)}`);
+});
 test('Auto-specialize remembers through a Migration, a Singularity before the Shards are back, and a fold; then levels', () => {
   const s = S.newState(5), P = s.prestige;
   s.auto.tree = true;

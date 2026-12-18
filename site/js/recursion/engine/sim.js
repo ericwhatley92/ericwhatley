@@ -1244,6 +1244,9 @@ export function nodeNeed(s, id) {
   if (s.prestige[n.cur ?? 'knowledge'] < nodeCost(s, id)) return { shards: 'Not enough Shards.', legacy: 'Not enough Legacy.' }[n.cur] ?? 'Not enough Knowledge.';
   return null;
 }
+const REPEAT_IDS = NODE_IDS.filter((id) => NODES[id].repeat);
+// something in the trees you can buy now, a node or a level (the Specialize tab's dot)
+export const treeReady = (s) => NODE_IDS.some((id) => !nodeNeed(s, id));
 export function treeBuy(s, id) {
   const why = nodeNeed(s, id);
   if (why) return why;
@@ -1580,18 +1583,23 @@ function automate(s, r) {
       const want = !NODES[id].repeat ? 1 : pass === 1 ? Math.min(1, P.memLv[id] ?? 0) : P.memLv[id] ?? 0;
       for (let n = 0; n < 100 && nodeLevel(s, id) < want; n++) {
         const why = treeBuy(s, id);
-        if (why) { if (/^Not enough/.test(why)) wait.add(cur); break; }
+        // a node not yet owned waits for its currency; a level past the first doesn't: in a Conjecture the
+        // memory holds your home's levels (hundreds), and the first one out of reach held up every cheaper
+        // level after it (Eric: 4.41 Sx to spend and Fresh data not levelled)
+        if (why) { if (/^Not enough/.test(why) && pass === 1) wait.add(cur); break; }
       }
     }
-    // then, with everything remembered back, the rest goes into the levelled nodes you own (r11.1, Eric:
-    // Knowledge was left unspent): the cheapest next level each time, which spreads them about evenly
+    // then, with everything remembered back, the rest goes into the levelled nodes (r11.1, Eric: Knowledge was
+    // left unspent): the cheapest next level each time, which spreads them about evenly. Every levelled node
+    // whose path is open, not just the ones you'd bought by hand (Eric: "I shouldn't need to click the infinite
+    // ones for it to be in memory"); the first level puts it in memory like any other
     for (let i = 0; i < 20; i++) {
       let best = null, bc = Infinity;
-      for (const id of P.tree) {
-        const N = NODES[id], cur = N.cur ?? 'knowledge';
-        if (!N.repeat || wait.has(cur)) continue;
+      for (const id of REPEAT_IDS) {
+        const cur = NODES[id].cur ?? 'knowledge';
+        if (wait.has(cur) || nodeNeed(s, id)) continue;
         const c = nodeCost(s, id);
-        if (c <= P[cur] && c < bc) { bc = c; best = id; }
+        if (c < bc) { bc = c; best = id; }
       }
       if (!best || treeBuy(s, best)) break;
     }
