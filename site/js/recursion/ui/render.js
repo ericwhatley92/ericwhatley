@@ -446,7 +446,7 @@ export function paneDistill(s) {
       <p class="small">Every run hits the <b>data wall</b>: past <b class="mono">${flop(S.dataWall(s))}/s</b>, more hardware barely helps. Knowledge moves the wall out (×(1 + Knowledge)^1.5), so each run goes further than the last.</p>
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
       <p>Knowledge: <b class="mono">${num(P.knowledge, 0)}</b> to spend · <b class="mono">${num(P.knowledgeAll, 0)}</b> earned (each gives +${KNOW_BONUS * 100}% compute, less past ${num(KNOW_BEND, 0)}: ×${num(S.knowledgeMul(s), 2)} now)</p>
-      <div class="knownext"><span class="bar"><i data-bar="know"></i></span><span class="small mono" data-live="knowNext"></span></div>
+      <div class="knownext" title="Catching up: your Knowledge × is lower than when you last distilled (Compound interest grows with each breakthrough and starts over each run), so nothing new counts until this run passes what you’ve earned."><span class="bar"><i data-bar="know"></i></span><span class="small mono" data-live="knowNext"></span></div>
       <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}><span data-live="distillBtn"></span></button>
       <p class="small muted">Knowledge = ∛(compute ${P.sings ? 'since your last Singularity' : 'all time'} ÷ ${num(KNOW_DIV)})${S.knowGain(s) !== 1 ? ` × ${num(S.knowGain(s), 2)}` : ''}. Next point at ${flop(nextAt)} (now <span data-live="computeCycle"></span>). No timing trap: one long run earns the same as many short ones.</p>
       ${P.distills ? `<p class="small">Distilled ${P.distills} time${P.distills > 1 ? 's' : ''}.</p>` : ''}
@@ -825,7 +825,7 @@ export function live(s, r, extra) {
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
     migBtn: `Begin The Great Migration for +${num(S.legacyGain(s), 0)} Legacy`,
-    knowNext: kp.behind ? `Catching up: this run is at ${num(kp.x, 0)} of the ${num(s.prestige.knowledgeAll, 0)} you’ve earned${kp.perSec > 0 ? `, about ${dur(kp.behind / kp.perSec)} to go` : ''}. Your Knowledge × is lower than when you last distilled (Compound interest grows with each breakthrough and starts over each run), so nothing new counts until then.`
+    knowNext: kp.behind ? `Catching up: ${num(kp.x, 0)} of the ${num(s.prestige.knowledgeAll, 0)} earned${kp.perSec > 0 ? `, ${dur(kp.behind / kp.perSec)} to go` : ''}.`
       : kp.perSec >= KNOW_FAST ? `+${num(kp.perSec * 60)} Knowledge a minute` : `${pct(kp.frac)} of the way to the next point${kp.perSec > 0 ? `, about ${dur((1 - kp.frac) / kp.perSec)} away` : ''}`,
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,

@@ -47,6 +47,7 @@ body[data-age="6"] { --core-bg: url('/assets/recursion/core/core-6.webp'); } bod
 .lagbar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .lagbar i { display: block; height: 100%; width: var(--w); background: var(--accent); transition: width .5s; }
 .knownext { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; }
+.knownext [data-live] { min-height: 3em; }   /* two lines kept, so a distill switching the text doesn't move the page */
 .knownext .bar { width: 100%; background: var(--line); }
 .prestige.mig { margin-top: 12px; border-color: #e0a54a; }
 .prestige.fold { margin-top: 12px; border-color: #6fd3ff; }

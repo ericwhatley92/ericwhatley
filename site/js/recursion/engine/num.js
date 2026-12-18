@@ -41,7 +41,9 @@ export function watts(mw, ofMw) {
 export const money =(n) => (n < 0 ? '−$' : '$') + scaled(Math.abs(n), SHORT, 0);
 export const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
 export function dur(sec) {
+  if (!Number.isFinite(sec)) return sec < 0 ? '0s' : 'forever';
   sec = Math.max(0, Math.floor(sec));
+  if (sec >= 3650 * 86400) return `${num(sec / (365.25 * 86400), 0)} years`;   // not "7.7e+34d 19h"
   const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   if (d) return `${d}d ${h}h`;
   if (h) return `${h}h ${m}m`;
