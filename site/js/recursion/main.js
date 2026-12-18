@@ -30,6 +30,7 @@ import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
+import { watchForUpdates } from './ui/update.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -675,6 +676,9 @@ function wire() {
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
   addEventListener('pagehide', persist);
+  // a newer version on the site: a bar with a button that saves, then reloads past the cache (ui/update.js)
+  const upd = watchForUpdates(() => { $('#update').hidden = false; });
+  $('#update-go').addEventListener('click', (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = 'Saving and reloading…'; upd.reload(persist); });
 }
 // the living scene: what a piece is (clicking it only makes it react; see ui/diorama.js)
 const SCENE_SAYS = { galaxy: 'The galaxy. The lit stars are yours: your probes copy themselves from one to the next.', blackhole: 'Your black hole. The smaller it gets, the brighter it burns.', probes: 'Probes, on their way to the next star.', starhive: 'A Stellar Hive: a Matrioshka brain in every system you hold.', bhcore: 'A Black-hole Computer, running on Hawking radiation.', simciv: 'A simulated civilization. It has no idea. Mostly.', granny: 'Grandma. She’s home. She’s always home.', oven: 'Grandma’s oven. It has been preheated since 1968.', kplate: 'A plate of cookies. Nobody has ever seen it empty.', tea: 'A cup of tea, still steaming.', chair: 'Grandma’s rocking chair.', clock: 'The kitchen clock. It keeps real time.', fridge: 'The fridge: drawings, magnets, leftovers.', photos: 'A photo from every age you’ve reached.', radio: 'The radio. It plays the news.', telescope: 'Grandma’s telescope. She watches what you build.', sunjar: 'A jar of sunlight.', kshelf: 'A trophy for every ten achievements.', kwindow: 'The kitchen window.', note: 'A note on the table.', grandma: 'Grandma, with cookies. Click her to take one.', sun: 'The Sun. Each collector you launch catches more of its light.', swarm: 'The Dyson swarm: collectors catching the Sun’s light.', layers: 'The Matrioshka layers: shells around the Sun, each running on the waste heat of the one inside.', plate: 'Grandma’s cookies. The plate is never empty.', jar: 'The cookie jar. Grandma insisted.', cat: 'Grandma’s cat. Sleeps on whatever is warmest.', neon: 'OPEN 24/7. The lab never closes.', house: 'Where it all started: Grandma’s house.', window: 'The view from the first office. It was a spare room.', bulb: 'One bare bulb. The first lab’s whole lighting budget.', moon: 'The Moon. Lunar Factories would put lights on it.' };
