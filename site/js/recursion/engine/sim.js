@@ -1145,7 +1145,12 @@ export function startConj(s, id, daily = null) {
   if (!THEOREMS[id].bare) Object.assign(s.prestige, { tree: legacy, lv });   // the Fundamental tree comes along (not into Amnesia)
   // and Auto-specialize's memory, as a Transcendence keeps it: without it the auto tree had nothing to rebuy in a
   // Conjecture (Eric). Into Amnesia too: it starts with no nodes, but buying them back as you earn is fair play
-  Object.assign(s.prestige, { memory: [...held.prestige.memory], memLv: { ...held.prestige.memLv } });
+  // Plus every node you own at home, first, in the order you bought them: the ones a Singularity keeps (Night
+  // shift, Background jobs…) were never in the memory, so nothing rebought them here, and the nodes that need them
+  // never came (Eric: the tree didn't fill out in a Conjecture). Only for the Conjecture: the memory is held too
+  const H = held.prestige, memLv = { ...H.memLv };
+  for (const n in H.lv) memLv[n] = Math.max(memLv[n] ?? 0, H.lv[n]);
+  Object.assign(s.prestige, { memory: [...H.tree.filter((n) => !s.prestige.tree.includes(n)), ...H.memory.filter((n) => !H.tree.includes(n))], memLv });
   T.conj = daily ? { id, tier: daily.tier, t0: s.playT, held, daily: { date: daily.date, laws: [...daily.laws] } } : { id, tier: theoremTier(s, id) + 1, t0: s.playT, held };
   s.spark.next = s.playT + fresh.spark.next;
   s.news.cur = null; s.news.queue = [];
@@ -1537,15 +1542,19 @@ function automate(s, r) {
     // in the order you first bought them, each currency waiting on its own next node it can't afford yet.
     // After a Great Migration the memory holds Shard nodes too, and Shards only come back with a Singularity:
     // one of those first in line used to hold up every Knowledge node behind it (Eric). A node that can't be
-    // bought at all (the other half of a keystone pair) is skipped, not waited on.
+    // bought at all (the other half of a keystone pair) is skipped, not waited on, and so is one whose prerequisite
+    // isn't back yet: it comes later in the list, and a wait on it used to stall the whole tree (Eric, in a
+    // Conjecture). Two passes: every node first, then the levels you had (up to 100 a second, not one), so a
+    // levelled node with 237 levels to go doesn't hold up the nodes after it.
     const P = s.prestige, wait = new Set();
-    for (const id of P.memory) {
+    for (const pass of [1, 2]) for (const id of P.memory) {
       const cur = NODES[id].cur ?? 'knowledge';
       if (wait.has(cur)) continue;
-      const want = NODES[id].repeat ? P.memLv[id] ?? 0 : 1;
-      if (nodeLevel(s, id) >= want) continue;
-      const why = treeBuy(s, id);
-      if (why && /^Not enough|first\.$/.test(why)) wait.add(cur);
+      const want = !NODES[id].repeat ? 1 : pass === 1 ? Math.min(1, P.memLv[id] ?? 0) : P.memLv[id] ?? 0;
+      for (let n = 0; n < 100 && nodeLevel(s, id) < want; n++) {
+        const why = treeBuy(s, id);
+        if (why) { if (/^Not enough/.test(why)) wait.add(cur); break; }
+      }
     }
     // then, with everything remembered back, the rest goes into the levelled nodes you own (r11.1, Eric:
     // Knowledge was left unspent): the cheapest next level each time, which spreads them about evenly
