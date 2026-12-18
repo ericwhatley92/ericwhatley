@@ -578,6 +578,8 @@ function wire() {
     else if (d.ubuy) { if (!act(S.uBuy, d.ubuy)) sfx.upgrade(); }
     else if (d.abuy) { if (!act(S.aBuy, d.abuy)) sfx.upgrade(); }
     else if (d.law) act(S.toggleLaw, d.law);
+    else if ('keeplaws' in d) { if (!act(S.keepLaws)) { toast('The Ruleset is set for this universe.', 'good'); persist(); } }
+    else if ('rules' in d) { tab = 'distill'; drawPanels(); toRuleset(); }
     else if (d.hex !== undefined) {
       const c = +d.hex, i = s.multi.worlds.findIndex((w) => w.cell === c), p = R.hexPicked();
       if (p === null) { if (i >= 0) R.pickHex(i); }

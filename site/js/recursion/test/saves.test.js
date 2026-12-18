@@ -641,6 +641,22 @@ test('a Conjecture remembers every node you own at home: Auto-specialize fills t
   const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
   eq(S.fingerprint(back.state), S.fingerprint(s));
 });
+test('auto-distill waits while the Ruleset is open with room, till it’s full or kept; not with the Machine on every', async () => {
+  const setup = () => {
+    const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
+    eq(S.setAuto(s, 'distill', true), null); s.auto.peak = false; s.stats.computeCycle = 1e60;
+    return s;
+  };
+  let s = setup();
+  ok(s.trans.write && S.rulesetWait(s), 'open, and room in it');
+  S.step(s, 1); eq(s.prestige.distills, 0, 'held'); ok(s.trans.write, 'still open');
+  eq(S.keepLaws(s), null); ok(!S.rulesetWait(s), 'kept');
+  S.step(s, 1); eq(s.prestige.distills, 1, 'and then it distills');
+  eq(S.keepLaws(s), 'The Ruleset is already set for this universe.');
+  s = setup(); eq(S.setLaws(s, s.trans.known.slice(0, S.lawSlots(s))), null); ok(!S.rulesetWait(s), 'full');
+  S.step(s, 1); eq(s.prestige.distills, 1, 'a full Ruleset doesn’t wait');
+  s = setup(); s.trans.machine.preset = 'every'; ok(!S.rulesetWait(s), 'the Machine on every never waits');
+});
 // ── r11.0: Ages IX–X, heat death, the kitchen and a Recursion deeper
 const closeTo = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const webReady = (seed = 41) => {

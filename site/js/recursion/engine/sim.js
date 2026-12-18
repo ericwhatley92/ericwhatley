@@ -1070,6 +1070,16 @@ export function setLaws(s, ids) {
   for (const h of harmoniesOn(T)) if (!T.harm.includes(h)) { T.harm.push(h); T.note = { kind: 'harmony', id: h }; }
   return null;
 }
+// the Ruleset is open (a new Era, or a fold with Amendments) with room for Laws you know: auto-distill doesn't
+// take the first distillation, which would close it, till you fill it or keep it (Eric: it closed in seconds, and
+// he'd never written one). Not with the Machine on "every": it Transcends by itself, and mustn't stall overnight
+export const rulesetWait = (s) => { const T = s.trans; return T.write && T.eras > 0 && !T.conj && T.machine.preset !== 'every' && T.active.length < Math.min(lawSlots(s), T.known.length); };
+export function keepLaws(s) {
+  if (!s.trans.write) return 'The Ruleset is already set for this universe.';
+  if (s.trans.conj) return 'Not inside a Conjecture.';
+  s.trans.write = false;
+  return null;
+}
 export function toggleLaw(s, id) {
   const a = s.trans.active;
   return setLaws(s, a.includes(id) ? a.filter((x) => x !== id) : [...a, id]);
@@ -1603,7 +1613,7 @@ function automate(s, r) {
   if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj && machine(s)) return;
   if (A_.distill && autoOpen(s, 'distill')) {
     const k = knowledgePending(s);
-    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll) && (A_.peak === false || pastPeak(s, k, r))) distill(s);
+    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll) && (A_.peak === false || pastPeak(s, k, r)) && !rulesetWait(s)) distill(s);
   }
 }
 

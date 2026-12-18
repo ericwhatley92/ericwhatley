@@ -97,6 +97,7 @@ export function goal(s) {
 }
 function ageGoal(s) {
   const a = AGES[s.age];
+  if (s.auto.distill && S.rulesetWait(s)) return `<b>Write the laws.</b> · <span>Auto-distill is waiting: the first distillation sets this universe’s Ruleset, and it has room for more Laws.</span> <button type="button" class="btn btn-sm primary" data-rules>The Ruleset →</button>`;
   if (s.tech.includes('theproof') && !s.trans.conj) return `<b>The Proof is written.</b> · <span>Transcend (the Prestige tab): end the Era for Axioms, and write the laws of physics for the next one.</span>`;
   if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">Universal Recursion →</button>`;
   if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;
@@ -676,7 +677,7 @@ function transBox(s) {
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
       ${T.eras ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
-      <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? '<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.' : 'Set for this universe. Write a new one at your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or at each fold, with Amendments in the Axiom tree).')}
+      <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? `<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.${S.rulesetWait(s) && s.auto.distill ? ' <b>Auto-distill waits</b> until it’s full, or you keep it as it is.' : ''} <button type="button" class="btn btn-sm" data-keeplaws>Keep this Ruleset</button>` : 'Set for this universe. Write a new one at your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or at each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>
       <div class="domains">${domains}</div>${harm}
       ${dailyCard(s)}
