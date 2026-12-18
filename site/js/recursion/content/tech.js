@@ -109,7 +109,7 @@ export const TECH = {
   relay: { age: 5, name: 'Deep-space relay network', cost: 1e34, fx: { mul: { lag: 0.5 } },
     desc: 'Relay stations at the Lagrange points of every world. Light-lag effects halved again.' },
   solarmind: { age: 5, name: 'The Solar Mind', cost: 1e35, fx: { mul: { compute: 2 } },
-    need: (s) => (s.settled.length >= 4 ? null : 'Needs all four worlds settled.'),
+    need: (s) => (s.settled.length >= 4 || s.trans?.conj?.id === 'lonely' ? null : 'Needs all four worlds settled.'),   // The Lonely Earth: Earth alone will do
     desc: 'Four worlds, one mind, thinking at the speed of light across the solar system. Compute ×2. Opens The Great Migration.' },
   stellar: { age: 5, name: 'Stellar engineering', cost: 3e35, fx: {},
     need: (s) => (s.tech.includes('solarmind') ? null : 'Needs The Solar Mind.'),

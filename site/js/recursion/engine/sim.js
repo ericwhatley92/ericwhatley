@@ -303,7 +303,9 @@ export function rates(s) {
   for (const id of COMPUTE_IDS) {
     let n = s.b[id];
     if (!n) continue;
-    const B = BUILDINGS[id], k = B.orbital ? uptime : B.draw ? eff * oc : 1;   // small gear runs off the wall socket; orbit has sunlight and radiation
+    // small gear runs off the wall socket; orbit has sunlight and radiation; in The Dark Theorem oversight runs off the
+    // old grid (no power plants meant no oversight, so Alignment never reached 60 and Age IV was out of reach)
+    const B = BUILDINGS[id], k = B.orbital ? uptime : B.align && conjIs(s, 'dark') ? 1 : B.draw ? eff * oc : 1;
     const each = M(s, 'b:' + id) * tierMul(n, s);
     if (B.world) n = s.lagN[id] ?? 0;   // light-lag: only what has arrived counts
     per[id] = n * B.out * each * k * global * (B.grows && s.age >= 3 ? grow : 1) * (id === 'foundry' ? foundry : 1) * (B.sun ? sun : 1);
@@ -599,8 +601,19 @@ export function egg(s, id) {
 
 // ── events
 function events(s) {
-  if (conjIs(s, 'silent')) return;
   const E = s.events;
+  // The Silent Theorem: no events. The few that history can't skip (the Automation Crisis: Age III needs its answer)
+  // answer themselves, unseen, the way you last answered them, or with the first answer open
+  if (conjIs(s, 'silent')) {
+    for (const id of EVENT_IDS) {
+      const ev = EVENTS[id];
+      if (!ev.trigger || ev.age > s.age || E.done.includes(id) || !ev.trigger(s)) continue;
+      const last = E.last[id], i = Number.isInteger(last) && !choiceNeed(s, id, last) ? last : ev.choices.findIndex((_, j) => !choiceNeed(s, id, j));
+      E.active = id; if (i < 0 || choose(s, i)) E.active = null;
+      s.news.queue = s.news.queue.filter((q) => !q.startsWith?.(`ev:${id}:`));
+    }
+    return;
+  }
   if (!E.active) {
     for (const id of EVENT_IDS) {
       const ev = EVENTS[id];
@@ -642,7 +655,7 @@ export function choose(s, i) {
 // ── buying
 export const buildingOpen = (s, id) => { const B = BUILDINGS[id]; return !!B && B.age <= Math.min(s.age, MAX_AGE_V1) && (!B.req || has(s, B.req)) && (!B.world || s.settled.includes(B.world)); };
 // a Conjecture's rule about buildings
-export const conjForbids = (s, id) => (conjIs(s, 'grandma') && BUILDINGS[id].kind === 'compute' && id !== 'oldlaptop' && id !== 'laptop' ? 'Grandma’s Lemma: only her old laptop and the gaming laptop.'
+export const conjForbids = (s, id) => (conjIs(s, 'grandma') && BUILDINGS[id].kind === 'compute' && BUILDINGS[id].out > 0 && id !== 'oldlaptop' && id !== 'laptop' ? 'Grandma’s Lemma: only her old laptop and the gaming laptop.'
   : conjIs(s, 'dark') && BUILDINGS[id].kind === 'power' ? 'The Dark Theorem: no power plants.' : null);
 // power is cheaper the further you've ever been (content/buildings.js POWER_EASE): stats.maxAge outlives every reset
 export const powerEase = (s) => Math.max(POWER_EASE.floor, POWER_EASE.perAge ** (Math.max(s.age, s.stats.maxAge ?? 1) - 1));
@@ -1152,6 +1165,9 @@ export function startConj(s, id, daily = null) {
   const fresh = newState(((s.seed ^ Math.imul(0x51ed27, 1 + Object.keys(T.theorems).length + 31 * T.eras + id.length)) >>> 0) || 1);
   const legacy = s.prestige.tree.filter((n) => NODES[n]?.cur === 'legacy'), lv = Object.fromEntries(Object.entries(s.prestige.lv).filter(([n]) => legacy.includes(n)));
   for (const k in fresh) if (!CONJ_KEEP.has(k)) s[k] = fresh[k];
+  // and Auto-decide's answers, as a Transcendence keeps them: without them the first event of a Conjecture waited
+  // for you forever, the Automation Crisis never came, and every Conjecture stopped in Age II (Eric)
+  s.events.last = { ...held.events.last };
   if (!THEOREMS[id].bare) Object.assign(s.prestige, { tree: legacy, lv });   // the Fundamental tree comes along (not into Amnesia)
   // and Auto-specialize's memory, as a Transcendence keeps it: without it the auto tree had nothing to rebuy in a
   // Conjecture (Eric). Into Amnesia too: it starts with no nodes, but buying them back as you earn is fair play
@@ -1422,8 +1438,9 @@ export function bestBuy(s, r = rates(s)) {
   }
   return best;
 }
-// Age III: buy oversight while alignment is under 60 (what auto-buy and the bot do)
-export const oversightNeeded = (s) => s.age >= 3 && buildingOpen(s, 'oversight') && s.align < 60;
+// Age III: buy oversight while alignment is under 60, and up to the ten the age's goal asks for (with Alignment
+// already high it bought none, and Grandma's Lemma waited at Age III for ever) — what auto-buy and the bot do
+export const oversightNeeded = (s) => s.age >= 3 && buildingOpen(s, 'oversight') && (s.align < 60 || (s.age === 3 && (s.b.oversight ?? 0) < 10));
 // Age IV: the materials maker with the most materials per unit of cost
 export function bestMaterials(s) {
   let best = null, bestV = 0;

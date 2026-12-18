@@ -60,7 +60,7 @@ export function goalChecks(s) {
         : s.age === 4
           ? [[`A Lunar Factory (${s.b.lunarfab ?? 0})`, (s.b.lunarfab ?? 0) >= 1], [`Orbital Ring (${s.prestige.ring}/${RING.length} segments)`, s.prestige.ring >= RING.length, part(s.prestige.ring, RING.length)], ['Fusion torch drives', s.tech.includes('torch')]]
           : s.age === 5
-            ? [[`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')], ['Stellar engineering', s.tech.includes('stellar')]]
+            ? [s.trans.conj?.id === 'lonely' ? ['The Lonely Earth: no worlds', true] : [`Settle the four worlds (${s.settled.length}/4)`, s.settled.length >= 4, part(s.settled.length, 4)], ['The Solar Mind', s.tech.includes('solarmind')], ['Stellar engineering', s.tech.includes('stellar')]]
             : s.age === 7
               ? [[`A billion star systems (${num(s.prestige.systems, 0)})`, s.prestige.systems >= GAL_GOAL, s.prestige.systems > 0 ? Math.min(1, Math.log(1 + s.prestige.systems) / Math.log(1 + GAL_GOAL)) : 0], ['A black hole at Hawking ×10', s.ach.includes('bhhot')], ['The Galactic Mind', s.tech.includes('galmind')], ['Intergalactic seed ships', s.tech.includes('seedships')]]
             : s.age === 9

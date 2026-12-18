@@ -641,6 +641,28 @@ test('a Conjecture remembers every node you own at home: Auto-specialize fills t
   const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
   eq(S.fingerprint(back.state), S.fingerprint(s));
 });
+test('Conjectures don’t stop in Age II: Auto-decide comes along, Silent answers the Crisis, and Grandma, Dark and Lonely can reach their goals', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
+  s.events.last = { automation: 1, conscious: 0 };
+  eq(S.startConj(s, 'grandma'), null);
+  eq(s.events.last, { automation: 1, conscious: 0 }, 'Auto-decide’s answers come into the Conjecture');
+  s.age = 2; s.res.compute = 1e30;
+  eq(S.buy(s, 'lab'), null, 'Grandma: an Autonomous Lab makes research, not compute, so it’s allowed (Age III needs 20)');
+  ok(/Grandma/.test(S.buy(s, 'workstation') ?? ''), 'other compute is still closed');
+  S.abandonConj(s);
+  eq(S.startConj(s, 'silent'), null);
+  s.age = 2; s.b.factory = 1e6; s.b.agicloud = 1e6; s.events.last = { automation: 2 };
+  for (let i = 0; i < 5 && !s.policies.length; i++) S.step(s, 1);
+  ok(s.events.done.includes('automation') && s.policies.includes('augment') && !s.events.active, `Silent: the Crisis answers itself, as last time (${s.policies}, disp ${s.disp})`);
+  S.abandonConj(s);
+  eq(S.startConj(s, 'dark'), null);
+  s.age = 3; s.b.oversight = 10; s.align = s.alignBase = 50;
+  ok(S.rates(s).alignTarget > 60, `Dark: oversight runs with no power plants (${S.rates(s).alignTarget})`);
+  S.abandonConj(s);
+  eq(S.startConj(s, 'lonely'), null);
+  s.age = 5; eq(TECH.solarmind.need(s), null, 'Lonely: The Solar Mind needs no worlds');
+  S.abandonConj(s); s.age = 5; ok(TECH.solarmind.need(s), 'outside it, it does');
+});
 test('auto-distill waits while the Ruleset is open with room, till it’s full or kept; not with the Machine on every', async () => {
   const setup = () => {
     const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
