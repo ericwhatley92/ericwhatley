@@ -50,7 +50,6 @@
 </header>
 
 <div class="decree" id="decree" hidden><span>📜 <b>Executive order:</b> “AI” will now be called “SI.”</span><button type="button" class="btn btn-sm primary" data-sipick="now">Fine, SI it is</button><button type="button" class="btn btn-sm" data-sipick="later">Nah, it’s AI</button></div>
-<div class="decree backnote" id="backnote" role="status" hidden><span id="bn-text"></span><button type="button" class="btn btn-sm" id="bn-ok">Got it</button></div>
 <div class="ticker" id="ticker" role="button" tabindex="0" aria-label="News ticker. Press to see where the headline happened on the map, or the archive of every headline you have seen.">
   <span class="tk-label mono">NEWS</span><span class="tk-text" id="tk-text" aria-live="polite"></span><span class="tk-place small" id="tk-place" hidden>📍 on the map</span><button type="button" class="tk-arch" id="tk-arch" aria-label="Open the news archive" title="Every headline you’ve seen">☰</button>
 </div>
@@ -163,6 +162,12 @@
   <p>Next: research <b>Fusion torch drives</b> to open <b>Age V, The Interplanetary Age</b>: Mercury, Mars, Europa and Titan.</p>
   <p class="small muted">Photo: the Earth setting behind the Moon, taken by the Artemis II crew from Orion. NASA.</p>
   <div class="row"><button class="btn primary" type="button" data-close>Keep going</button></div>
+</dialog>
+<dialog id="conjdone" aria-labelledby="cd-h">
+  <p class="small muted" id="cd-kicker"></p>
+  <h2 id="cd-h"></h2>
+  <div id="cd-body"></div>
+  <div class="row"><button class="btn primary" type="button" data-close>Back to my universe</button></div>
 </dialog>
 <dialog id="found" class="founddlg" aria-labelledby="fd-h">
   <div class="fd-head"><img id="fd-pic" alt="" width="64" height="64"><div><p class="small muted">Discovery</p><h2 id="fd-h"></h2></div></div>

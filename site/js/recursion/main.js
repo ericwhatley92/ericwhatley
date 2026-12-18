@@ -149,7 +149,6 @@ let liveVals = {};
 function drawFast() {
   grandmaTick();
   $('#decree').hidden = !(s.stats.siAt != null && !s.stats.siPick);
-  if (s.trans.conj) $('#backnote').hidden = true;   // the next Conjecture under way: the old news is old
   const r = S.rates(s);
   liveVals = R.live(s, r, { saved: savedAt ? `Last saved ${new Date(savedAt).toLocaleTimeString()}.` : '' });
   for (const el of $$('[data-live]')) { const v = liveVals[el.dataset.live]; if (v !== undefined && el.textContent !== v) el.textContent = v; }
@@ -342,24 +341,31 @@ function drawPanels() {
     if (T) toast(`🏅 Trophy shelf (${T.at} achievements): ${T.desc}, for good.`, 'good', 5000);
   }
   // Transcendence's news: a theorem proved or failed, a harmony found
+  if (!conjChecked) { conjChecked = true; const p = store.get(CONJ_KEY); if (p?.title) conjDone(p); }   // one you hadn't closed before the page did
   const note = s.trans.note;
   if (note) {
     s.trans.note = null;
     const Th = THEOREMS[note.id], tier = R.roman(note.tier ?? 1);
-    // a Conjecture that ended by itself (proved, or a rule broken) drops you back mid-game: the toast is gone in
-    // seconds, so a bar stays at the top until you close it (Eric came back confused after today's)
+    // a Conjecture that ended by itself (proved, or a rule broken) drops you back mid-game: a toast was gone in
+    // seconds, then a bar was easy to miss (Eric), so it's a pop-up like the Ring's, kept until you close it
     if (['proved', 'failed', 'dailyok', 'dailyfail'].includes(note.kind) && note.why !== 'abandoned') {
-      const name = note.kind.startsWith('daily') ? `Today’s Conjecture (${Th.name}, tier ${tier})` : `${Th.name}, tier ${tier}`;
-      const what = note.kind === 'proved' ? `was proved.${note.law ? ` You know a new Law: ${LAWS[note.law].name}.` : ''}`
-        : note.kind === 'dailyok' ? `was proved: +1 Axiom, streak ${s.trans.daily.streak} day${s.trans.daily.streak === 1 ? '' : 's'}.`
-        : `was not proved: ${note.why}${note.kind === 'dailyfail' ? ' You can try again today.' : ''}`;
-      backNote(`${note.kind === 'proved' || note.kind === 'dailyok' ? '∎ ' : ''}Conjecture over: ${name} ${what} You’re back in your own universe, exactly as you left it.`);
+      const ok = note.kind === 'proved' || note.kind === 'dailyok', daily = note.kind.startsWith('daily'), body = [];
+      const goal = THEOREMS[note.id].fold ? 'You folded inside it, under its rule.' : `You reached Age ${R.roman(S.conjGoal(note.id, note.tier ?? 1))}, ${R.esc(AGES[S.conjGoal(note.id, note.tier ?? 1)].name)}, under its rule: ${R.esc(Th.rule)}`;
+      if (ok) body.push(goal);
+      else body.push(`${R.esc(note.why)}${daily ? ' You can try again today.' : ' You can try this tier again any time.'}`);
+      if (note.kind === 'proved') {
+        if (note.law) body.push(`You know a new Law: <b>${R.esc(LAWS[note.law].name)}</b>. Put it in your Ruleset at your next Transcendence.`);
+        const rw = Th.rewards[note.tier]; if (rw?.desc) body.push(`Its reward stays, in every universe: <b>${R.esc(rw.desc)}</b>.`);
+        body.push('Its Axioms come at your next Transcendence.');
+      }
+      if (note.kind === 'dailyok') body.push(`<b>+1 Axiom.</b> Streak: ${s.trans.daily.streak} day${s.trans.daily.streak === 1 ? '' : 's'}.`);
+      body.push('You’re back in your own universe, exactly as you left it.');
+      conjDone({ kicker: daily ? 'Today’s Conjecture' : 'Conjecture', title: `${ok ? '∎ Proved' : 'Not proved'}: ${Th.name}, tier ${tier}`, body });
+      if (ok) sfx.ach();
     }
-    if (note.kind === 'proved') { toast(`∎ Proved: ${Th.name}, tier ${tier}.${note.law ? ` You know a new Law: ${LAWS[note.law].name}.` : ''} Back in your own universe.`, 'good', 7000); sfx.ach(); }
-    else if (note.kind === 'failed') toast(`${Th.name}, tier ${tier}: ${note.why === 'abandoned' ? 'set down for now.' : `not proved. ${note.why}`} Back in your own universe, as you left it.`, note.why === 'abandoned' ? '' : 'bad', 6000);
+    else if (note.kind === 'failed') toast(`${Th.name}, tier ${tier}: set down for now. Back in your own universe, as you left it.`, '', 6000);
     else if (note.kind === 'harmony') { toast(`🎶 Harmony found: ${HARMONIES[note.id].name}. ${HARMONIES[note.id].desc}`, 'good', 6000); sfx.ach(); }
-    else if (note.kind === 'dailyok') { toast(`∎ Today’s Conjecture proved: +1 Axiom. Streak: ${s.trans.daily.streak} day${s.trans.daily.streak === 1 ? '' : 's'}. Back in your own universe.`, 'good', 7000); sfx.ach(); }
-    else if (note.kind === 'dailyfail') toast(`Today’s Conjecture: ${note.why === 'abandoned' ? 'set down for now. You can try again today.' : `not proved. ${note.why}`} Back in your own universe, as you left it.`, note.why === 'abandoned' ? '' : 'bad', 6000);
+    else if (note.kind === 'dailyfail') toast('Today’s Conjecture: set down for now. You can try again today. Back in your own universe, as you left it.', '', 6000);
     else if (note.kind === 'kitchen') { sfx.ach(); tab = 'build'; drawPanels(); confirmBox('Grandma’s kitchen', KITCHEN, 'Stay a while', () => {}); }
     else if (note.kind === 'heat') { toast('🌡 Heat death. The universe reached 100% entropy and folded by itself. A new one begins, as they do.', 'bad', 8000); toTop(); }
     else if (note.kind === 'deeper') { const E = ENDINGS[note.ending]; confirmBox(E.name, `${E.text}\n\n${DEEPER[Math.min(note.depth, DEEPER.length) - 1]}`, 'Begin again', () => {}); toTop(); }
@@ -623,7 +629,7 @@ function wire() {
     else if (t.id === 'f-import' && t.files[0]) { doImport(t.files[0]); t.value = ''; }
   });
   $('#b-help').addEventListener('click', openHelp);
-  $('#bn-ok').addEventListener('click', () => { $('#backnote').hidden = true; });
+  $('#conjdone').addEventListener('close', () => store.set(CONJ_KEY, null));   // closed (button or Esc): seen
   let tickerClicks = 0;
   // the ticker goes to where its headline happened, if it has a place; else (and the ☰ button) the archive
   const openTicker = () => { if (++tickerClicks >= 10) egg('ticker'); const w = NEWS[s.news.cur?.id]?.where; if (w) mapCtl.openAt(w); else openArchive(); };
@@ -701,7 +707,15 @@ function openArchive() {
   $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}${NEWS[id].where ? ` <button type="button" class="btn btn-sm archive-map" data-mapgo="${NEWS[id].where}">Show on map</button>` : ''}</li>`).join('') || '<li>Nothing yet.</li>';
   $('#archive').showModal();
 }
-function backNote(msg) { $('#bn-text').textContent = siify(msg, siFrac(s)); $('#backnote').hidden = false; }
+// a Conjecture's result: a pop-up kept (in this browser) until you close it, so it's waiting if you weren't here
+const CONJ_KEY = 'recursion:conjdone';
+let conjChecked = false;
+function conjDone(p) {
+  store.set(CONJ_KEY, p);
+  $('#cd-kicker').textContent = p.kicker ?? 'Conjecture'; $('#cd-h').textContent = p.title;
+  $('#cd-body').innerHTML = (p.body ?? []).map((x) => `<p>${siify(x, siFrac(s))}</p>`).join('');
+  if (!$('#conjdone').open) $('#conjdone').showModal();
+}
 function toast(msg, kind = '', ms = 3500) {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
