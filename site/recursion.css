@@ -51,6 +51,7 @@ body[data-age="6"] { --core-bg: url('/assets/recursion/core/core-6.webp'); } bod
 .knownext .bar { width: 100%; background: var(--line); }
 .prestige.mig { margin-top: 12px; border-color: #e0a54a; }
 .prestige.fold { margin-top: 12px; border-color: #6fd3ff; }
+.partnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); }
 .prestige.fold .choices-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .prestige.fold h3 { margin: 14px 0 6px; font-size: 15px; }
 .prestige.fold .item .ic { font-size: 20px; text-align: center; }

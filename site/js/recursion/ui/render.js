@@ -99,7 +99,7 @@ function ageGoal(s) {
   const a = AGES[s.age];
   if (s.auto.distill && S.rulesetWait(s)) return `<b>Write the laws.</b> · <span>Auto-distill is waiting: the first distillation sets this universe’s Ruleset, and it has room for more Laws.</span> <button type="button" class="btn btn-sm primary" data-rules>The Ruleset →</button>`;
   if (s.tech.includes('theproof') && !s.trans.conj) return `<b>The Proof is written.</b> · <span>Transcend (the Prestige tab): end the Era for Axioms, and write the laws of physics for the next one.</span>`;
-  if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="distill">Universal Recursion →</button>`;
+  if (s.tech.includes('localmind')) return `<b>The Local Mind is awake.</b> · <span>Every galaxy you’ve reached, one thought. Fold the universe for Universal Knowledge, and keep this one running in your Multiverse.</span> <button type="button" class="btn btn-sm primary" data-tab-go="fold">Universal Recursion →</button>`;
   if (s.age === 7 && s.tech.includes('galmind') && !s.tech.includes('seedships')) return `<b>The Galactic Mind is awake.</b> · <span>A hundred billion suns, one thought. Research Intergalactic seed ships to reach the Intergalactic Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button>`;
   if (s.age === 6 && s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Research Interstellar probes to reach the Cosmic Age, or begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers).</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
   if (s.age === 5 && s.tech.includes('solarmind') && !s.tech.includes('stellar')) return `<b>The Solar Mind is awake.</b> · <span>Research Stellar engineering to reach the Stellar Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm" data-tab-go="distill">The Great Migration →</button>`;
@@ -454,10 +454,19 @@ export function paneDistill(s) {
     </div>
     ${s.age >= 3 || P.sings ? singularityBox(s) : ''}
     ${s.age >= 5 || P.migrations ? migrationBox(s) : ''}
-    ${s.age >= 8 || s.multi.folds ? foldBox(s) : ''}
-    ${s.multi.folds || s.trans.eras ? transBox(s) : ''}
+    ${recursionOpen(s) ? `<p class="small">Layers 4 and 5 have tabs of their own: <button type="button" class="btn btn-sm" data-tab-go="fold">Universal Recursion →</button>${transOpen(s) ? ` <button type="button" class="btn btn-sm" data-tab-go="trans">Transcendence →</button>` : ''}</p>` : ''}
     <p class="small muted">Spend Knowledge and the rest on the <b>Specialize</b> tab; automation is on the <b>Automation</b> tab.</p>`;
 }
+// Universal Recursion and Transcendence, each on a tab of its own (Eric: "they each have interactive things to them.
+// I have to scroll a lot"): the Multiverse, the Universal tree, the Ruleset, the Theorems and the Axiom tree
+export const recursionOpen = (s) => s.age >= 8 || s.multi.folds > 0 || s.trans.eras > 0;
+export const transOpen = (s) => s.multi.folds > 0 || s.trans.eras > 0;
+// and inside each, one part at a time (a narrow pane made the Ruleset, the Theorems and the Axiom tree 4,000px long)
+const part = { fold: 'worlds', trans: 'rules' };
+export const setPart = (pane, k) => { part[pane] = k; };
+const partNav = (pane, opts) => `<div class="partnav" role="tablist">${opts.map(([k, label]) => `<button type="button" class="btn btn-sm${part[pane] === k ? ' primary' : ''}" role="tab" aria-selected="${part[pane] === k}" data-part="${pane}:${k}">${label}</button>`).join('')}</div>`;
+export const paneFold = (s) => `${conjBanner(s)}${foldBox(s)}`;
+export const paneTrans = (s) => `${conjBanner(s)}${transBox(s)}`;
 // r11.1 (Eric: "distill tab should be renamed, it's a misnomer at this point. it seems like specialization might
 // deserve its own tab as well as the automation"): Prestige (every reset layer), Specialize and Automation
 export const specializeOpen = (s) => s.prestige.distills > 0 || s.prestige.tree.length > 0 || s.prestige.sings > 0 || s.multi.folds > 0;
@@ -598,9 +607,9 @@ function foldBox(s) {
       <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
       <div class="choices-row">${focusBtns}</div>
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
-      ${U.worlds.length ? manifold(s) : ''}
-      ${cards ? `<h3>The Multiverse</h3><div class="worlds">${cards}</div>` : ''}
-      <h3>The Universal tree</h3><div class="list">${nodes}</div>
+      ${partNav('fold', [['worlds', `The Multiverse${U.worlds.length ? ` (${U.worlds.length})` : ''}`], ['tree', 'The Universal tree']])}
+      ${part.fold === 'tree' ? `<h3>The Universal tree</h3><div class="list">${nodes}</div>`
+        : `${U.worlds.length ? manifold(s) : ''}${cards ? `<h3>The Multiverse</h3><div class="worlds">${cards}</div>` : '<p class="small muted">No universes folded yet: the first fold starts your Multiverse.</p>'}`}
     </div>`;
 }
 
@@ -676,15 +685,16 @@ function transBox(s) {
       ${T.endings.length ? `<p class="small">Endings seen (${T.endings.length}/${Object.keys(ENDINGS).length}): ${T.endings.map((e) => `<span class="harm on" title="${esc(ENDINGS[e].text)}">${esc(ENDINGS[e].name)}</span>`).join(' ')}</p>` : ''}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
-      ${T.eras ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
+      ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree']])}
+      ${part.trans === 'rules' ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? `<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.${S.rulesetWait(s) && s.auto.distill ? ' <b>Auto-distill waits</b> until it’s full, or you keep it as it is.' : ''} <button type="button" class="btn btn-sm" data-keeplaws>Keep this Ruleset</button>` : 'Set for this universe. Write a new one at your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or at each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>
       <div class="domains">${domains}</div>${harm}
-      ${dailyCard(s)}
-      <p class="small muted">The Machine, which runs the resets for you, is on the Automation tab.</p>
+      <p class="small muted">The Machine, which runs the resets for you, is on the Automation tab.</p>` : ''}
+      ${part.trans === 'theorems' ? `${dailyCard(s)}
       <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Reach the goal to prove the tier: ${AXIOMS.perProof} Axioms at your next Transcendence, and a reward that stays. Abandon whenever you like; nothing is lost.</p>
-      <div class="theorems">${theorems}</div>
-      <h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}
+      <div class="theorems">${theorems}</div>` : ''}
+      ${part.trans === 'axioms' ? `<h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}` : ''}
     </div>`;
 }
 

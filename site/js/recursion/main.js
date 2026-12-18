@@ -315,11 +315,14 @@ function drawPanels() {
   $('#event').hidden = !ev;
   put('event', ev);
   // tabs that open as the game does
-  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, shop: s.gen >= 1 || s.prestige.distills > 0 };
+  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, fold: R.recursionOpen(s), trans: R.transOpen(s), shop: s.gen >= 1 || s.prestige.distills > 0 };
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
-    t.classList.toggle('dot', t.dataset.tab === 'distill' && S.knowledgePending(s) >= 1 && tab !== 'distill');
+    const T = s.trans, dot = t.dataset.tab === 'distill' ? S.knowledgePending(s) >= 1
+      : t.dataset.tab === 'fold' ? s.tech.includes('localmind') && S.foldGain(s) >= 1 && !T.conj
+        : t.dataset.tab === 'trans' ? T.eras > 0 && T.write && !T.conj && T.active.length < Math.min(S.lawSlots(s), T.known.length) : false;   // a fold ready; a Ruleset to write
+    t.classList.toggle('dot', dot && tab !== t.dataset.tab);
     if (t.dataset.tab === 'lab') {
       const n = tab === 'lab' ? 0 : labInfo.fresh.size + labInfo.newModels;
       if (n) { t.dataset.count = n > 9 ? '9+' : String(n); t.setAttribute('aria-label', `Lab, ${n} new`); } else { delete t.dataset.count; t.removeAttribute('aria-label'); }
@@ -327,7 +330,7 @@ function drawPanels() {
   }
   const ctx = { settings, snaps, buyN: settings.buyN, lab: labInfo, hist: histInfo };
   if (tab in showTab && !showTab[tab]) tab = 'build';   // a reset closed it (Projects after a fold)
-  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, specialize: R.paneSpecialize, auto: R.paneAuto, shop: R.paneShop, records: R.paneRecords }[tab];
+  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, fold: R.paneFold, trans: R.paneTrans, specialize: R.paneSpecialize, auto: R.paneAuto, shop: R.paneShop, records: R.paneRecords }[tab];
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
@@ -579,7 +582,8 @@ function wire() {
     else if (d.abuy) { if (!act(S.aBuy, d.abuy)) sfx.upgrade(); }
     else if (d.law) act(S.toggleLaw, d.law);
     else if ('keeplaws' in d) { if (!act(S.keepLaws)) { toast('The Ruleset is set for this universe.', 'good'); persist(); } }
-    else if ('rules' in d) { tab = 'distill'; drawPanels(); toRuleset(); }
+    else if ('rules' in d) { tab = 'trans'; R.setPart('trans', 'rules'); drawPanels(); showTabs(); toRuleset(); }
+    else if (d.part) { const [p, k] = d.part.split(':'); R.setPart(p, k); dirty = true; drawPanels(); }
     else if (d.hex !== undefined) {
       const c = +d.hex, i = s.multi.worlds.findIndex((w) => w.cell === c), p = R.hexPicked();
       if (p === null) { if (i >= 0) R.pickHex(i); }
@@ -593,11 +597,11 @@ function wire() {
     else if ('filament' in d) { if (!act(S.wireFilament)) { sfx.upgrade(); toast(`Filament wired. Ceiling ×1.5.`, 'good', 3500); } }
     else if ('bek' in d) { if (!act(S.buildBek)) { sfx.upgrade(); toast(`The Bekenstein Engine: a stage closes. Ceiling ×4.`, 'good', 3500); } }
     else if ('cookie' in d) confirmBox('Take the cookie?', `This ends the Era, a Transcendence for ${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}, and goes one Recursion deeper: every Axiom gain after it ×${1 + (s.trans.depth + 1) / 2}, and one more Theorem tier. Your folded universes, Laws, Theorems, the Axiom tree and achievements stay, as they always do.`, 'Take it', () => {
-      if (!act(S.takeCookie)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); }
+      if (!act(S.takeCookie)) { sfx.ach(); persist(); tab = 'trans'; drawPanels(); }
     });
     else if ('transcend' in d) confirmBox('Transcend?', `You’ll gain ${S.axiomGain(s)} Axioms and end this Era. Everything a fold resets starts over, and Universal Knowledge and its tree too. Your folded universes, the Laws you know, the Theorems you’ve proved, the Axiom tree and your achievements stay. Then you write the laws of the next universe.`, 'Transcend', () => {
       const first = !s.trans.eras;
-      if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'distill'; drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', toRuleset); else { toRuleset(); toast('✨ A new Era. Write its laws: pick Laws for the Ruleset, until your first distillation.', 'good', 6000); } }
+      if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'trans'; R.setPart('trans', 'rules'); drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', toRuleset); else { toRuleset(); toast('✨ A new Era. Write its laws: pick Laws for the Ruleset, until your first distillation.', 'good', 6000); } }
     });
     else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, tier ${R.roman(tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Prove it to come back with the reward; abandon whenever you like, and you come back with nothing lost.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
     else if ('abandon' in d) confirmBox('Abandon the Conjecture?', 'You go back to your own universe, exactly as you left it. You can try this tier again any time.', 'Go back', () => { act(S.abandonConj); persist(); });
