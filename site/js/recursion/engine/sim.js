@@ -11,6 +11,7 @@ import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
+import { HOLIDAYS, holidayAt } from '../content/holidays.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
 
@@ -1349,8 +1350,9 @@ export function buyCosmetic(s, id) {
   if (!C) return 'Unknown.';
   if (cosOwned(s, id)) return 'Owned.';
   if (C.ach) return 'Found, not bought.';
-  if (s.res.capital < C.cost) return 'Not enough capital.';
-  s.res.capital -= C.cost;
+  if (C.season) { if (holidayAt() !== C.season) return `It comes back for ${HOLIDAYS[C.season].name}.`; }   // a holiday charm: free, while its day is on
+  else if (s.res.capital < C.cost) return 'Not enough capital.';
+  else s.res.capital -= C.cost;
   s.cos ??= { own: [], skin: null };
   s.cos.own.push(id);
   if (C.kind === 'skin') s.cos.skin = id;

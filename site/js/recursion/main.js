@@ -28,6 +28,7 @@ import { updateFrames, flashFrames } from './ui/frames.js';
 import { drawReport, reportCaption, chipImage, GAME_URL } from './ui/report.js';
 import { siFrac, siify, siAsk } from './ui/si.js';
 import { ASKS, ASK_GAP } from './content/decree.js';
+import { HOLIDAYS, holidayAt } from './content/holidays.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
@@ -392,6 +393,8 @@ function drawTicker() {
   const el = $('#tk-text');
   el.textContent = siify(S.newsText(cur?.id), siFrac(s));
   $('#tk-place').hidden = !NEWS[cur?.id]?.where;
+  const hol = cur && holidayAt();   // on a holiday, now and then its own headline (content/holidays.js; UI only)
+  if (hol && Math.random() < 0.3) { const L = HOLIDAYS[hol].news; el.textContent = `${HOLIDAYS[hol].icon} ${siify(L[Math.floor(Math.random() * L.length)], siFrac(s))}`; $('#tk-place').hidden = true; }
   if (cur && +(/^sim:(\d+):/.exec(cur.id)?.[1] ?? -1) === SIM_RECURSION) egg('turtles');   // a simulation playing this game
   el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
 }

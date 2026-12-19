@@ -37,4 +37,32 @@ Object.assign(COSMETICS, {
   flames: { kind: 'chip', name: 'Racing flames', cost: 1e13, desc: 'Flames make it faster. Everyone knows this.' },
   diamonds: { kind: 'chip', name: 'Diamond studs', cost: 1e15, desc: 'Four diamonds, one on each corner. They twinkle.' },
 });
+// r12: more bling for the late game, where capital runs to 1e100 and beyond
+Object.assign(COSMETICS, {
+  bowtie: { kind: 'chip', name: 'Bow tie', cost: 1e18, desc: 'For formal computations.' },
+  mustache: { kind: 'chip', name: 'Distinguished mustache', cost: 1e22, desc: 'It has opinions about the old days.' },
+  beanie: { kind: 'chip', name: 'Propeller beanie', cost: 1e26, desc: 'The propeller turns at the speed of thought, which is slowly.' },
+  ringlet: { kind: 'chip', name: 'A ring of its own', cost: 1e32, desc: 'Saturn has one. Now the chip does too.' },
+  moonlet: { kind: 'chip', name: 'Pet moon', cost: 1e40, desc: 'A tiny moon on a tiny orbit. It follows the chip everywhere.' },
+  cape: { kind: 'chip', name: 'Superhero cape', cost: 1e48, desc: 'Super, after all. It says so on the executive order.' },
+  monocle: { kind: 'chip', name: 'Monocle', cost: 1e58, desc: 'For reading the fine print of the universe.' },
+  wings: { kind: 'chip', name: 'Wings', cost: 1e70, desc: 'They flap. It doesn’t need to fly. It flies anyway.' },
+  partyhat: { kind: 'chip', name: 'Party hat', cost: 1e85, desc: 'Every age is a reason.' },
+  starcrown: { kind: 'chip', name: 'A crown of stars', cost: 1e100, desc: 'Seven of them, borrowed from a galaxy that won’t miss them.' },
+  pocketbh: { kind: 'chip', name: 'Pocket black hole', cost: 1e120, desc: 'Very small, very heavy, very well-behaved. Mostly.' },
+});
+// holiday charms (content/holidays.js): free to claim while their holiday is on, kept forever after
+Object.assign(COSMETICS, {
+  santahat: { kind: 'chip', season: 'christmas', name: 'Santa hat', desc: 'Grandma knitted it. It’s a little big.' },
+  dreidel: { kind: 'chip', season: 'hanukkah', name: 'Dreidel charm', desc: 'It always lands on gimel for you.' },
+  nyglasses: { kind: 'chip', season: 'newyear', name: 'New Year glasses', desc: 'Star-shaped, sparkly, a little blurry by midnight.' },
+  lantern: { kind: 'chip', season: 'lunar', name: 'Red lantern', desc: 'Good fortune for the year ahead.' },
+  arrowheart: { kind: 'chip', season: 'valentine', name: 'Cupid’s arrow', desc: 'Straight through the heart sticker’s heart.' },
+  shamrock: { kind: 'chip', season: 'stpat', name: 'Shamrock pin', desc: 'Three leaves. The fourth is in the cache.' },
+  bunnyears: { kind: 'chip', season: 'easter', name: 'Bunny ears', desc: 'The chip hid the eggs. It knows where all of them are.' },
+  sparkler: { kind: 'chip', season: 'july4', name: 'Sparkler', desc: 'Hold it at arm’s length. The chip has no arms. Careful.' },
+  jackolantern: { kind: 'chip', season: 'halloween', name: 'Jack-o’-lantern', desc: 'Carved by Grandma. The face is meant to be you.' },
+  diya: { kind: 'chip', season: 'diwali', name: 'Diya', desc: 'A little lamp against the dark.' },
+  leafwreath: { kind: 'chip', season: 'thanksgiving', name: 'Autumn leaves', desc: 'Raked by hand. Well, by robot.' },
+});
 export const COSMETIC_IDS = Object.keys(COSMETICS);

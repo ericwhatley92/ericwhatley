@@ -12,6 +12,8 @@ import { look } from './look.js';
 import { globeImage, makeTex } from './globe.js';
 import { lookOf } from './cosmos.js';
 import { achCount } from '../content/achievements.js';
+import { HOLIDAYS, holidayAt } from '../content/holidays.js';
+import * as HA from './holiday-art.js';
 const HEIGHT = 120, FPS = 24;
 // the backdrop behind the skyline, for each age I to X. The room and the garage are indoor pictures, so the outdoor
 // the skyline of Ages I–II: the edge of town, then the works on the outskirts (art pack 17b)
@@ -105,12 +107,14 @@ export function startDiorama(canvas, read, opts = {}) {
   // ── pokes: what a clicked piece does for a second or two
   let cos = [];   // cosmetics owned (content/shop.js): drawn into the scene
   let pokes = [], pokeN = {}, bulbKick = -99, bulbOut = -99, clock = 0, trayAt = -99, cuckooAt = -99;
+  let hol = null, holAt = -99;   // the holiday on today (content/holidays.js), looked up once a minute
   let home = false, visit = null, top = 1;   // from read(): Grandma's house on screen, her visit (seconds in), the highest age reached
   canvas.addEventListener('click', (e) => {
     const h = find(e); show(h);
     if (!h) return;
     const n = (pokeN[h.id] = (pokeN[h.id] ?? 0) + 1);
     let line = pick(QUIPS[h.id.startsWith('world:') ? 'world' : h.id.startsWith('photo:') ? 'photos' : h.id] ?? QUIPS.world, n);
+    if (hol && (h.id === 'granny' || h.id === 'grandma') && n % 2) line = pick(HOLIDAYS[hol].say, (n + 1) / 2);   // she has the day on her mind
     if (h.id === 'bulb') {
       if (clock - bulbOut < BULB_DARK) return;
       bulbKick = clock;
@@ -257,7 +261,7 @@ export function startDiorama(canvas, read, opts = {}) {
   // you've reached, the fridge from the AGI Age, the radio from the Superintelligence Age, a telescope in
   // orbit, a postcard from Mars, a jar of sunlight. She's home, unless she's out visiting the lab.
   function kitchen(s, t) {
-    const fy = HEIGHT - 18;
+    const fy = HEIGHT - 18, G = hol && { c, W, H: HEIGHT, fy, t, box, dot };   // G: for the holiday's decorations (ui/holiday-art.js)
     box(0, 0, W, HEIGHT, '#2b211b');
     if (tile('k-wall', 0, fy) && tile('k-floor', fy, HEIGHT - fy, 30)) { c.globalAlpha = 0.3; box(0, 0, W, HEIGHT, '#160d07'); c.globalAlpha = 1; }   // her wallpaper and linoleum, by lamplight
     else {
@@ -272,12 +276,14 @@ export function startDiorama(canvas, read, opts = {}) {
       for (let k = 0; k < 6; k++) dot(gx + 4 + hash('ks' + k) * (gw - 8), gy + 4 + hash('ky' + k) * (gh - 8), 0.8, '#fff', blink('kw' + k, t, 0.6) ? 0.8 : 0.2);
       if (top >= 4) dot(gx + ((t * 6) % gw), gy + 8, 0.9, '#ffb547', 0.9);
       if (top >= 5) dot(gx + 8, gy + gh - 8, 1.6, '#c1502e', 0.9);
+      if (hol) HA.windowSky(G, hol, gx, gy, gw, gh);
     };
     if (!framed('k-window', [0.219, 0.146, 0.77, 0.798], wx - 4, 4, 50, knight)) {
       box(wx, 12, ww, 36, '#0a1428'); knight(wx, 12, ww, 36);
       c.strokeStyle = '#5a4636'; c.lineWidth = 2; c.strokeRect(wx, 12, ww, 36); c.beginPath(); c.moveTo(wx + ww / 2, 12); c.lineTo(wx + ww / 2, 48); c.stroke();
     }
     hit('kwindow', wx, 12, ww, 36);
+    if (hol) { const kw = wid('k-window', 50); const sx = kw ? wx - 4 + kw * 0.12 : wx, sw = kw ? kw * 0.76 : ww, sy = kw ? 4 + 50 * 0.86 : 49, k = 1.4; c.save(); c.translate(sx + sw / 2, sy); c.scale(k, k); c.translate(-sx - sw / 2, -sy); HA.sill(G, hol, sx, sw, sy); c.restore(); }
     if (top >= 4 && pic('k-telescope')) { const tx = wx + ww + 8; put('k-telescope', tx - 4, fy + 1, 30); hit('telescope', tx - 2, fy - 30, 18, 30); }
     else if (top >= 4) { const tx = wx + ww + 8; c.strokeStyle = '#8a8f98'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tx, fy); c.lineTo(tx + 4, fy - 20); c.lineTo(tx + 8, fy); c.moveTo(tx + 4, fy - 20); c.lineTo(tx + 4, fy); c.stroke(); c.save(); c.translate(tx + 4, fy - 22); c.rotate(-0.5); box(-2, -2, 14, 4, '#b8bec8'); c.restore(); hit('telescope', tx - 2, fy - 30, 18, 30); }
     // the counter, the oven, the shelf above
@@ -367,6 +373,7 @@ export function startDiorama(canvas, read, opts = {}) {
       if (top >= 5) { box(fx + 3, fy - 15, 11, 7, '#c1502e'); box(fx + 4, fy - 14, 4, 2, '#fff'); }
       hit('fridge', fx - 1, fy - 55, 26, 56);
     }
+    if (hol) { const k = 1.35, x = W * 0.715; c.save(); c.translate(x, fy + 1); c.scale(k, k); c.translate(-x, -fy - 1); HA.floor(G, hol, x); c.restore(); HA.garland(G, hol); }   // Grandma decorates for the day
     if (visit == null) { granny(W * 0.5, fy, t, false); hit('granny', W * 0.5 - 9, fy - 32, 18, 32); }
   }
   // ── outside: the skyline
@@ -381,6 +388,7 @@ export function startDiorama(canvas, read, opts = {}) {
     h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(1, L.glow);
     c.globalAlpha = 0.06 + 0.16 * L.p; c.fillStyle = h; c.fillRect(0, HEIGHT * 0.45, W, HEIGHT * 0.55); c.globalAlpha = 1;
     for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);
+    if (hol) HA.outdoorSky({ c, W, H: HEIGHT, t, box, dot }, hol, s.age);   // fireworks, lanterns, snow for the day
     const b = s.b;
     if (s.age >= 4 || b.lunarfab) {   // the Moon, with factory lights as you build them
       const mx = W - 46, my = 24; globe(s, 'moon', mx, my, 13, t); hit(b.lunarfab ? 'lunarfab' : 'moon', mx - 15, my - 15, 30, 30);
@@ -495,6 +503,7 @@ export function startDiorama(canvas, read, opts = {}) {
     c.clearRect(0, 0, W, HEIGHT);
     hits = [];
     cos = s.cos?.own ?? [];
+    if (!(clock - holAt < 60 && clock >= holAt)) { hol = holidayAt(); holAt = clock; }
     const inside = !home && !(s.age >= 2 || OUTDOOR.some((id) => s.b[id]));
     if (home) kitchen(s, t); else if (inside) indoor(s.b, t); else outdoor(s, t);
     if (!home && visit != null) {   // Grandma's visit: she walks in from the left with a plate

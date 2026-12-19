@@ -800,3 +800,19 @@ body.mathpage { overflow-y: auto; }
 @keyframes w-float { to { transform: translateY(-3px); } }
 body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, .w-eye, .w-crack, .w-rift, .w-field circle, .w-flare path, .w-nebula, .w-fil path, .w-disk, .w-motes circle, .cell) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, .w-eye, .w-crack, .w-rift, .w-field circle, .w-flare path, .w-nebula, .w-fil path, .w-disk, .w-motes circle) { animation: none; } .chip svg.w-lift .cell { animation: none; } }
+/* r12 bling (ui/art.js) and the holiday charms */
+.chip .bx-prop { animation: prop 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes prop { from { transform: scaleX(1); } to { transform: scaleX(0.15); } }
+.chip .bx-orbit { animation: spin 14s linear infinite; transform-box: view-box; transform-origin: 180px 150px; }
+.chip .bx-wings .bx-wing { animation: flap 1.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: right center; }
+@keyframes flap { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+.chip :is(.bx-stars path, .bx-spark circle) { animation: stud 1.4s ease-in-out infinite alternate; }
+.chip :is(.bx-stars path, .bx-spark circle):nth-child(2n) { animation-delay: .7s; }
+.chip .bx-disk { animation: bhpulse 2.4s ease-in-out infinite alternate; }
+@keyframes bhpulse { from { opacity: .6; } to { opacity: 1; } }
+.chip .bx-sway { animation: sway 3s ease-in-out infinite alternate; transform-box: view-box; transform-origin: 304px 40px; }
+@keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.chip .bx-flick { animation: flick .23s steps(2) infinite alternate; }
+@keyframes flick { from { opacity: 1; } to { opacity: .75; } }
+.cos.season-now { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .chip :is(.bx-prop, .bx-orbit, .bx-wings .bx-wing, .bx-stars path, .bx-spark circle, .bx-disk, .bx-sway, .bx-flick) { animation: none; } }

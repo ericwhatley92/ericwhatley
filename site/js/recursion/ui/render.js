@@ -17,6 +17,7 @@ import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_I
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
+import { HOLIDAYS, holidayAt } from '../content/holidays.js';
 import { num, flop, money, dur, pct, watts } from '../engine/num.js';
 import { icon, sprite } from './art.js';
 import { scrollWhere } from './map.js';
@@ -729,9 +730,11 @@ export function paneShop(s) {
     const k = COSMETICS[id], own = S.cosOwned(s, id), worn = s.cos?.skin === id;
     if (k.kind === 'chip') {
       const on = !!s.cos?.chip?.includes(id);
+      const H = k.season && HOLIDAYS[k.season];
       const btn = own ? `<button type="button" class="btn btn-sm ${on ? 'primary' : ''}" data-chipwear="${id}" aria-pressed="${on}">${on ? 'On · take off' : 'Put on'}</button>`
+        : H ? (hol === k.season ? `<button type="button" class="btn btn-sm primary" data-cos="${id}">${H.icon} Claim · free</button>` : `<span class="small muted">Comes back for ${esc(H.name)} ${H.icon}</span>`)
         : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
-      return `<div class="cos ${own ? 'own' : ''}"><i class="swatch scene">✧</i><div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
+      return `<div class="cos ${own ? 'own' : ''}${H && hol === k.season && !own ? ' season-now' : ''}"><i class="swatch scene">${H ? H.icon : '✧'}</i><div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
     }
     const swatch = k.color ? `<i class="swatch" style="background:${k.color}"></i>` : '<i class="swatch scene">✦</i>';
     const btn = own ? (k.kind === 'skin' ? `<button type="button" class="btn btn-sm ${worn ? 'primary' : ''}" data-wear="${worn ? '' : id}">${worn ? 'Wearing · take off' : 'Wear'}</button>` : '<span class="small good">✓ in the scene</span>')
@@ -740,10 +743,13 @@ export function paneShop(s) {
     return `<div class="cos ${own ? 'own' : ''}">${swatch}<div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
   };
   const C = COSMETIC_IDS.filter((id) => COSMETICS[id].kind !== 'chip').map(row).join('');
-  const B = COSMETIC_IDS.filter((id) => COSMETICS[id].kind === 'chip').map(row).join('');
+  const hol = holidayAt();
+  const B = COSMETIC_IDS.filter((id) => COSMETICS[id].kind === 'chip' && !COSMETICS[id].season).map(row).join('');
+  const HC = COSMETIC_IDS.filter((id) => COSMETICS[id].season).sort((a, b) => (COSMETICS[b].season === hol) - (COSMETICS[a].season === hol)).map(row).join('');
   return `<p class="small">Capital comes from your models. Spend it here: <b>ventures</b> help this run (a distillation resets them, and each level costs more), and <b>looks</b> are yours forever.</p>
     <h3>Ventures</h3><div class="list">${V}</div>
     <h3>For your chip</h3><p class="small muted">Bling for the chip. Wear any mix; it shows on your civilization report too.</p><div class="coslist">${B}</div>
+    <h3>Holiday charms</h3><p class="small muted">${hol ? `It’s ${esc(HOLIDAYS[hol].name)}! Grandma has decorated, and this one’s free to claim today. ` : ''}One for each holiday, free while its day is on, and yours to keep after.</p><div class="coslist">${HC}</div>
     <h3>Looks</h3><div class="coslist">${C}</div>`;
 }
 // the Crumb Scrolls (content/scrolls.js): the ones you've found, to read in order; the rest, a hint of where

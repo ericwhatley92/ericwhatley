@@ -299,6 +299,20 @@ test('the decree: AI becomes SI word by word, when the AGI Age ends', async () =
   const late = clone(s); late.stats.siPick = 'later'; late.playT = at + SI_SPAN; eq(siAsk(late, ASKS, ASK_GAP), -1, 'an old no, past the drift, is never asked again');
   const bad = clone(q); bad.stats.siNo = 0; ok(Save.validateState(bad), 'a bad count of noes is caught');
 });
+test('holidays: the right days, and their charms only then', async () => {
+  const { holidayAt, HOLIDAYS } = await import('../content/holidays.js');
+  const D = (y, m, d) => new Date(y, m - 1, d);
+  eq(holidayAt(D(2026, 12, 19)), 'christmas'); eq(holidayAt(D(2026, 12, 26)), 'christmas'); eq(holidayAt(D(2026, 12, 27)), null);
+  eq(holidayAt(D(2027, 1, 1)), 'newyear'); eq(holidayAt(D(2026, 12, 31)), 'newyear');
+  eq(holidayAt(D(2027, 3, 28)), 'easter', 'Easter 2027 is March 28'); eq(holidayAt(D(2026, 11, 26)), 'thanksgiving', 'the fourth Thursday');
+  eq(holidayAt(D(2026, 10, 31)), 'halloween'); eq(holidayAt(D(2026, 12, 6)), 'hanukkah'); eq(holidayAt(D(2027, 2, 7)), 'lunar'); eq(holidayAt(D(2026, 6, 15)), null);
+  const { COSMETICS } = await import('../content/shop.js');
+  for (const id of Object.keys(HOLIDAYS)) ok(Object.values(COSMETICS).some((C) => C.season === id), `${id} has a charm`);
+  const s = S.newState(2), id = Object.keys(COSMETICS).find((k) => COSMETICS[k].season && COSMETICS[k].season !== holidayAt());
+  ok(S.buyCosmetic(s, id), 'a charm out of season can’t be claimed');
+  const now = holidayAt(), cur = now && Object.keys(COSMETICS).find((k) => COSMETICS[k].season === now);
+  if (cur) { const cap = s.res.capital; eq(S.buyCosmetic(s, cur), null, 'in season it is free'); eq(s.res.capital, cap); ok(s.cos.chip.includes(cur)); }
+});
 test('Age V: worlds, light-lag and The Great Migration', () => {
   const s = S.newState(9);
   s.tech.push('general', 'rsi', 'asi', 'launch'); s.age = 4; s.prestige.ring = 5;
