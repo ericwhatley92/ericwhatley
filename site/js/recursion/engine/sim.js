@@ -12,6 +12,7 @@ import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MO
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
+import { readChallenge } from '../content/challenge.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
 
@@ -470,6 +471,32 @@ function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats
 // most, the older half thinned when full), and a mark at each reset above a distillation: S Singularity,
 // M Great Migration, F fold, E Transcendence, C an ending (the cookie). Read off the counters, so no reset needs to know.
 export const HIST_EVERY = 600;
+// r12: a friend's challenge (content/challenge.js): reach their age in their time, in one run. It counts from a run
+// that starts after you take it up (or this one, if you haven't got there yet); a run that runs over is marked
+// missed and the next tries again. s.stats.chal: { age, t, cheat, code, skip }; s.stats.chalWon: the last ten beaten
+export const runKey = (s) => `${s.prestige.distills}.${s.prestige.sings ?? 0}.${s.multi.folds}.${s.trans.eras}.${s.trans.depth}.${s.trans.conj ? 1 : 0}`;
+export function takeChallenge(s, text) {
+  const C = readChallenge(text);
+  if (!C) return 'That isn’t a challenge code. Check it for typos: it looks like RC-1A2B-3C4D5.';
+  s.stats.chal = { ...C, skip: s.age >= C.age || s.t > C.t ? runKey(s) : null };
+  return null;
+}
+export const dropChallenge = (s) => { s.stats.chal = null; return null; };
+export function chalState(s) {   // for the page: 'next' (this run doesn't count), 'on', 'over'
+  const C = s.stats.chal;
+  if (!C) return null;
+  return C.skip === runKey(s) ? 'next' : s.t > C.t && s.age < C.age ? 'over' : 'on';
+}
+function checkChallenge(s) {
+  const C = s.stats.chal;
+  if (!C) return;
+  if (C.skip && C.skip !== runKey(s)) C.skip = null;
+  if (C.skip || s.age < C.age) return;
+  if (Math.round(s.ageT) > C.t) { C.skip = runKey(s); return; }   // there, but too late: the next run tries again
+  (s.stats.chalWon ??= []).push({ code: C.code, age: C.age, t: C.t, took: Math.round(s.ageT), cheat: C.cheat });
+  if (s.stats.chalWon.length > 10) s.stats.chalWon.shift();
+  s.stats.chal = null;
+}
 function history(s, r) {
   const st = s.stats, P = s.prestige, now = [P.sings, P.migrations, s.multi.folds, s.trans.eras, s.trans.depth];
   const was = st.histC ?? now, M = (st.marks ??= []), t = Math.round(s.playT);
@@ -490,6 +517,7 @@ function second(s, r) {
   // it used to wait for Superintelligence itself, the end of Age III)
   if (s.stats.siAt == null && (s.age >= 3 || s.tech.includes('asi'))) s.stats.siAt = s.playT;
   history(s, r);
+  checkChallenge(s);
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
   const drift = A(s, 'trustDrift');
   if (drift) s.trustBase = clamp(s.trustBase - drift / 60, 0, 100);

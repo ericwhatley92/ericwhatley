@@ -200,6 +200,13 @@
   <p class="ch-grandma">Grandma: “I’m not angry. I’m just disappointed.”</p>
   <div class="row"><button class="btn big" type="button" data-shamed>I’m ashamed of myself</button></div>
 </dialog>
+<dialog id="chal" aria-labelledby="chal-h">
+  <h2 id="chal-h">🏁 A friend’s challenge</h2>
+  <p class="small">Type the code from their share picture. Then reach their age in their time, in one run.</p>
+  <input id="chal-in" class="mono chal-in" placeholder="RC-1A2B-3C4D5" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Challenge code">
+  <p class="small muted" id="chal-what" aria-live="polite"></p>
+  <div class="row"><button class="btn primary" type="button" data-chaltake>Take it on</button><button class="btn" type="button" data-close>Cancel</button></div>
+</dialog>
 <dialog id="confirm" aria-labelledby="cf-h">
   <h2 id="cf-h"></h2>
   <p id="cf-body"></p>

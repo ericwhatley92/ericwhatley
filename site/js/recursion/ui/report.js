@@ -9,6 +9,7 @@ import { flop, dur, num } from '../engine/num.js';
 const galPct = (n) => { const p = (n / 1e11) * 100; return `${p < 0.1 ? p.toPrecision(2) : p.toFixed(1)}%`; };
 import { siFrac, siify } from './si.js';
 import { STAGES } from './art.js';
+import { challengeOf } from '../content/challenge.js';
 
 const W = 1200, H = 1200, PAD = 64;
 const hash = (k) => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
@@ -138,8 +139,9 @@ export const GAME_URL = 'https://ericwhatley.com/recursion';
 export function reportCaption(s) {
   const P = s.prestige, f = siFrac(s);
   const how = s.age >= 7 ? `${num(P.systems, 0)} star systems${P.bh > 0 ? ', a black hole at Hawking ×' + num(S.hawking(s), 0) : ''}` : s.age >= 6 ? `${Math.round(S.sunlight(s) * 100)}% of the Sun’s light captured, ${P.layers} of 4 Matrioshka layers` : s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
-  if (s.flags?.cheated) return `I CHEATED at RECURSION. I edited my save file by hand, so none of this counts. Grandma is very disappointed in me. ${GAME_URL}`;
-  return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${achCount(s)} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
+  const ch = challengeOf(s), dare = ch ? ` Beat me: Age ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][ch.age]} in ${dur(ch.t)}, challenge code ${ch.code}.` : '';
+  if (s.flags?.cheated) return `I CHEATED at RECURSION. I edited my save file by hand, so none of this counts. Grandma is very disappointed in me.${dare} ${GAME_URL}`;
+  return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${achCount(s)} achievements. How far can you take intelligence?${dare}`, f) + ` ${GAME_URL}`;
 }
 export function reportStats(s) {
   const P = s.prestige, rows = [
@@ -197,6 +199,13 @@ export function drawReport(s, pic = null) {
   c.fillStyle = '#1f2630'; c.fillRect(PAD, fy - 30, W - 2 * PAD, 2);
   c.fillStyle = col; c.font = '600 28px "Space Grotesk", sans-serif'; c.fillText('How far can you take intelligence?', PAD, fy + 10);
   c.fillStyle = '#8b949e'; c.font = '400 22px "JetBrains Mono", monospace'; c.fillText('ericwhatley.com/recursion · a free incremental game', PAD, fy + 48);
+  const ch = challengeOf(s);   // r12: a challenge for whoever sees it (content/challenge.js)
+  if (ch) {
+    c.textAlign = 'right';
+    c.fillStyle = '#e6edf3'; c.font = '700 28px "JetBrains Mono", monospace'; c.fillText(`🏁 ${ch.code}`, W - PAD, fy + 10);
+    c.fillStyle = '#8b949e'; c.font = '400 22px "Space Grotesk", sans-serif'; c.fillText(`Beat me: Age ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][ch.age]} in ${dur(ch.t)}`, W - PAD, fy + 48);
+    c.textAlign = 'left';
+  }
   if (s.flags?.cheated) cheaterStamp(c, s.flags.cheated);
   return cv;
 }

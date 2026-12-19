@@ -285,6 +285,9 @@ export function validateState(s) {
   if (st.hist !== undefined && !(Array.isArray(st.hist) && st.hist.length <= 400 && st.hist.every((h) => Array.isArray(h) && h.length === 3 && nn(h[0]) && fin(h[1]) && Number.isInteger(h[2])))) return 'history';
   if (st.marks !== undefined && !(Array.isArray(st.marks) && st.marks.length <= 200 && st.marks.every((m) => Array.isArray(m) && nn(m[0]) && 'SMFEC'.includes(m[1]) && m[1].length === 1))) return 'history';
   if (s.cos?.years !== undefined && !(s.cos.years && typeof s.cos.years === 'object' && Object.entries(s.cos.years).every(([id, Y]) => COSMETICS[id]?.season && s.cos.own.includes(id) && Array.isArray(Y) && Y.every((y) => Number.isInteger(y) && y >= 2000 && y <= 3000) && new Set(Y).size === Y.length))) return 'cosmetics';
+  const chal = (c) => c && typeof c === 'object' && Number.isInteger(c.age) && c.age >= 2 && c.age <= 12 && Number.isInteger(c.t) && c.t >= 1 && typeof c.cheat === 'boolean' && typeof c.code === 'string' && /^RC-[0-9A-Z]{4}-[0-9A-Z]{5}$/.test(c.code);
+  if (st.chal != null && !(chal(st.chal) && (st.chal.skip === null || typeof st.chal.skip === 'string'))) return 'challenge';
+  if (st.chalWon !== undefined && !(Array.isArray(st.chalWon) && st.chalWon.length <= 10 && st.chalWon.every((w) => chal(w) && Number.isInteger(w.took) && w.took >= 0))) return 'challenge';
   if (st.histC !== undefined && !(Array.isArray(st.histC) && st.histC.length === 5 && st.histC.every(nn))) return 'history';
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 10)) return 'stats';

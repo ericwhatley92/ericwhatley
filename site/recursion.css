@@ -846,3 +846,11 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 @keyframes ch-shake { 0%, 100% { transform: rotate(-3deg) translateX(0); } 25% { transform: rotate(-5deg) translateX(-6px); } 75% { transform: rotate(-1deg) translateX(6px); } }
 @keyframes ch-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .cheatdlg h2, .cheatdlg .ch-kicker { animation: none; } }
+.away-next { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.away-next .kicker { display: block; margin-bottom: 4px; }
+.away-next .ck { margin-right: 8px; }
+/* r12: challenges (content/challenge.js) */
+.chal { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--accent); }
+.chal.over { border-color: var(--warn); }
+.chal.next { border-style: dashed; opacity: .8; }
+.chal-in { width: 100%; font-size: 20px; padding: 8px 10px; letter-spacing: .08em; text-transform: uppercase; background: var(--card2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }

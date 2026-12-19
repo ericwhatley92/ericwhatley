@@ -33,6 +33,7 @@ import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
 import { watchForUpdates } from './ui/update.js';
+import { readChallenge } from './content/challenge.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -45,6 +46,7 @@ const reducedMotion = () => settings.calm || matchMedia('(prefers-reduced-motion
 const applySettings = () => { setScientific(settings.sci); setSound(settings.sound); document.body.classList.toggle('calm', reducedMotion()); $('#ticker').hidden = !settings.ticker; };
 const saveSettings = () => store.set(SET_KEY, settings);
 
+let lastChal;   // r12: the last challenge beaten that's been toasted
 let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, lastReached = 0, chipStage = -1, lastRate = 0;
 const shown = {};   // pane HTML currently in the DOM, to skip identical rebuilds
 
@@ -104,7 +106,7 @@ async function catchUpOffline(away) {
     return;
   }
   const sim = Math.min(away, rule.hours * 3600) * rule.rate;
-  const before = { c: s.stats.computeAll, gen: s.gen, cap: s.res.capital, res: s.res.research };
+  const before = { c: s.stats.computeAll, gen: s.gen, cap: s.res.capital, res: s.res.research, age: s.age, d: s.prestige.distills, sing: s.prestige.sings ?? 0, folds: s.multi.folds };
   $('#away-body').innerHTML = `<p>Catching up…</p>`;
   $('#away').showModal();
   let left = sim;
@@ -116,7 +118,19 @@ async function catchUpOffline(away) {
   }
   $('#away-body').innerHTML = `<p>The page was closed for <b>${dur(away)}</b>. The Temporal tree ran your lab at <b>${pct(rule.rate)}</b> speed for up to <b>${rule.hours} hours</b>, so <b>${dur(sim)}</b> of game time passed.</p>
     <ul><li>Compute: <b>+${flop(s.stats.computeAll - before.c)}</b></li><li>Capital: <b>${s.res.capital >= before.cap ? '+' : ''}${R.esc(num(s.res.capital - before.cap))}</b></li><li>Research: <b>+${num(Math.max(0, s.res.research - before.res))}</b></li></ul>
-    ${s.events.active ? '<p class="small">An event is waiting for your decision.</p>' : ''}`;
+    ${s.events.active ? '<p class="small">An event is waiting for your decision.</p>' : ''}
+    ${awayChanges(before)}
+    <p class="away-next"><span class="kicker">What next</span>${R.goal(s)}</p>`;
+}
+// r12: what the catch-up did to the run (an age, resets), so the next line makes sense
+function awayChanges(b) {
+  const out = [], dd = s.prestige.distills - b.d, ds = (s.prestige.sings ?? 0) - b.sing, df = s.multi.folds - b.folds;
+  if (s.age !== b.age) out.push(`${s.age > b.age && !dd && !ds && !df ? 'Your lab reached' : 'You’re now in'} <b>${R.esc(AGES[s.age].name)}</b> (from ${R.esc(AGES[b.age].name)})`);
+  if (dd) out.push(`${dd} distillation${dd === 1 ? '' : 's'}`);
+  if (ds) out.push(`${ds} Singularit${ds === 1 ? 'y' : 'ies'}`);
+  if (df) out.push(`${df} fold${df === 1 ? '' : 's'}`);
+  if (s.gen !== b.gen && !dd) out.push(`model generation ${b.gen} → ${s.gen}`);
+  return out.length ? `<p class="small">Meanwhile: ${out.join(' · ')}.</p>` : '';
 }
 
 // ── the loop: fixed 100 ms steps; a long gap (a background tab, a locked computer) catches up in 1-second
@@ -341,6 +355,9 @@ function drawPanels() {
   drawTicker();
   // toasts for new achievements
   // toasts for new achievements (and the map's discoveries, which aren't counted toward the shelf)
+  const won = s.stats.chalWon?.at(-1);   // r12: a friend's challenge, beaten
+  if (won && won !== lastChal) { if (lastChal !== undefined) { sfx.ach(); toast(`🏁 Challenge beaten! Age ${R.roman(won.age)} in ${dur(won.took)}, under their ${dur(won.t)}.${won.cheat ? ' (They cheated anyway.)' : ''}`, 'good', 6000); } lastChal = won; }
+  else if (lastChal === undefined) lastChal = won ?? null;
   while (lastAch < s.ach.length) {
     const a = ACHIEVEMENTS[s.ach[lastAch++]];
     if (a.scroll) { toast(`📜 ${a.name}. Read it in Records, with the others you find.`, 'good', 6000); sfx.ach(); continue; }
@@ -595,6 +612,7 @@ function wire() {
     const t = e.target.closest('button, [data-close]');
     if (!t) return;
     const d = t.dataset;
+    if (t.closest('#away') && (d.tabGo || 'rules' in d)) $('#away').close();   // the What next line's buttons go there
     if ('shamed' in d) { if (s.flags.cheated) s.flags.cheated.seen = true; $('#cheat').close(); persist(); return; }
     if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
@@ -666,6 +684,10 @@ function wire() {
     else if (d.act === 'wipe') { confirmBox('Start over from nothing?', 'This deletes your game, Knowledge, achievements and recovery points in this browser. Export first if you might want it back. This can’t be undone.', 'Delete everything', async () => { const seed = parseSeed($('#cf-seed-in').value) ?? crypto.getRandomValues(new Uint32Array(1))[0]; await Save.wipeGame(); s = S.newState(seed); lastAch = 0; await persist(); refreshSnaps(); }); $('#cf-seed').hidden = false; $('#cf-seed-in').value = ''; }
     else if ('copyseed' in d) navigator.clipboard?.writeText(d.copyseed).then(() => toast(`Seed ${d.copyseed} copied.`, '', 2500), () => toast(`Your seed is ${d.copyseed}.`, '', 4000));
     else if (d.open === 'archive') openArchive();
+    else if (d.open === 'chal') { $('#chal-in').value = ''; $('#chal-what').textContent = ''; $('#chal').showModal(); $('#chal-in').focus(); }
+    else if ('chaltake' in d) { if (!act(S.takeChallenge, $('#chal-in').value)) { $('#chal').close(); const C = s.stats.chal; toast(`🏁 Challenge on: Age ${R.roman(C.age)} in ${dur(C.t)}. ${S.chalState(s) === 'next' ? 'It starts with your next run.' : 'Go!'}`, 'good', 4000); drawPanels(); persist(); } }
+    else if ('chaldrop' in d) confirmBox('Give up this challenge?', 'You can type its code in again any time.', 'Give up', () => { act(S.dropChallenge); drawPanels(); persist(); });
+    else if ('copychal' in d) navigator.clipboard?.writeText(d.copychal).then(() => toast(`Challenge ${d.copychal} copied.`, '', 2500), () => toast(`Your challenge code is ${d.copychal}.`, '', 4000));
     else if (d.term) openTerm(d.term);
     else if (d.open === 'report') openReport();
     else if (d.act === 'report-save' && report) { const a = document.createElement('a'); a.href = report.url; a.download = `recursion-report-${new Date().toISOString().slice(0, 10)}.png`; a.click(); }
@@ -695,6 +717,11 @@ function wire() {
   // the ticker goes to where its headline happened, if it has a place; else (and the ☰ button) the archive
   const openTicker = () => { if (++tickerClicks >= 10) egg('ticker'); const w = NEWS[s.news.cur?.id]?.where; if (w) mapCtl.openAt(w); else openArchive(); };
   $('#tk-arch').addEventListener('click', (e) => { e.stopPropagation(); openArchive(); });
+  $('#chal-in').addEventListener('input', (e) => {   // what the code says, as it's typed
+    const C = readChallenge(e.target.value), n = e.target.value.replace(/[^0-9a-z]/gi, '').length;
+    $('#chal-what').innerHTML = C ? `Reach <b>Age ${R.roman(C.age)}</b> in <b>${dur(C.t)}</b>.${C.cheat ? ' <b class="bad">Set by a CHEATER.</b>' : ''}` : n >= 11 ? 'That isn’t a challenge code: check it for typos.' : '';
+  });
+  $('#chal-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('[data-chaltake]').click(); } });
   $('#tk-arch').addEventListener('keydown', (e) => e.stopPropagation());
   $('#ticker').addEventListener('click', openTicker);
   $('#ticker').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTicker(); } });

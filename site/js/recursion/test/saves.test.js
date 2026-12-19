@@ -26,6 +26,7 @@ import { layoutTree } from '../ui/treeview.js';
 import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen, scrollSpots } from '../ui/map.js';
 import { SCROLL_IDS } from '../content/scrolls.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
+import { challengeOf, readChallenge } from '../content/challenge.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, paneProjects, panePower, mapActions } from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
@@ -313,6 +314,24 @@ test('the decree: AI becomes SI word by word, when the AGI Age ends', async () =
   eq(S.siPick(q, 'now'), null); eq(siAsk(q, ASKS, ASK_GAP), -1); eq(siFrac(q), 1, 'yes: SI everywhere');
   const late = clone(s); late.stats.siPick = 'later'; late.playT = at + SI_SPAN; eq(siAsk(late, ASKS, ASK_GAP), -1, 'an old no, past the drift, is never asked again');
   const bad = clone(q); bad.stats.siNo = 0; ok(Save.validateState(bad), 'a bad count of noes is caught');
+});
+test('r12 challenges: a code says the age and time, typos are caught, and one run beats it or misses', () => {
+  const s = clone(sample()); s.age = 3; s.ageT = 2531.6; s.t = 2700;
+  const C = challengeOf(s); eq([C.age, C.t, C.cheat], [3, 2532, false]); ok(/^RC-[0-9A-Z]{4}-[0-9A-Z]{5}$/.test(C.code), C.code);
+  eq(readChallenge(C.code), C, 'it reads back');
+  eq(readChallenge(` ${C.code.toLowerCase().replace(/-/g, ' ')} `), C, 'any case, spaces for dashes');
+  const typo = C.code.slice(0, -3) + (C.code.at(-3) === '7' ? '8' : '7') + C.code.slice(-2); eq(readChallenge(typo), null, 'a typo is caught');
+  eq(readChallenge('hello'), null); s.age = 1; eq(challengeOf(s), null, 'Age I sets none'); s.age = 3;
+  const ch = clone(s); ch.flags.cheated = { at: '2026-12-19', how: 'file', seen: true }; ok(readChallenge(challengeOf(ch).code).cheat, 'a cheater’s code says so');
+  // taking one up: already there in this run, so it starts with the next
+  const f = clone(sample()); f.age = 4; f.ageT = 100; f.t = 200;
+  ok(S.takeChallenge(f, 'nope')); eq(S.takeChallenge(f, C.code), null); eq(S.chalState(f), 'next'); ok(!Save.validateState(f), Save.validateState(f));
+  f.stats.computeAll = f.stats.computeCycle = 1e30; S.distill(f); eq(S.chalState(f), 'on', 'a new run');
+  f.age = 3; f.ageT = 2000; f.t = 2001; S.advance(f, 1); eq(f.stats.chal, null, 'beaten'); eq(f.stats.chalWon.at(-1).took, 2000); ok(!Save.validateState(f), Save.validateState(f));
+  // too slow: missed this run, on again the next
+  const g = clone(sample()); g.age = 2; g.t = 10; eq(S.takeChallenge(g, C.code), null); eq(S.chalState(g), 'on');
+  g.t = 3000; eq(S.chalState(g), 'over'); g.age = 3; g.ageT = 2999; S.advance(g, 1); ok(g.stats.chal, 'not beaten'); eq(S.chalState(g), 'next');
+  const bad = clone(f); bad.stats.chalWon[0].code = 'RC-nope'; ok(Save.validateState(bad), 'a bad record is refused');
 });
 test('holidays: the right days, and their charms only then', async () => {
   const { holidayAt, HOLIDAYS } = await import('../content/holidays.js');

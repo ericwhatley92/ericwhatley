@@ -16,6 +16,7 @@ import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
 import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED, KITCHEN, ENDINGS, DEEPER } from '../content/transcendence.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
+import { challengeOf } from '../content/challenge.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { num, flop, money, dur, pct, watts } from '../engine/num.js';
@@ -90,9 +91,17 @@ export function ageTrack(s) {
 }
 // inside a Conjecture: what it asks, then the usual way to the next age (Eric: the checklist was gone, and the
 // banner above already says the rest)
+// r12: a friend's challenge (content/challenge.js), ahead of the goal line
+function chalLine(s) {
+  const C = s.stats.chal, st = S.chalState(s);
+  if (!C) return '';
+  const what = `Age ${roman(C.age)} in ${dur(C.t)}${C.cheat ? ' <b class="bad">(set by a CHEATER)</b>' : ''}`;
+  const now = st === 'next' ? 'starts with your next run' : st === 'over' ? 'over time this run: distill and try again' : `this run: ${dur(s.t)}`;
+  return `<span class="chal small ${st}">🏁 <b>Challenge</b> · ${what} · ${now}</span> `;
+}
 export function goal(s) {
   const C = s.trans.conj;
-  if (!C) return ageGoal(s);
+  if (!C) return chalLine(s) + ageGoal(s);
   const Th = THEOREMS[C.id];
   return `<span class="small"><b>Conjecture</b>: ${Th.fold ? 'fold once' : `reach Age ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][S.conjGoal(C.id, C.tier) - 1]}`}.</span> ${ageGoal(s)}`;
 }
@@ -801,6 +810,14 @@ function historyChart(s) {
   }
   return out;
 }
+function challengeBox(s) {
+  const mine = challengeOf(s), C = s.stats.chal, W = s.stats.chalWon ?? [];
+  return `<h3>Challenges</h3>
+    <p class="small">${mine ? `Your run sets one right now: reach <b>Age ${roman(mine.age)}</b> in <b>${dur(mine.t)}</b>. Code <b class="mono">${mine.code}</b> <button type="button" class="btn btn-sm" data-copychal="${mine.code}">Copy</button> <span class="muted">It’s on your share picture too. Anyone can type it in here and try to beat it.</span>` : 'Reach Age II in a run and it sets a challenge for your friends: a code on your share picture, for them to beat.'}</p>
+    ${C ? `<p class="small">Yours to beat: <b>Age ${roman(C.age)} in ${dur(C.t)}</b> <span class="mono muted">${C.code}</span>${C.cheat ? ' <b class="bad">(set by a CHEATER)</b>' : ''}: ${S.chalState(s) === 'next' ? 'it starts with your next run' : S.chalState(s) === 'over' ? 'this run went over, so the next one tries again' : `this run, ${dur(s.t)} so far`}. <button type="button" class="btn btn-sm" data-chaldrop>Give up</button></p>` : ''}
+    <p class="small"><button type="button" class="btn btn-sm primary" data-open="chal">🏁 ${C ? 'Take on a different one' : 'Take on a friend’s challenge'}</button></p>
+    ${W.length ? `<p class="small muted">Beaten: ${W.slice().reverse().map((w) => `Age ${roman(w.age)} in ${dur(w.took)} <span class="mono">(${dur(w.t)} to beat${w.cheat ? ', a cheater’s' : ''})</span>`).join(' · ')}</p>` : ''}`;
+}
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
@@ -836,6 +853,7 @@ export function paneRecords(s, ctx) {
     ${s.stats.runs.length ? `<h3>Past runs</h3><table class="runs small"><tr><th>#</th><th>Length</th><th>Reached</th><th>Knowledge</th></tr>${s.stats.runs.map((x, i) => `<tr><td>${s.prestige.distills - s.stats.runs.length + i + 1}</td><td>${dur(x.t)}</td><td>Age ${x.age} · gen ${x.gen}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : ''}
     <h3>Share</h3>
     <p class="small">A picture of your civilization so far: the age, the numbers, made in your browser. <button type="button" class="btn btn-sm primary" data-open="report">📜 Civilization report</button></p>
+    ${challengeBox(s)}
     <h3>Saves</h3>
     <p class="small">Saved in this browser automatically every 30 seconds. <span class="muted" data-live="saved"></span></p>
     <div class="row"><button type="button" class="btn" data-act="export">⬇ Export a save file</button><button type="button" class="btn" data-act="import">📂 Import</button></div>
