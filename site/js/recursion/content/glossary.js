@@ -46,7 +46,7 @@ export const GLOSSARY = {
     does: ['Black-hole Computers turn its heat into a higher ceiling.', 'Feeding it costs compute and adds mass; left alone, it evaporates in a flash of compute.'] },
   seedship: { name: 'Seed ship', age: 8,
     what: 'From the Intergalactic Age: a ship that carries a whole civilization in a seed to another galaxy. One per galaxy; each costs 1.8× the last.',
-    does: ['It arrives after its galaxy’s travel time, in play time, so it keeps flying while you’re away.', 'Each galaxy reached adds its stars to the ceiling and its trait, in the Intergalactic Age.', 'Ships and galaxies stay through distillations; The Singularity sends them home.'] },
+    does: ['It arrives after its galaxy’s travel time, in play time, so it keeps flying while you’re away.', 'Faster travel (Seed-ship Yards, research) speeds up ships already on their way too; a ship never slows down.', 'Each galaxy reached adds its stars to the ceiling and its trait, in the Intergalactic Age.', 'Ships and galaxies stay through distillations; The Singularity sends them home.'] },
   localgroup: { name: 'Local Group', age: 8,
     what: 'From the Intergalactic Age: the Milky Way and its neighbors, about fifty galaxies held together by gravity. The ceiling grows with the stars of the ones you reach.',
     does: ['Ceiling × (1 + stars reached ÷ a hundred billion)^1.5.', 'Galactic Relays add 1% per galaxy reached, each.'] },

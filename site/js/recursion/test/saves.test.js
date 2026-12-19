@@ -419,6 +419,11 @@ test('Age VIII: seed ships cross to the Local Group, arrive on play time, and ra
   // auto-colonize sends to the nearest open galaxy first
   S.localAuto(s); const near = [...GALAXY_IDS].filter((g) => g !== 'lmc').sort((a, b) => GALAXIES[a].travel - GALAXIES[b].travel);
   eq(s.prestige.ships.map((x) => x.g), near.slice(0, 3), 'three ships to the three nearest');
+  // ships in flight speed up when travel gets faster (more Yards), and never slow down (Yards gone in a distillation)
+  const sh = s.prestige.ships.at(-1), y = s.b.shipyard, left = sh.at - s.playT, f = (1 + 0.03 * y) / (1 + 0.03 * (y + 30));
+  s.b.shipyard = y + 30; S.advance(s, 1, 1); ok(Math.abs((sh.at - s.playT + 1) / left - f) < 1e-9, `30 more Yards: the rest of the trip ×${f.toFixed(3)}`);
+  const left2 = sh.at - s.playT; s.b.shipyard = y; S.advance(s, 1, 1); ok(Math.abs(sh.at - s.playT - (left2 - 1)) < 1e-9, 'fewer Yards: no slower');
+  const bad0 = structuredClone(s); bad0.prestige.ships[0].d = -1; ok(Save.validateState(bad0), 'a ship with a bad trip length is refused');
   ok(!Save.validateState(s), Save.validateState(s));
   const bad = structuredClone(s); bad.prestige.ships.push({ g: 'lmc', at: 1 }); ok(Save.validateState(bad), 'a ship to a galaxy already reached is refused');
   const bad2 = structuredClone(s); bad2.prestige.reached.push('atlantis'); ok(Save.validateState(bad2), 'an unknown galaxy is refused');

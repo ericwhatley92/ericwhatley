@@ -365,7 +365,7 @@ export function step(s, dt = STEP) {
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
   if (s.age >= 7) cosmic(s, r, dt);
   if (s.age >= 9) universe(s, r, dt);
-  if (s.prestige.ships.length) arrive(s);
+  if (s.prestige.ships.length) { fly(s); arrive(s); }
   if (s.multi.worlds.length) trickle(s, dt);
   s.t += dt; s.playT += dt; s.acc += dt;
   while (s.acc >= 1) { s.acc -= 1; second(s, r); }
@@ -445,6 +445,15 @@ export function passTime(s, sec) {
   for (const sh of s.prestige.ships) sh.at -= sec;
   if (s.prestige.ships.length) arrive(s);
   trickle(s, sec);
+}
+// Age VIII: ships in flight speed up when travel gets faster (Yards, research, a waypoint reached), and never
+// slow down: d is the whole trip at the best speed the ship has had, and what's left of it shrinks to match
+function fly(s) {
+  for (const sh of s.prestige.ships) {
+    const d = travelOf(s, sh.g);
+    if (!(sh.d > 0)) sh.d = d;
+    else if (d < sh.d) { sh.at = s.playT + (sh.at - s.playT) * d / sh.d; sh.d = d; }
+  }
 }
 // Age VIII: a seed ship that's arrived adds its galaxy (ships fly on whatever age the run is in: play time)
 function arrive(s) {
@@ -820,7 +829,8 @@ export function sendShip(s, g) {
   const c = shipCost(s);
   if (s.res.materials < c) return 'Not enough materials.';
   s.res.materials -= c;
-  P.ships.push({ g, at: s.playT + travelOf(s, g) });
+  const d = travelOf(s, g);
+  P.ships.push({ g, at: s.playT + d, d });
   return null;
 }
 // ── Ages IX–X: wire a filament (compute; twelve) or build the next stage of the Bekenstein Engine (materials; five).

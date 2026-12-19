@@ -231,7 +231,7 @@ export function validateState(s) {
   if (!Number.isInteger(s.prestige.swarm) || s.prestige.swarm < 0 || s.prestige.swarm > 1e4 || !Number.isInteger(s.prestige.layers) || s.prestige.layers < 0 || s.prestige.layers > LAYERS.length) return 'Dyson swarm';
   const G = s.prestige;
   if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > 1e4 || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
-  if (!idsOf(G.reached, GALAXIES) || !Array.isArray(G.ships) || G.ships.length > GALAXY_IDS.length || G.ships.some((x) => !GALAXIES[x?.g] || !fin(x.at) || G.reached.includes(x.g))
+  if (!idsOf(G.reached, GALAXIES) || !Array.isArray(G.ships) || G.ships.length > GALAXY_IDS.length || G.ships.some((x) => !GALAXIES[x?.g] || !fin(x.at) || (x.d !== undefined && !(fin(x.d) && x.d > 0)) || G.reached.includes(x.g))
     || new Set(G.ships.map((x) => x.g)).size !== G.ships.length) return 'seed ships';
   if (!Number.isInteger(G.filaments) || G.filaments < 0 || G.filaments > FILAMENTS.n || !Number.isInteger(G.bek) || G.bek < 0 || G.bek > BEK.stages.length) return 'cosmic web';
   const K = s.cosmos;
