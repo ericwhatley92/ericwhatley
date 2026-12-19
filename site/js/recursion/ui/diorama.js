@@ -110,7 +110,7 @@ export function startDiorama(canvas, read, opts = {}) {
     const h = find(e); show(h);
     if (!h) return;
     const n = (pokeN[h.id] = (pokeN[h.id] ?? 0) + 1);
-    let line = pick(QUIPS[h.id.startsWith('world:') ? 'world' : h.id] ?? QUIPS.world, n);
+    let line = pick(QUIPS[h.id.startsWith('world:') ? 'world' : h.id.startsWith('photo:') ? 'photos' : h.id] ?? QUIPS.world, n);
     if (h.id === 'bulb') {
       if (clock - bulbOut < BULB_DARK) return;
       bulbKick = clock;
@@ -327,8 +327,7 @@ export function startDiorama(canvas, read, opts = {}) {
     if (t - cuckooAt < 2 && pic('k-cuckoo')) { const p = Math.min(1, (t - cuckooAt) * 4); c.globalAlpha = p; pin('k-cuckoo', kx - 18 - 6 * p, ky - 3, 9); c.globalAlpha = 1; }   // out of her clock's side, under the poke's bubble
     else if (t - cuckooAt < 2) { const p = Math.min(1, (t - cuckooAt) * 4); box(kx - 2, ky - 12 - 8 * p, 6, 4, '#c9a66b'); dot(kx + 4, ky - 11 - 8 * p, 0.8, '#222'); }
     const AGE_COL = ['#58a6ff', '#2fd0b5', '#b48cff', '#ffb547', '#ff7a59', '#ffd23f', '#e6edf3'];
-    for (let k = 0; k < top; k++) { const px = W * 0.58 + k * 13, py = 12 + (k % 2) * 4; if (pin(`k-photo-${Math.min(10, k + 1)}`, px - 0.5, py - 3, 13)) continue; box(px, py, 11, 9, '#6b5544'); box(px + 1.5, py + 1.5, 8, 6, AGE_COL[k]); }
-    hit('photos', W * 0.58 - 2, 10, top * 13 + 2, 16);
+    for (let k = 0; k < top; k++) { const px = W * 0.58 + k * 13, py = 12 + (k % 2) * 4; hit(`photo:${Math.min(10, k + 1)}`, px - 1, py - 4, 13, 15); if (pin(`k-photo-${Math.min(10, k + 1)}`, px - 0.5, py - 3, 13)) continue; box(px, py, 11, 9, '#6b5544'); box(px + 1.5, py + 1.5, 8, 6, AGE_COL[k]); }
     // the table, a plate of cookies, tea
     const tx = W * 0.6, tPaint = wid('k-table', 26), tw = tPaint || W * 0.16, tt = tPaint ? fy - 25 : fy - 16;
     if (tPaint) put('k-table', tx, fy + 1, 26);

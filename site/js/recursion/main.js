@@ -70,7 +70,7 @@ async function boot() {
   wire();
   requestAnimationFrame(frame);
   { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
-  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? s.playT - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, s.playT + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? s.playT - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id.startsWith('photo:')) photoBox(+id.slice(6)); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, s.playT + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
   bgCtl = startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   // the world beside the game (ui/world.js): ?world=II.c, or recursion.setWorld('II.c'), pins a stage for checking
   { const q = new URLSearchParams(location.search).get('world'); if (q) setWorld(q); }
@@ -489,6 +489,28 @@ function storyBox(id) {
   $('#fd-pic').src = `/assets/recursion/sprites/disc-${id}.webp`;
   const dlg = $('#found'); if (!dlg.open) dlg.showModal();
 }
+// Grandma's photos on her kitchen wall, one for every age you've reached (art pack 17a): click one to look closer
+const PHOTO_NOTES = [null,
+  'Your first lab: my old laptop on the desk in the spare room. You stayed up so late.',
+  'The garage, the week the servers moved in. They blinked all night and kept the cat warm.',
+  'The data centers going up over the city. I could see them from the bus.',
+  'The Ring around the Earth. I watched it go up from this window.',
+  'Domes on Mars. You sent me the postcard; it’s on the fridge.',
+  'The Sun in its shell of mirrors. I keep a little of its light in a jar.',
+  'The whole galaxy, lit up with your stars.',
+  'Your seed ship, sailing for the next galaxy over.',
+  'The cosmic web, every thread of it wired.',
+  'The last light. One window still warm, and it’s mine.'];
+function photoBox(n) {
+  const top = Math.min(10, S.maxAge(s));
+  n = Math.max(1, Math.min(top, n));
+  const pic = $('#ph-pic'); pic.src = `/assets/recursion/room/photo-${n}.webp`; pic.alt = `Grandma’s framed photo of ${AGES[n].name}.`;
+  $('#ph-kicker').textContent = `On Grandma’s wall · Age ${R.roman(n)} of ${top}`;
+  $('#ph-h').textContent = AGES[n].name; $('#ph-note').textContent = `Grandma: ${PHOTO_NOTES[n]}`;
+  $('#ph-prev').dataset.photo = n - 1; $('#ph-prev').disabled = n <= 1;
+  $('#ph-next').dataset.photo = n + 1; $('#ph-next').disabled = n >= top;
+  const dlg = $('#photo'); if (!dlg.open) dlg.showModal();
+}
 function confirmBox(title, body, yes, fn) {
   $('#cf-seed').hidden = true;
   $('#cf-h').textContent = title; $('#cf-body').textContent = body; $('#cf-yes').textContent = yes;
@@ -624,6 +646,7 @@ function wire() {
     else if (d.act === 'report-share' && report) navigator.share({ files: [report.file], text: report.text, url: GAME_URL }).catch(() => {});
     else if (d.tabGo) { tab = d.tabGo; drawPanels(); showTabs(); }
     if ('close' in d) t.closest('dialog')?.close();
+    if (d.photo) photoBox(+d.photo);
   });
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
@@ -685,6 +708,7 @@ const SCENE_SAYS = { galaxy: 'The galaxy. The lit stars are yours: your probes c
 function sceneLabel(id) {
   if (SCENE_SAYS[id]) return siify(SCENE_SAYS[id], siFrac(s));
   if (id.startsWith('world:')) return `${WORLDS[id.slice(6)].name}: settled. Build its colonies on the Build tab.`;
+  if (id.startsWith('photo:')) return `Her photo of Age ${R.roman(+id.slice(6))}, ${AGES[+id.slice(6)].name}. Click to look closer.`;
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
   if (!B) return null;
   const r = S.rates(s), share = r.compute > 0 && r.per[id] ? ` · ${Math.max(0.1, (100 * r.per[id]) / r.compute).toFixed(r.per[id] / r.compute >= 0.1 ? 0 : 1)}% of your compute` : '';

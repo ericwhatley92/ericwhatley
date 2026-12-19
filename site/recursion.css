@@ -372,6 +372,10 @@ button.ach:hover { border-color: var(--accent); }
 .ach.disc:not(.own) { opacity: .7; }
 /* a discovery's scene (content/discoveries.js) */
 .founddlg { max-width: 520px; }
+.photodlg { max-width: 440px; }
+.photodlg img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; margin: 0 auto 10px; }
+.photodlg h2 { margin: 2px 0 6px; }
+.photodlg .grow { flex: 1; }
 .fd-head { display: flex; gap: 12px; align-items: center; }
 .fd-head h2 { margin: 0; }
 .fd-head p { margin: 0; }
