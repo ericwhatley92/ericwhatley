@@ -14,8 +14,8 @@ import { lookOf } from './cosmos.js';
 import { achCount } from '../content/achievements.js';
 const HEIGHT = 120, FPS = 24;
 // the backdrop behind the skyline, for each age I to X. The room and the garage are indoor pictures, so the outdoor
-// skyline of Ages I–II used the city's until their own come (art pack 17b: strip-town, strip-works)
-const STRIPS = ['city', 'city', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];
+// the skyline of Ages I–II: the edge of town, then the works on the outskirts (art pack 17b)
+const STRIPS = ['town', 'works', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
   return (h >>> 0) / 4294967296; };
@@ -146,6 +146,7 @@ export function startDiorama(canvas, read, opts = {}) {
   const pic = (n) => { let im = PICS[n]; if (!im) { im = PICS[n] = new Image(); im.onload = () => { stillKey = ''; }; im.src = `/assets/recursion/${n.startsWith('hz-') || n.startsWith('strip-') ? 'scenes' : 'room'}/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };
   const wid = (n, h) => { const im = pic(n); return im ? (h * im.naturalWidth) / im.naturalHeight : 0; };
   const put = (n, x, y, h) => { const im = pic(n); if (!im) return 0; const w = wid(n, h); c.drawImage(im, x, y - h, w, h); return w; };   // standing on y, left edge x
+  const pin = (n, x, y, h) => { const im = pic(n); if (!im) return 0; const w = wid(n, h); c.drawImage(im, x, y, w, h); return w; };   // hung from y, left edge x
   const tile = (n, y, h, tw = h) => { const im = pic(n); if (!im) return false; for (let x = 0; x < W; x += tw) c.drawImage(im, x, y, tw + 0.5, h); return true; };
   // a long piece from a short picture: its two ends, and its middle repeated between them (from the source row sy down)
   const slab = (n, x, y, w, h, sy = 0, end = 0.3) => {
@@ -277,7 +278,8 @@ export function startDiorama(canvas, read, opts = {}) {
       c.strokeStyle = '#5a4636'; c.lineWidth = 2; c.strokeRect(wx, 12, ww, 36); c.beginPath(); c.moveTo(wx + ww / 2, 12); c.lineTo(wx + ww / 2, 48); c.stroke();
     }
     hit('kwindow', wx, 12, ww, 36);
-    if (top >= 4) { const tx = wx + ww + 8; c.strokeStyle = '#8a8f98'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tx, fy); c.lineTo(tx + 4, fy - 20); c.lineTo(tx + 8, fy); c.moveTo(tx + 4, fy - 20); c.lineTo(tx + 4, fy); c.stroke(); c.save(); c.translate(tx + 4, fy - 22); c.rotate(-0.5); box(-2, -2, 14, 4, '#b8bec8'); c.restore(); hit('telescope', tx - 2, fy - 30, 18, 30); }
+    if (top >= 4 && pic('k-telescope')) { const tx = wx + ww + 8; put('k-telescope', tx - 4, fy + 1, 30); hit('telescope', tx - 2, fy - 30, 18, 30); }
+    else if (top >= 4) { const tx = wx + ww + 8; c.strokeStyle = '#8a8f98'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tx, fy); c.lineTo(tx + 4, fy - 20); c.lineTo(tx + 8, fy); c.moveTo(tx + 4, fy - 20); c.lineTo(tx + 4, fy); c.stroke(); c.save(); c.translate(tx + 4, fy - 22); c.rotate(-0.5); box(-2, -2, 14, 4, '#b8bec8'); c.restore(); hit('telescope', tx - 2, fy - 30, 18, 30); }
     // the counter, the oven, the shelf above
     const cx0 = W * 0.2, cw = W * 0.26, painted = pic('k-oven') && pic('k-counter'), CT = 0.3, CH = 36;
     let ct = fy - 26, ox = cx0 + 8, runX = cx0;
@@ -297,7 +299,7 @@ export function startDiorama(canvas, read, opts = {}) {
     if (open && painted) {   // the door down, a tray of cookies, steam
       const ow = wid('k-oven', 36), dy0 = fy - 36 * 0.5;
       box(ox + 1, dy0, ow - 2, 36 * 0.5, '#2a2320'); box(ox - 1, fy - 3, ow + 2, 3, '#e8dcc0'); box(ox + 3, dy0 + 6, ow - 6, 2, '#9aa0a8');
-      for (let k = 0; k < 5; k++) dot(ox + 5 + k * (ow - 10) / 4, dy0 + 5, 2, '#b07a3c');
+      if (pic('k-tray')) { const th = (ow - 2) * 0.37; c.drawImage(pic('k-tray'), ox + 1, dy0 + 7 - th, ow - 2, th); } else for (let k = 0; k < 5; k++) dot(ox + 5 + k * (ow - 10) / 4, dy0 + 5, 2, '#b07a3c');
       for (let k = 0; k < 3; k++) { c.globalAlpha = 0.4 * (1 - (t - trayAt) / 3); c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(ox + 6 + k * 7, dy0 + 2); c.quadraticCurveTo(ox + 2 + k * 7 + Math.sin(t * 4 + k) * 4, dy0 - 10 - (t - trayAt) * 6, ox + 6 + k * 7, dy0 - 20 - (t - trayAt) * 8); c.stroke(); } c.globalAlpha = 1;
     } else if (open) {
       box(ox, ct + 24, 30, 4, '#33333a'); box(ox + 2, ct + 20, 26, 2, '#9aa0a8');
@@ -306,14 +308,15 @@ export function startDiorama(canvas, read, opts = {}) {
     }
     if (top >= 3 && painted) { const rx = Math.max(runX + 2, cx0 + cw - 34); put('k-radio', rx, ct + 0.5, 12); hit('radio', rx - 1, ct - 13, 16, 14); }
     else if (top >= 3) { const rx = cx0 + cw - 34; box(rx, ct - 12, 18, 9, '#7a5a3a'); for (let k = 0; k < 4; k++) box(rx + 2 + k * 3, ct - 10, 1.5, 5, '#3a2a1c'); dot(rx + 14, ct - 7.5, 1.6, '#e8d8b0'); c.strokeStyle = '#9aa0a8'; c.beginPath(); c.moveTo(rx + 15, ct - 12); c.lineTo(rx + 20, ct - 22); c.stroke(); hit('radio', rx - 1, ct - 22, 22, 20); }
-    if (cos.includes('jar')) { const jx = cx0 + cw - 12; box(jx, ct - 12, 9, 12, 'rgba(190,220,235,.4)'); box(jx - 1, ct - 14, 11, 3, '#8a6a4a'); dot(jx + 4.5, ct - 5, 2, '#b07a3c'); hit('jar', jx - 2, ct - 15, 13, 15); }
+    if (cos.includes('jar') && pic('k-cookiejar')) { const jx = cx0 + cw - 12; put('k-cookiejar', jx - 2, ct + 0.5, 15); hit('jar', jx - 2, ct - 15, 13, 15); }
+    else if (cos.includes('jar')) { const jx = cx0 + cw - 12; box(jx, ct - 12, 9, 12, 'rgba(190,220,235,.4)'); box(jx - 1, ct - 14, 11, 3, '#8a6a4a'); dot(jx + 4.5, ct - 5, 2, '#b07a3c'); hit('jar', jx - 2, ct - 15, 13, 15); }
     const sy = 32, SB = 0.62, shw = wid('k-shelf', 22);   // her shelf of jars, and the board of trophies beside it
     if (shw) put('k-shelf', cx0, sy + 2 + 22 * (1 - SB), 22);
     box(cx0 + shw, sy, cw - shw, 2, '#6b5544');
     const cups = Math.min(10, Math.floor(achCount(s) / 10));
-    for (let k = 0; k < cups; k++) { const x = cx0 + shw + 4 + k * 8; box(x, sy - 5, 5, 4, '#ffd24a'); box(x + 1.5, sy - 1, 2, 1, '#ffd24a'); }
+    for (let k = 0; k < cups; k++) { const x = cx0 + shw + 4 + k * 8; if (put('k-trophy', x - 0.5, sy + 0.5, 7.5)) continue; box(x, sy - 5, 5, 4, '#ffd24a'); box(x + 1.5, sy - 1, 2, 1, '#ffd24a'); }
     hit('kshelf', cx0, sy - 8, cw * 0.7, 10);
-    if (top >= 6) { const jx = cx0 + cw - 12; const g = c.createRadialGradient(jx + 4, sy - 6, 0, jx + 4, sy - 6, 14); g.addColorStop(0, 'rgba(255,214,90,.6)'); g.addColorStop(1, 'rgba(255,214,90,0)'); c.fillStyle = g; c.fillRect(jx - 12, sy - 22, 32, 32); box(jx, sy - 11, 8, 11, 'rgba(255,230,140,.8)'); box(jx - 1, sy - 13, 10, 2, '#8a6a4a'); hit('sunjar', jx - 3, sy - 15, 14, 16); }
+    if (top >= 6) { const jx = cx0 + cw - 12; const g = c.createRadialGradient(jx + 4, sy - 6, 0, jx + 4, sy - 6, 14); g.addColorStop(0, 'rgba(255,214,90,.6)'); g.addColorStop(1, 'rgba(255,214,90,0)'); c.fillStyle = g; c.fillRect(jx - 12, sy - 22, 32, 32); if (!put('k-sunjar', jx - 1, sy + 0.5, 15)) { box(jx, sy - 11, 8, 11, 'rgba(255,230,140,.8)'); box(jx - 1, sy - 13, 10, 2, '#8a6a4a'); } hit('sunjar', jx - 3, sy - 15, 14, 16); }
     // the clock, the photos: one for every age you've reached
     const kx = W * 0.52, ky = 20;
     if (pic('k-clock')) { const w = wid('k-clock', 20); c.drawImage(pic('k-clock'), kx - w / 2, ky - 20 * 0.48, w, 20); c.strokeStyle = '#3a2a1c'; }
@@ -321,20 +324,21 @@ export function startDiorama(canvas, read, opts = {}) {
     const now = new Date(), hh = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * 6.283, mm = now.getMinutes() / 60 * 6.283;
     c.lineWidth = 1.2; c.beginPath(); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(hh) * 4, ky - Math.cos(hh) * 4); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(mm) * 6, ky - Math.cos(mm) * 6); c.stroke();
     hit('clock', kx - 9, ky - 9, 18, 18);
-    if (t - cuckooAt < 2) { const p = Math.min(1, (t - cuckooAt) * 4); box(kx - 2, ky - 12 - 8 * p, 6, 4, '#c9a66b'); dot(kx + 4, ky - 11 - 8 * p, 0.8, '#222'); }
+    if (t - cuckooAt < 2 && pic('k-cuckoo')) { const p = Math.min(1, (t - cuckooAt) * 4); c.globalAlpha = p; pin('k-cuckoo', kx - 18 - 6 * p, ky - 3, 9); c.globalAlpha = 1; }   // out of her clock's side, under the poke's bubble
+    else if (t - cuckooAt < 2) { const p = Math.min(1, (t - cuckooAt) * 4); box(kx - 2, ky - 12 - 8 * p, 6, 4, '#c9a66b'); dot(kx + 4, ky - 11 - 8 * p, 0.8, '#222'); }
     const AGE_COL = ['#58a6ff', '#2fd0b5', '#b48cff', '#ffb547', '#ff7a59', '#ffd23f', '#e6edf3'];
-    for (let k = 0; k < top; k++) { const px = W * 0.58 + k * 13, py = 12 + (k % 2) * 4; box(px, py, 11, 9, '#6b5544'); box(px + 1.5, py + 1.5, 8, 6, AGE_COL[k]); }
+    for (let k = 0; k < top; k++) { const px = W * 0.58 + k * 13, py = 12 + (k % 2) * 4; if (pin(`k-photo-${Math.min(10, k + 1)}`, px - 0.5, py - 3, 13)) continue; box(px, py, 11, 9, '#6b5544'); box(px + 1.5, py + 1.5, 8, 6, AGE_COL[k]); }
     hit('photos', W * 0.58 - 2, 10, top * 13 + 2, 16);
     // the table, a plate of cookies, tea
     const tx = W * 0.6, tPaint = wid('k-table', 26), tw = tPaint || W * 0.16, tt = tPaint ? fy - 25 : fy - 16;
     if (tPaint) put('k-table', tx, fy + 1, 26);
     else { box(tx, tt, tw, 3, '#6b4a33'); box(tx + 3, tt + 3, 2, 13, '#4b3a2c'); box(tx + tw - 5, tt + 3, 2, 13, '#4b3a2c'); }
-    const px = tx + tw * 0.35; c.fillStyle = '#e6e1d6'; c.beginPath(); c.ellipse(px, tt - 1, 8, 2.2, 0, 0, 7); c.fill(); for (const [dx, dy] of [[-4, -3], [1, -4], [4, -2]]) dot(px + dx, tt + dy, 2.5, '#b07a3c');
+    const px = tx + tw * 0.35; if (pic('k-plate')) put('k-plate', px - 10, tt + 1, 8.5); else { c.fillStyle = '#e6e1d6'; c.beginPath(); c.ellipse(px, tt - 1, 8, 2.2, 0, 0, 7); c.fill(); for (const [dx, dy] of [[-4, -3], [1, -4], [4, -2]]) dot(px + dx, tt + dy, 2.5, '#b07a3c'); }
     hit('kplate', px - 9, tt - 8, 18, 10);
-    const qx = tx + tw * 0.75; box(qx, tt - 6, 6, 6, '#e8e3d8'); c.strokeStyle = '#e8e3d8'; c.beginPath(); c.arc(qx + 7, tt - 3, 2, -1.6, 1.6); c.stroke();
+    const qx = tx + tw * 0.75; if (!put('k-tea', qx - 3, tt + 1, 12)) { box(qx, tt - 6, 6, 6, '#e8e3d8'); c.strokeStyle = '#e8e3d8'; c.beginPath(); c.arc(qx + 7, tt - 3, 2, -1.6, 1.6); c.stroke(); }
     c.globalAlpha = 0.35; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(qx + 3, tt - 7); c.quadraticCurveTo(qx + 1 + Math.sin(t * 2) * 2, tt - 12, qx + 3, tt - 17); c.stroke(); c.globalAlpha = 1;
     hit('tea', qx - 2, tt - 18, 14, 18);
-    if (visit != null) { box(tx + 4, tt - 3, 8, 3, '#f4f1e8'); hit('note', tx + 2, tt - 6, 12, 7); }
+    if (visit != null) { if (!put('k-note', px - 5, tt + 3, 5.5)) box(tx + 4, tt - 3, 8, 3, '#f4f1e8'); hit('note', tx + 2, tt - 6, 12, 7); }
     // the rocking chair (and the cat, if she has one now)
     const rx = W * 0.8, rock = Math.sin(t * 1.4) * 0.06;
     c.save(); c.translate(rx, fy); c.rotate(rock); c.strokeStyle = '#6b4a33'; c.lineWidth = 2.5;
@@ -350,8 +354,12 @@ export function startDiorama(canvas, read, opts = {}) {
     // the fridge (from the AGI Age): a drawing, magnets, a postcard from Mars
     if (top >= 2 && pic('k-fridge')) {   // painted: her magnets and drawing are on it; a magnet for every age, a postcard from Mars
       const w = wid('k-fridge', 56), fx = W - 6 - w; put('k-fridge', fx, fy + 1, 56);
-      for (let k = 0; k < Math.min(top, 6); k++) dot(fx + w * 0.18 + k * 3.4, fy + 1 - 56 * 0.16, 1.3, AGE_COL[k]);
-      if (top >= 5) { box(fx + w * 0.1, fy + 1 - 56 * 0.4, 10, 7, '#c1502e'); box(fx + w * 0.1 + 1, fy + 2 - 56 * 0.4, 4, 2, '#fff'); }
+      for (let k = 0; k < Math.min(top, 6); k++) {
+        const mx = fx + w * 0.18 + k * 3.4, my = fy + 1 - 56 * 0.16;
+        if (pic('k-magnet')) { pin('k-magnet', mx - 1.6, my - 1.6, 3.3); c.globalCompositeOperation = 'multiply'; dot(mx, my, 1.5, AGE_COL[k]); c.globalCompositeOperation = 'source-over'; }   // her pale magnet, tinted per age
+        else dot(mx, my, 1.3, AGE_COL[k]);
+      }
+      if (top >= 5 && !pin('k-postcard', fx + w * 0.08, fy - 56 * 0.42, 8)) { box(fx + w * 0.1, fy + 1 - 56 * 0.4, 10, 7, '#c1502e'); box(fx + w * 0.1 + 1, fy + 2 - 56 * 0.4, 4, 2, '#fff'); }
       hit('fridge', fx - 1, fy - 56, w + 2, 57);
     } else if (top >= 2) {
       const fx = W - 30; box(fx, fy - 54, 24, 54, '#d8d8d0'); box(fx, fy - 36, 24, 1, '#a8a8a0'); box(fx + 20, fy - 50, 2, 10, '#9a9a92'); box(fx + 20, fy - 30, 2, 12, '#9a9a92');
@@ -367,7 +375,7 @@ export function startDiorama(canvas, read, opts = {}) {
     const L = look(), g = c.createLinearGradient(0, 0, 0, HEIGHT);   // the sky shifts through the age with the page's colors
     g.addColorStop(0, L.top); g.addColorStop(1, L.bot);
     c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT);
-    const strip = tile(`strip-${STRIPS[Math.max(1, Math.min(STRIPS.length, s.age)) - 1]}`, 0, HEIGHT, HEIGHT * 10);   // one painted backdrop per age (art pack 14a)
+    const sn = `strip-${STRIPS[Math.max(1, Math.min(STRIPS.length, s.age)) - 1]}`, strip = tile(sn, 0, HEIGHT, wid(sn, HEIGHT) || HEIGHT * 10);   // one painted backdrop per age (art pack 14a)
     if (strip) { c.globalAlpha = 0.15; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }
     else if (tile(s.age >= 6 ? 'hz-stars' : s.age >= 4 ? 'hz-orbit' : 'hz-city', 0, HEIGHT, HEIGHT * 4)) { c.globalAlpha = 0.3; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }   // the far horizon (art pack 11), tinted toward the age's sky
     const h = c.createLinearGradient(0, HEIGHT * 0.45, 0, HEIGHT);   // a horizon glow that grows as the age goes on
