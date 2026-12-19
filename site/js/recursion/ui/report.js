@@ -74,11 +74,25 @@ function gameChip(c, cx, cy, size, col, stage, bling) {
   if (on('diamonds')) for (const [x, y] of [[76, 46], [284, 46], [76, 254], [284, 254]]) { c.beginPath(); c.moveTo(x, y - 10); c.lineTo(x + 9, y); c.lineTo(x, y + 10); c.lineTo(x - 9, y); c.closePath(); c.fillStyle = '#e8f7ff'; c.fill(); c.strokeStyle = '#9fd8ff'; c.lineWidth = 2; c.stroke(); }
   c.restore();
 }
+// the chip exactly as it is on screen (every mark, wonder, aura and bling): a copy of its SVG with the page's
+// computed colors written onto each element and the die's texture inlined, drawn as an image (a data: URL: the
+// site's policy allows data: images, not blob: ones). Caught by the caller; it falls back to gameChip
+const COPY = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'stop-color', 'stop-opacity', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'filter'];
+const asData = async (url) => { const b = await (await fetch(url)).blob(); return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); };
+export async function chipImage(svg) {
+  const copy = svg.cloneNode(true), from = svg.querySelectorAll('*'), to = copy.querySelectorAll('*');
+  from.forEach((el, i) => { const cs = getComputedStyle(el); to[i].setAttribute('style', COPY.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';')); });
+  for (const im of copy.querySelectorAll('image')) im.setAttribute('href', await asData(im.getAttribute('href')));
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); copy.setAttribute('width', '720'); copy.setAttribute('height', '600');
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  await img.decode(); return img;
+}
 function picture(c, s, x, y, w, h, col, pic) {
   c.save(); rr(c, x, y, w, h, 18); c.clip();
   c.fillStyle = '#070a12'; c.fillRect(x, y, w, h); stars(c, x, y, w, h, 160);
   const cx = x + w / 2, cy = y + h / 2;
-  if (pic && pic.chip) gameChip(c, cx, cy, h * 0.92, col, pic.stage, pic.bling);
+  if (pic && pic.img) { const ch = h * 0.96, cw = ch * 1.2; c.drawImage(pic.img, cx - cw / 2, cy - ch / 2, cw, ch); }
+  else if (pic && pic.chip) gameChip(c, cx, cy, h * 0.92, col, pic.stage, pic.bling);
   else if (s.age <= 3) chip(c, cx, cy, h * 0.5, col, s.age >= 3);
   else if (s.age === 4) {
     glow(c, cx, cy, h * 0.55, '#4f8cff', 0.5);
@@ -130,14 +144,15 @@ export function reportStats(s) {
     ['Reached', `${S.year(s)} · ${AGES[s.age].name}`],
     ['Fastest rate', `${flop(s.stats.bestRate, 1)}/s`],
     ['Time played', dur(s.playT)],
-    ['Resets', [`${P.distills} distillation${P.distills === 1 ? '' : 's'}`, P.sings ? `${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}` : '', P.migrations ? `${P.migrations} Migration${P.migrations === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')],
+    ['Resets', [`${P.distills} distill${P.distills === 1 ? '' : 's'}`, P.sings ? `${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}` : '', P.migrations ? `${P.migrations} Migration${P.migrations === 1 ? '' : 's'}` : '', s.multi?.folds ? `${s.multi.folds} fold${s.multi.folds === 1 ? '' : 's'}` : '', s.trans?.eras ? `${s.trans.eras} Era${s.trans.eras === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')],
     s.age >= 7 ? ['Star systems', `${num(s.prestige.systems, 0)} · ${galPct(s.prestige.systems)} of the galaxy`] : s.age >= 6 ? ['Sunlight captured', `${Math.round(S.sunlight(s) * 100)}% · ${s.prestige.layers} of 4 layers`] : s.age >= 5 ? ['Worlds settled', `${s.settled.length} of 4`] : s.age >= 4 ? ['Orbital Ring', `${P.ring} of ${RING.length} segments`] : ['Model generation', `${s.gen}`],
     ['Achievements', `${achCount(s)} of ${ACH_IDS.length}`],
     ['Headlines seen', String(s.news.seen.length)],
   ];
   return rows;
 }
-// pic: { chip: true, stage, bling } for the chip (the default), or null for the age's own picture
+// pic: { chip: true, stage, bling, img } for the chip (the default; img from chipImage, when it could be made),
+// or null for the age's own picture
 export function drawReport(s, pic = null) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), f = siFrac(s), T = (x) => siify(x, f);
@@ -147,13 +162,15 @@ export function drawReport(s, pic = null) {
   const P = s.prestige, n = String(P.distills + P.sings + P.migrations + 1).padStart(3, '0');
   c.fillStyle = col; c.font = '600 26px "JetBrains Mono", monospace'; c.fillText(`CIVILIZATION REPORT // ${n}`, PAD, PAD + 26);
   c.fillStyle = '#e6edf3'; c.font = '700 64px "Space Grotesk", sans-serif'; c.fillText(T(AGES[s.age].name), PAD, PAD + 104);
-  picture(c, s, PAD, PAD + 134, W - 2 * PAD, 420, col, pic);
-  const rows = reportStats(s), top = PAD + 600, colW = (W - 2 * PAD) / 2;
+  picture(c, s, PAD, PAD + 134, W - 2 * PAD, 380, col, pic);
+  const all = reportStats(s), rows = [...all.filter(([k]) => k !== 'Resets'), ...all.filter(([k]) => k === 'Resets')], top = PAD + 560;   // the resets, a whole row of their own
   rows.forEach(([k, v], i) => {
-    const x = PAD + (i % 2) * colW, y = top + Math.floor(i / 2) * 82;
+    const wide = k === 'Resets', colW = (W - 2 * PAD) / (wide ? 1 : 2), x = PAD + (wide ? 0 : (i % 2) * colW), y = top + Math[wide ? 'ceil' : 'floor'](i / 2) * 82;
     c.fillStyle = '#8b949e'; c.font = '400 24px "Space Grotesk", sans-serif'; c.fillText(T(k), x, y);
-    c.fillStyle = '#e6edf3'; c.font = '700 34px "Space Grotesk", sans-serif';
-    let v2 = T(v); while (c.measureText(v2).width > colW - 24 && v2.length > 4) v2 = v2.slice(0, -2) + '…';
+    c.fillStyle = '#e6edf3';
+    let v2 = T(v), px = 34; c.font = `700 ${px}px "Space Grotesk", sans-serif`;
+    while (c.measureText(v2).width > colW - 24 && px > 20) { px -= 2; c.font = `700 ${px}px "Space Grotesk", sans-serif`; }   // smaller before it's cut short
+    while (c.measureText(v2).width > colW - 24 && v2.length > 4) v2 = v2.slice(0, -2) + '…';
     c.fillText(v2, x, y + 40);
   });
   const fy = H - PAD - 54;

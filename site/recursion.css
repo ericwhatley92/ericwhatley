@@ -760,3 +760,15 @@ body.mathpage { overflow-y: auto; }
 .mp-spoil > summary { cursor: pointer; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
 .mp-spoil[open] > summary { margin-bottom: -4px; }
 @media (max-width: 600px) { .mp-toc ol { columns: 1; } }
+/* the chip's wonders (ui/art.js wondersSVG): slow, and still under reduced motion */
+.chip .w-sun { animation: spin 90s linear infinite; }
+.chip .w-moons { animation: chip-orbit 70s linear infinite; }
+.chip .w-glyph { animation: spin 240s linear infinite reverse; }
+.chip .w-eye { animation: w-blink 7s ease-in-out infinite; }
+.chip .w-eye:nth-of-type(2) { animation-delay: -1.7s; } .chip .w-eye:nth-of-type(3) { animation-delay: -3.9s; } .chip .w-eye:nth-of-type(4) { animation-delay: -5.2s; }
+.chip .w-eye.w-big { animation-duration: 11s; }
+@keyframes w-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+.chip .w-crack { animation: w-leak 5s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #ffe9a0); }
+@keyframes w-leak { from { opacity: .45; } to { opacity: .95; } }
+body.calm .chip .w-sun, body.calm .chip .w-moons, body.calm .chip .w-glyph, body.calm .chip .w-eye, body.calm .chip .w-crack { animation: none; }
+@media (prefers-reduced-motion: reduce) { .chip .w-sun, .chip .w-moons, .chip .w-glyph, .chip .w-eye, .chip .w-crack { animation: none; } }

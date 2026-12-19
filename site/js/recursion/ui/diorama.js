@@ -13,7 +13,9 @@ import { globeImage, makeTex } from './globe.js';
 import { lookOf } from './cosmos.js';
 import { achCount } from '../content/achievements.js';
 const HEIGHT = 120, FPS = 24;
-const STRIPS = ['room', 'garage', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];   // the backdrop for each age, I to X
+// the backdrop behind the skyline, for each age I to X. The room and the garage are indoor pictures, so the outdoor
+// skyline of Ages I–II used the city's until their own come (art pack 17b: strip-town, strip-works)
+const STRIPS = ['city', 'city', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;   // mix, so 'sx1', 'sx2'… scatter
   return (h >>> 0) / 4294967296; };
@@ -371,7 +373,7 @@ export function startDiorama(canvas, read, opts = {}) {
     const h = c.createLinearGradient(0, HEIGHT * 0.45, 0, HEIGHT);   // a horizon glow that grows as the age goes on
     h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(1, L.glow);
     c.globalAlpha = 0.06 + 0.16 * L.p; c.fillStyle = h; c.fillRect(0, HEIGHT * 0.45, W, HEIGHT * 0.55); c.globalAlpha = 1;
-    if (!(strip && s.age <= 2)) for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);   // no stars on the garage ceiling
+    for (let k = 0; k < 40; k++) dot(hash('sx' + k) * W, hash('sy' + k) * 70, 0.7, '#fff', blink('tw' + k, t, 0.5) ? 0.7 : 0.25);
     const b = s.b;
     if (s.age >= 4 || b.lunarfab) {   // the Moon, with factory lights as you build them
       const mx = W - 46, my = 24; globe(s, 'moon', mx, my, 13, t); hit(b.lunarfab ? 'lunarfab' : 'moon', mx - 15, my - 15, 30, 30);

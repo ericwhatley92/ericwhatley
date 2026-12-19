@@ -708,7 +708,7 @@ export function scene(s) {
 }
 // the chip grows up: stage 0 is an old laptop CPU, stage 4 designs itself
 // the prestige marks on the chip (ui/art.js marksSVG): every reset you have ever done, never reset
-export const chipMarks = (s) => ({ d: s.prestige.distills, s: s.prestige.sings, m: s.prestige.migrations, f: s.multi.folds, e: s.trans.eras });
+export const chipMarks = (s) => ({ d: s.prestige.distills, s: s.prestige.sings, m: s.prestige.migrations, f: s.multi.folds, e: s.trans.eras, a: S.maxAge(s), r: s.trans.depth ?? 0, n: s.trans.endings?.length ?? 0 });
 export function chipStage(s) { return s.age >= 4 ? Math.min(11, s.age + 1) : s.age >= 3 ? 4 : s.age >= 2 ? 3 : s.gen >= 4 ? 2 : s.gen >= 1 || (s.b.workstation ?? 0) > 0 ? 1 : 0; }
 
 // ── Records: stats, achievements, saves, settings

@@ -25,7 +25,7 @@ import { startMap } from './ui/map.js';
 import { startTreeView } from './ui/treeview.js';
 import { parseSeed } from './ui/seed.js';
 import { updateFrames, flashFrames } from './ui/frames.js';
-import { drawReport, reportCaption, GAME_URL } from './ui/report.js';
+import { drawReport, reportCaption, chipImage, GAME_URL } from './ui/report.js';
 import { siFrac, siify } from './ui/si.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
@@ -695,7 +695,8 @@ let report = null;
 let reportPic = 'chip';   // the share picture: your chip (default) or the age's own picture
 async function openReport() {
   for (const b of $$('[data-rpic]')) { const on = b.dataset.rpic === reportPic; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('primary', on); }
-  const cv = drawReport(s, reportPic === 'chip' ? { chip: true, stage: R.chipStage(s), bling: s.cos?.chip ?? [] } : null);
+  const img = reportPic === 'chip' && $('#chip svg') ? await chipImage($('#chip svg')).catch(() => null) : null;   // your chip as it is, every detail
+  const cv = drawReport(s, reportPic === 'chip' ? { chip: true, stage: R.chipStage(s), bling: s.cos?.chip ?? [], img } : null);
   const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   if (report) URL.revokeObjectURL(report.url);
   const text = reportCaption(s), file = new File([blob], 'recursion-report.png', { type: 'image/png' });
