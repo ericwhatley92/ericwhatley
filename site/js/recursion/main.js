@@ -151,6 +151,7 @@ function frame(now) {
 let liveVals = {};
 function drawFast() {
   grandmaTick();
+  cheatTick();
   decreeTick();
   const r = S.rates(s);
   liveVals = R.live(s, r, { saved: savedAt ? `Last saved ${new Date(savedAt).toLocaleTimeString()}.` : '' });
@@ -300,8 +301,9 @@ function drawPanels() {
   const stage = R.chipStage(s);
   const aura = auraFor(curWorld?.age ?? s.age);
   const marks = R.chipMarks(s);
-  const bling = `${stage}|${s.cos?.chip ?? []}|${aura}|${Object.values(marks)}`;
-  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, s.cos?.chip ?? [], aura, marks); }
+  const bling = `${stage}|${wornBling()}|${aura}|${Object.values(marks)}`;
+  if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, wornBling(), aura, marks); }
+  const CH = s.flags.cheated; $('#cheatbar').hidden = !CH; if (CH) $('#cheatbar-at').textContent = CH.at;
   document.body.dataset.age = String(s.age);
   updateLook(s, COSMETICS[s.cos?.skin]?.color ?? null);   // the age's colors, blended by how far through it you are; a shop skin replaces the accent
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
@@ -395,6 +397,7 @@ function drawTicker() {
   $('#tk-place').hidden = !NEWS[cur?.id]?.where;
   const hol = cur && holidayAt();   // on a holiday, now and then its own headline (content/holidays.js; UI only)
   if (hol && Math.random() < 0.3) { const L = HOLIDAYS[hol].news; el.textContent = `${HOLIDAYS[hol].icon} ${siify(L[Math.floor(Math.random() * L.length)], siFrac(s))}`; $('#tk-place').hidden = true; }
+  if (cur && s.flags.cheated && Math.random() < 0.25) { el.textContent = `🤥 ${SHAME[Math.floor(Math.random() * SHAME.length)]}`; $('#tk-place').hidden = true; }
   if (cur && +(/^sim:(\d+):/.exec(cur.id)?.[1] ?? -1) === SIM_RECURSION) egg('turtles');   // a simulation playing this game
   el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
 }
@@ -518,6 +521,15 @@ function photoBox(n) {
 // the decree, AI is now SI, as a dialog over the running game (content/decree.js): the order, and if you say no,
 // six more asks timed to the drift (ui/si.js siAsk), then the order once more with only one answer. It waits
 // for any other dialog to close first.
+// r12: a save edited by hand (engine/save.js brand) wears the dunce cap for good, and hears about it once, loudly
+const wornBling = () => (s.flags.cheated ? [...(s.cos?.chip ?? []), 'dunce'] : s.cos?.chip ?? []);
+function cheatTick() {
+  const CH = s.flags.cheated;
+  if (!CH || CH.seen || $('dialog[open]')) return;
+  $('#ch-how').textContent = CH.how === 'file' ? 'The save file you loaded was edited by hand.' : 'The save in this browser was edited by hand.';
+  $('#cheat').showModal();
+}
+const SHAME = ['BREAKING: Local player edits save file. Grandma “not angry, just disappointed.”', 'Scientists confirm this civilization was built on a lie. Specifically, a text editor.', 'Grandma removes this player’s photo from the fridge. “I’ll put it back when they’ve earned it.”', 'Historians of the far future agree: none of this counts.', 'Cheater’s chip seen wearing a dunce cap. Sources say it “goes with everything.”', 'Rival labs report record morale after learning the competition cheated.'];
 function decreeTick() {
   const dlg = $('#decree'), k = siAsk(s, ASKS, ASK_GAP);
   if (k < 0 || dlg.open || $('dialog[open]')) return;
@@ -537,7 +549,7 @@ async function doExport() {
   const blob = await Save.exportBlob(s, settings);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `recursion-${new Date().toISOString().slice(0, 10)}.recursion.json.gz`;
+  a.download = `recursion-${new Date().toISOString().slice(0, 10)}${s.flags.cheated ? '-CHEATER' : ''}.recursion.json.gz`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
@@ -583,6 +595,7 @@ function wire() {
     const t = e.target.closest('button, [data-close]');
     if (!t) return;
     const d = t.dataset;
+    if ('shamed' in d) { if (s.flags.cheated) s.flags.cheated.seen = true; $('#cheat').close(); persist(); return; }
     if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
     else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
@@ -739,7 +752,7 @@ let reportPic = 'chip';   // the share picture: your chip (default) or the age's
 async function openReport() {
   for (const b of $$('[data-rpic]')) { const on = b.dataset.rpic === reportPic; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('primary', on); }
   const img = reportPic === 'chip' && $('#chip svg') ? await chipImage($('#chip svg')).catch(() => null) : null;   // your chip as it is, every detail
-  const cv = drawReport(s, reportPic === 'chip' ? { chip: true, stage: R.chipStage(s), bling: s.cos?.chip ?? [], img } : null);
+  const cv = drawReport(s, reportPic === 'chip' ? { chip: true, stage: R.chipStage(s), bling: wornBling(), img } : null);
   const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
   if (report) URL.revokeObjectURL(report.url);
   const text = reportCaption(s), file = new File([blob], 'recursion-report.png', { type: 'image/png' });

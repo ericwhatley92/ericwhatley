@@ -40,14 +40,14 @@ function checked(state) { const err = validateState(state); if (err) throw new E
 // { state, savedAt } or null
 export async function loadGame() {
   const v = await op('slots', 'readonly', (st) => st.get(SLOT));
-  return v ? { state: checked(migrate(structuredClone(v.state))), savedAt: v.savedAt } : null;
+  return v ? { state: checked(await unsealed(v, 'storage')), savedAt: v.savedAt } : null;
 }
 export async function saveGame(state) {
-  const savedAt = Date.now();
-  await op('slots', 'readwrite', (st) => st.put({ state, savedAt }, SLOT));
+  const savedAt = Date.now(), { body, seal } = await sealed(state), copy = () => JSON.parse(body);
+  await op('slots', 'readwrite', (st) => st.put({ state: copy(), savedAt, seal }, SLOT));
   const snaps = (await op('snapshots', 'readonly', (st) => st.get(SLOT))) ?? [];
   if (!snaps.length || savedAt - snaps.at(-1).savedAt > SNAP_GAP) {
-    snaps.push({ savedAt, state: structuredClone(state) });
+    snaps.push({ savedAt, state: copy(), seal });
     while (snaps.length > SNAPSHOTS) snaps.shift();
     await op('snapshots', 'readwrite', (st) => st.put(snaps, SLOT));
   }
@@ -58,7 +58,7 @@ export const listSnapshots = async () => ((await op('snapshots', 'readonly', (st
   .map((x) => ({ savedAt: x.savedAt, distills: x.state.prestige?.distills ?? 0, age: x.state.age, gen: x.state.gen }));
 export async function loadSnapshot(i) {
   const snaps = await op('snapshots', 'readonly', (st) => st.get(SLOT));
-  return snaps?.[i] ? checked(migrate(structuredClone(snaps[i].state))) : null;
+  return snaps?.[i] ? checked(await unsealed(snaps[i], 'storage')) : null;
 }
 
 // ── export and import
@@ -66,10 +66,24 @@ async function sha256hex(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+// r12: the seal. A save edited by hand still loads, but it is branded for good: s.flags.cheated, which the page shows
+// off (YOU CHEATED!!!). The checksum catches an edit that didn't fix it; the seal, one that did. Nothing here is a
+// secret (the code is public, and there is no server): it makes cheating obvious, not impossible. A save sealed once
+// (s.flags.sealed) must be sealed from then on; older saves, never sealed, are trusted
+const PEPPER = ['grandma', 'is', 'watching', String.fromCodePoint(0x1f36a)].join('~');
+const sealOf = (body) => sha256hex(PEPPER + body + PEPPER.length + PEPPER);
+async function sealed(state) { const body = JSON.stringify({ ...state, flags: { ...state.flags, sealed: true } }); return { body, seal: await sealOf(body) }; }
+export function brand(state, how) { if (state?.flags && !state.flags.cheated) state.flags.cheated = { at: new Date().toISOString().slice(0, 10), how, seen: false }; return state; }
+async function unsealed(v, how) {
+  const ok = v.seal ? (await sealOf(JSON.stringify(v.state))) === v.seal : v.state?.flags?.sealed !== true;
+  const s = migrate(structuredClone(v.state));
+  if (s.flags) delete s.flags.sealed;   // it lives in what's stored, not in the game
+  return ok ? s : brand(s, how);
+}
 // settings ride alongside the state, outside the checksum: preferences, not the game
 export async function exportBlob(state, settings = null) {
-  const body = JSON.stringify(state);
-  const envelope = JSON.stringify({ format: FORMAT, version: VERSION, content: CONTENT_VERSION, savedAt: new Date().toISOString(), checksum: await sha256hex(body), state: body, ...(settings ? { settings } : {}) });
+  const { body, seal } = await sealed(state);
+  const envelope = JSON.stringify({ format: FORMAT, version: VERSION, content: CONTENT_VERSION, savedAt: new Date().toISOString(), checksum: await sha256hex(body), seal, state: body, ...(settings ? { settings } : {}) });
   return new Response(new Blob([envelope]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 }
 export async function importFile(file) {
@@ -84,10 +98,14 @@ export async function importFile(file) {
   try { env = JSON.parse(text); } catch { throw new Error('Not a RECURSION save: the file isn’t valid JSON.'); }
   if (env?.format !== FORMAT || typeof env.state !== 'string') throw new Error('Not a RECURSION save file.');
   if (env.version > VERSION) throw new Error(`This save is from a newer version of RECURSION (v${env.version}). Reload the page to get the latest.`);
-  if ((await sha256hex(env.state)) !== env.checksum) throw new Error('The file is damaged: its checksum doesn’t match. Try another export, or a recovery point.');
+  const sumOk = (await sha256hex(env.state)) === env.checksum;
   let state;
-  try { state = JSON.parse(env.state); } catch { throw new Error('The save inside the file isn’t valid JSON.'); }
-  state = checked(migrate(state));
+  try { state = JSON.parse(env.state); } catch { throw new Error(sumOk ? 'The save inside the file isn’t valid JSON.' : 'The file is damaged: its checksum doesn’t match. Try another export, or a recovery point.'); }
+  const edited = !sumOk || (env.seal ? (await sealOf(env.state)) !== env.seal : state?.flags?.sealed === true);   // r12: edited by hand: it loads, branded
+  state = migrate(state);
+  if (state?.flags) delete state.flags.sealed;
+  if (edited) brand(state, 'file');
+  state = checked(state);
   const settings = env.settings && typeof env.settings === 'object' && !Array.isArray(env.settings) ? env.settings : null;
   return { state, settings };
 }
@@ -254,6 +272,9 @@ export function validateState(s) {
   if (!idsOf(s.policies, POLICIES)) return 'policies';
   if (!Array.isArray(s.mods) || s.mods.some((m) => typeof m?.key !== 'string' || !fin(m.mul) || m.mul < 0 || !fin(m.until))) return 'modifiers';
   if (![s.trust, s.trustBase].every((x) => fin(x) && x >= 0 && x <= 100) || !(fin(s.disp) && s.disp >= 0 && s.disp <= 100)) return 'trust';
+  const CH = s.flags?.cheated;
+  if (CH !== undefined && !(CH && typeof CH === 'object' && typeof CH.at === 'string' && CH.at.length <= 10 && ['file', 'storage'].includes(CH.how) && typeof CH.seen === 'boolean')) return 'flags';
+  if (s.flags?.sealed !== undefined && s.flags.sealed !== true) return 'flags';
   if (typeof s.won !== 'boolean' || !s.flags || !Number.isInteger(s.flags.overdraw) || typeof s.flags.wonSeen !== 'boolean' || typeof s.flags.walled !== 'boolean') return 'flags';
   const st = s.stats;
   if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';

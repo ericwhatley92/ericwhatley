@@ -124,6 +124,8 @@ export function wondersSVG(m = {}) {
 // bling (content/shop.js, kind 'chip'): some restyle the chip (a class on the svg), the rest draw on top.
 // Chip space: 360×300; the die spans x 62–298, y 32–268. ui/report.js draws the same pieces on canvas.
 const BLING = {
+  // r12: not for sale. A save edited by hand wears it for good (engine/save.js brand): the dunce cap and the stamp
+  dunce: '<g class="bx-dunce"><g transform="rotate(-12 180 40)"><path d="M138 46 L180 -38 L222 46 Z" fill="#f4efe0" stroke="#222" stroke-width="4" stroke-linejoin="round"/><text x="180" y="34" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="900" fill="#222">D</text></g><g transform="rotate(-16 180 150)"><rect x="22" y="110" width="316" height="84" rx="10" fill="#fff8f0" stroke="#e5112b" stroke-width="9"/><rect x="32" y="120" width="296" height="64" rx="5" fill="none" stroke="#e5112b" stroke-width="3"/><text x="180" y="171" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="54" font-weight="900" letter-spacing="4" fill="#e5112b">CHEATER</text></g></g>',
   sticker: '<g transform="rotate(14 268 66)"><path d="M268 84c-14-10-22-17-22-26a11 11 0 0 1 22-3 11 11 0 0 1 22 3c0 9-8 16-22 26z" fill="#ff6b8a" stroke="#fff" stroke-width="3"/></g>',
   googly: '<g class="googly"><circle cx="146" cy="112" r="20" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="214" cy="112" r="20" fill="#fff" stroke="#111" stroke-width="3"/><circle class="pupil" cx="150" cy="118" r="9" fill="#111"/><circle class="pupil" cx="218" cy="118" r="9" fill="#111"/></g>',
   rgb: '<rect class="rgbedge" x="58" y="28" width="244" height="244" rx="25" fill="none" stroke-width="5"/>',

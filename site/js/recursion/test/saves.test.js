@@ -117,11 +117,26 @@ test('a truncated gzip is refused', async () => {
   const bytes = new Uint8Array(await (await Save.exportBlob(clone(sample()))).arrayBuffer());
   await rejects(Save.importFile(fileOf(bytes.slice(0, bytes.length >> 1))), /damaged|valid JSON/);
 });
-test('a changed byte in the state fails the checksum', async () => {
+test('a changed byte in the state: it loads, branded a cheat', async () => {
   const s = clone(sample()), body = JSON.stringify(s).replace(`"gen":${s.gen}`, `"gen":${s.gen + 1}`);
   const env = JSON.parse(new TextDecoder().decode(await envelope(s)));
   env.state = body;
-  await rejects(Save.importFile(fileOf(await gzip(enc(JSON.stringify(env))))), /checksum/);
+  const { state } = await Save.importFile(fileOf(await gzip(enc(JSON.stringify(env)))));
+  eq(state.gen, s.gen + 1); eq(state.flags.cheated?.how, 'file'); eq(state.flags.cheated.seen, false);
+});
+test('r12 seal: an export is clean; an edit with the checksum fixed, or the seal torn off, is caught; old saves are trusted', async () => {
+  const s = clone(sample()), un = async (env) => (await Save.importFile(fileOf(await gzip(enc(JSON.stringify(env)))))).state;
+  const r = await roundTrip(s); ok(!r.state.flags.cheated, 'a plain export is clean'); eq(r.state.flags.sealed, undefined, 'the seal mark stays in the file'); eq(s.flags.sealed, undefined, 'export leaves the game alone');
+  const env = JSON.parse(new TextDecoder().decode(await new Response((await Save.exportBlob(s)).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+  const rich = JSON.parse(env.state); rich.res.capital = 1e300; const body = JSON.stringify(rich);
+  ok((await un({ ...env, state: body, checksum: await sha(body) })).flags.cheated, 'checksum fixed: the seal catches it');
+  const { seal, ...torn } = env; ok((await un({ ...torn, state: body, checksum: await sha(body) })).flags.cheated, 'seal torn off a sealed save');
+  ok(!(await Save.importFile(fileOf(await envelope(s)))).state.flags.cheated, 'an old, never-sealed save is trusted');
+  const c = (await un({ ...env, state: body, checksum: 'x' })); ok(!Save.validateState(c), Save.validateState(c));
+  const back = await roundTrip(c); ok(back.state.flags.cheated, 'the brand survives a clean export'); eq(back.state.flags.cheated.at, c.flags.cheated.at);
+  const bad = clone(c); bad.flags.cheated = { at: 'x', how: 'mood', seen: true }; ok(Save.validateState(bad), 'a made-up brand is refused');
+  const d = clone(c); d.stats.computeAll = d.stats.computeCycle = 1e30; eq(S.distill(d), null); ok(d.flags.cheated, 'a distillation doesn’t wash it off');
+  const f = clone(c); f.tech.push('localmind'); f.age = 8; f.stats.computeCycle = 1e80; S.fold(f); ok(f.flags.cheated, 'nor a fold');
 });
 test('a file that isn’t a save is refused', async () => {
   await rejects(Save.importFile(fileOf(enc('hello'))), /valid JSON/);

@@ -834,3 +834,15 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .archive > .arch-age { list-style: none; margin-left: -1.2em; }
 .archive > .arch-age > h3 { margin: 10px 0 4px; font-size: .85rem; color: var(--muted); }
 .archive > .arch-age > ol { padding-left: 1.4em; }
+/* r12: a save edited by hand (engine/save.js brand) */
+.cheatbar { background: repeating-linear-gradient(-45deg, #b30d22 0 14px, #8a0718 14px 28px); color: #fff; text-align: center; padding: 6px 10px; font-size: 13px; letter-spacing: .02em; }
+.cheatbar b { font-family: Impact, "Arial Black", sans-serif; font-size: 15px; letter-spacing: .08em; }
+.cheatdlg { border: 6px solid #e5112b; background: #1a0508; color: #fff; text-align: center; max-width: 460px; box-shadow: 0 0 0 9999px rgba(120, 0, 15, .45), 0 0 60px #e5112b; }
+.cheatdlg .ch-kicker { color: #ffcf33; font-weight: 700; letter-spacing: .12em; font-size: 12px; margin: 0; animation: ch-blink 1s steps(2) infinite; }
+.cheatdlg h2 { font-family: Impact, "Arial Black", sans-serif; color: #e5112b; font-size: 52px; line-height: 1; margin: 8px 0 12px; text-shadow: 3px 3px 0 #fff; transform: rotate(-3deg); animation: ch-shake .5s ease-in-out 3; }
+.cheatdlg .ch-grandma { font-style: italic; color: #ffd9de; }
+.cheatdlg .row { justify-content: center; }
+.cheatdlg .btn { border-color: #e5112b; }
+@keyframes ch-shake { 0%, 100% { transform: rotate(-3deg) translateX(0); } 25% { transform: rotate(-5deg) translateX(-6px); } 75% { transform: rotate(-1deg) translateX(6px); } }
+@keyframes ch-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .cheatdlg h2, .cheatdlg .ch-kicker { animation: none; } }

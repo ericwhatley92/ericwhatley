@@ -138,6 +138,7 @@ export const GAME_URL = 'https://ericwhatley.com/recursion';
 export function reportCaption(s) {
   const P = s.prestige, f = siFrac(s);
   const how = s.age >= 7 ? `${num(P.systems, 0)} star systems${P.bh > 0 ? ', a black hole at Hawking ×' + num(S.hawking(s), 0) : ''}` : s.age >= 6 ? `${Math.round(S.sunlight(s) * 100)}% of the Sun’s light captured, ${P.layers} of 4 Matrioshka layers` : s.age >= 5 ? `${s.settled.length} of 4 worlds settled` : s.age >= 4 ? `${P.ring} of ${RING.length} Orbital Ring segments` : `model generation ${s.gen}`;
+  if (s.flags?.cheated) return `I CHEATED at RECURSION. I edited my save file by hand, so none of this counts. Grandma is very disappointed in me. ${GAME_URL}`;
   return siify(`I reached ${AGES[s.age].name.replace(/^The /, 'the ')} in RECURSION: ${flop(s.stats.computeAll)} generated, ${how}, ${achCount(s)} achievements. How far can you take intelligence?`, f) + ` ${GAME_URL}`;
 }
 export function reportStats(s) {
@@ -155,6 +156,23 @@ export function reportStats(s) {
 }
 // pic: { chip: true, stage, bling, img } for the chip (the default; img from chipImage, when it could be made),
 // or null for the age's own picture
+// r12: a save edited by hand (engine/save.js brand) can still share its picture, under a big red stamp
+function cheaterStamp(c, CH) {
+  c.save();
+  c.strokeStyle = '#e5112b'; c.lineWidth = 18; c.strokeRect(9, 9, W - 18, H - 18);
+  c.translate(W / 2, H / 2); c.rotate(-0.32);
+  const w = Math.min(W, H) * 1.05, h = w * 0.3;
+  c.globalAlpha = 0.9; c.fillStyle = 'rgba(40, 0, 6, .55)'; c.fillRect(-w / 2, -h / 2, w, h);
+  c.lineWidth = 14; c.strokeRect(-w / 2, -h / 2, w, h); c.lineWidth = 4; c.strokeRect(-w / 2 + 18, -h / 2 + 18, w - 36, h - 36);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#e5112b';
+  let px = h * 0.55; c.font = `900 ${px}px Impact, "Arial Black", sans-serif`;
+  while (c.measureText('CHEATER').width > w - 80) { px -= 4; c.font = `900 ${px}px Impact, "Arial Black", sans-serif`; }
+  c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText('CHEATER', 0, -h * 0.06); c.fillText('CHEATER', 0, -h * 0.06);
+  const sub = `SAVE EDITED BY HAND · ${CH.at} · NONE OF THIS COUNTS`; let sp = Math.round(h * 0.11);
+  do c.font = `700 ${sp}px "JetBrains Mono", monospace`; while (c.measureText(sub).width > w - 70 && --sp > 10);
+  c.fillStyle = '#fff'; c.fillText(sub, 0, h * 0.33);
+  c.restore();
+}
 export function drawReport(s, pic = null) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), f = siFrac(s), T = (x) => siify(x, f);
@@ -179,5 +197,6 @@ export function drawReport(s, pic = null) {
   c.fillStyle = '#1f2630'; c.fillRect(PAD, fy - 30, W - 2 * PAD, 2);
   c.fillStyle = col; c.font = '600 28px "Space Grotesk", sans-serif'; c.fillText('How far can you take intelligence?', PAD, fy + 10);
   c.fillStyle = '#8b949e'; c.font = '400 22px "JetBrains Mono", monospace'; c.fillText('ericwhatley.com/recursion · a free incremental game', PAD, fy + 48);
+  if (s.flags?.cheated) cheaterStamp(c, s.flags.cheated);
   return cv;
 }

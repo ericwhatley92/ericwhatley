@@ -64,6 +64,8 @@ export const newCosmos = () => ({ entropy: 0, dark: 0, hold: 0, ended: false });
 // a keystone of a Knowledge tree (one of an exclusive pair): one per tree can be kept through a fold (r9.0)
 export const isKeystone = (id) => !!NODES[id]?.group && !NODES[id].cur;
 export const keystoneChoices = (s) => s.prestige.tree.filter(isKeystone);
+// a fold, a Transcendence or a Conjecture: take the fresh state but what `keep` names; the cheat brand stays too (r12)
+function adopt(s, fresh, keep) { const ch = s.flags?.cheated; for (const k in fresh) if (!keep.has(k)) s[k] = fresh[k]; if (ch) s.flags.cheated = ch; }
 // everything a distillation wipes: the run
 function resetRun(s) {
   s.age = 1; s.ageT = 0; s.t = 0; s.acc = 0;
@@ -72,7 +74,7 @@ function resetRun(s) {
   s.ven = {};    // ventures bought with capital this run (content/shop.js)
   s.lagN = {};   // Age V: world buildings' output as it has arrived so far (light-lag)
   s.trust = 50; s.trustBase = 50; s.disp = 0; s.won = false; s.align = 50; s.alignBase = 50;
-  s.flags = { overdraw: 0, walled: false, wonSeen: false };
+  s.flags = { overdraw: 0, walled: false, wonSeen: false, ...(s.flags?.cheated ? { cheated: s.flags.cheated } : {}) };   // r12: the cheat brand never washes off
   Object.assign(s.stats, { computeRun: 0, clicksRun: 0, streak: 0 });
   s.events.active = null; s.events.done = []; s.events.next = FIRST_EVENT;
   // what the specialization trees start every run with
@@ -1018,7 +1020,7 @@ export function fold(s, focus = 'uk', keys = keystoneChoices(s)) {
   const tree = P.tree.filter(keep), lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => keep(id)));
   const shards = keepX ? { shards: P.shards, shardsAll: P.shardsAll } : {}, { memory, memLv } = P;
   const fresh = newState(((s.seed ^ Math.imul(U.folds, 0x9e3779b1)) >>> 0) || 1), evLast = s.events.last;
-  for (const k in fresh) if (!RESET_KEEP.has(k)) s[k] = fresh[k];
+  adopt(s, fresh, RESET_KEEP);
   s.events.last = evLast;   // Auto-decide's answers outlast a fold (r11.1: they used to be forgotten; Eric)
   Object.assign(s.prestige, { tree, lv, memory, memLv }, shards);
   s.spark.next = s.playT + fresh.spark.next;
@@ -1069,7 +1071,7 @@ export function transcend(s) {
   remember(s.prestige, () => false);
   const { memory, memLv } = s.prestige;
   const fresh = newState(((s.seed ^ Math.imul(U.folds + 7919 * T.eras, 0x9e3779b1)) >>> 0) || 1), evLast = s.events.last;
-  for (const k in fresh) if (!RESET_KEEP.has(k)) s[k] = fresh[k];
+  adopt(s, fresh, RESET_KEEP);
   s.events.last = evLast;   // and Auto-decide's answers
   Object.assign(s.prestige, { memory, memLv });   // Auto-specialize remembers across Eras too
   s.spark.next = s.playT + fresh.spark.next;
@@ -1201,7 +1203,7 @@ export function startConj(s, id, daily = null) {
   for (const k in s) if (!CONJ_KEEP.has(k)) held[k] = structuredClone(s[k]);
   const fresh = newState(((s.seed ^ Math.imul(0x51ed27, 1 + Object.keys(T.theorems).length + 31 * T.eras + id.length)) >>> 0) || 1);
   const legacy = s.prestige.tree.filter((n) => NODES[n]?.cur === 'legacy'), lv = Object.fromEntries(Object.entries(s.prestige.lv).filter(([n]) => legacy.includes(n)));
-  for (const k in fresh) if (!CONJ_KEEP.has(k)) s[k] = fresh[k];
+  adopt(s, fresh, CONJ_KEEP);
   // and Auto-decide's answers, as a Transcendence keeps them: without them the first event of a Conjecture waited
   // for you forever, the Automation Crisis never came, and every Conjecture stopped in Age II (Eric)
   s.events.last = { ...held.events.last };
