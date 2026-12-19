@@ -52,23 +52,74 @@ const GLYPHS = Array.from({ length: 36 }, (_, i) => {   // a script nobody wrote
 });
 const eyeAt = (x, y, w, h, cls = '') => `<g class="w-eye${cls}" style="transform-origin:${x}px ${y}px"><path d="M${x - w / 2} ${y}Q${x} ${y - h} ${x + w / 2} ${y}Q${x} ${y + h} ${x - w / 2} ${y}z" fill="#f4efe2" fill-opacity=".85" stroke="#1a1020" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="${f1(h * 0.42)}" fill="#7b4cc9"/><circle cx="${x}" cy="${y}" r="${f1(h * 0.18)}" fill="#08040c"/></g>`;
 export function wondersSVG(m = {}) {
-  const a = m.a ?? 1, back = [], core = [], top = [], front = [];
+  const a = m.a ?? 1, sky = [], back = [], die = [], core = [], top = [], front = [], cls = [];
+  // ── grounded: what a real chip could have
   if (a >= 2) front.push('<g class="w-cap">' + [[72, 66], [72, 84], [280, 66], [280, 84], [72, 206], [72, 224], [280, 206], [280, 224]].map(([x, y]) => `<rect x="${x}" y="${y}" width="8" height="12" rx="1.5" fill="#b8865a" stroke="#e8d2a8" stroke-width="1"/>`).join('') + '</g>');
   if (a >= 3) front.push('<path class="w-wire" fill="none" stroke="#e0b85a" stroke-width="1.1" opacity=".8" d="' + [110, 124, 236, 250].map((x) => `M${x} 70Q${x + 5} 52 ${x + (x < 180 ? -8 : 8)} 38M${x} 230Q${x + 5} 248 ${x + (x < 180 ? -8 : 8)} 262`).join('') + '"/>');
-  if (a >= 4) core.push('<g class="w-stars" fill="#fff">' + Array.from({ length: 26 }, (_, i) => `<circle cx="${f1(104 + rnd('sx' + i) * 152)}" cy="${f1(74 + rnd('sy' + i) * 152)}" r="${f1(0.5 + rnd('sr' + i) * 1.1)}" opacity="${f1(0.3 + rnd('so' + i) * 0.6)}"/>`).join('') + '</g>');
-  if (a >= 5) front.push('<g class="w-dust" fill="#c1502e">' + Array.from({ length: 40 }, (_, i) => { const c = i % 4, x = c % 2 ? 296 - rnd('dx' + i) * 34 : 64 + rnd('dx' + i) * 34, y = c < 2 ? 34 + rnd('dy' + i) * 30 : 266 - rnd('dy' + i) * 30; return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(0.6 + rnd('dr' + i) * 1.4)}" opacity="${f1(0.35 + rnd('do' + i) * 0.4)}"/>`; }).join('') + '</g>');
-  const fold = Math.min(4, m.f ?? 0);   // the chip, holding a copy of itself, and that one another
+  // ── then space gets in: around it first, then inside it
+  if (a >= 4) {
+    core.push('<g class="w-stars" fill="#fff">' + Array.from({ length: 26 }, (_, i) => `<circle cx="${f1(104 + rnd('sx' + i) * 152)}" cy="${f1(74 + rnd('sy' + i) * 152)}" r="${f1(0.5 + rnd('sr' + i) * 1.1)}" opacity="${f1(0.3 + rnd('so' + i) * 0.6)}"/>`).join('') + '</g>');
+    sky.push('<g class="w-field" fill="#fff">' + Array.from({ length: 70 }, (_, i) => `<circle class="tw${i % 3}" cx="${f1(-80 + rnd('fx' + i) * 520)}" cy="${f1(-40 + rnd('fy' + i) * 380)}" r="${f1(0.5 + rnd('fr' + i) * 1.3)}" opacity="${f1(0.25 + rnd('fo' + i) * 0.6)}"/>`).join('') + '</g>');
+  }
+  if (a >= 5) {
+    front.push('<g class="w-dust" fill="#c1502e">' + Array.from({ length: 40 }, (_, i) => { const c = i % 4, x = c % 2 ? 296 - rnd('dx' + i) * 34 : 64 + rnd('dx' + i) * 34, y = c < 2 ? 34 + rnd('dy' + i) * 30 : 266 - rnd('dy' + i) * 30; return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(0.6 + rnd('dr' + i) * 1.4)}" opacity="${f1(0.35 + rnd('do' + i) * 0.4)}"/>`; }).join('') + '</g>');
+    sky.push('<g class="w-mars"><circle cx="-14" cy="44" r="30" fill="url(#w-mars)"/><path d="M-14 14a30 30 0 0 1 0 60a22 30 0 0 0 0-60z" fill="#05060a" opacity=".55"/></g>');
+  }
+  if (a >= 6) {
+    top.push(`<g class="w-sun" style="transform-origin:180px 150px" fill="none" stroke="#ffd23f" opacity=".55"><circle cx="180" cy="150" r="13" stroke-width="2"/><circle cx="180" cy="150" r="5" fill="#ffd23f"/><path stroke-width="1.5" d="${Array.from({ length: 12 }, (_, i) => { const t = (i / 12) * Math.PI * 2, r1 = 17, r2 = i % 2 ? 23 : 29; return `M${f1(180 + Math.cos(t) * r1)} ${f1(150 + Math.sin(t) * r1)}L${f1(180 + Math.cos(t) * r2)} ${f1(150 + Math.sin(t) * r2)}`; }).join('')}"/></g>`);
+    sky.push('<g class="w-flare" fill="none" stroke="#ffb547" stroke-linecap="round"><path d="M96 32C80 -40 200 -60 214 32" stroke-width="3" opacity=".5"/><path d="M298 196C380 210 392 280 270 268" stroke-width="2" opacity=".4"/><path d="M62 210C-10 230 -6 120 62 120" stroke-width="2.5" opacity=".35"/></g>');
+  }
+  if (a >= 7) {
+    const pts = [[118, 92], [146, 118], [132, 176], [214, 104], [238, 152], [206, 206], [160, 210]];
+    top.push(`<g class="w-const"><path d="M${pts.map(([x, y]) => `${x} ${y}`).join('L')}" fill="none" stroke="#e6f0ff" stroke-width=".9" opacity=".45"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.8 : 2.6}" fill="#fff" opacity=".85"/>`).join('')}</g>`);
+    sky.push('<g class="w-nebula"><ellipse cx="40" cy="250" rx="150" ry="80" fill="url(#w-neb1)"/><ellipse cx="330" cy="40" rx="140" ry="90" fill="url(#w-neb2)"/><ellipse cx="360" cy="230" rx="90" ry="120" fill="url(#w-neb3)"/></g>');
+  }
+  if (a >= 8) {
+    back.push('<g class="w-moons" style="transform-origin:180px 150px"><ellipse cx="180" cy="150" rx="168" ry="132" fill="none" stroke="#9aa6c8" stroke-width=".8" stroke-dasharray="2 6" opacity=".35"/>' + [[0.3, 4.5, '#cfd3da'], [2.4, 3, '#d49a3c'], [4.2, 3.6, '#9fd8ff']].map(([t, r, col]) => `<circle cx="${f1(180 + Math.cos(t) * 168)}" cy="${f1(150 + Math.sin(t) * 132)}" r="${r}" fill="${col}"/>`).join('') + '</g>');
+    sky.push('<g class="w-giant"><ellipse cx="392" cy="292" rx="96" ry="20" fill="none" stroke="#e8c98a" stroke-width="5" opacity=".35" transform="rotate(-18 392 292)"/><circle cx="392" cy="292" r="52" fill="url(#w-giant)"/><path d="M344 280q48 10 96-4M342 300q50 8 100-6" stroke="#8a5a2a" stroke-width="5" fill="none" opacity=".35"/><path d="M300 290a96 20 -18 0 0 184-58" fill="none" stroke="#e8c98a" stroke-width="5" opacity=".5"/></g>');
+  }
+  if (a >= 9) {   // the die stops being a thing and becomes a window: deep space inside it, and the sun was an eye's pupil all along
+    die.push('<g class="w-void"><rect x="65" y="35" width="230" height="230" rx="19" fill="url(#w-void)"/>' + Array.from({ length: 5 }, (_, i) => { const x = 80 + rnd('vx' + i) * 200, y = 50 + rnd('vy' + i) * 200, r = 6 + rnd('vr' + i) * 10; return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r)}" ry="${f1(r * 0.4)}" transform="rotate(${f1(rnd('va' + i) * 180)} ${f1(x)} ${f1(y)})" fill="#cbb6ff" opacity=".35"/>`; }).join('') + '</g>');
+    top.push(eyeAt(180, 150, 78, 30, ' w-big'));
+    sky.push('<g class="w-fil" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round">' + Array.from({ length: 10 }, (_, i) => { const t = (i / 10) * Math.PI * 2 + 0.3, x0 = 180 + Math.cos(t) * 300, y0 = 150 + Math.sin(t) * 230, x1 = 180 + Math.cos(t) * 150, y1 = 150 + Math.sin(t) * 130, bend = (i % 2 ? 1 : -1) * 50; return `<path class="f${i % 3}" d="M${f1(x0)} ${f1(y0)}Q${f1((x0 + x1) / 2 + Math.sin(t) * bend)} ${f1((y0 + y1) / 2 - Math.cos(t) * bend)} ${f1(x1)} ${f1(y1)}" opacity=".35"/>`; }).join('') + '</g>');
+  }
+  if (a >= 10) {   // the last age: a black hole behind it, and the chip coming apart into light at the edges
+    back.push('<path class="w-tend" fill="none" stroke="#6a8f5a" stroke-width="2.2" stroke-linecap="round" opacity=".75" d="' + [70, 130, 190, 240].map((y, i) => `M14 ${y}c-6 4-10 ${i % 2 ? 14 : -14} -4 ${i % 2 ? 20 : -20}s8 6 2 10M346 ${y + 8}c6 4 10 ${i % 2 ? -14 : 14} 4 ${i % 2 ? -20 : 20}s-8 -6 -2 -10`).join('') + '"/>');
+    sky.push('<g class="w-hole" transform="rotate(-10 180 150)"><ellipse cx="180" cy="150" rx="250" ry="58" fill="url(#w-disk)"/><ellipse class="w-disk" cx="180" cy="150" rx="230" ry="50" fill="none" stroke="#ffcf8a" stroke-width="2" stroke-dasharray="4 14" opacity=".6"/><ellipse class="w-disk d2" cx="180" cy="150" rx="200" ry="42" fill="none" stroke="#ff8a4a" stroke-width="3" stroke-dasharray="10 20" opacity=".5"/><path d="M-20 150A200 170 0 0 1 380 150" fill="none" stroke="#ffd9a0" stroke-width="3" opacity=".35"/></g>');
+    sky.push('<g class="w-motes" fill="#ffe9c0">' + Array.from({ length: 24 }, (_, i) => { const t = rnd('mt' + i) * Math.PI * 2, x = 180 + Math.cos(t) * 124, y = 150 + Math.sin(t) * 124; return `<circle style="--mx:${f1(Math.cos(t) * 90)}px;--my:${f1(Math.sin(t) * 90)}px;animation-delay:${f1(-rnd('md' + i) * 6)}s" cx="${f1(x)}" cy="${f1(y)}" r="${f1(1 + rnd('mr' + i) * 1.6)}"/>`; }).join('') + '</g>');
+  }
+  // ── the meta layers: each one bends the picture further
+  const fold = Math.min(4, m.f ?? 0);
   for (let k = 1; k <= fold; k++) { const w = 120 * 0.62 ** k, x = 180 - w / 2, y = 150 - w / 2; top.push(`<g class="w-droste" fill="none" stroke="var(--accent)" opacity="${f1(0.75 - k * 0.12)}"><rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(w)}" rx="${f1(w * 0.09)}" stroke-width="${f1(2.4 - k * 0.4)}"/><path stroke-width=".8" d="${Array.from({ length: 4 }, (_, i) => { const py = y + w * (0.2 + i * 0.2); return `M${f1(x)} ${f1(py)}h${f1(-w * 0.2)}M${f1(x + w)} ${f1(py)}h${f1(w * 0.2)}`; }).join('')}"/></g>`); }
-  if (a >= 6) top.push(`<g class="w-sun" style="transform-origin:180px 150px" fill="none" stroke="#ffd23f" opacity=".55"><circle cx="180" cy="150" r="13" stroke-width="2"/><circle cx="180" cy="150" r="5" fill="#ffd23f"/><path stroke-width="1.5" d="${Array.from({ length: 12 }, (_, i) => { const t = (i / 12) * Math.PI * 2, r1 = 17, r2 = i % 2 ? 23 : 29; return `M${f1(180 + Math.cos(t) * r1)} ${f1(150 + Math.sin(t) * r1)}L${f1(180 + Math.cos(t) * r2)} ${f1(150 + Math.sin(t) * r2)}`; }).join('')}"/></g>`);
-  if (a >= 7) { const pts = [[118, 92], [146, 118], [132, 176], [214, 104], [238, 152], [206, 206], [160, 210]]; top.push(`<g class="w-const"><path d="M${pts.map(([x, y]) => `${x} ${y}`).join('L')}" fill="none" stroke="#e6f0ff" stroke-width=".9" opacity=".45"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.8 : 2.6}" fill="#fff" opacity=".85"/>`).join('')}</g>`); }
-  if (a >= 8) back.push('<g class="w-moons" style="transform-origin:180px 150px"><ellipse cx="180" cy="150" rx="168" ry="132" fill="none" stroke="#9aa6c8" stroke-width=".8" stroke-dasharray="2 6" opacity=".35"/>' + [[0.3, 4.5, '#cfd3da'], [2.4, 3, '#d49a3c'], [4.2, 3.6, '#9fd8ff']].map(([t, r, col]) => `<circle cx="${f1(180 + Math.cos(t) * 168)}" cy="${f1(150 + Math.sin(t) * 132)}" r="${r}" fill="${col}"/>`).join('') + '</g>');
-  if (a >= 9) top.push(eyeAt(180, 150, 78, 30, ' w-big'));   // the sun was its pupil all along
-  if (a >= 10) back.push('<path class="w-tend" fill="none" stroke="#6a8f5a" stroke-width="2.2" stroke-linecap="round" opacity=".75" d="' + [70, 130, 190, 240].map((y, i) => `M14 ${y}c-6 4-10 ${i % 2 ? 14 : -14} -4 ${i % 2 ? 20 : -20}s8 6 2 10M346 ${y + 8}c6 4 10 ${i % 2 ? -14 : 14} 4 ${i % 2 ? -20 : 20}s-8 -6 -2 -10`).join('') + '"/>');
-  if (m.e) { const n = Math.min(36, 8 + m.e * 4); back.push(`<g class="w-glyph" style="transform-origin:180px 150px" fill="none" stroke="#ffe27a" stroke-width="1.7" stroke-linecap="round" opacity=".8">${Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, x = 180 + Math.cos(t) * 134, y = 150 + Math.sin(t) * 134; return `<path transform="translate(${f1(x)} ${f1(y)}) rotate(${f1((t * 180) / Math.PI + 90)})" d="${GLYPHS[(i * 7 + m.e) % GLYPHS.length]}"/>`; }).join('')}</g>`); }
-  if (m.r) front.push([[82, 52], [278, 52], [82, 248], [278, 248]].slice(0, Math.min(4, m.r)).map(([x, y]) => eyeAt(x, y, 34, 14)).join(''));   // a Recursion deeper, the scars open
-  if (m.n) { const cracks = ['M62 118l34 10 18-8 30 22 26-4 20 16', 'M298 190l-30-6-14 12-34-10-22 14-18-6', 'M150 268l6-30-10-16 12-26', 'M240 32l-4 26 12 14-8 22'];
-    top.push(`<path class="w-crack" fill="none" stroke="#fff6d8" stroke-width="2" stroke-linejoin="round" opacity=".85" d="${cracks.slice(0, Math.min(4, m.n)).join('')}"/>`); }
-  return { back: back.join(''), core: core.join(''), top: top.join(''), front: front.join('') };
+  for (let k = 1; k <= fold; k++) { const w = 236 * (1 + k * 0.28); sky.push(`<g class="w-ghost g${k % 2}" style="transform-origin:180px 150px"><rect x="${f1(180 - w / 2)}" y="${f1(150 - w / 2)}" width="${f1(w)}" height="${f1(w)}" rx="${f1(22 * (1 + k * 0.28))}" fill="none" stroke="var(--accent)" stroke-width="${f1(3 - k * 0.4)}" opacity="${f1(0.34 - k * 0.06)}" transform="rotate(${k * 9} 180 150)"/></g>`); }   // and it sits inside bigger copies of itself
+  if (m.e) {
+    const n = Math.min(36, 8 + m.e * 4);
+    back.push(`<g class="w-glyph" style="transform-origin:180px 150px" fill="none" stroke="#ffe27a" stroke-width="1.7" stroke-linecap="round" opacity=".8">${Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, x = 180 + Math.cos(t) * 134, y = 150 + Math.sin(t) * 134; return `<path transform="translate(${f1(x)} ${f1(y)}) rotate(${f1((t * 180) / Math.PI + 90)})" d="${GLYPHS[(i * 7 + m.e) % GLYPHS.length]}"/>`; }).join('')}</g>`);
+    sky.push(`<g class="w-flower" style="transform-origin:180px 150px" fill="none" stroke="#ffe27a" stroke-width="1" opacity=".22"><circle cx="180" cy="150" r="200"/>${Array.from({ length: Math.min(12, 5 + m.e) }, (_, i) => { const t = (i / Math.min(12, 5 + m.e)) * Math.PI * 2; return `<circle cx="${f1(180 + Math.cos(t) * 100)}" cy="${f1(150 + Math.sin(t) * 100)}" r="100"/>`; }).join('')}</g>`);
+    if (m.e >= 3) sky.push(`<g class="w-glyph2" style="transform-origin:180px 150px" fill="none" stroke="#ffe27a" stroke-width="2" stroke-linecap="round" opacity=".45">${Array.from({ length: 30 }, (_, i) => { const t = (i / 30) * Math.PI * 2, x = 180 + Math.cos(t) * 215, y = 150 + Math.sin(t) * 185; return `<path transform="translate(${f1(x)} ${f1(y)}) rotate(${f1((t * 180) / Math.PI + 90)}) scale(1.6)" d="${GLYPHS[(i * 5 + 3) % GLYPHS.length]}"/>`; }).join('')}</g>`);
+  }
+  if (m.r) {   // a Recursion deeper: the scars open into eyes, and the dark around it starts looking back
+    front.push([[82, 52], [278, 52], [82, 248], [278, 248]].slice(0, Math.min(4, m.r)).map(([x, y]) => eyeAt(x, y, 34, 14)).join(''));
+    const spots = [[-40, 20], [400, 110], [-30, 200], [395, 10], [20, 320], [340, 320], [-60, 110], [420, 230], [110, -30], [250, -34], [100, 330], [260, 334]];
+    sky.push(spots.slice(0, Math.min(12, m.r * 3)).map(([x, y], i) => eyeAt(x, y, 22 + (i % 3) * 8, 9 + (i % 3) * 3, ` w-far e${i % 4}`)).join(''));
+  }
+  if (m.n) {   // endings seen: the chip cracks with light, and the sky behind it tears
+    const cracks = ['M62 118l34 10 18-8 30 22 26-4 20 16', 'M298 190l-30-6-14 12-34-10-22 14-18-6', 'M150 268l6-30-10-16 12-26', 'M240 32l-4 26 12 14-8 22'];
+    top.push(`<path class="w-crack" fill="none" stroke="#fff6d8" stroke-width="2" stroke-linejoin="round" opacity=".85" d="${cracks.slice(0, Math.min(4, m.n)).join('')}"/>`);
+    const rifts = ['M352 -40l-14 60 18 40-22 70 14 60-20 80 10 80', 'M8 -40l12 70-16 50 20 60-14 70 18 70-8 70'];
+    sky.push(rifts.slice(0, Math.min(2, m.n)).map((d) => `<g class="w-rift"><path d="${d}" fill="none" stroke="#fff3d0" stroke-width="16" opacity=".12"/><path d="${d}" fill="none" stroke="#fff8e8" stroke-width="2.5" opacity=".9"/></g>`).join(''));
+    if (m.n >= 3) cls.push('w-lift');   // the cores come loose and float
+  }
+  const defs = '<defs><radialGradient id="w-mars" cx=".35" cy=".35"><stop offset="0" stop-color="#e07a4e"/><stop offset="1" stop-color="#7a2c16"/></radialGradient>'
+    + '<radialGradient id="w-neb1"><stop offset="0" stop-color="#b48cff" stop-opacity=".45"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="w-neb2"><stop offset="0" stop-color="#2fd0b5" stop-opacity=".35"/><stop offset="1" stop-color="#2fd0b5" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="w-neb3"><stop offset="0" stop-color="#ff6b8a" stop-opacity=".3"/><stop offset="1" stop-color="#ff6b8a" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="w-giant" cx=".35" cy=".3"><stop offset="0" stop-color="#f2d29a"/><stop offset=".7" stop-color="#b9783c"/><stop offset="1" stop-color="#4a2a14"/></radialGradient>'
+    + '<radialGradient id="w-void"><stop offset="0" stop-color="#2a1458"/><stop offset=".6" stop-color="#0c0820"/><stop offset="1" stop-color="#020106"/></radialGradient>'
+    + '<radialGradient id="w-disk"><stop offset=".45" stop-color="#ff9a4a" stop-opacity="0"/><stop offset=".62" stop-color="#ffb26b" stop-opacity=".55"/><stop offset=".8" stop-color="#ff6a2a" stop-opacity=".25"/><stop offset="1" stop-color="#ff6a2a" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="w-fade" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>'
+    + '<mask id="w-sky" maskUnits="userSpaceOnUse" x="-120" y="-90" width="600" height="480"><rect x="-120" y="-90" width="600" height="480" fill="url(#w-fade)"/></mask></defs>';
+  return { sky: sky.length ? `${defs}<g class="w-sky" mask="url(#w-sky)">${sky.join('')}</g>` : '', back: back.join(''), die: die.join(''), core: core.join(''), top: top.join(''), front: front.join(''), cls: cls.join(' ') };
 }
 // bling (content/shop.js, kind 'chip'): some restyle the chip (a class on the svg), the rest draw on top.
 // Chip space: 360×300; the die spans x 62–298, y 32–268. ui/report.js draws the same pieces on canvas.
@@ -114,8 +165,9 @@ export function chipSVG(stage = 1, bling = [], aura = '', marks = {}) {
   const span = 140, step = span / G, size = step * 0.78, x0 = 110 + (span - (G - 1) * step - size) / 2;
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells += `<rect class="cell" data-c="${y * G + x}" x="${(x0 + x * step).toFixed(1)}" y="${(x0 + y * step).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${(size / 7).toFixed(1)}"/>`;
   const rings = stage >= 4 ? '<g class="rings"><ellipse cx="180" cy="150" rx="172" ry="56"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(60 180 150)"/><ellipse cx="180" cy="150" rx="172" ry="56" transform="rotate(120 180 150)"/></g>' : '';
-  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage} tier${M.tier}${bling.map((b) => ` bl-${b}`).join('')}">
+  return `<svg viewBox="0 0 360 300" aria-hidden="true" focusable="false" class="stage${stage} tier${M.tier}${Wd.cls ? ` ${Wd.cls}` : ''}${bling.map((b) => ` bl-${b}`).join('')}">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
+    ${Wd.sky}
     <circle cx="180" cy="150" r="150" fill="url(#glow)" class="glow"/>
     ${AURA[aura] ?? ''}
     ${Wd.back}
@@ -124,6 +176,7 @@ export function chipSVG(stage = 1, bling = [], aura = '', marks = {}) {
     <g class="pins">${pins}</g>
     <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>
     ${M.tier ? `<clipPath id="dieclip"><rect x="65" y="35" width="230" height="230" rx="19"/></clipPath><image class="die-tex" href="/assets/recursion/core/die-${M.tier}.webp" x="65" y="35" width="230" height="230" preserveAspectRatio="xMidYMid slice" clip-path="url(#dieclip)"/>` : ''}
+    ${Wd.die}
     ${M.front}
     ${Wd.front}
     <rect class="core" x="100" y="70" width="160" height="160" rx="10"/>

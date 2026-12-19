@@ -83,7 +83,9 @@ export async function chipImage(svg) {
   const copy = svg.cloneNode(true), from = svg.querySelectorAll('*'), to = copy.querySelectorAll('*');
   from.forEach((el, i) => { const cs = getComputedStyle(el); to[i].setAttribute('style', COPY.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';')); });
   for (const im of copy.querySelectorAll('image')) im.setAttribute('href', await asData(im.getAttribute('href')));
-  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); copy.setAttribute('width', '720'); copy.setAttribute('height', '600');
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  if (svg.querySelector('.w-sky')) { copy.setAttribute('viewBox', '-90 -60 540 420'); copy.setAttribute('width', '1080'); copy.setAttribute('height', '840'); }   // the sky it spills into, too
+  else { copy.setAttribute('width', '720'); copy.setAttribute('height', '600'); }
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
   await img.decode(); return img;
 }
@@ -91,7 +93,7 @@ function picture(c, s, x, y, w, h, col, pic) {
   c.save(); rr(c, x, y, w, h, 18); c.clip();
   c.fillStyle = '#070a12'; c.fillRect(x, y, w, h); stars(c, x, y, w, h, 160);
   const cx = x + w / 2, cy = y + h / 2;
-  if (pic && pic.img) { const ch = h * 0.96, cw = ch * 1.2; c.drawImage(pic.img, cx - cw / 2, cy - ch / 2, cw, ch); }
+  if (pic && pic.img) { const k = pic.img.naturalWidth / pic.img.naturalHeight, ch = h * (k > 1.25 ? 1.34 : 0.96), cw = ch * k; c.drawImage(pic.img, cx - cw / 2, cy - ch / 2, cw, ch); }
   else if (pic && pic.chip) gameChip(c, cx, cy, h * 0.92, col, pic.stage, pic.bling);
   else if (s.age <= 3) chip(c, cx, cy, h * 0.5, col, s.age >= 3);
   else if (s.age === 4) {

@@ -760,15 +760,36 @@ body.mathpage { overflow-y: auto; }
 .mp-spoil > summary { cursor: pointer; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
 .mp-spoil[open] > summary { margin-bottom: -4px; }
 @media (max-width: 600px) { .mp-toc ol { columns: 1; } }
-/* the chip's wonders (ui/art.js wondersSVG): slow, and still under reduced motion */
+/* the chip's wonders (ui/art.js wondersSVG): slow, and still under reduced motion. The far ones spill past the
+   chip into the panel behind it, faded out by a mask, and never take a click */
+.chip svg { overflow: visible; }
+.chip .w-sky { pointer-events: none; }
 .chip .w-sun { animation: spin 90s linear infinite; }
 .chip .w-moons { animation: chip-orbit 70s linear infinite; }
 .chip .w-glyph { animation: spin 240s linear infinite reverse; }
+.chip .w-glyph2 { animation: spin 400s linear infinite; }
+.chip .w-flower { animation: spin 300s linear infinite; }
+.chip .w-ghost.g1 { animation: spin 160s linear infinite; } .chip .w-ghost.g0 { animation: spin 220s linear infinite reverse; }
 .chip .w-eye { animation: w-blink 7s ease-in-out infinite; }
 .chip .w-eye:nth-of-type(2) { animation-delay: -1.7s; } .chip .w-eye:nth-of-type(3) { animation-delay: -3.9s; } .chip .w-eye:nth-of-type(4) { animation-delay: -5.2s; }
 .chip .w-eye.w-big { animation-duration: 11s; }
+.chip .w-far { animation-duration: 9s; } .chip .w-far.e1 { animation-delay: -2.3s; } .chip .w-far.e2 { animation-delay: -4.6s; } .chip .w-far.e3 { animation-delay: -6.9s; }
 @keyframes w-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
 .chip .w-crack { animation: w-leak 5s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #ffe9a0); }
+.chip .w-rift { animation: w-leak 3.2s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #fff3d0); }
 @keyframes w-leak { from { opacity: .45; } to { opacity: .95; } }
-body.calm .chip .w-sun, body.calm .chip .w-moons, body.calm .chip .w-glyph, body.calm .chip .w-eye, body.calm .chip .w-crack { animation: none; }
-@media (prefers-reduced-motion: reduce) { .chip .w-sun, .chip .w-moons, .chip .w-glyph, .chip .w-eye, .chip .w-crack { animation: none; } }
+.chip .w-field .tw1 { animation: w-tw 3s ease-in-out infinite alternate; } .chip .w-field .tw2 { animation: w-tw 4.4s ease-in-out infinite alternate-reverse; }
+@keyframes w-tw { to { opacity: .1; } }
+.chip .w-flare path { stroke-dasharray: 18 10; animation: w-flow 6s linear infinite; }
+@keyframes w-flow { to { stroke-dashoffset: -56; } }
+.chip .w-nebula { animation: w-drift 30s ease-in-out infinite alternate; }
+@keyframes w-drift { to { transform: translate(14px, -8px); } }
+.chip .w-fil path { animation: w-tw 5s ease-in-out infinite alternate; } .chip .w-fil .f1 { animation-delay: -1.6s; } .chip .w-fil .f2 { animation-delay: -3.3s; }
+.chip .w-disk { animation: w-flow 8s linear infinite; } .chip .w-disk.d2 { animation-duration: 5s; animation-direction: reverse; }
+.chip .w-motes circle { animation: w-mote 6s ease-out infinite; }
+@keyframes w-mote { from { transform: translate(0, 0); opacity: .9; } to { transform: translate(var(--mx), var(--my)); opacity: 0; } }
+.chip svg.w-lift .cell { animation: w-float 4s ease-in-out infinite alternate; }
+.chip svg.w-lift .cell:nth-child(3n) { animation-delay: -1.3s; } .chip svg.w-lift .cell:nth-child(3n+1) { animation-delay: -2.7s; }
+@keyframes w-float { to { transform: translateY(-3px); } }
+body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, .w-eye, .w-crack, .w-rift, .w-field circle, .w-flare path, .w-nebula, .w-fil path, .w-disk, .w-motes circle, .cell) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, .w-eye, .w-crack, .w-rift, .w-field circle, .w-flare path, .w-nebula, .w-fil path, .w-disk, .w-motes circle) { animation: none; } .chip svg.w-lift .cell { animation: none; } }
