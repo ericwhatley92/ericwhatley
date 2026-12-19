@@ -717,6 +717,7 @@ function openArchive() {
   const ids = s.news.seen.filter((id) => NEWS[id]);
   $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}${NEWS[id].where ? ` <button type="button" class="btn btn-sm archive-map" data-mapgo="${NEWS[id].where}">Show on map</button>` : ''}</li>`).join('') || '<li>Nothing yet.</li>';
   $('#archive').showModal();
+  $('#archive-list').lastElementChild?.scrollIntoView({ block: 'end' });   // the latest headline, at the bottom: why you'd open it
 }
 // a Conjecture's result: a pop-up kept (in this browser) until you close it, so it's waiting if you weren't here
 const CONJ_KEY = 'recursion:conjdone';

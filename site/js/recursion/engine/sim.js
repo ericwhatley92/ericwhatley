@@ -1082,11 +1082,15 @@ export function takeCookie(s) {
   return null;
 }
 export const lawSlots = (s) => BASE_SLOTS + aHas(s, 'slots').reduce((a, v) => a + v, 0);
-// the Ruleset: which known Laws are in force. Only while it can be written (a new Era, or a fold with Amendments)
+// the Ruleset: which known Laws are in force. Rewritten only while it can be written (a new Era, or a fold with
+// Amendments); once set, an empty clause can still be filled (Eric bought a fourth clause mid-Era and couldn't use
+// it), but no Law comes out, and not inside a Conjecture
+export const addOnly = (s) => s.trans.eras > 0 && !s.trans.write && !s.trans.conj;
 export function setLaws(s, ids) {
   const T = s.trans;
   if (!T.eras) return 'Transcend first.';
-  if (!T.write) return 'The Ruleset is set for this universe. Write a new one at your next Transcendence (or fold, with Amendments).';
+  if (!T.write && !(addOnly(s) && Array.isArray(ids) && ids.length > T.active.length && T.active.every((id) => ids.includes(id))))
+    return 'The Ruleset is set for this universe: an empty clause can be filled, but changing a Law waits for your next Transcendence (or a fold, with Amendments).';
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length || ids.some((id) => !T.known.includes(id))) return 'Unknown law.';
   if (ids.length > lawSlots(s)) return `Only ${lawSlots(s)} laws fit in a Ruleset.`;
   T.active = [...ids];

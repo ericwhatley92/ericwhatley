@@ -571,7 +571,10 @@ test('Transcendence: the Ruleset takes known Laws up to its slots, harmonies are
   eq(S.toggleLaw(s, 'manyminds'), null); eq(s.trans.active, ['kinddice']); ok(Math.abs(S.M(s, 'capital') / cap - 1) < 1e-9, 'taken out, gone; the harmony stays found');
   eq(s.trans.harm, ['grandmas']);
   S.toggleLaw(s, 'fastlight'); s.stats.computeAll = s.stats.computeCycle = 1e40; eq(S.distill(s), null);
-  eq(S.toggleLaw(s, 'longdays').startsWith('The Ruleset is set'), true, 'set after the first distillation');
+  eq(S.toggleLaw(s, 'fastlight').startsWith('The Ruleset is set'), true, 'set after the first distillation: no Law comes out');
+  eq(S.setLaws(s, ['kinddice', 'longdays']).startsWith('The Ruleset is set'), true, 'or is swapped');
+  eq(S.toggleLaw(s, 'longdays'), null, 'but an empty clause can be filled'); eq(s.trans.active, ['kinddice', 'fastlight', 'longdays']);
+  eq(S.toggleLaw(s, 'manyminds'), 'Only 3 laws fit in a Ruleset.'); s.trans.active.pop();
   // folded universes remember their laws; Amendments reopens the Ruleset at a fold
   s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc']; s.trans.tree.push('a_slot1', 'a_rewrite');
   eq(S.fold(s, 'uk'), null);
