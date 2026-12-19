@@ -311,7 +311,9 @@ test('holidays: the right days, and their charms only then', async () => {
   const s = S.newState(2), id = Object.keys(COSMETICS).find((k) => COSMETICS[k].season && COSMETICS[k].season !== holidayAt());
   ok(S.buyCosmetic(s, id), 'a charm out of season can’t be claimed');
   const now = holidayAt(), cur = now && Object.keys(COSMETICS).find((k) => COSMETICS[k].season === now);
-  if (cur) { const cap = s.res.capital; eq(S.buyCosmetic(s, cur), null, 'in season it is free'); eq(s.res.capital, cap); ok(s.cos.chip.includes(cur)); }
+  if (cur) { const cap = s.res.capital; eq(S.buyCosmetic(s, cur), null, 'in season it is free'); eq(s.res.capital, cap); ok(s.cos.chip.includes(cur));
+    eq(s.cos.years[cur], [new Date().getFullYear() + (new Date().getMonth() === 11 && now === 'newyear' ? 1 : 0)], 'this year’s edition'); ok(S.buyCosmetic(s, cur), 'once a year'); ok(!Save.validateState(s), Save.validateState(s));
+    const bad = clone(s); bad.cos.years[cur].push(1500); ok(Save.validateState(bad), 'a bad year is caught'); }
 });
 test('Age V: worlds, light-lag and The Great Migration', () => {
   const s = S.newState(9);

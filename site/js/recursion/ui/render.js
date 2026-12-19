@@ -17,7 +17,7 @@ import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_I
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
-import { HOLIDAYS, holidayAt } from '../content/holidays.js';
+import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { num, flop, money, dur, pct, watts } from '../engine/num.js';
 import { icon, sprite } from './art.js';
 import { scrollWhere } from './map.js';
@@ -730,11 +730,12 @@ export function paneShop(s) {
     const k = COSMETICS[id], own = S.cosOwned(s, id), worn = s.cos?.skin === id;
     if (k.kind === 'chip') {
       const on = !!s.cos?.chip?.includes(id);
-      const H = k.season && HOLIDAYS[k.season];
-      const btn = own ? `<button type="button" class="btn btn-sm ${on ? 'primary' : ''}" data-chipwear="${id}" aria-pressed="${on}">${on ? 'On · take off' : 'Put on'}</button>`
-        : H ? (hol === k.season ? `<button type="button" class="btn btn-sm primary" data-cos="${id}">${H.icon} Claim · free</button>` : `<span class="small muted">Comes back for ${esc(H.name)} ${H.icon}</span>`)
+      const H = k.season && HOLIDAYS[k.season], Y = (s.cos?.years?.[id] ?? []).slice().sort(), claim = H && hol === k.season && !Y.includes(holYear);
+      const wear = own ? `<button type="button" class="btn btn-sm ${on ? 'primary' : ''}" data-chipwear="${id}" aria-pressed="${on}">${on ? 'On · take off' : 'Put on'}</button>` : '';
+      const btn = H ? `<span class="cos-btns">${claim ? `<button type="button" class="btn btn-sm primary" data-cos="${id}">${H.icon} Claim the ${holYear} one · free</button>` : own ? '' : `<span class="small muted">Comes back for ${esc(H.name)} ${H.icon}</span>`}${wear}</span>`
+        : own ? wear
         : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
-      return `<div class="cos ${own ? 'own' : ''}${H && hol === k.season && !own ? ' season-now' : ''}"><i class="swatch scene">${H ? H.icon : '✧'}</i><div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
+      return `<div class="cos ${own ? 'own' : ''}${claim ? ' season-now' : ''}"><i class="swatch scene">${H ? H.icon : '✧'}</i><div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}${Y.length ? ` Editions: ${Y.join(' · ')}.` : ''}</span></div>${btn}</div>`;
     }
     const swatch = k.color ? `<i class="swatch" style="background:${k.color}"></i>` : '<i class="swatch scene">✦</i>';
     const btn = own ? (k.kind === 'skin' ? `<button type="button" class="btn btn-sm ${worn ? 'primary' : ''}" data-wear="${worn ? '' : id}">${worn ? 'Wearing · take off' : 'Wear'}</button>` : '<span class="small good">✓ in the scene</span>')
@@ -743,13 +744,13 @@ export function paneShop(s) {
     return `<div class="cos ${own ? 'own' : ''}">${swatch}<div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
   };
   const C = COSMETIC_IDS.filter((id) => COSMETICS[id].kind !== 'chip').map(row).join('');
-  const hol = holidayAt();
+  const { id: hol = null, year: holYear = 0 } = holidayNow() ?? {};
   const B = COSMETIC_IDS.filter((id) => COSMETICS[id].kind === 'chip' && !COSMETICS[id].season).map(row).join('');
   const HC = COSMETIC_IDS.filter((id) => COSMETICS[id].season).sort((a, b) => (COSMETICS[b].season === hol) - (COSMETICS[a].season === hol)).map(row).join('');
   return `<p class="small">Capital comes from your models. Spend it here: <b>ventures</b> help this run (a distillation resets them, and each level costs more), and <b>looks</b> are yours forever.</p>
     <h3>Ventures</h3><div class="list">${V}</div>
     <h3>For your chip</h3><p class="small muted">Bling for the chip. Wear any mix; it shows on your civilization report too.</p><div class="coslist">${B}</div>
-    <h3>Holiday charms</h3><p class="small muted">${hol ? `It’s ${esc(HOLIDAYS[hol].name)}! Grandma has decorated, and this one’s free to claim today. ` : ''}One for each holiday, free while its day is on, and yours to keep after.</p><div class="coslist">${HC}</div>
+    <h3>Holiday charms</h3><p class="small muted">${hol ? `It’s ${esc(HOLIDAYS[hol].name)}! Grandma has decorated, and this one’s free to claim today. ` : ''}One for each holiday, a new edition each year: free while its day is on, and yours to keep after. Miss a year and that year’s is gone.</p><div class="coslist">${HC}</div>
     <h3>Looks</h3><div class="coslist">${C}</div>`;
 }
 // the Crumb Scrolls (content/scrolls.js): the ones you've found, to read in order; the rest, a hint of where
@@ -763,6 +764,41 @@ function scrollShelf(s) {
       ? `<div class="scroll own"><b>${SC_ROMAN[i]}. ${esc(x.title)}</b><p>${esc(x.text)}</p></div>`
       : `<div class="scroll${x.id === nextId ? ' next' : ''}"><b>${SC_ROMAN[i]}. ???</b><span>${x.id === nextId ? esc(scrollWhere(s, x.id)) : x.where === 'home' ? 'Close to home.' : x.where === 'earth' ? 'Somewhere on Earth.' : 'Somewhere beyond Earth.'}</span></div>`).join('')}
     ${s.trans.eras ? `<div class="scroll own unnumbered"><b>The Unnumbered Scroll</b>${UNNUMBERED.slice(0, Math.min(s.trans.eras, UNNUMBERED.length)).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}</div>`;
+}
+// r12: your history (engine/sim.js history): FLOP/s over the hours played, with the resets marked, and how long
+// your recent runs took. One series each, in the accent; hover a point or a bar for its numbers.
+const MARK_NAMES = { S: 'Singularity', M: 'Great Migration', F: 'Fold', E: 'Transcendence', C: 'An ending' };
+const niceStep = (span, n) => { const raw = span / n, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map((k) => k * p).find((k) => k >= raw) ?? 10 * p; };
+function historyChart(s) {
+  const H = s.stats.hist ?? [], M = s.stats.marks ?? [], runs = s.stats.runs ?? [];
+  let out = '<h3>Your history</h3>';
+  if (H.length < 3) out += '<p class="small muted">Recording from here on: your FLOP/s every 10 minutes of play, and every reset above a distillation. Check back in an hour or so.</p>';
+  else {
+    const W = 560, Ht = 180, L = 46, B = 22, T = 16, x0 = H[0][0], x1 = Math.max(H.at(-1)[0], x0 + 600);
+    let y0 = Math.floor(Math.min(...H.map((h) => h[1]))), y1 = Math.ceil(Math.max(...H.map((h) => h[1]))); if (y1 - y0 < 2) y1 = y0 + 2;
+    const X = (t) => L + ((t - x0) / (x1 - x0)) * (W - L - 8), Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (Ht - T - B);
+    const ys = niceStep(y1 - y0, 4), xs = niceStep((x1 - x0) / 3600, 6) * 3600;
+    let g = '';
+    for (let v = Math.ceil(y0 / ys) * ys; v <= y1; v += ys) g += `<line class="h-grid" x1="${L}" x2="${W - 8}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="h-ax" x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">1e${v}</text>`;
+    for (let t = Math.ceil(x0 / xs) * xs; t <= x1; t += xs) g += `<text class="h-ax" x="${X(t).toFixed(1)}" y="${Ht - 6}" text-anchor="middle">${Math.round(t / 3600)}h</text>`;
+    const marks = M.filter(([t]) => t >= x0 && t <= x1).map(([t, k]) => `<g class="h-mark"><title>${MARK_NAMES[k]} · ${dur(t)} played</title><line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T - 2}" y2="${Ht - B}"/><text x="${X(t).toFixed(1)}" y="${T - 5}" text-anchor="middle">${k}</text></g>`).join('');
+    const pts = H.map((h) => `${X(h[0]).toFixed(1)},${Y(h[1]).toFixed(1)}`).join(' ');
+    const hov = H.map((h, i) => { const a = i ? (X(H[i - 1][0]) + X(h[0])) / 2 : L, b = i < H.length - 1 ? (X(h[0]) + X(H[i + 1][0])) / 2 : W - 8;
+      return `<rect class="h-hit" x="${a.toFixed(1)}" y="${T}" width="${Math.max(0.5, b - a).toFixed(1)}" height="${Ht - T - B}"><title>${dur(h[0])} played · Age ${roman(h[2])} · 1e${h[1].toFixed(1)} FLOP/s</title></rect>`; }).join('');
+    const end = H.at(-1);
+    out += `<figure class="hist"><figcaption class="small muted">FLOP/s over the hours you’ve played (a log scale), with your resets: S Singularity · M Migration · F fold · E Transcendence · C an ending</figcaption>
+      <svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Your FLOP per second over ${dur(x1 - x0)} of play, from 1e${H[0][1].toFixed(0)} to 1e${end[1].toFixed(0)}, with ${M.length} resets marked.">${g}${marks}<polyline class="h-line" points="${pts}"/><circle class="h-end" cx="${X(end[0]).toFixed(1)}" cy="${Y(end[1]).toFixed(1)}" r="4"/>${hov}</svg></figure>`;
+  }
+  if (runs.length >= 2) {
+    const W = 560, Ht = 130, L = 46, B = 22, T = 10, max = Math.max(...runs.map((r) => r.t), 1), bw = (W - L - 8) / runs.length;
+    const unit = max > 7200 ? 3600 : max > 120 ? 60 : 1, ys = niceStep(max / unit, 3) * unit; let g = '';   // ticks on whole minutes or hours
+    for (let v = ys; v <= max; v += ys) { const y = T + (1 - v / max) * (Ht - T - B); g += `<line class="h-grid" x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="h-ax" x="${L - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${dur(v)}</text>`; }
+    const bars = runs.map((r, i) => { const h = Math.max(1.5, (r.t / max) * (Ht - T - B)), x = L + i * bw + 1;
+      return `<g><title>Run ${s.prestige.distills - runs.length + i + 1}: ${dur(r.t)}, reached Age ${roman(r.age)}, +${num(r.gain)} Knowledge</title><rect class="h-bar" x="${x.toFixed(1)}" y="${(Ht - B - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>${bw >= 18 ? `<text class="h-ax" x="${(x + bw / 2 - 1).toFixed(1)}" y="${Ht - 7}" text-anchor="middle">${roman(r.age)}</text>` : ''}</g>`; }).join('');
+    out += `<figure class="hist"><figcaption class="small muted">Your last ${runs.length} runs, distillation to distillation: how long each took (and the age it reached, under it)</figcaption>
+      <svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Your last ${runs.length} runs took from ${dur(Math.min(...runs.map((r) => r.t)))} to ${dur(max)}.">${g}${bars}</svg></figure>`;
+  }
+  return out;
 }
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
@@ -795,6 +831,7 @@ export function paneRecords(s, ctx) {
       ${s.prestige.sings ? `<dt>Singularities</dt><dd class="mono">${s.prestige.sings}</dd>` : ''}
       <dt>Headlines seen</dt><dd class="mono">${seen}/${newsTotal} <button type="button" class="btn btn-sm" data-open="archive">Archive</button></dd>
     </dl>
+    ${historyChart(s)}
     ${s.stats.runs.length ? `<h3>Past runs</h3><table class="runs small"><tr><th>#</th><th>Length</th><th>Reached</th><th>Knowledge</th></tr>${s.stats.runs.map((x, i) => `<tr><td>${s.prestige.distills - s.stats.runs.length + i + 1}</td><td>${dur(x.t)}</td><td>Age ${x.age} · gen ${x.gen}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : ''}
     <h3>Share</h3>
     <p class="small">A picture of your civilization so far: the age, the numbers, made in your browser. <button type="button" class="btn btn-sm primary" data-open="report">📜 Civilization report</button></p>

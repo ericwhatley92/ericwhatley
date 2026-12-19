@@ -816,3 +816,17 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 @keyframes flick { from { opacity: 1; } to { opacity: .75; } }
 .cos.season-now { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { .chip :is(.bx-prop, .bx-orbit, .bx-wings .bx-wing, .bx-stars path, .bx-spark circle, .bx-disk, .bx-sway, .bx-flick) { animation: none; } }
+/* r12: your history in Records (ui/render.js historyChart) */
+.hist { margin: 6px 0 14px; }
+.hist svg { display: block; width: 100%; height: auto; }
+.hist .h-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.hist .h-end { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.hist .h-bar { fill: var(--accent); }
+.hist g:hover .h-bar { opacity: .75; }
+.hist .h-grid { stroke: var(--line); stroke-width: 1; }
+.hist .h-ax { fill: var(--muted); font: 10px ui-monospace, monospace; }
+.hist .h-mark line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.hist .h-mark text { fill: var(--fg); font: 700 10px ui-monospace, monospace; }
+.hist .h-hit { fill: transparent; }
+.hist .h-hit:hover { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.cos-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }

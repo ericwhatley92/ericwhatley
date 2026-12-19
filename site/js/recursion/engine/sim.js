@@ -11,7 +11,7 @@ import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
-import { HOLIDAYS, holidayAt } from '../content/holidays.js';
+import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
 
@@ -464,6 +464,22 @@ function arrive(s) {
 }
 function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats.computeAll += x; s.stats.computeCycle += x; }
 
+// r12: the run history for Records (ui/render.js historyChart): FLOP/s every 10 minutes of play (400 points at
+// most, the older half thinned when full), and a mark at each reset above a distillation: S Singularity,
+// M Great Migration, F fold, E Transcendence, C an ending (the cookie). Read off the counters, so no reset needs to know.
+export const HIST_EVERY = 600;
+function history(s, r) {
+  const st = s.stats, P = s.prestige, now = [P.sings, P.migrations, s.multi.folds, s.trans.eras, s.trans.depth];
+  const was = st.histC ?? now, M = (st.marks ??= []), t = Math.round(s.playT);
+  const k = now[4] > was[4] ? 'C' : now[3] > was[3] ? 'E' : now[2] > was[2] ? 'F' : now[1] > was[1] ? 'M' : now[0] > was[0] ? 'S' : null;
+  if (k) { M.push([t, k]); if (M.length > 200) M.shift(); }
+  st.histC = now;
+  const H = (st.hist ??= []);
+  if (!H.length || s.playT - H.at(-1)[0] >= HIST_EVERY) {
+    H.push([t, Math.round(Math.log10(Math.max(1, r.compute)) * 100) / 100, s.age]);
+    if (H.length > 400) st.hist = H.filter((_, i) => i >= 200 || i % 2 === 0);
+  }
+}
 function second(s, r) {
   if (s.stats.treeV !== 2) treeRefund(s);
   unstick(s);
@@ -471,6 +487,7 @@ function second(s, r) {
   // the decree, AI is now SI (ui/si.js): at the end of the AGI Age, as the Superintelligence Age begins (Eric;
   // it used to wait for Superintelligence itself, the end of Age III)
   if (s.stats.siAt == null && (s.age >= 3 || s.tech.includes('asi'))) s.stats.siAt = s.playT;
+  history(s, r);
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
   const drift = A(s, 'trustDrift');
   if (drift) s.trustBase = clamp(s.trustBase - drift / 60, 0, 100);
@@ -1348,11 +1365,20 @@ export const cosOwned = (s, id) => (COSMETICS[id]?.ach ? s.ach.includes(COSMETIC
 export function buyCosmetic(s, id) {
   const C = COSMETICS[id];
   if (!C) return 'Unknown.';
-  if (cosOwned(s, id)) return 'Owned.';
-  if (C.ach) return 'Found, not bought.';
-  if (C.season) { if (holidayAt() !== C.season) return `It comes back for ${HOLIDAYS[C.season].name}.`; }   // a holiday charm: free, while its day is on
-  else if (s.res.capital < C.cost) return 'Not enough capital.';
-  else s.res.capital -= C.cost;
+  if (C.season) {   // a holiday charm: free while its day is on, one edition a year (s.cos.years)
+    const H = holidayNow();
+    if (H?.id !== C.season) return `It comes back for ${HOLIDAYS[C.season].name}.`;
+    s.cos ??= { own: [], skin: null };
+    const Y = ((s.cos.years ??= {})[id] ??= []);
+    if (Y.includes(H.year)) return `You have this year’s already. Next one: ${HOLIDAYS[C.season].name} ${H.year + 1}.`;
+    Y.push(H.year);
+    if (s.cos.own.includes(id)) return null;
+  } else {
+    if (cosOwned(s, id)) return 'Owned.';
+    if (C.ach) return 'Found, not bought.';
+    if (s.res.capital < C.cost) return 'Not enough capital.';
+    s.res.capital -= C.cost;
+  }
   s.cos ??= { own: [], skin: null };
   s.cos.own.push(id);
   if (C.kind === 'skin') s.cos.skin = id;

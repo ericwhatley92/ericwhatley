@@ -261,6 +261,10 @@ export function validateState(s) {
   if (st.siPick !== undefined && !(st.siPick === 'now' || st.siPick === 'later') || (st.siPick !== undefined && st.siAt == null)) return 'stats';
   if (st.siNo !== undefined && !(Number.isInteger(st.siNo) && st.siNo >= 1 && st.siNo <= 20 && st.siPick !== undefined)) return 'stats';
   if (st.siNoAt !== undefined && !nn(st.siNoAt)) return 'stats';
+  if (st.hist !== undefined && !(Array.isArray(st.hist) && st.hist.length <= 400 && st.hist.every((h) => Array.isArray(h) && h.length === 3 && nn(h[0]) && fin(h[1]) && Number.isInteger(h[2])))) return 'history';
+  if (st.marks !== undefined && !(Array.isArray(st.marks) && st.marks.length <= 200 && st.marks.every((m) => Array.isArray(m) && nn(m[0]) && 'SMFEC'.includes(m[1]) && m[1].length === 1))) return 'history';
+  if (s.cos?.years !== undefined && !(s.cos.years && typeof s.cos.years === 'object' && Object.entries(s.cos.years).every(([id, Y]) => COSMETICS[id]?.season && s.cos.own.includes(id) && Array.isArray(Y) && Y.every((y) => Number.isInteger(y) && y >= 2000 && y <= 3000) && new Set(Y).size === Y.length))) return 'cosmetics';
+  if (st.histC !== undefined && !(Array.isArray(st.histC) && st.histC.length === 5 && st.histC.every(nn))) return 'history';
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 10)) return 'stats';
   if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';

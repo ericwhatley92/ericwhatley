@@ -60,9 +60,12 @@ export const HOLIDAYS = {
 export const HOLIDAY_IDS = Object.keys(HOLIDAYS);
 
 // the holiday on at `date` (a Date, default now), or null; ?holiday=<id> previews one
-export function holidayAt(date = new Date()) {
+export const holidayAt = (date = new Date()) => holidayNow(date)?.id ?? null;
+// and which year's it is ({ id, year }): New Year's Eve belongs to the year about to begin. Charms are claimed
+// once a year (content/shop.js, s.cos.years)
+export function holidayNow(date = new Date()) {
   const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('holiday');
-  if (q && HOLIDAYS[q]) return q;
+  if (q && HOLIDAYS[q]) return { id: q, year: date.getFullYear() };
   const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   for (const id of HOLIDAY_IDS) {
     const H = HOLIDAYS[id];
@@ -70,7 +73,7 @@ export function holidayAt(date = new Date()) {
       const d = H.when(y);
       if (!d) continue;
       const k = Math.round((today - d) / 864e5);
-      if (k >= H.from && k <= H.to) return id;
+      if (k >= H.from && k <= H.to) return { id, year: y };
     }
   }
   return null;
