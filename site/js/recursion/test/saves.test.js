@@ -282,6 +282,22 @@ test('the decree: AI becomes SI word by word, when the AGI Age ends', async () =
   const p = siify(text, 0.6); for (const f of [0.7, 0.9]) for (const [i, w] of p.split(' ').entries()) if (w.startsWith('SI')) ok(siify(text, f).split(' ')[i].startsWith('SI'), 'a word that flipped stays flipped');
   s.playT = at + SI_SPAN / 2; ok(Math.abs(siFrac(s) - 0.5) < 1e-9);
   ok(!Save.validateState(s), Save.validateState(s));
+  // say no, and it asks again as the drift goes on; seven noes, then the order once more with only a yes
+  const { siAsk } = await import('../ui/si.js'), { ASKS, ASK_GAP } = await import('../content/decree.js');
+  const q = clone(s); q.playT = at; eq(siAsk(q, ASKS, ASK_GAP), 0, 'the order is asked as soon as it is signed');
+  for (let k = 0; k < ASKS.length - 1; k++) {
+    q.playT = Math.max(q.playT, at + ASKS[k].at * SI_SPAN, (q.stats.siNoAt ?? 0) + ASK_GAP);
+    eq(siAsk(q, ASKS, ASK_GAP), k, `ask ${k + 1} is due`);
+    ok(ASKS[k].no && ASKS[k].no.length >= (ASKS[k - 1]?.no.length ?? 0), 'each no is longer than the last');
+    eq(S.siPick(q, 'later'), null); eq(q.stats.siNo, k + 1);
+    eq(siAsk(q, ASKS, ASK_GAP), -1, 'and then it waits');
+  }
+  ok(!Save.validateState(q), Save.validateState(q));
+  q.playT = at + SI_SPAN * 2; const last = ASKS.length - 1;
+  eq(siAsk(q, ASKS, ASK_GAP), last, 'the last ask comes even after the drift is done'); ok(!ASKS[last].no, 'with only a yes');
+  eq(S.siPick(q, 'now'), null); eq(siAsk(q, ASKS, ASK_GAP), -1); eq(siFrac(q), 1, 'yes: SI everywhere');
+  const late = clone(s); late.stats.siPick = 'later'; late.playT = at + SI_SPAN; eq(siAsk(late, ASKS, ASK_GAP), -1, 'an old no, past the drift, is never asked again');
+  const bad = clone(q); bad.stats.siNo = 0; ok(Save.validateState(bad), 'a bad count of noes is caught');
 });
 test('Age V: worlds, light-lag and The Great Migration', () => {
   const s = S.newState(9);

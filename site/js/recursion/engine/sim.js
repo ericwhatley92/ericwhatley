@@ -1358,11 +1358,14 @@ export function buyCosmetic(s, id) {
   return null;
 }
 // chip bling: wear any mix of what you own; this toggles one piece
-// the decree: accept it ('now': SI everywhere at once) or put it off ('later': it creeps in anyway). Once.
+// the decree: accept it ('now': SI everywhere at once) or put it off ('later': it creeps in anyway). Say no
+// and it asks again as the drift goes on (content/decree.js, ui/si.js siAsk): siNo counts your noes, siNoAt the last.
 export function siPick(s, pick) {
-  if (s.stats.siAt == null || s.stats.siPick) return 'Not now.';
+  const st = s.stats;
+  if (st.siAt == null || st.siPick === 'now') return 'Not now.';
   if (pick !== 'now' && pick !== 'later') return 'Unknown.';
-  s.stats.siPick = pick;
+  if (pick === 'later') { st.siNo = Math.min(20, (st.siNo ?? (st.siPick ? 1 : 0)) + 1); st.siNoAt = s.playT; }
+  st.siPick = pick;
   return null;
 }
 export function wearChip(s, id) {

@@ -259,6 +259,8 @@ export function validateState(s) {
   if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
   if (st.siPick !== undefined && !(st.siPick === 'now' || st.siPick === 'later') || (st.siPick !== undefined && st.siAt == null)) return 'stats';
+  if (st.siNo !== undefined && !(Number.isInteger(st.siNo) && st.siNo >= 1 && st.siNo <= 20 && st.siPick !== undefined)) return 'stats';
+  if (st.siNoAt !== undefined && !nn(st.siNoAt)) return 'stats';
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 10)) return 'stats';
   if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';

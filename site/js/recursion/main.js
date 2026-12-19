@@ -26,7 +26,8 @@ import { startTreeView } from './ui/treeview.js';
 import { parseSeed } from './ui/seed.js';
 import { updateFrames, flashFrames } from './ui/frames.js';
 import { drawReport, reportCaption, chipImage, GAME_URL } from './ui/report.js';
-import { siFrac, siify } from './ui/si.js';
+import { siFrac, siify, siAsk } from './ui/si.js';
+import { ASKS, ASK_GAP } from './content/decree.js';
 import { sfx, setSound } from './ui/sound.js';
 import { themeToggle } from '../lab/kit.js';
 import { store } from '../utils.js';
@@ -149,7 +150,7 @@ function frame(now) {
 let liveVals = {};
 function drawFast() {
   grandmaTick();
-  $('#decree').hidden = !(s.stats.siAt != null && !s.stats.siPick);
+  decreeTick();
   const r = S.rates(s);
   liveVals = R.live(s, r, { saved: savedAt ? `Last saved ${new Date(savedAt).toLocaleTimeString()}.` : '' });
   for (const el of $$('[data-live]')) { const v = liveVals[el.dataset.live]; if (v !== undefined && el.textContent !== v) el.textContent = v; }
@@ -511,6 +512,18 @@ function photoBox(n) {
   $('#ph-next').dataset.photo = n + 1; $('#ph-next').disabled = n >= top;
   const dlg = $('#photo'); if (!dlg.open) dlg.showModal();
 }
+// the decree, AI is now SI, as a dialog over the running game (content/decree.js): the order, and if you say no,
+// six more asks timed to the drift (ui/si.js siAsk), then the order once more with only one answer. It waits
+// for any other dialog to close first.
+function decreeTick() {
+  const dlg = $('#decree'), k = siAsk(s, ASKS, ASK_GAP);
+  if (k < 0 || dlg.open || $('dialog[open]')) return;
+  const A = ASKS[k];
+  dlg.dataset.k = k;
+  $('#dc-kicker').textContent = A.kicker; $('#dc-h').textContent = A.h; $('#dc-body').textContent = A.body;
+  $('#dc-yes').textContent = A.yes; $('#dc-no').textContent = A.no ?? ''; $('#dc-no').hidden = !A.no;
+  dlg.showModal(); $('#dc-yes').focus();
+}
 function confirmBox(title, body, yes, fn) {
   $('#cf-seed').hidden = true;
   $('#cf-h').textContent = title; $('#cf-body').textContent = body; $('#cf-yes').textContent = yes;
@@ -671,12 +684,14 @@ function wire() {
   $('#credit').addEventListener('click', () => egg('credit'));
   $('#dhome').addEventListener('click', () => setHome(!atHome));
   $('#decree').addEventListener('click', (e) => {
-    const pick = e.target.closest('[data-sipick]')?.dataset.sipick;
+    const pick = e.target.closest('[data-sipick]')?.dataset.sipick, A = ASKS[+$('#decree').dataset.k] ?? ASKS[0];
     if (!pick || S.siPick(s, pick)) return;
+    $('#decree').close();
     if (pick === 'now') { toast('Done. Every sign, menu and headline now says SI.', 'good'); sfx.upgrade(); }
-    else { toast('Bold. Noted. The style guides are coming for you anyway, one word at a time.', '', 5000); egg('nahai'); }
-    $('#decree').hidden = true; for (const k in shown) delete shown[k]; dirty = true;
+    else { toast(A.reply, '', 7000); if (s.stats.siNo === 1) egg('nahai'); }
+    for (const k in shown) delete shown[k]; dirty = true;
   });
+  $('#decree').addEventListener('cancel', (e) => e.preventDefault());   // it wants an answer
   const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); document.body.classList.toggle('scene-big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').textContent = on ? '✕ Close' : '⤢ Expand'; };
   $('#dexpand').addEventListener('click', () => expand(!$('.diorama-wrap').classList.contains('big')));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.diorama-wrap').classList.contains('big')) expand(false); });

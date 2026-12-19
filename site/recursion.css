@@ -447,9 +447,12 @@ body.scene-big .core { z-index: 61; }
 .diorama-wrap.big { position: fixed; left: 2vw; right: 2vw; top: 12vh; z-index: 60; padding: 8px 14px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6); }
 .diorama-wrap.big .diorama { height: max(calc((96vw - 30px) / 6.3), min(230px, 45vh)); max-height: 70vh; }
 .diorama-wrap.big .dtip { font-size: 14px; }
-.decree { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 8px 12px; font-size: 13.5px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
-.decree span { flex: 1 1 260px; }
-.decree[hidden] { display: none; }
+/* the decree (content/decree.js): the order, and the asking after each no; the No grows longer each time */
+.decreedlg { max-width: 480px; }
+.decreedlg h2 { margin: 2px 0 8px; }
+.dc-row { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.dc-row .btn { white-space: normal; text-align: left; line-height: 1.35; padding-block: 8px; }
+.dc-row .btn[hidden] { display: none; }
 
 /* the chip's surroundings in the later ages (ui/art.js AURA) */
 .chip .aura-orbit { stroke: var(--muted); stroke-width: 2.5; fill: var(--muted); }
