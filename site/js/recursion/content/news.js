@@ -12,6 +12,7 @@ const any = () => true;
 
 const LIST = [
   // ── milestones: Age I
+  { sec: 1 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   m('start', any, 'Year 2027: a small team plugs in Grandma’s old laptop and calls it a company.'),
   m('first_old', (s) => b(s, 'oldlaptop') >= 1, 'Startup’s entire compute budget: one laptop, borrowed from a grandmother, who would like it back by Sunday.'),
   m('old10', (s) => b(s, 'oldlaptop') >= 10, 'Lab buys every used laptop at the church rummage sale. Grandmothers report record bake-sale revenue.'),
@@ -37,6 +38,7 @@ const LIST = [
   m('regulated', (s) => s.trust < 30, 'Congress holds hearing on your company. Senator asks if the AI “has the internet on it.”'),
   m('trusted', (s) => s.trust >= 75, 'Poll: more people trust your AI than their own weather forecast.'),
   // ── milestones: Age II
+  { sec: 2 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   m('age2', (s) => s.age >= 2, 'THE AGI AGE: a model learns any job it is shown. The job market holds an emergency meeting.'),
   m('first_lab', (s) => b(s, 'lab') >= 1, 'First autonomous lab publishes 40 papers in a week. Peer reviewers request a peer review of the reviewers.'),
   m('first_factory', (s) => b(s, 'factory') >= 1, 'Robotic factory opens. Its first product is a better robotic factory.'),
@@ -46,6 +48,7 @@ const LIST = [
   m('first_fab', (s) => b(s, 'fab') >= 1, 'AI-designed chip enters production. Engineers can verify it works but not how.'),
   m('rsi', (s) => t(s, 'rsi'), 'The model improves itself overnight. In the morning, it apologizes for the noise.'),
   // ── milestones: Age III
+  { sec: 3 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   m('age3', (s) => s.age >= 3, 'THE SUPERINTELLIGENCE AGE: the model is now smarter than everyone who built it, combined. It is being very nice about it.'),
   m('first_theorem', (s) => b(s, 'theorem') >= 1, 'Theorem engine proves a 300-year-old conjecture before lunch. Mathematicians form a support group.'),
   m('first_oversight', (s) => b(s, 'oversight') >= 1, 'First Oversight Lab opens. Its staff: 40 people, 400 simpler AIs, and one very large whiteboard.'),
@@ -63,6 +66,7 @@ const LIST = [
   m('s1', (s) => s.prestige.sings >= 1, 'THE SINGULARITY: everything everyone knew is folded into a few shards of pure intelligence. Then it starts again, faster.'),
   m('s2', (s) => s.prestige.sings >= 2, 'Second Singularity. Historians give up and number the eras instead.'),
   // ── milestones: prestige-aware
+  { sec: 0 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   m('d1', (s) => D(s) >= 1, 'Lab distills everything it learned into a small, eager model and starts over. Investors confused but intrigued.'),
   m('d2', (s) => D(s) >= 2, 'Second distillation. The new model claims it “has a feeling it’s done this before.”'),
   m('d5', (s) => D(s) >= 5, 'Researchers notice the models arrive already knowing the punchlines to their own jokes.'),
@@ -93,6 +97,7 @@ const LIST = [
   a('r_mars', (s) => s.age >= 5, 'Amazin’ promises same-day delivery to Mars. Fine print: “same Martian day, give or take seven months.”'),
   a('r_stats', (s) => s.age >= 2, 'The United States of Silicon releases its jobs report. It was written, checked and leaked by a model.'),
   // ── ambient: Age I
+  { sec: 1 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   a('a_gpu', (s) => s.age === 1, 'GPU shortage enters its fourth consecutive “temporary” year.'),
   a('a_hall', (s) => s.gen >= 1, 'Chatbot confidently explains a historical event that did not happen. It is very convincing.'),
   a('a_vc', any, 'Venture capitalist describes your startup as “the Uber of thinking.” Nobody knows what this means.'),
@@ -134,6 +139,7 @@ const LIST = [
   a('a_rlhf', (s) => t(s, 'rlhf'), 'Human raters praise the model for being helpful. The model thanks them, helpfully.'),
   a('a_moe', (s) => t(s, 'moe'), 'Mixture-of-experts model consults its experts. They disagree, as experts do.'),
   // ── ambient: Age II
+  { sec: 2 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   a('a2_ubi', (s) => s.policies.includes('ubi'), 'Basic income recipients form the world’s largest book club. Membership: everyone.'),
   a('a2_acc', (s) => s.policies.includes('accelerate'), 'GDP up again. Citizens asked to “feel the growth” in a government ad.'),
   a('a2_aug', (s) => s.policies.includes('augment'), 'Augmented accountant finishes taxes in 4 seconds, spends the rest of April gardening.'),
@@ -155,6 +161,7 @@ const LIST = [
   a('a2_ask', (s) => s.age >= 2, 'World leaders ask the AGI how to achieve world peace. It asks for a few clarifying questions.'),
   a('a2_teach', (s) => s.age >= 2, 'AI tutors raise test scores everywhere. Teachers finally get to teach.'),
   // ── ambient: Age III
+  { sec: 3 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   a('a3_math', (s) => b(s, 'theorem') >= 1, 'Every unsolved problem in mathematics now has a solution. Mathematicians start a new list, mostly about feelings.'),
   a('a3_box', (s) => s.age >= 3, 'Philosophers ask the superintelligence what consciousness is. It asks them first, to be polite.'),
   a('a3_weather', (s) => s.age >= 3, 'Weather forecasts now accurate to the minute. Small talk faces an existential crisis.'),
@@ -232,6 +239,7 @@ const LIST = [
   a('a3_hn', (s) => s.age >= 3, 'Forum users debate whether the superintelligence is truly intelligent. It reads the thread and says nothing, wisely.'),
   a('a3_disp', (s) => s.age >= 3 && s.disp >= 70, 'The 40-hour work week becomes the 4-hour work week, then a hobby.'),
   // ── ambient: the shelf, sparks, the old laptop
+  { sec: 0 },   // r12: the age these are written for, for the archive's grouping (s.news.at records it for real from r12 on)
   a('u_grandma', (s) => b(s, 'oldlaptop') >= 1, 'Grandma’s old laptop still has her solitaire high score on it. The model refuses to beat it.'),
   a('u_toolbar', (s) => b(s, 'oldlaptop') >= 5, 'Old laptops found running seven browser toolbars each. Engineers remove six, out of respect.'),
   a('u_mouse', (s) => s.up.includes('k_mouse'), 'Lab spends its seed round on a really good mouse. Investors, privately, understand.'),
@@ -285,6 +293,8 @@ const WHERE = {
   a6_stellar: 'system:sun', a6_swarm: 'system:sun', a6_shade: 'system:sun', a6_lifter: 'system:sun', a6_half: 'system:sun', a6_layer: 'system:sun', g_star: 'system:sun', g_shell: 'system:sun',
   a7_cosmic: 'galaxy:sol', g_probe: 'galaxy:sol', g_bh: 'galaxy:bh', a7_lost: 'galaxy:m_filter',
 };
+{ let a = 0; for (const n of LIST) if ('sec' in n) a = n.sec; else if (a) n.age = a; for (let i = LIST.length - 1; i >= 0; i--) if ('sec' in LIST[i]) LIST.splice(i, 1); }   // n.age: its section's age, or none
+for (const n of LIST) { const k = !n.age && /s\.age\s*(?:>=|===)\s*(\d+)/.exec(String(n.when)); if (k) n.age = +k[1]; }   // or the age its condition names
 for (const n of LIST) if (WHERE[n.id]) n.where = WHERE[n.id];
 
 export const NEWS = Object.fromEntries(LIST.map((n) => [n.id, n]));

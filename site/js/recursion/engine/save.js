@@ -293,6 +293,7 @@ export function validateState(s) {
   const simId = (id) => { const m = /^sim:(\d+):(\d+)$/.exec(id); return !!m && +m[1] < SIM_NEWS.length; };
   const newsId = (id) => typeof id === 'string' && (Object.hasOwn(NEWS, id) || /^ev:\w+:\d$/.test(id) || /^ach:\w+$/.test(id) || simId(id));
   if (!N || !fin(N.next) || !Array.isArray(N.queue) || !N.queue.every(newsId) || !idsOf(N.recent, NEWS) || !idsOf(N.seen, NEWS) || (N.cur !== null && (!newsId(N.cur?.id) || !fin(N.cur.t)))) return 'news';
+  if (N.at !== undefined && !(N.at && typeof N.at === 'object' && !Array.isArray(N.at) && Object.entries(N.at).every(([id, a]) => Object.hasOwn(NEWS, id) && Number.isInteger(a) && a >= 1 && a <= 12))) return 'news';
   const E = s.events;
   if (!E || !fin(E.next) || (E.active !== null && !Object.hasOwn(EVENTS, E.active)) || !idsOf(E.done, EVENTS) || typeof E.last !== 'object' || E.last === null
     || Object.entries(E.last).some(([id, i]) => !Object.hasOwn(EVENTS, id) || !Number.isInteger(i) || i < 0 || i >= EVENTS[id].choices.length)) return 'events';

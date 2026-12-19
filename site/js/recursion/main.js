@@ -597,6 +597,7 @@ function wire() {
     else if (d.buyn) { settings.buyN = d.buyn === 'max' ? 'max' : +d.buyn; saveSettings(); dirty = true; }
     else if ('train' in d) act(S.train);
     else if (d.research) act(S.research, d.research);
+    else if (d.archage) openArchive(d.archage === 'all' ? 'all' : +d.archage);
     else if (d.mapgo) { $('#archive').close(); mapCtl.openAt(d.mapgo); }
     else if (d.techpick) { labPick = d.techpick; dirty = true; }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
@@ -756,10 +757,19 @@ function openHelp() { $('#glossary').innerHTML = shown.glossary = R.glossaryList
 // what a word means (a readout's name, or the glossary in How to play); kept live while it's open
 let termOpen = null;
 function openTerm(id) { termOpen = id; $('#term-body').innerHTML = siify(R.termCard(s, id), siFrac(s)); if (!$('#term').open) $('#term').showModal(); }
-function openArchive() {
-  const ids = s.news.seen.filter((id) => NEWS[id]);
-  $('#archive-list').innerHTML = ids.map((id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}${NEWS[id].where ? ` <button type="button" class="btn btn-sm archive-map" data-mapgo="${NEWS[id].where}">Show on map</button>` : ''}</li>`).join('') || '<li>Nothing yet.</li>';
-  $('#archive').showModal();
+// r12: grouped by the age you saw each in (s.news.at; older sightings, by the age it was written for), and filterable by age;
+// in each, the order you saw them, the latest last
+let archAge = 'all';
+function openArchive(age = archAge) {
+  archAge = age;
+  const ids = s.news.seen.filter((id) => NEWS[id]), ageOf = (id) => s.news.at?.[id] ?? NEWS[id].age ?? 0;
+  const ages = [...new Set(ids.map(ageOf))].sort((a, b) => a - b);
+  if (archAge !== 'all' && !ages.includes(archAge)) archAge = 'all';
+  const name = (a) => (a ? `Age ${R.roman(a)}` : 'Undated');
+  $('#archive-filter').innerHTML = ['all', ...ages].map((a) => `<button type="button" class="btn btn-sm ${a === archAge ? 'primary' : ''}" data-archage="${a}" aria-pressed="${a === archAge}">${a === 'all' ? `All · ${ids.length}` : `${name(a)} · ${ids.filter((id) => ageOf(id) === a).length}`}</button>`).join('');
+  const li = (id) => `<li>${R.esc(siify(NEWS[id].text, siFrac(s)))}${NEWS[id].where ? ` <button type="button" class="btn btn-sm archive-map" data-mapgo="${NEWS[id].where}">Show on map</button>` : ''}</li>`;
+  $('#archive-list').innerHTML = (archAge === 'all' ? ages : [archAge]).map((a) => `<li class="arch-age"><h3>${name(a)}${a ? ` · ${R.esc(AGES[a]?.name ?? '')}` : ' <span class="small muted">(seen before the archive kept ages)</span>'}</h3><ol>${ids.filter((id) => ageOf(id) === a).map(li).join('')}</ol></li>`).join('') || '<li>Nothing yet.</li>';
+  if (!$('#archive').open) $('#archive').showModal();
   $('#archive-list').lastElementChild?.scrollIntoView({ block: 'end' });   // the latest headline, at the bottom: why you'd open it
 }
 // a Conjecture's result: a pop-up kept (in this browser) until you close it, so it's waiting if you weren't here

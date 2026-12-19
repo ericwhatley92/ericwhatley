@@ -830,3 +830,7 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .hist .h-hit { fill: transparent; }
 .hist .h-hit:hover { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
 .cos-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.arch-filter { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.archive > .arch-age { list-style: none; margin-left: -1.2em; }
+.archive > .arch-age > h3 { margin: 10px 0 4px; font-size: .85rem; color: var(--muted); }
+.archive > .arch-age > ol { padding-left: 1.4em; }

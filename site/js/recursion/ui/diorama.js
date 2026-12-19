@@ -373,7 +373,13 @@ export function startDiorama(canvas, read, opts = {}) {
       if (top >= 5) { box(fx + 3, fy - 15, 11, 7, '#c1502e'); box(fx + 4, fy - 14, 4, 2, '#fff'); }
       hit('fridge', fx - 1, fy - 55, 26, 56);
     }
-    if (hol) { const k = 1.35, x = W * 0.715; c.save(); c.translate(x, fy + 1); c.scale(k, k); c.translate(-x, -fy - 1); HA.floor(G, hol, x); c.restore(); HA.garland(G, hol); }   // Grandma decorates for the day
+    if (hol) {   // Grandma decorates for the day: the painted piece and swags (pack 18: room/h-<id>, g-<id>), else the drawn ones
+      const x = W * 0.715, fp = pic(`h-${hol}`), gp = pic(`g-${hol}`);
+      if (fp) { const ar = fp.naturalWidth / fp.naturalHeight, h = Math.min(50, 54 / ar), w = h * ar; c.drawImage(fp, x - w / 2, fy + 2 - h, w, h); }
+      else { const k = 1.35; c.save(); c.translate(x, fy + 1); c.scale(k, k); c.translate(-x, -fy - 1); HA.floor(G, hol, x); c.restore(); }
+      if (gp) { const n = Math.max(2, Math.round(W / 170)), tw = W / n, th = tw * gp.naturalHeight / gp.naturalWidth; for (let i = 0; i < n; i++) c.drawImage(gp, i * tw, -1, tw + 0.5, th); }
+      else HA.garland(G, hol);
+    }
     if (visit == null) { granny(W * 0.5, fy, t, false); hit('granny', W * 0.5 - 9, fy - 32, 18, 32); }
   }
   // ── outside: the skyline

@@ -581,7 +581,8 @@ function queueNews(s, id) {
 }
 function news(s) {
   const N = s.news;
-  for (const n of MILESTONES) if (!N.seen.includes(n.id) && n.when(s)) { N.seen.push(n.id); queueNews(s, n.id); }
+  const saw = (id) => { N.seen.push(id); (N.at ??= {})[id] = s.age; };   // r12: and the age you saw it in, for the archive
+  for (const n of MILESTONES) if (!N.seen.includes(n.id) && n.when(s)) { saw(n.id); queueNews(s, n.id); }
   if (s.t < N.next) return;
   let id = N.queue.shift();
   if (!id) {
@@ -593,7 +594,7 @@ function news(s) {
       id = pick(s.rng, pool).id;
       N.recent.push(id);
       if (N.recent.length > 12) N.recent.shift();
-      if (!N.seen.includes(id)) N.seen.push(id);
+      if (!N.seen.includes(id)) saw(id);
     }
   }
   N.cur = { id, t: s.t };
@@ -1118,6 +1119,10 @@ export function setLaws(s, ids) {
 // the Ruleset is open (a new Era, or a fold with Amendments) with room for Laws you know: auto-distill doesn't
 // take the first distillation, which would close it, till you fill it or keep it (Eric: it closed in seconds, and
 // he'd never written one). Not with the Machine on "every": it Transcends by itself, and mustn't stall overnight
+// r12: the Last Age: auto-distill and the Machine wait, through the hour The Last Proof needs and after it, until you
+// take the cookie (Eric's save reached the Last Age in seconds and auto-distill threw it away inside half an hour;
+// held, it proved The Last Proof in 45 min and the Machine folded the ending away the next second)
+export const lastStand = (s) => s.age >= 10 && !s.trans.conj;
 export const rulesetWait = (s) => { const T = s.trans; return T.write && T.eras > 0 && !T.conj && T.machine.preset !== 'every' && T.active.length < Math.min(lawSlots(s), T.known.length); };
 export function keepLaws(s) {
   if (!s.trans.write) return 'The Ruleset is already set for this universe.';
@@ -1683,7 +1688,7 @@ function automate(s, r) {
   if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj && machine(s)) return;
   if (A_.distill && autoOpen(s, 'distill')) {
     const k = knowledgePending(s);
-    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll) && (A_.peak === false || pastPeak(s, k, r)) && !rulesetWait(s)) distill(s);
+    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll) && (A_.peak === false || pastPeak(s, k, r)) && !rulesetWait(s) && !lastStand(s)) distill(s);
   }
 }
 
@@ -1698,6 +1703,7 @@ export function setMachine(s, key, val) {
   return null;
 }
 function machine(s) {
+  if (lastStand(s)) return false;
   const MC = s.trans.machine, P = s.prestige, lvl = MACHINE_OPTS.preset.indexOf(MC.preset);
   // every preset climbs, but only below the Cosmic Age: past it the run is on its way to The Local Mind
   if (s.age < 7 && has(s, 'solarmind') && legacyGain(s) >= Math.max(1, MC.migAt * P.legacyAll) && !greatMigration(s)) return true;
