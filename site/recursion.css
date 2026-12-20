@@ -954,3 +954,9 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .ach-ic.own.t5::after { content: '✦'; position: absolute; left: 4px; top: 2px; font-size: 10px; color: #fff; text-shadow: 0 0 4px #bdf1ff; animation: aisparkle 2.4s ease-in-out infinite; pointer-events: none; }
 @keyframes aisparkle { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .ach-ic.own.t6 img, .ach-ic.own.t6 .ai-g, .ach-ic.own.t5::after { animation: none; } }
+
+/* r13: the Machine says what it will do */
+.mc-expect { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--accent, #7aa2ff); background: rgba(127,127,127,.08); border-radius: 6px; }
+.mc-expect ul { margin: 4px 0; padding-left: 18px; }
+.mc-expect li { margin: 2px 0; }
+.mc-expect p { margin: 2px 0 0; }

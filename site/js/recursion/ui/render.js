@@ -666,14 +666,33 @@ function dailyCard(s) {
         <dt>Pays</dt><dd><span class="th-prize">+1 Axiom</span> and a day on your streak. ${Y.proved ? `<span class="muted">Streak: ${Y.streak} day${Y.streak === 1 ? '' : 's'} (best ${Y.best}), ${Y.proved} proved.</span>` : '<span class="muted">Prove one tomorrow too for a streak.</span>'}</dd></dl></div>`;
 }
 const MACHINE_LABEL = { off: 'Off', climb: 'Keep climbing: Singularities and Migrations', fold: 'Fold when ready: and folds, and Universal nodes', every: 'Every layer: and Transcends' };
+// what each Machine setting does, said for the exact combination chosen (Eric: "each combination of 'the machine'
+// automation should have an explanation of what to expect")
+function machineExpect(s) {
+  const MC = s.trans.machine, lvl = S.MACHINE_OPTS.preset.indexOf(MC.preset), stop = MC.end === 'cookie', li = (t) => `<li>${t}</li>`;
+  const distill = s.auto.distill ? 'Auto-distill (the switch above) keeps distilling each run.' : 'Auto-distill is off, so each run waits for you to distill it.';
+  if (lvl === 0) return [li('Nothing resets by itself: you press Singularity, Migration, Fold and Transcend.'), li(distill),
+    li('A run goes as far as you take it. In Age X it waits for The Last Proof and the cookie; a universe that runs out first goes into the long dark.')];
+  const out = [li(`<b>Climbs:</b> takes a Singularity once it would give ×${MC.singAt} the Shards you’ve ever earned, and a Great Migration at ×${MC.migAt} the Legacy, but only before Age VII (the Cosmic Age). After that the run goes on toward The Local Mind.`), li(distill)];
+  if (lvl === 1) return [...out, li('<b>Never folds or Transcends.</b> Every run climbs on to Age X, where the Machine stops: The Last Proof takes about an hour, then the cookie waits for you to take it. A universe that runs out first goes into the long dark.'),
+    li('<b>Expect:</b> one long run per universe, ending at the cookie. Good for chasing endings; you fold by hand.')];
+  out.push(li(`<b>Folds:</b> buys the cheapest Universal node whenever it can, and folds (focus: ${esc(FOCUS[MC.focus].name)}) once The Local Mind is researched, every galaxy is reached and no seed ship is still flying.`));
+  out.push(stop
+    ? li('<b>Stop for the cookie is ticked:</b> a run that reaches Age X before its fold stops there. The Machine does nothing more until you take the cookie (after The Last Proof, about an hour). A heat death there folds instead.')
+    : li('<b>Stop for the cookie is off:</b> in Ages IX and X it folds as soon as a fold pays, without waiting for the galaxies, so no run reaches The Last Proof. No endings and no cookies, but it never stops for you. A run that already ended stays yours.'));
+  if (lvl === 2) return [...out, li(stop ? '<b>Expect:</b> universes folded one after another, until a run gets to Age X first; then it waits for you. Transcending is yours to press.' : '<b>Expect:</b> universes folded one after another, all night, never waiting. Transcending is yours to press.')];
+  out.push(li(`<b>Transcends:</b> once you have The Proof and Transcending would give ${MC.transAt} Axiom${MC.transAt === 1 ? '' : 's'} or more. Each new Era keeps your Ruleset as it is (you can still change it until the first distillation, but auto-distill won’t wait for you to).`));
+  return [...out, li(stop ? '<b>Expect:</b> it climbs, folds and Transcends through whole Eras by itself, until a run gets to Age X; then it waits for you to take the cookie.' : '<b>Expect:</b> it climbs, folds and Transcends through whole Eras by itself and never waits for you, but never reaches an ending.')];
+}
 function machineCard(s) {
   const MC = s.trans.machine, sel = (k, label, fmt) => `<label class="small">${label} <select data-machine="${k}">${S.MACHINE_OPTS[k].map((v) => `<option value="${v}"${v === MC[k] ? ' selected' : ''}>${esc(fmt(v))}</option>`).join('')}</select></label>`;
   const lvl = S.MACHINE_OPTS.preset.indexOf(MC.preset);
-  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; every setting is a choice from a list. It climbs only below the Cosmic Age (past that, the run is on its way to The Local Mind), folds once every galaxy is reached, and never touches a Conjecture. <b>Where the cookie comes from:</b> not from Transcending (that ends an Era for Axioms) but from the end of a run: The Last Proof in the Last Age, Age X. A run that climbs that far gets there with any preset. With <b>Stop for the cookie</b> ticked, the Machine stops there and waits for you to take it. Untick it and the Machine keeps folding through Ages IX and X instead, so it never waits on you, but no run reaches an ending (one that already has stays yours).</p>
+  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; the box below says what it will do. <b>Where the cookie comes from:</b> not from Transcending (that ends an Era for Axioms) but from the end of a run: The Last Proof in the Last Age, Age X.</p>
     <div class="machine">${sel('preset', 'Preset', (v) => MACHINE_LABEL[v])}
       ${lvl >= 1 ? sel('singAt', 'Singularity at', (v) => `×${v} the Shards earned`) + sel('migAt', 'Migration at', (v) => `×${v} the Legacy earned`) : ''}
       ${lvl >= 2 ? sel('focus', 'Fold with focus', (v) => FOCUS[v].name) + `<label class="small"><input type="checkbox" data-machine="end" data-on="cookie" data-off="fold"${MC.end === 'cookie' ? ' checked' : ''}> Stop for the cookie <span class="muted">(${MC.end === 'cookie' ? 'waits at Age X for you' : 'off: keeps folding, no endings'})</span></label>` : ''}
-      ${lvl >= 3 ? sel('transAt', 'Transcend at', (v) => `${v} Axiom${v === 1 ? '' : 's'} or more`) : ''}</div>`;
+      ${lvl >= 3 ? sel('transAt', 'Transcend at', (v) => `${v} Axiom${v === 1 ? '' : 's'} or more`) : ''}</div>
+    <div class="mc-expect small"><b>What to expect with these settings</b><ul>${machineExpect(s).join('')}</ul><p class="muted">It never touches a Conjecture.</p></div>`;
 }
 function lawCard(s, id, on, can) {
   const L = LAWS[id];
