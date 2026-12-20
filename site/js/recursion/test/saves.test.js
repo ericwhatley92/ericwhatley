@@ -14,7 +14,7 @@ import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, TREES } from '../content/tree.js';
 import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN, GALAXY_IDS } from '../content/ages.js';
-import { LAWS, THEOREMS } from '../content/transcendence.js';
+import { LAWS, THEOREMS, LAW_IDS, HARMONIES, HARMONY_IDS, ENDINGS } from '../content/transcendence.js';
 import { ACHIEVEMENTS, ACH_IDS, DISC_IDS, achCount } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
@@ -833,6 +833,18 @@ test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending 
   const bad2 = structuredClone(s); bad2.cosmos.entropy = 120; eq(Save.validateState(bad2), 'entropy');
   const bad4 = structuredClone(s); bad4.trans.conj.held.cosmos.hold = 5; bad4.trans.conj.held.cosmos.dark = 1; ok(/universe set aside: entropy/.test(Save.validateState(bad4) ?? ''), Save.validateState(bad4));
   const bad3 = structuredClone(s); bad3.trans.conj = null; bad3.cosmos.entropy = 120; eq(Save.validateState(bad3), 'entropy');
+});
+test('every ending can be reached, and each one not seen says how', () => {
+  const s = webReady(), T = s.trans;
+  const want = { bare: [] };
+  for (const d of ['light', 'matter', 'time', 'mind', 'entropy', 'chance']) want[d] = LAW_IDS.filter((id) => LAWS[id].d === d).slice(0, 1);
+  // six Harmonies outrank every domain
+  want.chord = [...new Set(HARMONY_IDS.slice(0, 6).flatMap((h) => HARMONIES[h].laws))];
+  for (const [e, laws] of Object.entries(want)) { T.active = laws; eq(S.endingOf(s), e, e); }
+  eq(Object.keys(want).sort(), Object.keys(ENDINGS).sort(), 'all eight covered');
+  for (const e of Object.keys(ENDINGS)) ok(ENDINGS[e].how?.length > 10, `${e} says how`);
+  T.active = [want.time[0], want.light[0]]; eq(S.endingOf(s), 'light', 'a tie goes A–Z');
+  ok(Object.values(NEWS).some((n) => n.id === 'p_lean' || n === NEWS.p_lean), 'a headline points the way');
 });
 test('clicking off never strands a run: Hands off kept through a fold, and The Uncomputable, start with a laptop', async () => {
   // the bot found it: Hands off is a keystone, kept through a fold, but Warm start before it isn't

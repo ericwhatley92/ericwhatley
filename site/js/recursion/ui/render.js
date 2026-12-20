@@ -664,6 +664,26 @@ function lawCard(s, id, on, can) {
   return `<button type="button" class="law${on ? ' on' : ''}" data-law="${id}" ${can ? '' : 'disabled'} aria-pressed="${on}" title="${esc(`${L.up}. Price: ${L.price}.`)}">
     <b>${esc(L.name)}</b><span class="l-up">▲ ${esc(L.up)}</span><span class="l-price">▼ ${esc(L.price)}</span></button>`;
 }
+// r12: pointers to the eight endings (Eric: "how do you know how to unlock endings?"). The Ruleset says where
+// the Laws in force lead, and the endings not seen yet show as ??? with how to reach them.
+function endingsSeen(s) {
+  const T = s.trans, ids = Object.keys(ENDINGS);
+  if (!T.eras && !T.endings.length) return '';
+  return `<p class="small endings">Endings seen (${T.endings.length}/${ids.length}): ${ids.map((e) => T.endings.includes(e)
+    ? `<span class="harm on" title="${esc(ENDINGS[e].text)}">${esc(ENDINGS[e].name)}</span>`
+    : `<span class="harm unseen" title="Not seen yet. Reach the kitchen with ${esc(ENDINGS[e].how)}.">??? · ${esc(ENDINGS[e].how)}</span>`).join(' ')}</p>`;
+}
+function endingAhead(s) {
+  const T = s.trans, e = S.endingOf(s), E = ENDINGS[e], on = S.harmoniesOn(T).length, n = {};
+  for (const id of T.active) { const d = LAWS[id]?.d; if (d) n[d] = (n[d] ?? 0) + 1; }
+  const top = Math.max(0, ...Object.values(n)), tied = DOMAIN_IDS.filter((d) => n[d] === top);
+  const lean = DOMAIN_IDS.filter((d) => n[d]).map((d) => `${DOMAINS[d].icon} ${n[d]}`).join(' · ');
+  const why = e === 'bare' ? 'no Laws in force at all' : e === 'chord' ? `${on} Harmonies in force (six or more outranks every domain)`
+    : `most Laws in ${DOMAINS[e].icon} ${DOMAINS[e].name} (${lean})${tied.length > 1 ? `: a tie, which goes to the first in A–Z order` : ''}`;
+  const chord = e !== 'chord' && on ? ` ${on}/6 Harmonies in force for The Whole Song.` : '';
+  const left = Object.keys(ENDINGS).length - T.endings.length;
+  return `<p class="small ending-ahead">🍪 <b>Where this Ruleset ends:</b> <b>${esc(E.name)}</b>${T.endings.includes(e) ? ' (seen)' : ' <span class="new-end">new</span>'}, from ${why}.${chord}${left ? ` ${left} ending${left === 1 ? '' : 's'} still to find: “Endings seen”, above, says how to reach each.` : ' Every ending seen.'}</p>`;
+}
 function transBox(s) {
   const T = s.trans, ready = s.tech.includes(PROOF.tech), g = S.axiomGain(s), slots = S.lawSlots(s), can = T.eras > 0 && T.write && !T.conj;
   const head = `<p class="kicker">Prestige · layer 5 of 5</p><h2>Transcendence</h2>`;
@@ -693,14 +713,14 @@ function transBox(s) {
       <p class="small">Transcend: end this Era. Everything a fold resets goes, and Universal Knowledge and its tree too. You keep the Multiverse’s universes, Axioms and their tree, the Laws you know, the Theorems you’ve proved, achievements and discoveries. Then write the laws of physics for the next Era.</p>
       ${kitchenCard(s)}
       <p>Axioms: <b class="mono">${num(T.axioms, 0)}</b> to spend · <b class="mono">${num(T.axiomsAll, 0)}</b> earned · ${T.eras} Era${T.eras === 1 ? '' : 's'} transcended${T.depth ? ` · <b>${T.depth} Recursion${T.depth === 1 ? '' : 's'} deep</b> (Axioms ×${1 + T.depth / 2})` : ''}</p>
-      ${T.endings.length ? `<p class="small">Endings seen (${T.endings.length}/${Object.keys(ENDINGS).length}): ${T.endings.map((e) => `<span class="harm on" title="${esc(ENDINGS[e].text)}">${esc(ENDINGS[e].name)}</span>`).join(' ')}</p>` : ''}
+      ${endingsSeen(s)}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
       ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree']])}
       ${part.trans === 'rules' ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? `<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.${S.rulesetWait(s) && s.auto.distill ? ' <b>Auto-distill waits</b> until it’s full, or you keep it as it is.' : ''} <button type="button" class="btn btn-sm" data-keeplaws>Keep this Ruleset</button>` : (T.active.length < slots ? `<b>${slots - T.active.length} empty clause${slots - T.active.length === 1 ? '' : 's'}</b>: fill ${slots - T.active.length === 1 ? 'it' : 'them'} any time. ` : '') + 'Set for this universe: changing a Law waits for your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>
-      <div class="domains">${domains}</div>${harm}
+      ${endingAhead(s)}<div class="domains">${domains}</div>${harm}
       <p class="small muted">The Machine, which runs the resets for you, is on the Automation tab.</p>` : ''}
       ${part.trans === 'theorems' ? `${dailyCard(s)}
       <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Reach the goal to prove the tier: ${AXIOMS.perProof} Axioms at your next Transcendence, and a reward that stays. Abandon whenever you like; nothing is lost.</p>

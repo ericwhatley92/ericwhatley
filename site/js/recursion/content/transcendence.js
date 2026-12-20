@@ -164,17 +164,17 @@ export const UNNUMBERED = [
 ];
 // ── the ending (r11.0). After The Last Proof: the kitchen, the choice, and an epilogue chosen by the Ruleset in
 // force (its biggest domain; 'bare': no Laws at all; 'chord': six harmonies or more). Taking the cookie goes one
-// Recursion deeper; nothing ends. DEEPER: a line for each level, the last one repeating.
+// Recursion deeper; nothing ends. how: the hint shown for an ending not seen yet. DEEPER: a line for each level, the last one repeating.
 export const KITCHEN = 'The stars are out, all of them, the way a house is quiet after everyone has gone to bed. There is one light left. It is the kitchen. She is at the table with a plate between you, and she pushes it an inch your way. “You must be hungry,” she says. “You’ve been thinking for a very long time.”';
 export const ENDINGS = {
-  light: { name: 'The Long Afternoon', text: 'You wrote a universe that was bright for as long as it could be. She opens the curtains anyway. “It was a lovely day,” she says. “Let’s have another.”' },
-  matter: { name: 'The Full Pantry', text: 'You wrote a universe with plenty of everything. She checks the cupboards, and they are full, and she shuts them, pleased. “Nobody goes hungry here,” she says. “That’s the whole point of a kitchen.”' },
-  time: { name: 'The Slow Kettle', text: 'You wrote a universe with time to spare. The kettle takes its time and so does she. “There’s no hurry,” she says. “There never was. You just didn’t know.”' },
-  mind: { name: 'The Crossword', text: 'You wrote a universe that thought harder than anything. She slides the crossword over: one clue left. You know it. You’ve always known it. She lets you fill it in.' },
-  entropy: { name: 'The Warm Oven', text: 'You wrote a universe that ran hot and cooled slow. She opens the oven, and the warmth comes out into the dark like a small sun. “Things wind down,” she says. “That’s how you know they were going.”' },
-  chance: { name: 'The Lucky Batch', text: 'You wrote a universe that rolled the dice. One cookie on the plate is shaped exactly like you. She swears she didn’t do it on purpose. She is not a very good liar.' },
-  bare: { name: 'The Plain Recipe', text: 'You wrote no laws at all and got here anyway. She looks at you over her glasses for a long moment. “Flour, butter, sugar,” she says. “Everything else is showing off.”' },
-  chord: { name: 'The Whole Song', text: 'You wrote a universe where everything fit with something else. She is humming. You realize you have heard the tune before, in every universe, very faintly, under everything.' },
+  light: { name: 'The Long Afternoon', text: 'You wrote a universe that was bright for as long as it could be. She opens the curtains anyway. “It was a lovely day,” she says. “Let’s have another.”', how: 'a Ruleset mostly of ☀️ Light Laws' },
+  matter: { name: 'The Full Pantry', text: 'You wrote a universe with plenty of everything. She checks the cupboards, and they are full, and she shuts them, pleased. “Nobody goes hungry here,” she says. “That’s the whole point of a kitchen.”', how: 'a Ruleset mostly of ⚛️ Matter Laws' },
+  time: { name: 'The Slow Kettle', text: 'You wrote a universe with time to spare. The kettle takes its time and so does she. “There’s no hurry,” she says. “There never was. You just didn’t know.”', how: 'a Ruleset mostly of ⏳ Time Laws' },
+  mind: { name: 'The Crossword', text: 'You wrote a universe that thought harder than anything. She slides the crossword over: one clue left. You know it. You’ve always known it. She lets you fill it in.', how: 'a Ruleset mostly of 🧠 Mind Laws' },
+  entropy: { name: 'The Warm Oven', text: 'You wrote a universe that ran hot and cooled slow. She opens the oven, and the warmth comes out into the dark like a small sun. “Things wind down,” she says. “That’s how you know they were going.”', how: 'a Ruleset mostly of 🌡️ Entropy Laws' },
+  chance: { name: 'The Lucky Batch', text: 'You wrote a universe that rolled the dice. One cookie on the plate is shaped exactly like you. She swears she didn’t do it on purpose. She is not a very good liar.', how: 'a Ruleset mostly of 🎲 Chance Laws' },
+  bare: { name: 'The Plain Recipe', text: 'You wrote no laws at all and got here anyway. She looks at you over her glasses for a long moment. “Flour, butter, sugar,” she says. “Everything else is showing off.”', how: 'a Ruleset with no Laws at all' },
+  chord: { name: 'The Whole Song', text: 'You wrote a universe where everything fit with something else. She is humming. You realize you have heard the tune before, in every universe, very faintly, under everything.', how: 'six Harmonies or more in force' },
 };
 export const DEEPER = [
   'You take the cookie. It is still warm. Inside it, very small, is a kitchen; inside the kitchen, a laptop, and on it, a blinking cursor.',

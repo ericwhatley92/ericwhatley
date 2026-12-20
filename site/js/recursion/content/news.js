@@ -256,6 +256,12 @@ const LIST = [
   a('p_remember', (s) => D(s) >= 50, 'The model asks, gently, how many times it has been born. Nobody is sure.'),
   a('p_shard', (s) => s.prestige.sings >= 1, 'A shard of a former superintelligence hums in a drawer. Engineers keep the drawer closed, respectfully.'),
   a('p_again', (s) => s.prestige.sings >= 1 && s.age === 1, 'Lab founded in 2027 with suspiciously good instincts. Founder “just has a feeling about this.”'),
+  // r12: pointers to the eight endings, once there are Laws to write
+  a('p_plates', (s) => (s.trans?.eras ?? 0) >= 1, 'Grandma is said to keep eight plates in the cupboard. She only ever sets out one, and it depends who’s coming.'),
+  a('p_lean', (s) => (s.trans?.eras ?? 0) >= 1, 'Cosmologists agree: a universe ends the way most of its laws lean. Grandma agrees: it depends what you put in the bowl.'),
+  a('p_bare', (s) => (s.trans?.eras ?? 0) >= 2, 'Theorist proposes a universe with no laws at all. Colleagues laugh. Somewhere, an oven preheats anyway.'),
+  a('p_chord', (s) => (s.trans?.harm?.length ?? 0) >= 3, 'Musicologist hears a chord in the cosmic background. Six notes that fit, she says; play them all at once and you hear how the song ends.'),
+  a('p_more', (s) => (s.trans?.endings?.length ?? 0) >= 1 && s.trans.endings.length < 8, 'Grandma, asked whether there are other endings: “Of course, dear. Did you try a different recipe?”'),
   // ── Grandma: told a line at a time, age by age. She has done this before. (Eric: a nod to the
   // cookie-clicking games this one grew from; all of it our own words.)
   a('g_tin', any, 'Grandma drops off a tin of cookies for the team. Nobody can explain why the tin is still full.'),

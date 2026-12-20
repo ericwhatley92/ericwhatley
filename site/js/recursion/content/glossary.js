@@ -61,7 +61,7 @@ export const GLOSSARY = {
     does: ['Maxwell’s Demons slow it (×0.95 each); Reversible Computers make compute that adds none.', 'It stays through distillations, Singularities and Migrations; a fold or a Transcendence starts it at 0.', 'In the Last Age it rises three times as fast, and the stars go out: hold it under 99% for an hour to prove The Last Proof.'] },
   recursion: { name: 'A Recursion deeper', age: 10,
     what: 'After The Last Proof, Grandma’s kitchen. Take the cookie to go one Recursion deeper: a Transcendence with Axioms ×2. Or not yet: keep playing; the kitchen waits.',
-    does: ['Each level deep: every Axiom gain ×(1 + depth ÷ 2), and one more Theorem tier to prove.', 'Your Ruleset chooses the ending you see; there are eight.', 'Nothing is wiped that a Transcendence doesn’t wipe. It goes on as far as you do.'] },
+    does: ['Each level deep: every Axiom gain ×(1 + depth ÷ 2), and one more Theorem tier to prove.', 'Your Ruleset chooses the ending you see; there are eight. Six follow the domain most of your Laws are in (a tie goes to the first in A–Z order); one is for no Laws at all; one is for six Harmonies or more in force, which outranks the rest.', 'The Ruleset part of the Transcendence tab says which ending the Laws in force lead to, and lists the ones still to find.', 'Nothing is wiped that a Transcendence doesn’t wipe. It goes on as far as you do.'] },
   knowledge: { name: 'Knowledge', age: 1,
     what: 'What you keep when you distill (the Prestige tab): a smaller model that remembers what the big one learned.',
     does: ['Each point earned this cycle: compute +2%, up to 1,000 points; past that the bonus grows with the square root.', 'It moves the data wall out.', 'It buys specialization nodes and automation.'] },
