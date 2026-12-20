@@ -482,3 +482,11 @@ a new setting, *At the Last Ages*: **Stop for the cookie** (as before: the Machi
 run that gets there goes on to The Last Proof) or **Fold them too** (it folds in Ages IX and X as soon as a
 fold pays, without waiting for the galaxies, so no run reaches the ending; one that already has stays yours).
 
+**r13.0, the same day: a checkbox, and swapping Laws in a full Ruleset.** Eric: "I also still don't understand
+what setting to use to not get stuck on the cookie. maybe stopping for the cookie should be a checkbox?" It is
+now: **Stop for the cookie**, ticked by default (the Machine waits at Age X for you); unticked it keeps folding
+(the same `end: 'cookie' | 'fold'` in the save, so no migration). And "still unable to change my ruleset after
+getting a cookie": his save came through the cookie with the Ruleset open and full (6 of 6), and a full Ruleset
+greyed out every Law not in it, so it looked locked. While it can be written every known Law is now clickable;
+picking one when it's full says to take a lit Law out first, and the card says so too.
+

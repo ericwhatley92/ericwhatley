@@ -731,7 +731,7 @@ function wire() {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
     else if (d.ufocus) act(S.setFocus, +d.ufocus, t.value);
-    else if (d.machine) act(S.setMachine, d.machine, t.value);
+    else if (d.machine) act(S.setMachine, d.machine, t.type === 'checkbox' ? (t.checked ? d.on : d.off) : t.value);
     else if (d.keepkey) { if (t.checked) R.foldDrop.delete(d.keepkey); else R.foldDrop.add(d.keepkey); }
     else if (d.autoNum) act(S.setAuto, d.autoNum, +t.value);
     else if ('autoPeak' in d) act(S.setAuto, 'peak', t.checked);

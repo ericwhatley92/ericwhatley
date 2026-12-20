@@ -1284,7 +1284,7 @@ export function setLaws(s, ids) {
   if (!T.write && !(addOnly(s) && Array.isArray(ids) && ids.length > T.active.length && T.active.every((id) => ids.includes(id))))
     return 'The Ruleset is set for this universe: an empty clause can be filled, but changing a Law waits for your next Transcendence (or a fold, with Amendments).';
   if (!Array.isArray(ids) || new Set(ids).size !== ids.length || ids.some((id) => !T.known.includes(id))) return 'Unknown law.';
-  if (ids.length > lawSlots(s)) return `Only ${lawSlots(s)} laws fit in a Ruleset.`;
+  if (ids.length > lawSlots(s)) return `The Ruleset is full (${lawSlots(s)} Laws): click a lit Law to take it out, then pick this one.`;
   T.active = [...ids];
   for (const h of harmoniesOn(T)) if (!T.harm.includes(h)) { T.harm.push(h); T.note = { kind: 'harmony', id: h }; }
   return null;

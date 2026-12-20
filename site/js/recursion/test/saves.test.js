@@ -631,7 +631,7 @@ test('Transcendence: the Ruleset takes known Laws up to its slots, harmonies are
   eq(S.setLaws(s, ['fastlight']), 'Transcend first.');
   S.transcend(s);
   eq(S.setLaws(s, ['slowlight']), 'Unknown law.', 'not known yet');
-  eq(S.setLaws(s, ['fastlight', 'kinddice', 'manyminds', 'longdays']), 'Only 3 laws fit in a Ruleset.');
+  eq(S.setLaws(s, ['fastlight', 'kinddice', 'manyminds', 'longdays']), 'The Ruleset is full (3 Laws): click a lit Law to take it out, then pick this one.');
   const cap = S.M(s, 'capital');
   eq(S.setLaws(s, ['kinddice', 'manyminds']), null);
   eq(s.trans.harm, ['grandmas'], 'Kind Dice + Many Minds: Grandma’s Rules'); eq(s.trans.note.kind, 'harmony');
@@ -642,7 +642,7 @@ test('Transcendence: the Ruleset takes known Laws up to its slots, harmonies are
   eq(S.toggleLaw(s, 'fastlight').startsWith('The Ruleset is set'), true, 'set after the first distillation: no Law comes out');
   eq(S.setLaws(s, ['kinddice', 'longdays']).startsWith('The Ruleset is set'), true, 'or is swapped');
   eq(S.toggleLaw(s, 'longdays'), null, 'but an empty clause can be filled'); eq(s.trans.active, ['kinddice', 'fastlight', 'longdays']);
-  eq(S.toggleLaw(s, 'manyminds'), 'Only 3 laws fit in a Ruleset.'); s.trans.active.pop();
+  eq(S.toggleLaw(s, 'manyminds'), 'The Ruleset is full (3 Laws): click a lit Law to take it out, then pick this one.'); s.trans.active.pop();
   // folded universes remember their laws; Amendments reopens the Ruleset at a fold
   s.age = 8; s.tech.push('localmind'); s.prestige.reached = ['lmc']; s.trans.tree.push('a_slot1', 'a_rewrite');
   eq(S.fold(s, 'uk'), null);
