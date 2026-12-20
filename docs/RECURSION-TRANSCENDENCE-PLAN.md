@@ -388,3 +388,61 @@ deepen it; T7–T8 make it last.
   allows, with a focus, and buy the cheapest Universal node) · *Every layer* (that, plus Transcend when
   the Proof is done and Axioms ≥ a threshold). Each setting is a dropdown.
 - **Daily Conjecture (T8)** as above. **T9:** the bot gets a Transcendence plan.
+
+## Going deeper (2026-12-19)
+
+Eric: "I like all those. add them to the plan. then do grandma's recipes and once that's finished, work on
+number 2 and get as far as you can. make sure to test balance and time spent (being stuck) with both."
+In this order:
+
+1. **Grandma's recipes** (r12.1). Each ending seen gives her recipe for it: a lasting perk in the ending's
+   own theme, kept forever like a Theorem's reward. Half of each helps every Era from Age I (you climb
+   again after the cookie), half helps the late game the ending is about. All eight: *the whole cookbook*.
+   No save change: the recipes are read off the endings seen. Shown in the Transcendence tab in place of
+   the endings list (the ones not seen yet say how to reach them), on the kitchen card (which recipe the
+   cookie gives) and in the dialog after it.
+2. **The laptop inside the cookie** (layer 6). The deeper line promises it: "Inside it, very small, is a
+   kitchen; inside the kitchen, a laptop, and on it, a blinking cursor." A smaller universe run inside your
+   own, whose laws you give it; what it computes comes back up. Design below, when it's built.
+3. **After the heat death.** A short age after Age X, the long dark: compute from rare random flickers,
+   slow and mostly idle, a quiet place to stay.
+4. **Weekly challenge leagues.** One set challenge code a week, the same for everyone (from the date, like
+   the Daily Conjecture), and a record of the weeks you beat. Builds on the challenge codes (r12).
+
+Balance and being stuck, for 1 and 2: the bot and a real late save run the Machine through the new
+content, and a run that stops moving for hours (the Last Age auto-distill trap, fixed by `lastStand` in
+d8bb3f7) fails the check.
+
+### Layer 6: the laptop inside the cookie (design, r12.2, save v12)
+
+Opens at the first Recursion (depth ≥ 1), as a part of the Transcendence tab: *The laptop inside*. Inside
+the cookie is Grandma's kitchen, and on its table a laptop running a small universe of its own. It isn't
+played: it's fed and grown, and it runs whether you're in the game or away. Kept through every reset
+(it lives in `trans.inner`); it waits while you're in a Conjecture.
+
+- **Feeding it.** A share of your compute (0, 10, 25 or 50%) goes down to the laptop instead of to you:
+  your compute ×(1 − share). It thinks at log₁₀(1 + your FLOP/s) × share × 4 thoughts a second (so 25%
+  gives the plain log), times its speed.
+- **Its ages.** It climbs Ages I → X by itself: the next age takes 13,500 × 2^(age − 1) thoughts × 1.6^runs
+  (each run deeper is a little longer). At 25% and late-game compute (FLOP/s ~1e80) the first run
+  takes about a day.
+- **What comes back up.** While it runs, your compute ×1.5^(its age − 1) (×38 at its Age X), more with
+  the *echo* nodes. Feeding it costs you now and pays you later; at 50% it pays for itself from its
+  Age III.
+- **Its cookie.** At its Age X it can take a cookie of its own: it pays **Crumbs** (10 × (1 + its runs)
+  × the crumb traits) and starts again at Age I, one run deeper. Taking it is a choice: keep the ×38
+  coming back, or start over for Crumbs. A node lets it take the cookie by itself.
+- **Its Laws.** Two clauses (more from a node), filled from the Laws you know. A Law's domain is a trait:
+  Time and Mind make it think faster (×1.25 each), Light and Chance send more back (+0.1 to the echo's
+  base each), Matter and Entropy bake more Crumbs (×1.25 each). Changing them restarts its current age.
+- **Crumbs** buy the kitchen tree (kept forever): *a faster laptop* (speed ×2 a level), *a clearer echo*
+  (+0.1 to the echo's base a level), *a third clause* and *a fourth*, *the spare key* (it keeps running in
+  a Conjecture), *leftovers* (after its cookie it starts at Age III), *it knows the way* (it takes its
+  cookie by itself), *warm crumbs* (Axioms ×1.5).
+- **Achievements:** *A universe of your own* (it reaches Age X), *Crumbs* (its first cookie), *Turtles
+  inside turtles* (it's three runs deep).
+
+Balance checks (test/deeper-worker.js): the real late save after the cookie, with the laptop at 0, 25 and
+50%: when it reaches each age, what it costs you on the climb back, Crumbs an hour, and that nothing
+stalls (your run, or its, for more than a few hours without moving).
+

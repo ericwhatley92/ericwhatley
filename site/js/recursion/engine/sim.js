@@ -14,7 +14,7 @@ import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { readChallenge } from '../content/challenge.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
-import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS } from '../content/transcendence.js';
+import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
 export const VERSION = 11;              // save format
 export const CONTENT_VERSION = 'r11.0'; // content set (buildings, tech, events, …)
@@ -106,7 +106,7 @@ function fresh(c, s) {
   const P = s.prestige, U = s.multi, T = s.trans, W = U.worlds;
   if (c.age !== s.age || c.ach !== s.ach.length || c.ring !== P.ring || c.lay !== P.layers || c.tech !== s.tech.length || c.up !== s.up.length
     || c.pol !== s.policies.length || c.tree !== P.tree.length || c.mods !== s.mods.length || c.leg !== P.legacyAll || c.reached !== P.reached.length
-    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null)) return false;
+    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null) || c.ends !== (T.endings?.length ?? 0)) return false;
   if (c.lv !== sumOf(P.lv) || c.ven !== sumOf(s.ven ?? {}) || c.ulv !== sumOf(U.lv) || c.tlv !== sumOf(T.lv)) return false;
   if (!sameArr(c.active, T.active) || !sameObj(c.thm, T.theorems, c.thmN) || c.worlds.length !== W.length * 2) return false;
   for (let i = 0; i < W.length; i++) if (c.worlds[2 * i] !== W[i].focus || c.worlds[2 * i + 1] !== W[i].cell) return false;
@@ -122,7 +122,7 @@ function memo(s) {
   if (!c || !fresh(c, s)) {
     const P = s.prestige, U = s.multi, T = s.trans;
     c = { age: s.age, ach: s.ach.length, ring: P.ring, lay: P.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: P.tree.length,
-      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0,
+      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0, ends: T.endings?.length ?? 0,
       daily: T.conj?.daily?.laws ?? null, lv: sumOf(P.lv), ven: sumOf(s.ven ?? {}), ulv: sumOf(U.lv), tlv: sumOf(T.lv), active: [...T.active],
       thm: { ...T.theorems }, thmN: countOf(T.theorems), worlds: U.worlds.flatMap((w) => [w.focus, w.cell]), mul: new Map(), add: new Map(), d: null,
       dyn: P.tree.filter(isDyn) };
@@ -263,7 +263,7 @@ export const sunlight = (s) => 1 - Math.exp(-s.prestige.swarm / SWARM.k);
 export const starCap = (s) => STAR_FLOP * (STAR_FLOOR + sunlight(s)) * M(s, 'star') * (s.age >= 7 ? galMul(s) * M(s, 'galaxy') * bhMul(s) : 1) * (s.age >= 8 ? localMul(s) : 1) * (s.age >= 9 ? webMul(s) : 1);
 // Ages IX–X: the cosmic web's filaments (and the taps on them), the Bekenstein Engine, and in the Last Age the stars going out
 export const webMul = (s) => FILAMENTS.ceil ** s.prestige.filaments * (1 + FILAMENTS.tap * (s.b.filtap ?? 0) * M(s, 'b:filtap') * s.prestige.filaments) * BEK.ceil ** s.prestige.bek * M(s, 'web') * (s.age >= 10 ? fadeMul(s) : 1);
-export const starlightLeft = (s) => Math.max(FADE.floor, 0.5 ** (s.cosmos.dark / FADE.half));
+export const starlightLeft = (s) => Math.max(FADE.floor, 0.5 ** (s.cosmos.dark * M(s, 'fade') / FADE.half));   // fade: Sun Tea (r12.1)
 export const fadeMul = (s) => { const f = starlightLeft(s); return f + (1 - f) * Math.min(1, FADE.ember * (s.b.ember ?? 0) * M(s, 'b:ember')); };
 export const filamentCost = (s) => (s.prestige.filaments < FILAMENTS.n ? FILAMENTS.cost * FILAMENTS.grow ** s.prestige.filaments * M(s, 'filcost') : Infinity);
 export const bekCost = (s) => (s.prestige.bek < BEK.stages.length ? BEK.cost * BEK.grow ** s.prestige.bek * M(s, 'matcost') : Infinity);
@@ -392,6 +392,9 @@ function cosmic(s, r, dt) {
 // Ages IX–X, each tick: entropy rises; in the Last Age the dark grows, and the hour under 99% is counted
 function universe(s, r, dt) {
   const C = s.cosmos;
+  // r12.1: once The Last Proof is done the universe waits with you: entropy stops. (The bot found it: ~11 hours
+  // after the ending, heat death folded the universe and took the kitchen with it, though the card says it waits.)
+  if (C.ended) return;
   C.entropy = Math.min(ENT.max, C.entropy + entropyRate(s, r) * dt);
   if (s.age >= 10) { C.dark += dt; C.hold = C.entropy < ENT.hold ? C.hold + dt : 0; }
 }
@@ -411,6 +414,9 @@ export function transMul(s, key) {
   for (const h of harmoniesOn({ active: act })) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
   for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (T.lv[id] ?? 0) : v; }
   for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m *= v; }
+  const ends = T.endings ?? [];   // r12.1: Grandma's recipes, one for each ending seen, and the cookbook for all eight
+  for (const e of ends) { const v = RECIPES[e]?.fx.mul[key]; if (v !== undefined) m *= v; }
+  if (ends.length >= 8 && COOKBOOK.fx.mul[key] !== undefined) m *= COOKBOOK.fx.mul[key];
   if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m *= v; if (key === 'wall' && T.tree.includes('a_conj')) m *= ANODES.a_conj.conjWall; if (key === 'compute' && T.conj.tier > T_TIERS) m *= 0.5 ** (T.conj.tier - T_TIERS); }   // past tier V (a Recursion deeper): harder each tier
   return m;
 }
@@ -1084,7 +1090,7 @@ export function axiomGain(s) {
   if ((!has(s, 'theproof') && !s.cosmos?.ended) || s.trans.conj) return 0;
   const E = s.trans.era, proofMul = aHas(s, 'proofMul').reduce((a, v) => a * v, 1), axMul = aHas(s, 'axMul').reduce((a, v) => a * v, 1);
   const raw = AXIOMS.perProof * E.proofs * proofMul + AXIOMS.perFold * E.folds + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + E.uk)) + (s.trans.eras ? 0 : AXIOMS.first);
-  return Math.max(1, Math.floor(raw * axMul * (1 + (s.trans.depth ?? 0) / 2) * (s.cosmos?.ended ? 2 : 1)));
+  return Math.max(1, Math.floor(raw * axMul * transMul(s, 'axGain') * (1 + (s.trans.depth ?? 0) / 2) * (s.cosmos?.ended ? 2 : 1)));   // axGain: Plain Butter Cookies (r12.1)
 }
 export function transcend(s) {
   if (s.trans.conj) return 'Not inside a Conjecture.';
@@ -1125,9 +1131,10 @@ export function takeCookie(s) {
   const T = s.trans, e = endingOf(s);
   const why = transcend(s);
   if (why) return why;
-  if (!T.endings.includes(e)) T.endings.push(e);
+  const fresh = !T.endings.includes(e);
+  if (fresh) T.endings.push(e);
   T.depth++;
-  T.note = { kind: 'deeper', depth: T.depth, ending: e };
+  T.note = { kind: 'deeper', depth: T.depth, ending: e, fresh };   // fresh: a new ending, so a new recipe (r12.1)
   return null;
 }
 export const lawSlots = (s) => BASE_SLOTS + aHas(s, 'slots').reduce((a, v) => a + v, 0);

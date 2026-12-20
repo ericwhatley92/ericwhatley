@@ -14,7 +14,7 @@ import { EVENTS, EVENT_IDS } from '../content/events.js';
 import { NEWS } from '../content/news.js';
 import { NODES, NODE_IDS, TREES } from '../content/tree.js';
 import { POLICIES, AUTOMATION, RING, LAUNCH_EVERY, LAUNCH_OPEN, GALAXY_IDS } from '../content/ages.js';
-import { LAWS, THEOREMS, LAW_IDS, HARMONIES, HARMONY_IDS, ENDINGS } from '../content/transcendence.js';
+import { LAWS, THEOREMS, LAW_IDS, HARMONIES, HARMONY_IDS, ENDINGS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 import { ACHIEVEMENTS, ACH_IDS, DISC_IDS, achCount } from '../content/achievements.js';
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { lookAt, updateLook, look } from '../ui/look.js';
@@ -814,6 +814,9 @@ test('the Last Age: the stars fade, Ember Engines give some back, and The Last P
   const h = webReady(44); h.res.research = 1e75; S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage');
   h.b.maxwell = 0; h.cosmos.entropy = 10; S.advance(h, 5); ok(h.cosmos.hold >= 4, 'counting');
   h.cosmos.entropy = 99.5; S.advance(h, 2); eq(h.cosmos.hold, 0, 'at 99% the hour starts over');
+  // r12.1: after The Last Proof the kitchen waits: entropy stops, so heat death can't fold the ending away
+  const w = structuredClone(h); w.cosmos.ended = true; w.cosmos.entropy = 98; const f0 = w.multi.folds;
+  S.advance(w, 24 * 3600, 60); eq([w.cosmos.entropy, w.cosmos.ended, w.multi.folds], [98, true, f0], 'a day later, still waiting');
 });
 test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending by the Ruleset, a sixth Theorem tier; saves keep it', async () => {
   const s = webReady(); S.research(s, 'cosmicweb');
@@ -839,6 +842,26 @@ test('every achievement has an icon: a picture name, a tier 0–6 and an emoji u
   for (const id of ACH_IDS) { const v = ACH_ICON[id]; ok(Array.isArray(v) && /^[a-z0-9]+$/.test(v[0]) && v[1] >= 0 && v[1] <= 6 && v[2], id); }
   eq(Object.keys(ACH_ICON).filter((id) => !ACH_IDS.includes(id)), [], 'no icon for an achievement that isn’t one');
   for (const a of ACH_ART) ok(ART_KEYS.includes(a), a);
+});
+test('Grandma’s recipes: each ending seen gives its perk for good, all eight the cookbook; nothing new is saved', async () => {
+  const s = webReady(), base = { c: S.transMul(s, 'compute'), w: S.M(s, 'wall'), f: S.M(s, 'fade') };
+  eq(base.f, 1);
+  s.trans.endings = ['time'];
+  closeTo(S.M(s, 'wall') / base.w, 5, 1e-9, 'Slow-Cooked Stew: the wall ×5, seen at once (the cache knows)');
+  closeTo(S.M(s, 'entropy') / S.M({ ...s, trans: { ...s.trans, endings: [] } }, 'entropy'), 0.75, 1e-9);
+  s.trans.endings = ['light']; s.cosmos.dark = 3600; closeTo(S.starlightLeft(s), 0.5 ** 0.5, 1e-9, 'Sun Tea: an hour of dark fades half as far');
+  s.trans.endings = Object.keys(ENDINGS);
+  closeTo(S.transMul(s, 'compute') / base.c, 2 * COOKBOOK.fx.mul.compute, 1e-9, 'Plain Butter Cookies ×2 and the cookbook (Harmony Pie lifts the folded universes on top)');
+  ok(S.M(s, 'compute') / S.M({ ...s, trans: { ...s.trans, endings: [] } }, 'compute') >= 6, 'and M sees it');
+  for (const e of Object.keys(ENDINGS)) ok(RECIPES[e]?.name && RECIPES[e].desc && Object.keys(RECIPES[e].fx.mul).length, e);
+  // the cookie gives the recipe, and says so once
+  const k = webReady(); S.research(k, 'cosmicweb'); k.cosmos.ended = true; k.trans.active = [];
+  eq(S.takeCookie(k), null); eq([k.trans.endings, k.trans.note.fresh], [['bare'], true]);
+  const g0 = S.axiomGain({ ...k, cosmos: { ...k.cosmos, ended: true }, tech: [...k.tech, 'theproof'] });
+  k.trans.endings = []; const g1 = S.axiomGain({ ...k, cosmos: { ...k.cosmos, ended: true }, tech: [...k.tech, 'theproof'] });
+  ok(g0 >= Math.floor(g1 * 1.5) - 1 && g0 > g1 || g1 <= 1, `Axioms ×1.5 with the butter cookies: ${g1} → ${g0}`);
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s), 'no new state: an old save just gains them');
 });
 test('every ending can be reached, and each one not seen says how', () => {
   const s = webReady(), T = s.trans;

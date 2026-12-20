@@ -176,6 +176,22 @@ export const ENDINGS = {
   bare: { name: 'The Plain Recipe', text: 'You wrote no laws at all and got here anyway. She looks at you over her glasses for a long moment. “Flour, butter, sugar,” she says. “Everything else is showing off.”', how: 'a Ruleset with no Laws at all' },
   chord: { name: 'The Whole Song', text: 'You wrote a universe where everything fit with something else. She is humming. You realize you have heard the tune before, in every universe, very faintly, under everything.', how: 'six Harmonies or more in force' },
 };
+// r12.1: Grandma's recipes (Eric: "do grandma's recipes"). Each ending seen gives her recipe for it, kept for
+// good: one part helps every Era from Age I (you climb again after the cookie), one part the late game the
+// ending is about. Read off trans.endings, so nothing new is saved. All eight: the whole cookbook.
+// fx.mul keys as everywhere; axGain multiplies the Axioms a Transcendence pays; fade, how fast starlight
+// goes in the Last Age.
+export const RECIPES = {
+  light: { name: 'Sun Tea', icon: '🫖', desc: 'Starlight ×2; in the Last Age, starlight fades ×0.5 as fast', fx: { mul: { star: 2, fade: 0.5 } } },
+  matter: { name: 'Pantry Bread', icon: '🍞', desc: 'Materials ×5; buildings cost ×0.75', fx: { mul: { materials: 5, build: 0.75 } } },
+  time: { name: 'Slow-Cooked Stew', icon: '🍲', desc: 'The data wall ×5; entropy rises ×0.75 as fast', fx: { mul: { wall: 5, entropy: 0.75 } } },
+  mind: { name: 'Crossword Biscuits', icon: '🧩', desc: 'Research ×3; Knowledge ×1.5', fx: { mul: { research: 3, know: 1.5 } } },
+  entropy: { name: 'Ember Cake', icon: '🎂', desc: 'Ember Engines ×3; Maxwell’s Demons count ×1.5', fx: { mul: { 'b:ember': 3, 'b:maxwell': 1.5 } } },
+  chance: { name: 'Lucky Fortune Cookies', icon: '🥠', desc: 'Sparks come ×2 as often; capital ×3', fx: { mul: { sparkGap: 0.5, capital: 3 } } },
+  bare: { name: 'Plain Butter Cookies', icon: '🍪', desc: 'Compute ×2; Axioms ×1.5', fx: { mul: { compute: 2, axGain: 1.5 } } },
+  chord: { name: 'Harmony Pie', icon: '🥧', desc: 'Folded universes ×2 as strong; Universal Knowledge ×1.5', fx: { mul: { multi: 2, ukGain: 1.5 } } },
+};
+export const COOKBOOK = { name: 'The whole cookbook', icon: '📖', desc: 'Compute ×3, on top of every recipe', fx: { mul: { compute: 3 } } };
 export const DEEPER = [
   'You take the cookie. It is still warm. Inside it, very small, is a kitchen; inside the kitchen, a laptop, and on it, a blinking cursor.',
   'Deeper. The laptop is the same one. The cookie is the same cookie. You are a little different, and that is the point.',

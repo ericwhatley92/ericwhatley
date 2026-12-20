@@ -13,7 +13,7 @@ import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL, FILAMENTS, FILAMENT_NAMES, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
-import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED, KITCHEN, ENDINGS, DEEPER } from '../content/transcendence.js';
+import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from '../content/transcendence.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { challengeOf } from '../content/challenge.js';
@@ -228,7 +228,7 @@ export function kitchenCard(s) {
   if (!s.cosmos.ended) return '';
   const e = S.endingOf(s), E = ENDINGS[e], d = s.trans.depth;
   return `<div class="kitchen"><img class="kitchen-pic" src="/assets/recursion/scenes/kitchen-end.webp" alt="Grandma’s kitchen at night: cookies on the table, the lamp on, no stars in the window" width="960" height="640" loading="lazy" decoding="async"><p class="kicker">The end${d ? `, ${d} Recursion${d === 1 ? '' : 's'} deep` : ''}</p><h2>Grandma’s kitchen</h2><p>${esc(KITCHEN)}</p>
-    <p class="small muted">Your Ruleset will choose the epilogue: <b>${esc(E.name)}</b>${s.trans.endings.includes(e) ? ' (seen before)' : ''}. Taking the cookie goes one Recursion deeper: a Transcendence for <b>${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}</b> (×2 for the cookie), every Axiom gain after it ×${1 + (d + 1) / 2}, and one more Theorem tier. Nothing is wiped that a Transcendence doesn’t wipe.</p>
+    <p class="small muted">Your Ruleset will choose the epilogue: <b>${esc(E.name)}</b>${s.trans.endings.includes(e) ? ' (seen before)' : ''}. ${s.trans.endings.includes(e) ? '' : `The cookie comes with her recipe for it: <b>${RECIPES[e].icon} ${esc(RECIPES[e].name)}</b> (${esc(RECIPES[e].desc)}), kept for good${s.trans.endings.length === 7 ? ', and with it the whole cookbook' : ''}. `}Taking the cookie goes one Recursion deeper: a Transcendence for <b>${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}</b> (×2 for the cookie), every Axiom gain after it ×${1 + (d + 1) / 2}, and one more Theorem tier. Nothing is wiped that a Transcendence doesn’t wipe.</p>
     <div class="row"><button type="button" class="btn primary big" data-cookie>🍪 Take the cookie</button><span class="small muted">Not yet? Keep playing. The kitchen will wait.</span></div></div>`;
 }
 // Age VIII: the Local Group. One seed ship per galaxy; a ship in flight shows when it arrives
@@ -670,12 +670,15 @@ function lawCard(s, id, on, can) {
 }
 // r12: pointers to the eight endings (Eric: "how do you know how to unlock endings?"). The Ruleset says where
 // the Laws in force lead, and the endings not seen yet show as ??? with how to reach them.
+// r12.1: and each ending seen gives Grandma's recipe for it, kept for good: the recipe box
 function endingsSeen(s) {
-  const T = s.trans, ids = Object.keys(ENDINGS);
+  const T = s.trans, ids = Object.keys(ENDINGS), all = T.endings.length >= ids.length;
   if (!T.eras && !T.endings.length) return '';
-  return `<p class="small endings">Endings seen (${T.endings.length}/${ids.length}): ${ids.map((e) => T.endings.includes(e)
-    ? `<span class="harm on" title="${esc(ENDINGS[e].text)}">${esc(ENDINGS[e].name)}</span>`
-    : `<span class="harm unseen" title="Not seen yet. Reach the kitchen with ${esc(ENDINGS[e].how)}.">??? · ${esc(ENDINGS[e].how)}</span>`).join(' ')}</p>`;
+  return `<div class="recipes"><p class="small"><b>Grandma’s recipe box</b> · endings seen ${T.endings.length}/${ids.length}. Each ending gives her recipe for it, kept for good in every Era. ${all ? '' : `All ${ids.length}: <b>${esc(COOKBOOK.name)}</b> (${esc(COOKBOOK.desc)}).`}</p>
+    <div class="recipe-cards">${ids.map((e) => { const R = RECIPES[e], seen = T.endings.includes(e);
+      return seen ? `<div class="recipe own" title="${esc(ENDINGS[e].text)}"><span class="rc-ic" aria-hidden="true">${R.icon}</span><b>${esc(R.name)}</b><span class="rc-from">from ${esc(ENDINGS[e].name)}</span><span class="rc-fx">${esc(R.desc)}</span></div>`
+        : `<div class="recipe"><span class="rc-ic" aria-hidden="true">?</span><b>???</b><span class="rc-from">an ending not seen yet</span><span class="rc-fx">Reach the kitchen with ${esc(ENDINGS[e].how)}.</span></div>`; }).join('')}
+    ${all ? `<div class="recipe own cookbook"><span class="rc-ic" aria-hidden="true">${COOKBOOK.icon}</span><b>${esc(COOKBOOK.name)}</b><span class="rc-from">every ending</span><span class="rc-fx">${esc(COOKBOOK.desc)}</span></div>` : ''}</div></div>`;
 }
 function endingAhead(s) {
   const T = s.trans, e = S.endingOf(s), E = ENDINGS[e], on = S.harmoniesOn(T).length, n = {};
@@ -686,7 +689,7 @@ function endingAhead(s) {
     : `most Laws in ${DOMAINS[e].icon} ${DOMAINS[e].name} (${lean})${tied.length > 1 ? `: a tie, which goes to the first in A–Z order` : ''}`;
   const chord = e !== 'chord' && on ? ` ${on}/6 Harmonies in force for The Whole Song.` : '';
   const left = Object.keys(ENDINGS).length - T.endings.length;
-  return `<p class="small ending-ahead">🍪 <b>Where this Ruleset ends:</b> <b>${esc(E.name)}</b>${T.endings.includes(e) ? ' (seen)' : ' <span class="new-end">new</span>'}, from ${why}.${chord}${left ? ` ${left} ending${left === 1 ? '' : 's'} still to find: “Endings seen”, above, says how to reach each.` : ' Every ending seen.'}</p>`;
+  return `<p class="small ending-ahead">🍪 <b>Where this Ruleset ends:</b> <b>${esc(E.name)}</b>${T.endings.includes(e) ? ' (seen)' : ` <span class="new-end">new</span>, and Grandma’s recipe ${RECIPES[e].icon} ${esc(RECIPES[e].name)}`}, from ${why}.${chord}${left ? ` ${left} ending${left === 1 ? '' : 's'} still to find: “Endings seen”, above, says how to reach each.` : ' Every ending seen.'}</p>`;
 }
 // r12: one format for every Theorem (Eric: "I have to read the whole thing carefully to know what it is and what
 // I'm getting out of it"). Name and progress; the catch; the next tier's goal and prize; a ladder of every tier.

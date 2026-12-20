@@ -126,7 +126,7 @@ const SECTIONS = [
   { age: 8, id: 'transcend', title: 'Axioms (Transcendence)', body: () => {
     const pr = 2, fo = 8, uk = 5000, raw = AXIOMS.perProof * pr + AXIOMS.perFold * fo + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + uk)) + AXIOMS.first;
     return `<p>Transcending ends the Era for Axioms. They count what the Era did: Theorems proved, folds, and the decades of Universal Knowledge.</p>
-    ${f(`Axioms = ⌊(${AXIOMS.perProof} × proofs + ${AXIOMS.perFold} × folds + ${AXIOMS.perUkDecade} × ⌊log<sub>10</sub>(1 + UK)⌋ + ${AXIOMS.first} the first time) × Axiom tree × (1 + Recursion depth ÷ 2) × 2 after the ending⌋, at least 1`)}
+    ${f(`Axioms = ⌊(${AXIOMS.perProof} × proofs + ${AXIOMS.perFold} × folds + ${AXIOMS.perUkDecade} × ⌊log<sub>10</sub>(1 + UK)⌋ + ${AXIOMS.first} the first time) × Axiom tree × 1.5 with Plain Butter Cookies × (1 + Recursion depth ÷ 2) × 2 after the ending⌋, at least 1`)}
     ${ex(`A first Era with ${pr} proofs, ${fo} folds and ${num(uk, 0)} UK: ${AXIOMS.perProof * pr} + ${fo} + ${Math.floor(Math.log10(1 + uk))} + ${AXIOMS.first} = <b>${raw}</b> Axioms. One Recursion deeper, the same Era pays <b>${Math.floor(raw * 1.5)}</b>.`)}`;
   } },
   { age: 9, id: 'web', title: 'The cosmic web and entropy', body: () => {

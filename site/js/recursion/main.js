@@ -12,7 +12,7 @@ import { ACHIEVEMENTS } from './content/achievements.js';
 import { DISC_STORY } from './content/discoveries.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
 import { FOCUS } from './content/multiverse.js';
-import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER } from './content/transcendence.js';
+import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from './content/transcendence.js';
 import { NODES } from './content/tree.js';
 import * as R from './ui/render.js';
 import { chipSVG, auraFor } from './ui/art.js';
@@ -394,7 +394,8 @@ function drawPanels() {
     else if (note.kind === 'dailyfail') toast('Today’s Conjecture: set down for now. You can try again today. Back in your own universe, as you left it.', '', 6000);
     else if (note.kind === 'kitchen') { sfx.ach(); tab = 'build'; drawPanels(); confirmBox('Grandma’s kitchen', KITCHEN, 'Stay a while', () => {}); }
     else if (note.kind === 'heat') { toast('🌡 Heat death. The universe reached 100% entropy and folded by itself. A new one begins, as they do.', 'bad', 8000); toTop(); }
-    else if (note.kind === 'deeper') { const E = ENDINGS[note.ending]; confirmBox(E.name, `${E.text}\n\n${DEEPER[Math.min(note.depth, DEEPER.length) - 1]}`, 'Begin again', () => {}); toTop(); }
+    else if (note.kind === 'deeper') { const E = ENDINGS[note.ending]; const Rc = RECIPES[note.ending], rec = note.fresh ? `\n\nShe writes something on a card and tucks it in your pocket: her recipe for ${Rc.name}. ${Rc.desc}, for good.${s.trans.endings.length >= 8 ? ` That makes every one of them: ${COOKBOOK.name}. ${COOKBOOK.desc}.` : ''}` : '';
+      confirmBox(E.name, `${E.text}${rec}\n\n${DEEPER[Math.min(note.depth, DEEPER.length) - 1]}`, 'Begin again', () => {}); toTop(); }
     lastAch = Math.min(lastAch, s.ach.length); persist();
   }
   // a seed ship that arrived (Age VIII)
