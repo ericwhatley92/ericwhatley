@@ -200,3 +200,9 @@ No real logos, brands, people's faces or readable text or numbers anywhere.
 Wiring (Claude): cut each sheet in a 4 × 4 grid (256 px cells), trim to the icon, pad it to a square,
 96 × 96 WebP in `site/assets/recursion/ach/`, then add the names to `ACH_ART` in ui/ach-icons.js. The
 grid shows them at 40 px; the frame color comes from the tier in `ACH_ICON`.
+
+**Wired 2026-12-19:** 117 of 119 came in `Recursion-Achievement-Sheets.zip` (sheets 1–8, transparent, every
+icon inside its cell). Still to paint: sheet 8's **6 `innerverse`** and **7 `crumbs`** (the sheet was made before
+layer 6 added them); until then those show their emoji. Ask for just those two and save them as
+`innerverse.png` and `crumbs.png`.
+

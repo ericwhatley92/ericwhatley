@@ -1244,7 +1244,10 @@ export function setLaws(s, ids) {
 // take the cookie (Eric's save reached the Last Age in seconds and auto-distill threw it away inside half an hour;
 // held, it proved The Last Proof in 45 min and the Machine folded the ending away the next second)
 export const lastStand = (s) => s.age >= 10 && !s.trans.conj;
-export const rulesetWait = (s) => { const T = s.trans; return T.write && T.eras > 0 && !T.conj && T.machine.preset !== 'every' && T.active.length < Math.min(lawSlots(s), T.known.length); };
+// r13: and a new Era's first WRITE_HOLD seconds, full or not (Eric: "trying to change them right after a cookie, which is a
+// natural place, and it won't let me": his Ruleset came through full, so auto-distill closed it in seconds)
+export const WRITE_HOLD = 600;
+export const rulesetWait = (s) => { const T = s.trans; return T.write && T.eras > 0 && !T.conj && T.machine.preset !== 'every' && (T.active.length < Math.min(lawSlots(s), T.known.length) || (T.era.folds === 0 && s.t < WRITE_HOLD)); };
 export function keepLaws(s) {
   if (!s.trans.write) return 'The Ruleset is already set for this universe.';
   if (s.trans.conj) return 'Not inside a Conjecture.';

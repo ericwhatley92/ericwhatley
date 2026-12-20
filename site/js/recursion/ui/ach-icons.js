@@ -159,7 +159,21 @@ export const ACH_ICON = {
   crumbs1: ['crumbs', 1, '🍪'],
   inner3: ['crumbs', 3, '🍪'],
 };
-export const ACH_ART = new Set([]);
+// the pictures painted so far (art pack 19), in site/assets/recursion/ach/<name>.webp, 96 × 96
+export const ACH_ART = new Set([
+  'agi', 'align', 'andromeda', 'answer', 'arborist', 'arcology', 'asi', 'auto', 'balance', 'billion',
+  'blackhole', 'box', 'bridge', 'bsod', 'bulb', 'cabinet', 'click', 'cookiejar', 'cosmic', 'credits',
+  'cuckoo', 'datacenter', 'debris', 'decree', 'deeper', 'depth', 'distill', 'eclipse', 'endings', 'enough',
+  'eras', 'events', 'flop', 'fold', 'frenzy', 'galaxies', 'galmind', 'grandmacompute', 'habitat', 'halfsun',
+  'handcrafted', 'handsoff', 'hardware', 'harmony', 'heat', 'hello', 'hoard', 'homevisit', 'intergal',
+  'keystone', 'konami', 'lastage', 'lastinvention', 'law', 'lend', 'library', 'liftoff', 'lightswitch',
+  'localmind', 'mars', 'matrioshka', 'migration', 'milkyway', 'minimal', 'model', 'moon', 'mouse', 'nahai',
+  'offgrid', 'offrails', 'oldlaptop', 'orbit', 'owl', 'paper', 'paperclip', 'patience', 'phone', 'policy',
+  'pop', 'probe', 'qed', 'recipe', 'recurse', 'regress', 'respec', 'ring', 'rockets', 'scholar', 'servers',
+  'ship', 'simnews', 'sing', 'smell', 'smokestack', 'solarmind', 'spark', 'speedrun', 'stellar',
+  'stellarmind', 'style', 'sudo', 'sunday', 'swarm', 'throttle', 'ticker', 'transcend', 'tray', 'tree',
+  'trust', 'universal', 'upgrade', 'venture', 'villain', 'wall', 'web', 'won', 'worlds'
+]);
 export const TIER_NAME = ['', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'cosmic'];
 // every picture to paint, once each, in the order first used
 export const ART_KEYS = [...new Set(Object.values(ACH_ICON).map((v) => v[0]))];

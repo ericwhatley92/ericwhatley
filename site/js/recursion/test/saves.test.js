@@ -739,7 +739,7 @@ test('Conjectures don’t stop in Age II: Auto-decide comes along, Silent answer
   s.age = 5; eq(TECH.solarmind.need(s), null, 'Lonely: The Solar Mind needs no worlds');
   S.abandonConj(s); s.age = 5; ok(TECH.solarmind.need(s), 'outside it, it does');
 });
-test('auto-distill waits while the Ruleset is open with room, till it’s full or kept; not with the Machine on every', async () => {
+test('auto-distill waits while the Ruleset is open with room, or a new Era is under 10 minutes old, till it’s full or kept; not with the Machine on every', async () => {
   const setup = () => {
     const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
     eq(S.setAuto(s, 'distill', true), null); s.auto.peak = false; s.stats.computeCycle = 1e60;
@@ -751,8 +751,11 @@ test('auto-distill waits while the Ruleset is open with room, till it’s full o
   eq(S.keepLaws(s), null); ok(!S.rulesetWait(s), 'kept');
   S.step(s, 1); eq(s.prestige.distills, 1, 'and then it distills');
   eq(S.keepLaws(s), 'The Ruleset is already set for this universe.');
-  s = setup(); eq(S.setLaws(s, s.trans.known.slice(0, S.lawSlots(s))), null); ok(!S.rulesetWait(s), 'full');
-  S.step(s, 1); eq(s.prestige.distills, 1, 'a full Ruleset doesn’t wait');
+  s = setup(); eq(S.setLaws(s, s.trans.known.slice(0, S.lawSlots(s))), null); ok(S.rulesetWait(s), 'full, but a new Era: it waits a while (Eric, after a cookie)');
+  S.step(s, 1); eq(s.prestige.distills, 0, 'held'); ok(s.trans.write, 'still open: the Laws can change');
+  s.t = S.WRITE_HOLD; ok(!S.rulesetWait(s), 'full and ten minutes in');
+  S.step(s, 1); eq(s.prestige.distills, 1, 'then a full Ruleset doesn’t wait');
+  s = setup(); eq(S.setLaws(s, s.trans.known.slice(0, S.lawSlots(s))), null); s.trans.era.folds = 1; ok(!S.rulesetWait(s), 'reopened by a fold (Amendments): only an empty clause waits');
   s = setup(); s.trans.machine.preset = 'every'; ok(!S.rulesetWait(s), 'the Machine on every never waits');
 });
 // ── r11.0: Ages IX–X, heat death, the kitchen and a Recursion deeper
@@ -839,10 +842,11 @@ test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending 
   const bad4 = structuredClone(s); bad4.trans.conj.held.cosmos.hold = 5; bad4.trans.conj.held.cosmos.dark = 1; ok(/universe set aside: entropy/.test(Save.validateState(bad4) ?? ''), Save.validateState(bad4));
   const bad3 = structuredClone(s); bad3.trans.conj = null; bad3.cosmos.entropy = 120; eq(Save.validateState(bad3), 'entropy');
 });
-test('every achievement has an icon: a picture name, a tier 0–6 and an emoji until the picture comes', () => {
+test('every achievement has an icon: a picture name, a tier 0–6 and an emoji until the picture comes; every picture listed is there', async () => {
   for (const id of ACH_IDS) { const v = ACH_ICON[id]; ok(Array.isArray(v) && /^[a-z0-9]+$/.test(v[0]) && v[1] >= 0 && v[1] <= 6 && v[2], id); }
   eq(Object.keys(ACH_ICON).filter((id) => !ACH_IDS.includes(id)), [], 'no icon for an achievement that isn’t one');
   for (const a of ACH_ART) ok(ART_KEYS.includes(a), a);
+  for (const a of ACH_ART) { const r = await fetch(`/assets/recursion/ach/${a}.webp`); const h = new TextDecoder().decode((await r.arrayBuffer()).slice(0, 12)); ok(r.ok && h.startsWith('RIFF') && h.endsWith('WEBP'), `${a}.webp`); }
 });
 test('Grandma’s recipes: each ending seen gives its perk for good, all eight the cookbook; nothing new is saved', async () => {
   const s = webReady(), base = { c: S.transMul(s, 'compute'), w: S.M(s, 'wall'), f: S.M(s, 'fade') };
