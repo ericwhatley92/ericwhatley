@@ -204,7 +204,7 @@ grid shows them at 40 px; the frame color comes from the tier in `ACH_ICON`.
 **Wired 2026-12-19:** 117 of 119 came in `Recursion-Achievement-Sheets.zip` (sheets 1–8, transparent, every
 icon inside its cell). Still to paint: sheet 8's **6 `innerverse`** and **7 `crumbs`** (the sheet was made before
 layer 6 added them); until then those show their emoji. Ask for just those two and save them as
-`innerverse.png` and `crumbs.png`.
+`innerverse.png` and `crumbs.png`. **Pack 20** (RECURSION-IMAGES-PACK20.md) has all four missing pictures in one 2 × 2 sheet.
 
 **Added with r13 (2026-12-19): 2 more pictures**, same style block, ask for them as single icons:
 
