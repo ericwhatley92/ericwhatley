@@ -421,7 +421,7 @@ played: it's fed and grown, and it runs whether you're in the game or away. Kept
 (it lives in `trans.inner`); it waits while you're in a Conjecture.
 
 - **Feeding it.** A share of your compute (0, 10, 25 or 50%) goes down to the laptop instead of to you:
-  your compute ×(1 − share). It thinks at log₁₀(1 + your FLOP/s) × share × 4 thoughts a second (so 25%
+  your compute ×(1 − share). And Axioms ×(1 − share ÷ 2) while it's fed (see the balance run below). It thinks at log₁₀(1 + your FLOP/s) × share × 4 thoughts a second (so 25%
   gives the plain log), times its speed.
 - **Its ages.** It climbs Ages I → X by itself: the next age takes 13,500 × 2^(age − 1) thoughts × 1.6^runs
   (each run deeper is a little longer). At 25% and late-game compute (FLOP/s ~1e80) the first run
@@ -445,4 +445,17 @@ played: it's fed and grown, and it runs whether you're in the game or away. Kept
 Balance checks (test/deeper-worker.js): the real late save after the cookie, with the laptop at 0, 25 and
 50%: when it reaches each age, what it costs you on the climb back, Crumbs an hour, and that nothing
 stalls (your run, or its, for more than a few hours without moving).
+
+**Balance run (2026-12-19, test/deeper-worker.js, the real Age IX save, 36 sim-hours after the cookie,
+taking the cookie at every ending, its Laws Long Days and Fast Light):**
+
+| its share | your cookies | its Age X | its runs (Crumbs) | longest stall |
+|---|---|---|---|---|
+| 0% | 11 | – | – | 0.8 h |
+| 25% | 11 | 25 h | 1 (10) | 0.8 h |
+| 50% | 11 | 13 h | 3 (60) | 0.8 h |
+
+Nothing stalls; your own loop (a cookie every ~3 hours, gated by the Last Age's hour) is untouched by its
+share, so a price in compute alone made 50% free. Hence the Axiom price: at 50% a quarter of every
+Transcendence's Axioms, until *warm crumbs* (×1.5) wins it back.
 

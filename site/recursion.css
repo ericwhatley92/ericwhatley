@@ -754,6 +754,21 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .recipe.own { border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); background: color-mix(in srgb, var(--warn) 7%, var(--card2)); color: var(--fg); }
 .recipe.own .rc-fx { color: var(--good); }
 .recipe.cookbook { grid-column: 1 / -1; border-color: var(--warn); }
+/* r12.2: the laptop inside the cookie */
+.inner { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card2); display: grid; gap: 8px; margin: 6px 0 12px; }
+.inner-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.inner-top .kicker { display: block; }
+.inner-age { font-size: 20px; }
+.inner-ladder { display: flex; gap: 3px; }
+.inner-ladder span { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); }
+.inner-ladder span.got { background: var(--good); border-color: var(--good); }
+.inner-ladder span.cur { background: var(--accent); border-color: var(--accent); }
+.inner-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.inner-bar i { display: block; height: 100%; background: var(--accent); }
+.ilaws { display: flex; flex-wrap: wrap; gap: 4px; }
+.ilaw { font: inherit; font-size: 12px; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
+.ilaw.on { border-color: var(--accent); color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.ilaw:disabled { opacity: .45; cursor: default; }
 .endings .harm { white-space: normal; display: inline-block; margin: 0 .35em .2em 0; }
 .ending-ahead { border-left: 3px solid var(--accent); padding: .3em .6em; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .new-end { font-size: .8em; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }

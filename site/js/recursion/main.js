@@ -647,6 +647,10 @@ function wire() {
     else if (d.archage) openArchive(d.archage === 'all' ? 'all' : +d.archage);
     else if (d.mapgo) { $('#archive').close(); mapCtl.openAt(d.mapgo); }
     else if (d.techpick) { labPick = d.techpick; dirty = true; }
+    else if (d.ishare !== undefined) { if (!act(S.setShare, +d.ishare)) persist(); }   // r12.2: the laptop inside
+    else if (d.ilaw) act(S.innerLaw, d.ilaw);
+    else if ('icookie' in d) { const c = S.innerCrumbs(s); if (!act(S.innerCookie)) { sfx.ach(); toast(`🍪 It took the cookie: +${c} Crumbs. It starts over, a run deeper.`, 'good', 5000); persist(); } }
+    else if (d.knode) { if (!act(S.buyKnode, d.knode)) sfx.upgrade(); }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
     else if (d.node) act(S.treeBuy, d.node);
     else if (d.qnode) {   // Buy on a tree card: a keystone asks first, since it locks its pair-mate

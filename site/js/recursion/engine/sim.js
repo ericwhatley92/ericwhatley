@@ -13,11 +13,12 @@ import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from
 import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { readChallenge } from '../content/challenge.js';
+import { INNER, SHARES, TRAIT, KNODES, newInner } from '../content/inner.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
-export const VERSION = 11;              // save format
-export const CONTENT_VERSION = 'r11.0'; // content set (buildings, tech, events, …)
+export const VERSION = 12;              // save format
+export const CONTENT_VERSION = 'r12.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -53,7 +54,7 @@ export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, wo
 // Transcendence (r10.0). era: what this Era has done (folds, theorem tiers proved, UK earned) for its Axioms;
 // write: the Ruleset can be rewritten (a new Era, or a fold with Amendments) until the first distillation;
 // conj: a Conjecture under way ({ id, tier, t0, held: the universe set aside }); note: news for the UI
-export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } });
+export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } , inner: newInner()});
 // the Machine (r11.0): automation for the prestige layers, as presets with settings picked from lists (no rules to
 // write: Eric). preset: off | climb (Singularities and Migrations) | fold (also folds, and buys Universal nodes) |
 // every (also Transcends). singAt / migAt: when the gain is that many times what you've earned; transAt: Axioms
@@ -339,6 +340,10 @@ export function rates(s) {
     compute *= f; for (const id in per) per[id] *= f;
   }
   const starBound = s.age >= 6 && compute >= 0.6 * star;
+  // r12.2, layer 6: the laptop inside takes its share and sends back its echo, past the wall and the stars
+  // (what it computes isn't yours to cap)
+  const io = innerFlow(s);
+  if (io !== 1) { compute *= io; for (const id in per) per[id] *= io; }
   research = (research + MODEL_RESEARCH(s.gen)) * M(s, 'research') * (aligned ? 1.5 : 1);
   robots *= M(s, 'robots');
   // displacement (Age II on): how much of the workforce the machines now do
@@ -412,6 +417,10 @@ export function transMul(s, key) {
   let m = 1;
   for (const id of act) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m *= v; }
   for (const h of harmoniesOn({ active: act })) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
+  if (key === 'axGain' && T.inner?.tree.includes('k_warm')) m *= KNODES.k_warm.fx.axGain;   // layer 6: warm crumbs
+  // layer 6: feeding the laptop costs Axioms, ×(1 − share ÷ 2). (The balance run: late on your own loop waits on
+  // the Last Age's hour, not on compute, so a compute price alone cost nothing and 50% always won.)
+  if (key === 'axGain' && T.inner?.share > 0 && (T.depth ?? 0) >= 1) m *= 1 - T.inner.share * INNER.axCost;
   for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (T.lv[id] ?? 0) : v; }
   for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m *= v; }
   const ends = T.endings ?? [];   // r12.1: Grandma's recipes, one for each ending seen, and the cookbook for all eight
@@ -524,6 +533,7 @@ function second(s, r) {
   if (s.stats.siAt == null && (s.age >= 3 || s.tech.includes('asi'))) s.stats.siAt = s.playT;
   history(s, r);
   checkChallenge(s);
+  innerTick(s, r);
   if (r.draw > r.cap + 1e-9) s.flags.overdraw++;
   const drift = A(s, 'trustDrift');
   if (drift) s.trustBase = clamp(s.trustBase - drift / 60, 0, 100);
@@ -1124,6 +1134,80 @@ export function endingOf(s) {
   const n = {};
   for (const id of act) { const d = LAWS[id]?.d; if (d) n[d] = (n[d] ?? 0) + 1; }
   return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+}
+// ── prestige layer 6 (r12.2): the laptop inside the cookie (content/inner.js). Opens a Recursion deep. Fed a
+// share of your compute, it thinks log10(1 + FLOP/s) × share × feed × speed thoughts a second and climbs
+// Ages I–X by itself; while fed, your compute ×(1 − share) × echo^(its age − 1). At its Age X: its cookie,
+// Crumbs for the kitchen tree, and it starts over a run deeper. It waits in a Conjecture (the spare key aside).
+export const innerOpen = (s) => (s.trans.depth ?? 0) >= 1;
+const kLv = (I, id) => (KNODES[id]?.repeat ? I.lv[id] ?? 0 : I.tree.includes(id) ? 1 : 0);
+export function innerTraits(s) {
+  const n = { speed: 0, echo: 0, crumbs: 0 };
+  for (const id of s.trans.inner.laws) { const t = TRAIT[LAWS[id]?.d]; if (t) n[t]++; }
+  return n;
+}
+export const innerSpeed = (s) => INNER.trait ** innerTraits(s).speed * KNODES.k_fast.fx.speed ** kLv(s.trans.inner, 'k_fast');
+export const innerEchoBase = (s) => INNER.echo + INNER.echoPerLaw * innerTraits(s).echo + KNODES.k_echo.fx.echo * kLv(s.trans.inner, 'k_echo');
+export const innerEcho = (s) => innerEchoBase(s) ** (s.trans.inner.age - 1);
+export const innerClauses = (s) => INNER.clauses + (s.trans.inner.tree.includes('k_clause3') ? 1 : 0) + (s.trans.inner.tree.includes('k_clause4') ? 1 : 0);
+export const innerNeed = (s) => { const I = s.trans.inner; return INNER.need * INNER.grow ** (I.age - 1) * INNER.deeper ** I.runs; };
+export const innerCrumbs = (s) => Math.floor(INNER.crumbs * (1 + s.trans.inner.runs) * INNER.trait ** innerTraits(s).crumbs);
+// running: fed, open, and not waiting out a Conjecture
+export const innerRuns = (s) => { const I = s.trans?.inner; return !!I && I.share > 0 && innerOpen(s) && (!s.trans.conj || I.tree.includes('k_key')); };
+export function innerFlow(s) { return innerRuns(s) ? (1 - s.trans.inner.share) * innerEcho(s) : 1; }
+export const innerRate = (s, r) => (innerRuns(s) && s.trans.inner.age < 10 ? Math.log10(1 + Math.max(0, r.compute)) * s.trans.inner.share * INNER.feed * innerSpeed(s) : 0);
+function innerTick(s, r) {
+  const I = s.trans.inner;
+  if (!innerRuns(s)) return;
+  if (I.age < 10) {
+    I.prog += innerRate(s, r);
+    while (I.age < 10 && I.prog >= innerNeed(s)) { I.prog -= innerNeed(s); I.age++; I.best = Math.max(I.best, I.age); }
+    if (I.age >= 10) I.prog = 0;
+  }
+  if (I.age >= 10 && I.tree.includes('k_way')) innerCookie(s);
+}
+export function setShare(s, v) {
+  if (!innerOpen(s)) return 'Not yet: a Recursion deeper first.';
+  if (!SHARES.includes(v)) return 'Not a share.';
+  s.trans.inner.share = v;
+  return null;
+}
+// its Laws: from the ones you know; a change starts its current age over
+export function innerLaw(s, id) {
+  const I = s.trans.inner;
+  if (!innerOpen(s)) return 'Not yet: a Recursion deeper first.';
+  if (!s.trans.known.includes(id)) return 'You don’t know that Law yet.';
+  if (I.laws.includes(id)) I.laws = I.laws.filter((x) => x !== id);
+  else { if (I.laws.length >= innerClauses(s)) return 'No empty clause.'; I.laws.push(id); }
+  I.prog = 0;
+  return null;
+}
+export function innerCookie(s) {
+  const I = s.trans.inner;
+  if (I.age < 10) return 'Not yet: it has to reach its Age X.';
+  const c = innerCrumbs(s);
+  I.best = Math.max(I.best, I.age);
+  I.crumbs += c; I.crumbsAll += c; I.runs++;
+  I.age = I.tree.includes('k_left') ? KNODES.k_left.fx.start : 1; I.prog = 0;
+  return null;
+}
+export const kCost = (s, id) => { const N = KNODES[id]; return Math.ceil(N.cost * (N.repeat ? N.grow ** kLv(s.trans.inner, id) : 1)); };
+export function kNeed(s, id) {
+  const N = KNODES[id], I = s.trans.inner;
+  if (!N) return 'Unknown.';
+  if (!N.repeat && I.tree.includes(id)) return 'Already yours.';
+  if (N.needs && !I.tree.includes(N.needs)) return `Needs ${KNODES[N.needs].name} first.`;
+  if (I.crumbs < kCost(s, id)) return `Needs ${kCost(s, id)} Crumbs.`;
+  return null;
+}
+export function buyKnode(s, id) {
+  const why = kNeed(s, id);
+  if (why) return why;
+  const I = s.trans.inner;
+  I.crumbs -= kCost(s, id);
+  if (!I.tree.includes(id)) I.tree.push(id);
+  if (KNODES[id].repeat) I.lv[id] = (I.lv[id] ?? 0) + 1;
+  return null;
 }
 export function takeCookie(s) {
   if (!s.cosmos.ended) return 'Not yet: The Last Proof first.';

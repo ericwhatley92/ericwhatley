@@ -3,12 +3,12 @@
 Eric: "I would also like to see achievements laid out in the icon way that cookie clicker is. I think a hover
 over them tells you what they are. give me a list of icons to generate for them."
 
-Records now shows the 151 achievements as a grid of icons, each with a card on hover (or a tap). An
+Records now shows the achievements (154 with layer 6) as a grid of icons, each with a card on hover (or a tap). An
 achievement you have is in full color, one you don't is a dark shape, and a hidden one is a "?" until
 you earn it. Until the pictures come, each icon is an emoji. Like Cookie Clicker, a ladder of
 achievements (click 1, 100, 1,000…) uses one picture, and the step shows in the frame the game draws
 around it: bronze, silver, gold, platinum, diamond, cosmic. So the pictures need **no frame or background**.
-That makes **117 pictures** for 151 achievements.
+That makes **119 pictures** for 154 achievements (the last two came with layer 6, the laptop inside).
 
 **How to make them.** Paste the style block, then ask for one sheet at a time: "a 4 × 4 sprite sheet,
 16 separate icons, in this order, left to right and top to bottom". Paste the sheet's list as it is. Save
@@ -181,9 +181,9 @@ No real logos, brands, people's faces or readable text or numbers anywhere.
 | 15 | sunday | A set dinner table for two with a candle and a pie | sundays |
 | 16 | cuckoo | A wooden cuckoo clock with a little bird popping out | cuckoo |
 
-## Sheet 8: `ach-sheet-8.png` (5 icons)
+## Sheet 8: `ach-sheet-8.png` (7 icons)
 
-(Only 5: ask for "a 4 × 4 sheet with 5 icons, the rest of the cells empty".)
+(Only 7: ask for "a 4 × 4 sheet with 7 icons, the rest of the cells empty".)
 
 | # | name | icon | for |
 |---|---|---|---|
@@ -192,6 +192,8 @@ No real logos, brands, people's faces or readable text or numbers anywhere.
 | 3 | bsod | A small laptop with a bright blue screen and a frowning face on it | bsod |
 | 4 | rockets | Five tiny rockets flying in an arc toward a moon | liftoff |
 | 5 | respec | Two circular arrows around a small glowing tree node | respec |
+| 6 | innerverse | A tiny laptop on a kitchen table whose screen shows a little universe of swirling stars | inner10 |
+| 7 | crumbs | A small heap of golden cookie crumbs that sparkle faintly, like stardust | crumbs1, inner3 |
 
 ---
 

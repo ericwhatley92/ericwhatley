@@ -14,6 +14,7 @@ import { ACHIEVEMENTS } from '../content/achievements.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { UNODES, FOCUS, MAX_WORLDS, HEX_CELLS } from '../content/multiverse.js';
 import { LAWS, HARMONIES, THEOREMS, TIERS as T_TIERS, ANODES, ENDINGS as ENDING_TEXT } from '../content/transcendence.js';
+import { SHARES, KNODES, newInner } from '../content/inner.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
 export const FORMAT = 'recursion-save';
@@ -194,6 +195,15 @@ export const migrations = {
     s.multi.worlds.forEach((w, i) => { w.cell = i; });   // the Manifold: in order, from the middle out
     return s;
   },
+  // v11 → v12 (content r12.0): layer 6, the laptop inside the cookie (trans.inner), unfed, at its Age I.
+  // A Conjecture's held universe has no trans of its own; only its version moves.
+  11: (s) => {
+    s.v = 12; s.content = 'r12.0';
+    s.trans.inner = newInner();
+    const H = s.trans.conj?.held;
+    if (H && 'v' in H) { H.v = 12; H.content = 'r12.0'; }
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -223,6 +233,12 @@ function validateTrans(s) {
   if (!obj(T.theorems) || Object.entries(T.theorems).some(([id, n]) => !THEOREMS[id] || !Number.isInteger(n) || n < 1 || n > top)) return 'theorems';
   if (!obj(T.era) || !nat(T.era.folds) || !nat(T.era.proofs) || !fin(T.era.uk) || T.era.uk < 0 || typeof T.write !== 'boolean') return 'transcendence';
   if (T.note !== null && !(obj(T.note) && ((NOTE_KINDS.has(T.note.kind) && typeof T.note.id === 'string') || NOTE_PLAIN.has(T.note.kind)))) return 'transcendence';
+  // layer 6 (r12.2): the laptop inside
+  const I = T.inner;
+  if (!obj(I) || !SHARES.includes(I.share) || !Number.isInteger(I.age) || I.age < 1 || I.age > 10 || !(fin(I.prog) && I.prog >= 0) || !nat(I.runs) || I.runs > 1e6
+    || !idsOf(I.laws, LAWS) || I.laws.some((id) => !T.known.includes(id)) || new Set(I.laws).size !== I.laws.length || I.laws.length > 4
+    || !(fin(I.crumbs) && I.crumbs >= 0) || !(fin(I.crumbsAll) && I.crumbsAll >= I.crumbs - 1e-6) || !idsOf(I.tree, KNODES)
+    || !obj(I.lv) || Object.entries(I.lv).some(([id, n]) => !KNODES[id]?.repeat || !nat(n) || !I.tree.includes(id)) || !Number.isInteger(I.best) || I.best < I.age || I.best > 10) return 'the laptop inside';
   const C = T.conj;
   if (C !== null) {
     if (C?.daily !== undefined && !(obj(C.daily) && DAILY_RE.test(C.daily.date) && idsOf(C.daily.laws, LAWS) && C.daily.laws.length === 3)) return 'conjecture';

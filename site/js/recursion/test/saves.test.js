@@ -24,6 +24,7 @@ import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
 import { layoutTree } from '../ui/treeview.js';
 import { ACH_ICON, ACH_ART, ART_KEYS } from '../ui/ach-icons.js';
+import { INNER, KNODES } from '../content/inner.js';
 import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen, scrollSpots } from '../ui/map.js';
 import { SCROLL_IDS } from '../content/scrolls.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
@@ -862,6 +863,50 @@ test('Grandma’s recipes: each ending seen gives its perk for good, all eight t
   ok(g0 >= Math.floor(g1 * 1.5) - 1 && g0 > g1 || g1 <= 1, `Axioms ×1.5 with the butter cookies: ${g1} → ${g0}`);
   const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
   eq(S.fingerprint(back.state), S.fingerprint(s), 'no new state: an old save just gains them');
+});
+test('layer 6, the laptop inside: fed a share, it climbs by itself, sends compute back, takes a cookie for Crumbs; saved and checked', async () => {
+  const s = webReady(), I = s.trans.inner;
+  ok(S.setShare(s, 0.5), 'not before a Recursion');
+  s.trans.depth = 1;
+  const c0 = S.rates(s).compute;
+  eq(S.setShare(s, 0.3), 'Not a share.');
+  eq(S.setShare(s, 0.5), null);
+  closeTo(S.rates(s).compute / c0, 0.5, 1e-9, 'at its Age I it only costs: ×(1 − share)');
+  const r = S.rates(s), per = Math.log10(1 + r.compute) * 0.5 * INNER.feed;
+  closeTo(S.innerRate(s, r), per, 1e-9);
+  S.advance(s, 10, 1); ok(I.prog > 0 && I.age === 1, `thinking: ${I.prog}`);
+  I.prog = S.innerNeed(s) - 1e-9; S.advance(s, 1, 1); eq(I.age, 2, 'its Age II');
+  closeTo(S.innerFlow(s), 0.5 * 1.5, 1e-9, 'echo ×1.5 an age');
+  // its Laws: traits, clauses, and a change starts the age over
+  const time = s.trans.known.find((id) => LAWS[id].d === 'time'), light = s.trans.known.find((id) => LAWS[id].d === 'light');
+  I.prog = 50; eq(S.innerLaw(s, time), null); eq(I.prog, 0, 'a change starts its age over');
+  closeTo(S.innerSpeed(s), 1.25, 1e-9);
+  eq(S.innerLaw(s, light), null); closeTo(S.innerEchoBase(s), 1.6, 1e-9);
+  const third = s.trans.known.find((id) => id !== time && id !== light); eq(S.innerLaw(s, third), 'No empty clause.');
+  ok(S.innerLaw(s, 'nope'), 'only Laws you know');
+  // it waits in a Conjecture, unless it has the spare key
+  ok(S.innerCookie(s), 'not before its Age X');
+  I.age = 10; const cr = S.innerCrumbs(s); eq(cr, 10);
+  eq(S.innerCookie(s), null); eq([I.age, I.runs, I.crumbs, I.crumbsAll, I.best], [1, 1, 10, 10, 10]);
+  closeTo(S.innerNeed(s), INNER.need * INNER.deeper, 1e-6, 'a run deeper: each age ×1.6 as long');
+  eq(S.kNeed(s, 'k_left'), `Needs ${KNODES.k_fast.name} first.`);
+  eq(S.buyKnode(s, 'k_fast'), null); eq([I.crumbs, I.lv.k_fast, S.kCost(s, 'k_fast')], [7, 1, 6]);
+  closeTo(S.innerSpeed(s), 2.5, 1e-9);
+  I.crumbs = 100; I.crumbsAll = 110; for (const k of ['k_left', 'k_way', 'k_echo', 'k_warm', 'k_clause3', 'k_key']) eq(S.buyKnode(s, k), null, k);
+  I.age = 10; S.advance(s, 1, 1); eq([I.age, I.runs], [3, 2], 'it knows the way: its cookie by itself, and leftovers start it at Age III');
+  const ax = { ...s, trans: { ...s.trans, inner: { ...I, tree: I.tree.filter((k) => k !== 'k_warm') } } };
+  closeTo(S.transMul(s, 'axGain') / S.transMul(ax, 'axGain'), 1.5, 1e-9, 'warm crumbs');
+  const unfed = { ...s, trans: { ...s.trans, inner: { ...I, share: 0 } } };
+  closeTo(S.transMul(s, 'axGain') / S.transMul(unfed, 'axGain'), 0.75, 1e-9, 'fed half: Axioms ×0.75');
+  // saved and checked
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s)); eq(back.state.trans.inner, I);
+  for (const [k, v] of [['share', 0.3], ['age', 11], ['laws', ['nope']], ['tree', ['k_nope']], ['crumbsAll', 1], ['best', 2]]) {
+    const bad = structuredClone(s); bad.trans.inner[k] = v; eq(Save.validateState(bad), 'the laptop inside', k);
+  }
+  // v11 → v12 gives every old save one, unfed
+  const old = structuredClone(s); delete old.trans.inner; old.v = 11; old.content = 'r11.0';
+  eq(Save.migrate(old).trans.inner, { share: 0, age: 1, prog: 0, laws: [], crumbs: 0, crumbsAll: 0, runs: 0, tree: [], lv: {}, best: 1 });
 });
 test('every ending can be reached, and each one not seen says how', () => {
   const s = webReady(), T = s.trans;

@@ -119,6 +119,10 @@ export const ACHIEVEMENTS = {
   enough: { name: 'Enough', desc: 'Take the cookie.', check: (s) => (s.trans?.depth ?? 0) >= 1 },
   deeper3: { name: 'Turtles', desc: 'Go three Recursions deep.', check: (s) => (s.trans?.depth ?? 0) >= 3 },
   endings: { hidden: true, name: 'Every ending', desc: 'See all eight endings.', check: (s) => (s.trans?.endings?.length ?? 0) >= 8 },
+  // r12.2: layer 6, the laptop inside the cookie
+  inner10: { name: 'A universe of your own', desc: 'Let the laptop inside the cookie reach its Age X.', check: (s) => (s.trans?.inner?.best ?? 0) >= 10 },
+  crumbs1: { name: 'Crumbs', desc: 'Let the laptop inside take a cookie of its own.', check: (s) => (s.trans?.inner?.runs ?? 0) >= 1 },
+  inner3: { hidden: true, name: 'Turtles inside turtles', desc: 'Let the laptop inside go three runs deep.', check: (s) => (s.trans?.inner?.runs ?? 0) >= 3 },
   heat: { hidden: true, name: 'Heat death', desc: 'Let a universe reach 100% entropy.', check: (s) => s.trans?.note?.kind === 'heat' },
   andromeda: { hidden: true, name: 'The big one', desc: 'Reach Andromeda.', check: (s) => (s.prestige.reached ?? []).includes('andromeda') },
   pop: { hidden: true, name: 'Pop', desc: 'Let a black hole evaporate.', check: (s) => (s.stats.pops ?? 0) >= 1 },

@@ -155,6 +155,9 @@ export const ACH_ICON = {
   bsod: ['bsod', 0, '💀'],
   liftoff: ['rockets', 0, '🚀'],
   respec: ['respec', 0, '🔄'],
+  inner10: ['innerverse', 0, '🖥️'],
+  crumbs1: ['crumbs', 1, '🍪'],
+  inner3: ['crumbs', 3, '🍪'],
 };
 export const ACH_ART = new Set([]);
 export const TIER_NAME = ['', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'cosmic'];

@@ -24,6 +24,7 @@ import { icon, sprite } from './art.js';
 import { scrollWhere } from './map.js';
 import { DISC_STORY, DISC_ALL_NOTE } from '../content/discoveries.js';
 import { ACH_ICON, ACH_ART, TIER_NAME } from './ach-icons.js';
+import { SHARES, KNODES, KNODE_IDS, TRAIT, TRAIT_NAME } from '../content/inner.js';
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const need = (cur, amt) => `data-need="${cur} ${amt}"`;
@@ -478,7 +479,7 @@ const part = { fold: 'worlds', trans: 'rules' };
 export const setPart = (pane, k) => { part[pane] = k; };
 const partNav = (pane, opts) => `<div class="partnav" role="tablist">${opts.map(([k, label]) => `<button type="button" class="btn btn-sm${part[pane] === k ? ' primary' : ''}" role="tab" aria-selected="${part[pane] === k}" data-part="${pane}:${k}">${label}</button>`).join('')}</div>`;
 export const paneFold = (s) => `${conjBanner(s)}${foldBox(s)}`;
-export const paneTrans = (s) => `${conjBanner(s)}${transBox(s)}`;
+export const paneTrans = (s, r) => `${conjBanner(s)}${transBox(s, r)}`;
 // r11.1 (Eric: "distill tab should be renamed, it's a misnomer at this point. it seems like specialization might
 // deserve its own tab as well as the automation"): Prestige (every reset layer), Specialize and Automation
 export const specializeOpen = (s) => s.prestige.distills > 0 || s.prestige.tree.length > 0 || s.prestige.sings > 0 || s.multi.folds > 0;
@@ -720,7 +721,36 @@ function theoremCard(s, id) {
       <dt>Next</dt><dd>${done ? 'Proved, every tier.' : `<b>Tier ${roman(next)}: ${esc(tierGoal(id, next))}</b> → ${pays}`}</dd></dl>
     <ol class="th-ladder" aria-label="Every tier">${cells}</ol></div>`;
 }
-function transBox(s) {
+// r12.2, layer 6: the laptop inside the cookie (content/inner.js)
+function innerBox(s, r = S.rates(s)) {
+  const I = s.trans.inner, run = S.innerRuns(s), rate = S.innerRate(s, r), need = S.innerNeed(s), N = S.innerTraits(s), cl = S.innerClauses(s);
+  const pct = I.age >= 10 ? 100 : Math.min(99.9, (100 * I.prog) / need);
+  const eta = I.age < 10 && rate > 0 ? ` · its Age ${ROMAN[I.age + 1]} in ${dur((need - I.prog) / rate)}` : '';
+  const ladder = Array.from({ length: 10 }, (_, i) => `<span class="${i + 1 < I.age ? 'got' : i + 1 === I.age ? 'cur' : ''}" title="Age ${ROMAN[i + 1]}"></span>`).join('');
+  const state = !I.share ? 'Unfed: it waits, at its age, until you give it a share.' : !run ? 'It waits while you’re in a Conjecture (the spare key, in the kitchen tree, lets it run).' : I.age >= 10 ? 'It has reached its Age X: it sends back all it can.' : `Thinking ${num(rate, 1)} thoughts a second${eta}.`;
+  const flow = S.innerFlow(s);
+  const shares = SHARES.map((v) => `<button type="button" class="btn btn-sm${I.share === v ? ' primary' : ''}" data-ishare="${v}" aria-pressed="${I.share === v}">${v ? `${v * 100}%` : 'Off'}</button>`).join('');
+  const laws = s.trans.known.map((id) => { const L = LAWS[id], on = I.laws.includes(id), t = TRAIT[L.d];
+    return `<button type="button" class="ilaw${on ? ' on' : ''}" data-ilaw="${id}" aria-pressed="${on}" ${on || I.laws.length < cl ? '' : 'disabled'} title="${esc(`${DOMAINS[L.d].name}: it ${TRAIT_NAME[t]}.`)}">${DOMAINS[L.d].icon} ${esc(L.name)}</button>`; }).join('');
+  const kn = KNODE_IDS.map((id) => { const K = KNODES[id], why = S.kNeed(s, id), lv = I.lv[id] ?? 0, own = !K.repeat && I.tree.includes(id);
+    return `<button type="button" class="item" data-knode="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? K.desc)}"><span class="ic">${esc(K.icon)}</span><div><b>${esc(K.name)}${K.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(K.desc)}</span></div><span class="mono small">${own ? '✓' : `${S.kCost(s, id)} 🍪`}</span></button>`; }).join('');
+  return `<h3>The laptop inside</h3>
+    <p class="small">Inside the cookie, very small, is a kitchen; on its table, a laptop, and on it a universe of its own. You don’t play it: you feed it a share of your compute (and it costs Axioms too, half its share), and it climbs its ages by itself, here or away. What it computes comes back up to you, past your wall and your stars: your compute ×(1 − its share) × ${num(S.innerEchoBase(s), 2)} for each age it has climbed. At its Age X it can take a cookie of its own, for <b>Crumbs</b>, and start over a run deeper. It waits while you’re in a Conjecture.</p>
+    <div class="inner"><div class="inner-top"><div><span class="kicker">Run ${I.runs + 1} · its age</span><b class="inner-age">Age ${ROMAN[I.age]}</b></div><div class="inner-ladder" aria-label="Its Age ${I.age} of 10">${ladder}</div></div>
+      <div class="inner-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <p class="small">${state}</p>
+      <dl class="th-rows"><dt>Its share</dt><dd><span class="row">${shares}</span></dd>
+        <dt>It costs</dt><dd>${I.share ? `Your compute ×${num(1 - I.share, 2)} and <b>Axioms ×${num(1 - I.share / 2, 3)}</b> while it’s fed.` : 'Nothing while it’s unfed.'}</dd>
+        <dt>Comes back</dt><dd>${run ? `<b>Your compute ×${num(flow, 2)}</b> now <span class="muted">(×${num(1 - I.share, 2)} for its share${I.age > 1 ? `, ×${num(S.innerEcho(s), 2)} from the ${I.age - 1} age${I.age === 2 ? '' : 's'} it has climbed` : '; it sends something back from its Age II'})</span>` : '<span class="muted">Nothing while it isn’t running.</span>'}</dd>
+        <dt>Its Laws</dt><dd>${I.laws.length}/${cl} clauses. Each Law’s domain is a trait: Time and Mind make it think faster, Light and Chance send more back, Matter and Entropy bake more Crumbs. Changing one starts its current age over.
+          <span class="muted">Now: thinks ×${num(S.innerSpeed(s), 2)}${N.echo ? `, echo +${(N.echo * 0.1).toFixed(1)}` : ''}${N.crumbs ? `, Crumbs ×${num(1.25 ** N.crumbs, 2)}` : ''}.</span></dd></dl>
+      <div class="ilaws">${laws}</div>
+      ${I.age >= 10 ? `<p class="row"><button type="button" class="btn primary" data-icookie>🍪 Let it take the cookie: +${S.innerCrumbs(s)} Crumbs</button> <span class="small muted">It starts over at its Age ${ROMAN[I.tree.includes('k_left') ? 3 : 1]}, a run deeper (each run’s ages take ×1.6 as long), and what comes back drops with it.</span></p>` : ''}
+    </div>
+    <h3>The kitchen <span class="small muted">${num(I.crumbs, 0)} Crumbs · ${num(I.crumbsAll, 0)} baked</span></h3>
+    <div class="list">${kn}</div>`;
+}
+function transBox(s, r) {
   const T = s.trans, ready = s.tech.includes(PROOF.tech), g = S.axiomGain(s), slots = S.lawSlots(s), can = T.eras > 0 && T.write && !T.conj;
   const head = `<p class="kicker">Prestige · layer 5 of 5</p><h2>Transcendence</h2>`;
   if (!T.eras && !ready) return `<div class="prestige trans">${head}
@@ -745,7 +775,7 @@ function transBox(s) {
       ${endingsSeen(s)}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
-      ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree']])}
+      ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree'], ...(S.innerOpen(s) ? [['inner', 'The laptop inside']] : [])])}
       ${part.trans === 'rules' ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? `<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.${S.rulesetWait(s) && s.auto.distill ? ' <b>Auto-distill waits</b> until it’s full, or you keep it as it is.' : ''} <button type="button" class="btn btn-sm" data-keeplaws>Keep this Ruleset</button>` : (T.active.length < slots ? `<b>${slots - T.active.length} empty clause${slots - T.active.length === 1 ? '' : 's'}</b>: fill ${slots - T.active.length === 1 ? 'it' : 'them'} any time. ` : '') + 'Set for this universe: changing a Law waits for your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>
@@ -754,7 +784,8 @@ function transBox(s) {
       ${part.trans === 'theorems' ? `${dailyCard(s)}
       <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Every card reads the same way: <b>the catch</b> (the rule you play under), <b>next</b> (the goal for the next tier, and what it pays), then <b>the ladder</b> of every tier. Each tier proved is worth ${AXIOMS.perProof} Axioms at your next Transcendence; a Law joins the ones you can write, and the other prizes stay for good, in every universe. Abandon whenever you like; nothing is lost.</p>
       <div class="theorems">${theorems}</div>` : ''}
-      ${part.trans === 'axioms' ? `<h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}` : ''}
+      ${part.trans === 'axioms' ? `<h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}
+      ${part.trans === 'inner' && S.innerOpen(s) ? innerBox(s, r) : ''}` : ''}
     </div>`;
 }
 

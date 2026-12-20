@@ -32,6 +32,8 @@ export function summary(s) {
     ...(s.v >= 9 ? { keys: [...s.multi.keys] } : {}),
     ...(s.v >= 10 ? { axioms: s.trans.axioms, eras: s.trans.eras, laws: [...s.trans.active], known: [...s.trans.known].sort(), theorems: { ...s.trans.theorems }, atree: [...s.trans.tree].sort(), conj: s.trans.conj?.id ?? null } : {}),
     ...(s.v >= 11 ? { filaments: s.prestige.filaments, bek: s.prestige.bek, entropy: Number(s.cosmos.entropy.toPrecision(9)), dark: Math.round(s.cosmos.dark), ended: s.cosmos.ended, depth: s.trans.depth, endings: [...s.trans.endings] } : {}),
+    // v12 on: the laptop inside (layer 6)
+    ...(s.v >= 12 ? { inner: { share: s.trans.inner.share, age: s.trans.inner.age, runs: s.trans.inner.runs, crumbs: s.trans.inner.crumbs, tree: [...s.trans.inner.tree].sort(), laws: [...s.trans.inner.laws] } } : {}),
   };
 }
 
@@ -144,7 +146,7 @@ function scenarios() {
   out.push(['universal', uni]);
   // v11: the Last Age, the stars half gone; then a Recursion deeper (the cookie taken once)
   const last = structuredClone(uni);
-  last.prestige.filaments = 12; last.prestige.bek = 5; last.res.research = 1e68;
+  last.prestige.filaments = 12; last.prestige.bek = 5; last.res.research = 1e100;   // r12: The Universal Mind costs more since r11.1
   S.research(last, 'universalmind'); S.research(last, 'lastage'); last.cosmos.dark = 3600;
   S.advance(last, 300, 1);
   out.push(['last-age', last]);
@@ -152,6 +154,12 @@ function scenarios() {
   deep.cosmos.hold = 3600; deep.cosmos.dark = 4000; S.research(deep, 'lastproof'); S.takeCookie(deep); deep.trans.note = null;
   S.advance(deep, 120, 1);
   out.push(['deeper', deep]);
+  // v12: the laptop inside, fed a quarter, with two Laws, one cookie of its own taken and a kitchen node
+  const inner = structuredClone(deep), I = inner.trans.inner;
+  S.setShare(inner, 0.25); for (const id of inner.trans.known.slice(0, 2)) S.innerLaw(inner, id);
+  I.age = 10; S.innerCookie(inner); S.buyKnode(inner, 'k_fast'); I.age = 4; I.best = 10;
+  S.advance(inner, 300, 1);
+  out.push(['inner', inner]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }
