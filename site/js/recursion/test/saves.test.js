@@ -23,6 +23,7 @@ import { world, LADDER, STAGE_IDS, stageIndex } from '../ui/world.js';
 import { FRAMES, frameSvg, OUT, IN } from '../ui/frames.js';
 import { SPECIES, SCENERY } from '../ui/life.js';
 import { layoutTree } from '../ui/treeview.js';
+import { ACH_ICON, ACH_ART, ART_KEYS } from '../ui/ach-icons.js';
 import { startMap, regionSpots, plotOrder, landAt, parentOf, litStars, nestOpen, scrollSpots } from '../ui/map.js';
 import { SCROLL_IDS } from '../content/scrolls.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
@@ -833,6 +834,11 @@ test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending 
   const bad2 = structuredClone(s); bad2.cosmos.entropy = 120; eq(Save.validateState(bad2), 'entropy');
   const bad4 = structuredClone(s); bad4.trans.conj.held.cosmos.hold = 5; bad4.trans.conj.held.cosmos.dark = 1; ok(/universe set aside: entropy/.test(Save.validateState(bad4) ?? ''), Save.validateState(bad4));
   const bad3 = structuredClone(s); bad3.trans.conj = null; bad3.cosmos.entropy = 120; eq(Save.validateState(bad3), 'entropy');
+});
+test('every achievement has an icon: a picture name, a tier 0–6 and an emoji until the picture comes', () => {
+  for (const id of ACH_IDS) { const v = ACH_ICON[id]; ok(Array.isArray(v) && /^[a-z0-9]+$/.test(v[0]) && v[1] >= 0 && v[1] <= 6 && v[2], id); }
+  eq(Object.keys(ACH_ICON).filter((id) => !ACH_IDS.includes(id)), [], 'no icon for an achievement that isn’t one');
+  for (const a of ACH_ART) ok(ART_KEYS.includes(a), a);
 });
 test('every ending can be reached, and each one not seen says how', () => {
   const s = webReady(), T = s.trans;

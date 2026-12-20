@@ -391,6 +391,28 @@ button.ach:hover { border-color: var(--accent); }
 .scroll.own p { margin: 4px 0 0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; line-height: 1.45; }
 .ach.own { opacity: 1; border-color: var(--good); }
 .ach.own.egg { border-color: var(--warn); }
+/* r12: achievements as an icon grid, the frame for the tier, and the card that says what one is */
+.ach-grid { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 14px; }
+.ach-ic { width: 48px; height: 48px; padding: 0; border-radius: 8px; border: 2px solid var(--line); background: var(--card2); display: grid; place-items: center; cursor: help; font: inherit; color: inherit; }
+.ach-ic:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ach-ic .ai-g { font-size: 25px; line-height: 1; filter: grayscale(1) brightness(.45); opacity: .55; }
+.ach-ic img { width: 40px; height: 40px; object-fit: contain; filter: brightness(0) invert(.25); opacity: .55; }
+.ach-ic .ai-q { font-weight: 800; font-size: 20px; color: var(--muted); opacity: .6; }
+.ach-ic.own { background: var(--card); }
+.ach-ic.own .ai-g, .ach-ic.own img { filter: none; opacity: 1; }
+.ach-ic.own.t0 { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); }
+.ach-ic.t1 { border-color: #6b4a2b; } .ach-ic.own.t1 { border-color: #c27c3e; }
+.ach-ic.t2 { border-color: #555c66; } .ach-ic.own.t2 { border-color: #c9d1db; }
+.ach-ic.t3 { border-color: #6b5a24; } .ach-ic.own.t3 { border-color: #f2c14e; box-shadow: 0 0 6px #f2c14e55; }
+.ach-ic.t4 { border-color: #2f5f63; } .ach-ic.own.t4 { border-color: #7fe3e8; box-shadow: 0 0 7px #7fe3e866; }
+.ach-ic.t5 { border-color: #3b5a70; } .ach-ic.own.t5 { border-color: #cdf3ff; box-shadow: 0 0 9px #9fe6ffaa; }
+.ach-ic.t6 { border-color: #4b3566; } .ach-ic.own.t6 { border-color: #c98bff; box-shadow: 0 0 10px #c98bffaa, inset 0 0 8px #7a4fd066; }
+.ach-ic.own.egg { border-color: var(--warn); }
+#achtip { position: fixed; z-index: 1000; max-width: 260px; display: grid; gap: 2px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 12.5px; box-shadow: 0 6px 20px #0008; pointer-events: none; }
+#achtip[hidden] { display: none; }
+#achtip span { color: var(--muted); }
+#achtip em { font-style: normal; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+#achtip em.got { color: var(--good); }
 .stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: 13px; }
 .stats dt { color: var(--muted); } .stats dd { margin: 0; }
 .runs { border-collapse: collapse; } .runs td, .runs th { padding: 2px 10px 2px 0; text-align: left; }

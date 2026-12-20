@@ -23,6 +23,7 @@ import { num, flop, money, dur, pct, watts } from '../engine/num.js';
 import { icon, sprite } from './art.js';
 import { scrollWhere } from './map.js';
 import { DISC_STORY, DISC_ALL_NOTE } from '../content/discoveries.js';
+import { ACH_ICON, ACH_ART, TIER_NAME } from './ach-icons.js';
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const need = (cur, amt) => `data-need="${cur} ${amt}"`;
@@ -863,15 +864,23 @@ function challengeBox(s) {
     <p class="small"><button type="button" class="btn btn-sm primary" data-open="chal">🏁 ${C ? 'Take on a different one' : 'Take on a friend’s challenge'}</button></p>
     ${W.length ? `<p class="small muted">Beaten: ${W.slice().reverse().map((w) => `Age ${roman(w.age)} in ${dur(w.took)} <span class="mono">(${dur(w.t)} to beat${w.cheat ? ', a cheater’s' : ''})</span>`).join(' · ')}</p>` : ''}`;
 }
+// r12: one achievement as an icon (Eric: "laid out in the icon way that cookie clicker is"); its card is
+// drawn by main.js from the data-n / data-d / data-st it carries
+function achIcon(s, id) {
+  const A = ACHIEVEMENTS[id], own = s.ach.includes(id), secret = A.hidden && !own, [art, tier, glyph] = ACH_ICON[id] ?? ['', 0, '🏅'];
+  const name = secret ? '???' : A.name, desc = secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc;
+  const st = `${own ? 'Earned' : secret ? (A.egg ? 'Easter egg, not found' : 'Hidden, not earned') : 'Not earned yet'}${tier ? ` · ${TIER_NAME[tier]}` : ''}`;
+  const pic = secret ? '<span class="ai-q" aria-hidden="true">?</span>'
+    : ACH_ART.has(art) ? `<img src="/assets/recursion/ach/${art}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">` : `<span class="ai-g" aria-hidden="true">${glyph}</span>`;
+  return `<button type="button" class="ach-ic t${tier}${own ? ' own' : ''}${A.egg ? ' egg' : ''}${secret ? ' secret' : ''}" data-achtip="${id}" data-n="${esc(name)}" data-d="${esc(desc)}" data-st="${esc(st)}" aria-label="${esc(`${name}. ${desc} ${st}.`)}">${pic}</button>`;
+}
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
   return `<h3>Achievements · ${got}/${total} <span class="muted small">(+${ACH_BONUS * 100}% compute each: ×${S.achMul(s).toFixed(2)})</span></h3>
     ${trophyShelf(s)}
-    <div class="achs">${ACH_IDS.map((id) => {
-      const A = ACHIEVEMENTS[id], own = s.ach.includes(id), secret = A.hidden && !own;
-      return `<div class="ach ${own ? 'own' : ''} ${A.egg ? 'egg' : ''}" title="${esc(secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc)}"><b>${esc(secret ? '???' : A.name)}</b><span>${esc(secret ? (A.egg ? 'Easter egg' : 'Hidden') : A.desc)}</span></div>`;
-    }).join('')}</div>
+    <p class="small muted">Hover over one (or tap it) to read it. A frame marks a step up a ladder: bronze, silver, gold, platinum, diamond, cosmic. Hidden ones show a ?, easter eggs a gold rim once found.</p>
+    <div class="ach-grid">${ACH_IDS.map((id) => achIcon(s, id)).join('')}</div>
     <h3>Discoveries · ${found.length}/${DISC_IDS.length} <span class="muted small">(found on the map; they pay nothing. Press one you’ve found to read it again; the rest say where to look)</span></h3>
     <div class="achs">${DISC_IDS.map((id) => {
       const A = ACHIEVEMENTS[id], own = found.includes(id), D = DISC_STORY[id];

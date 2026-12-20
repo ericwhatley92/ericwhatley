@@ -232,7 +232,7 @@ function patchKids(to, from) {
 function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset;
   // put focus back on the same control: same attribute, same value. (Matching the value alone sent the focus
   // from the Distill tab to the Auto-distill checkbox, data-auto="distill", and scrolled the page down to it.)
-  const k = f && ['buy', 'research', 'node', 'choose', 'auto'].find((a) => f[a] !== undefined);
+  const k = f && ['buy', 'research', 'node', 'choose', 'auto', 'achtip'].find((a) => f[a] !== undefined);
   morph(el, html); shown[id] = html;
   if (k && !el.contains(document.activeElement)) el.querySelector(`[data-${k}="${CSS.escape(f[k])}"]`)?.focus({ preventScroll: true }); } }
 // ── the world beside the game: life in the gutters, the cards' frames, and the moments of a reset
@@ -602,6 +602,21 @@ function wire() {
   setInterval(idleCells, 1400);
 
   $('#tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; dirty = true; if (tab === 'records') refreshSnaps(); } });
+  // r12: the achievement grid's card, on hover, focus or a tap (Eric: "a hover over them tells you what they are")
+  const achTip = document.createElement('div'); achTip.id = 'achtip'; achTip.setAttribute('role', 'tooltip'); achTip.hidden = true; document.body.append(achTip);
+  let tipOn = null;
+  const showTip = (el) => {
+    if (el === tipOn) return; tipOn = el;
+    if (!el) { achTip.hidden = true; return; }
+    achTip.innerHTML = `<b>${R.esc(el.dataset.n)}</b><span>${R.esc(el.dataset.d)}</span><em class="${el.classList.contains('own') ? 'got' : ''}">${R.esc(el.dataset.st)}</em>`;
+    achTip.hidden = false;
+    const r = el.getBoundingClientRect(), w = achTip.offsetWidth, h = achTip.offsetHeight;
+    achTip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`;
+    achTip.style.top = `${r.top - h - 8 < 6 ? r.bottom + 8 : r.top - h - 8}px`;
+  };
+  document.addEventListener('pointerover', (e) => showTip(e.target.closest?.('[data-achtip]') ?? null));
+  document.addEventListener('focusin', (e) => showTip(e.target.closest?.('[data-achtip]') ?? null));
+  addEventListener('scroll', () => showTip(null), true);
   $('#tabs').addEventListener('keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     const tabs = $$('.tab').filter((t) => !t.hidden), i = tabs.findIndex((t) => t.dataset.tab === tab);
