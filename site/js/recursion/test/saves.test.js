@@ -896,6 +896,21 @@ test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending 
   const bad4 = structuredClone(s); bad4.trans.conj.held.cosmos.hold = 5; bad4.trans.conj.held.cosmos.dark = 1; ok(/universe set aside: entropy/.test(Save.validateState(bad4) ?? ''), Save.validateState(bad4));
   const bad3 = structuredClone(s); bad3.trans.conj = null; bad3.cosmos.entropy = 120; eq(Save.validateState(bad3), 'entropy');
 });
+test('Records: every bonus by where it comes from; the core groups multiply to exactly what the game uses', async () => {
+  const late = webReady(7); S.research(late, 'cosmicweb'); late.trans.lights = 30; late.trans.endings = ['light', 'time']; late.mods.push({ key: 'compute', mul: 7, until: late.t + 50 });
+  const m = await getManifest(), last = m.fixtures.filter((f) => f.version === S.VERSION).at(-1);
+  const fromFile = last ? (await Save.importFile(fileOf(new Uint8Array(await (await fetch(new URL(last.file, BASE), { cache: 'no-store' })).arrayBuffer())))).state : null;
+  for (const s of [S.newState(3), late, ...(fromFile ? [fromFile] : [])]) {
+    const book = S.bonusBook(s), keys = new Set(book.flatMap((c) => [...Object.keys(c.mul), ...Object.keys(c.add)]));
+    ok(book.length && book.every((c) => c.items.length && c.name && c.icon), 'groups with sources');
+    for (const k of [...keys, 'compute', 'research', 'wall', 'star']) {
+      const core = book.filter((c) => c.core);
+      closeTo(core.reduce((a, c) => a * (c.mul[k] ?? 1), 1) / S.M(s, k), 1, 1e-9, `M(${k})`);
+      closeTo(core.reduce((a, c) => a + (c.add[k] ?? 0), 0) - S.A(s, k), 0, 1e-9, `A(${k})`);
+    }
+  }
+  ok(S.bonusBook(late).some((c) => c.id === 'lights') && S.bonusBook(late).some((c) => c.id === 'recipes') && S.bonusBook(late).some((c) => c.id === 'mods'), 'Last Lights, recipes, a boost');
+});
 test('every achievement has an icon: a picture name, a tier 0–6 and an emoji until the picture comes; every picture listed is there', async () => {
   for (const id of ACH_IDS) { const v = ACH_ICON[id]; ok(Array.isArray(v) && /^[a-z0-9]+$/.test(v[0]) && v[1] >= 0 && v[1] <= 6 && v[2], id); }
   eq(Object.keys(ACH_ICON).filter((id) => !ACH_IDS.includes(id)), [], 'no icon for an achievement that isn’t one');

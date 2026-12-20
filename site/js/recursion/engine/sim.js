@@ -478,6 +478,92 @@ export function transMul(s, key) {
   if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m *= v; if (key === 'wall' && T.tree.includes('a_conj')) m *= ANODES.a_conj.conjWall; if (key === 'compute' && T.conj.tier > T_TIERS) m *= 0.5 ** (T.conj.tier - T_TIERS); }   // past tier V (a Recursion deeper): harder each tier
   return m;
 }
+// ── every bonus you have, by where it comes from (Eric: "on the record page ... every single bonus you have grouped
+// as needed ... and a total for each category"). The same walk as mulStatic, mulDyn, addStatic, addDyn and transMul,
+// writing down each source as it goes; a category marked core: true is one M() and A() include, so the product of
+// the core totals for a key is M(s, key) (a test holds it to that). The rest multiply on top, where the rates use them.
+const ROMAN_ = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+export function bonusBook(s) {
+  const P = s.prestige, U = s.multi, T = s.trans, out = [];
+  const cat = (id, name, icon, core, note = '') => { const c = { id, name, icon, core, note, items: [] }; out.push(c); return c; };
+  const item = (c, name, mul = {}, add = {}, note = '') => { if (Object.keys(mul).length || Object.keys(add).length) c.items.push({ name, mul, add, note }); };
+  const pow = (o, n) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v ** n]));
+  const times = (o, n) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v * n]));
+  const nAch = achCount(s);
+  // outside M(): the rates multiply these in themselves
+  const ach = cat('ach', 'Achievements', '🏆', false);
+  item(ach, `${nAch} achievements, +${Math.round(ACH_BONUS * 100)}% compute each`, { compute: achMul(s) });
+  const tro = cat('trophies', 'The trophy shelf', '🏅', true);
+  for (const X of TROPHIES) if (nAch >= X.at) item(tro, `${X.at} achievements: ${X.desc}`, X.fx.mul, X.fx.add);
+  const pre = cat('prestige', 'Knowledge and Shards', '📚', false, 'Earned for good by distilling and Singularities.');
+  item(pre, 'Knowledge earned', { compute: knowledgeMul(s), click: knowledgeMul(s), wall: (1 + P.knowledgeAll) ** WALL_K });
+  if (P.shardsAll) item(pre, 'Shards earned', { compute: shardMul(s), click: shardMul(s), wall: (1 + P.shardsAll) ** WALL_K });
+  const run = cat('run', 'This run', '🧪', false, 'Your model and your lab’s standing right now.');
+  item(run, `Model generation ${s.gen}`, { compute: MODEL_COMPUTE(s.gen) });
+  const aligned = s.age >= 3 && s.align >= ALIGNED, misaligned = s.age >= 3 && s.align < MISALIGNED;
+  if (aligned) item(run, `Aligned (${Math.round(s.align)})`, { research: 1.5 });
+  if (misaligned) item(run, `Misaligned (${Math.round(s.align)})`, { compute: 0.6 });
+  if (s.trust < REGULATED) item(run, `Regulated (trust ${Math.round(s.trust)})`, { compute: 0.75 });
+  if (s.trust >= 60) item(run, `Public trust ${Math.round(s.trust)}`, { capital: 1 + (s.trust - 60) / 100 });
+  // inside M()
+  const tech = cat('tech', 'Breakthroughs', '💡', true, 'This run; they reset when you distill.');
+  for (const id of s.tech) item(tech, TECH[id]?.name ?? id, TECH[id]?.fx?.mul, TECH[id]?.fx?.add);
+  const pol = cat('policies', 'Policies', '📜', true, 'This run.');
+  for (const id of s.policies) item(pol, POLICIES[id]?.name ?? id, POLICIES[id]?.fx?.mul, POLICIES[id]?.fx?.add);
+  const up = cat('upgrades', 'Upgrades', '⬆️', true, 'This run.');
+  for (const id of s.up) item(up, UPGRADES[id]?.name ?? id, UPGRADES[id]?.fx?.mul, UPGRADES[id]?.fx?.add);
+  const ven = cat('ventures', 'Ventures', '💼', true, 'This run, bought with capital.');
+  for (const id in s.ven ?? {}) if (s.ven[id]) item(ven, `${VENTURES[id]?.name ?? id}${s.ven[id] > 1 ? ` ×${s.ven[id]}` : ''}`, pow(VENTURES[id]?.fx?.mul, s.ven[id]), times(VENTURES[id]?.fx?.add, s.ven[id]));
+  const mods = cat('mods', 'Boosts running now', '⏱️', true, 'Sparks and events, for a little while.');
+  for (const x of s.mods) item(mods, `${x.key === 'compute' ? 'Overclock' : 'Click storm'} (${Math.max(0, Math.ceil(x.until - s.t))} s left)`, { [x.key]: x.mul });
+  const tree = cat('tree', 'Specialization trees', '🌳', true, 'Bought with Knowledge, Shards and Legacy.');
+  for (const id of P.tree) {
+    const N = NODES[id]; if (!N) continue;
+    const lv = N.repeat ? P.lv[id] ?? 0 : 1, live = !N.when || nodeLive(s, N), name = `${N.name}${N.repeat ? ` · level ${lv}` : ''}`;
+    const mul = {}, add = {};
+    if (live) { for (const [k, v] of Object.entries(N.fx?.mul ?? {})) mul[k] = N.repeat ? v ** lv : v; for (const [k, v] of Object.entries(N.fx?.add ?? {})) add[k] = v * lv; }
+    if (live) for (const y of N.syn ?? []) mul[y.on] = (mul[y.on] ?? 1) * (1 + y.x * synCount(s, y.per));
+    if (live && N.ramp) mul[N.ramp.on] = (mul[N.ramp.on] ?? 1) * (1 + Math.min(N.ramp.max, (N.ramp.perMin * s.t) / 60));
+    item(tree, name, mul, add, N.when ? (live ? 'its condition holds now' : '') : '');
+  }
+  const mega = cat('mega', 'The Ring, the Shell and the galaxies', '🪐', true, 'Each only in its own Ages and later.');
+  if (s.age >= 4 && P.ring) item(mega, `Orbital Ring, ${P.ring} segment${P.ring === 1 ? '' : 's'}`, pow(RING_FX, P.ring));
+  if (s.age >= 6 && P.layers) item(mega, `Matrioshka layers, ${P.layers}`, pow(LAYER_FX, P.layers));
+  if (s.age >= 8) for (const g of P.reached) item(mega, GALAXIES[g]?.name ?? g, GALAXIES[g]?.fx);
+  const ut = cat('utree', 'The Universal tree', '∞', true, 'Bought with Universal Knowledge; a Transcendence resets it.');
+  for (const id of U.tree) { const N = UNODES[id]; if (N) item(ut, `${N.name}${N.repeat ? ` · level ${U.lv[id] ?? 0}` : ''}`, N.repeat ? pow(N.fx?.mul, U.lv[id] ?? 0) : N.fx?.mul); }
+  const worlds = cat('worlds', 'Folded universes', '🌌', true, 'Universes you folded, lending a hand.');
+  U.worlds.forEach((w, i) => { const F = FOCUS[w.focus]; if (F?.key && F.key !== 'multi') item(worlds, `Universe #${i + 1}, ${F.name}`, { [F.key]: 1 + F.per * uniPower(s, w) }); });
+  const act = T.conj?.daily ? T.conj.daily.laws : T.active;
+  const laws = cat('laws', T.conj?.daily ? 'Today’s Laws' : 'The Ruleset', '⚖️', true, 'The Laws in force, and the harmonies between them.');
+  for (const id of act) item(laws, LAWS[id]?.name ?? id, LAWS[id]?.fx.mul);
+  for (const h of harmoniesOn({ active: act })) item(laws, `Harmony: ${HARMONIES[h].name}`, HARMONIES[h].fx.mul);
+  const ax = cat('axioms', 'The Axiom tree', '✨', true, 'Bought with Axioms; kept for good.');
+  for (const id of T.tree) { const N = ANODES[id]; if (N?.fx?.mul) item(ax, `${N.name}${N.repeat ? ` · level ${T.lv[id] ?? 0}` : ''}`, N.repeat ? pow(N.fx.mul, T.lv[id] ?? 0) : N.fx.mul); }
+  const th = cat('theorems', 'Theorems proved', '📐', true, 'Prizes kept in every universe.');
+  for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const r = THEOREMS[id]?.rewards[k]; if (r?.mul) item(th, `${THEOREMS[id].name}, tier ${ROMAN_[k]}`, r.mul); }
+  const rec = cat('recipes', 'Grandma’s recipes', '🍪', true, 'One for each ending you’ve seen.');
+  const ends = T.endings ?? [];
+  for (const e of ends) if (RECIPES[e]) item(rec, RECIPES[e].name, RECIPES[e].fx.mul);
+  if (ends.length >= 8) item(rec, COOKBOOK.name, COOKBOOK.fx.mul);
+  const inner = cat('inner', 'The laptop inside', '💻', true);
+  if (T.inner?.tree.includes('k_warm')) item(inner, KNODES.k_warm.name, { axGain: KNODES.k_warm.fx.axGain });
+  if (T.inner?.share > 0 && (T.depth ?? 0) >= 1) item(inner, `Feeding it ${Math.round(T.inner.share * 100)}% of your compute`, { axGain: 1 - T.inner.share * INNER.axCost });
+  const dark = cat('lights', 'Last Lights', '🕯️', true);
+  if (T.lights) item(dark, `${Math.floor(T.lights)} Last Lights`, { star: darkStar(T.lights) });
+  if (T.conj) {
+    const cj = cat('conj', 'The Conjecture you’re in', '🧩', true, 'Its rule, while you’re inside it.');
+    const m = { ...(THEOREM_FX[T.conj.id] ?? {}) };
+    if (T.tree.includes('a_conj') && m.wall === undefined) m.wall = ANODES.a_conj.conjWall; else if (T.tree.includes('a_conj')) m.wall *= ANODES.a_conj.conjWall;
+    if (T.conj.tier > T_TIERS) m.compute = (m.compute ?? 1) * 0.5 ** (T.conj.tier - T_TIERS);
+    item(cj, `${THEOREMS[T.conj.id]?.name ?? 'Today’s Conjecture'}, tier ${ROMAN_[T.conj.tier] ?? T.conj.tier}`, m);
+  }
+  for (const c of out) {
+    c.mul = {}; c.add = {};
+    for (const it of c.items) { for (const [k, v] of Object.entries(it.mul)) c.mul[k] = (c.mul[k] ?? 1) * v; for (const [k, v] of Object.entries(it.add)) c.add[k] = (c.add[k] ?? 0) + v; }
+  }
+  return out.filter((c) => c.items.length);
+}
 export const conjIs = (s, id) => s.trans?.conj?.id === id;
 // Universal Recursion: folded universes with the UK focus keep thinking
 export const uniPower = (s, w) => (1 + UNI_POWER * w.gal) * M(s, 'multi') * manifoldMul(s, w);

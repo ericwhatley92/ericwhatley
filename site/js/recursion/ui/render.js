@@ -938,6 +938,44 @@ function achIcon(s, id) {
     : ACH_ART.has(art) ? `<img src="/assets/recursion/ach/${art}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">` : `<span class="ai-g" aria-hidden="true">${glyph}</span>`;
   return `<button type="button" class="ach-ic t${tier}${own ? ' own' : ''}${A.egg ? ' egg' : ''}${secret ? ' secret' : ''}" data-achtip="${id}" data-n="${esc(name)}" data-d="${esc(desc)}" data-st="${esc(st)}" aria-label="${esc(`${name}. ${desc} ${st}.`)}">${pic}${tier && !secret ? `<span class="ai-pip" aria-hidden="true">${'★'.repeat(tier)}</span>` : ''}</button>`;
 }
+// ── Records: every bonus you have, by where it comes from (S.bonusBook), each group with its total
+const FX_NAME = {
+  compute: 'Compute', research: 'Research', capital: 'Capital', know: 'Knowledge gain', wall: 'The data wall', click: 'Clicks', clickAll: 'Every click',
+  clickShare: 'Clicks: share of compute', clickCrit: 'Click crits', clickResearch: 'Research per click', combo: 'Click combo', train: 'Training speed', draw: 'Power draw',
+  build: 'Building costs', trust: 'Public trust', trustFloor: 'Trust floor', trustLoss: 'Trust lost', trustDrift: 'Trust drift', align: 'Alignment', disp: 'Displacement',
+  dispTrust: 'Trust lost to displacement', fail: 'Hardware failures', materials: 'Materials', robots: 'Robots', orbcost: 'Orbital costs', ringcost: 'Ring segment cost',
+  travel: 'Travel time', settlecost: 'Settling costs', lag: 'Light-lag', swarmcost: 'Swarm costs', layercost: 'Matrioshka layer cost', probe: 'Probe spread',
+  galaxy: 'Galaxy reach', shipcost: 'Seed ship cost', local: 'The local ceiling', star: 'Starlight', powercost: 'Power plant costs', tierPay: 'Milestone pay',
+  tierAt: 'Milestones come at', bulk: 'Bulk buying', eventGap: 'Time between events', sprintMin: 'Sprint minutes', tech: 'Breakthrough costs', eureka: 'Eureka chance',
+  smartResearch: 'Smart research', bhDecay: 'Black hole decay', shardGain: 'Shard gain', legacyGain: 'Legacy gain', matcost: 'Material costs', keepRing: 'Ring segments kept',
+  keepLayers: 'Layers kept', startSwarm: 'Swarm head start', knowDepth: 'Knowledge depth', multi: 'Folded universes’ strength', ukGain: 'Universal Knowledge gain',
+  sparkGap: 'Time between sparks', entropy: 'Entropy rise', fade: 'Starlight fading', axGain: 'Axiom gain',
+};
+const fxName = (k) => FX_NAME[k] ?? (k.startsWith('b:') ? `${BUILDINGS[k.slice(2)]?.name ?? k.slice(2)} output` : k.startsWith('cost:') ? `${BUILDINGS[k.slice(5)]?.name ?? k.slice(5)} cost`
+  : k.startsWith('draw:') ? `${BUILDINGS[k.slice(5)]?.name ?? k.slice(5)} power draw` : k.startsWith('autoAt:') ? `Auto-${k.slice(7)} threshold` : k);
+const fxX = (v) => (v >= 1000 ? `×${num(v, 2)}` : `×${+v.toFixed(v < 10 ? 2 : 1)}`);
+const fxAdd = (v) => `${v < 0 ? '−' : '+'}${+Math.abs(v).toFixed(2)}`;
+const MAIN_FX = ['compute', 'research', 'capital', 'know', 'wall', 'click', 'star', 'materials', 'axGain', 'ukGain', 'multi', 'build'];
+const fxOrder = (keys) => [...keys].sort((a, b) => ((MAIN_FX.indexOf(a) + 1 || 99) - (MAIN_FX.indexOf(b) + 1 || 99)) || fxName(a).localeCompare(fxName(b)));
+function fxList(mul, add, max = Infinity) {
+  const keys = fxOrder(new Set([...Object.keys(mul), ...Object.keys(add)])).filter((k) => (mul[k] ?? 1) !== 1 || add[k]);
+  const bits = keys.map((k) => `<span class="fx"><span class="muted">${esc(fxName(k))}</span> <b class="mono">${[mul[k] !== undefined && mul[k] !== 1 ? fxX(mul[k]) : '', add[k] ? fxAdd(add[k]) : ''].filter(Boolean).join(' ')}</b></span>`);
+  return bits.length > max ? `${bits.slice(0, max).join('')}<span class="fx muted">+${bits.length - max} more</span>` : bits.join('') || '<span class="muted">nothing right now</span>';
+}
+const bonusOpen = new Set(['all']);
+export const bonusToggle = (id, open) => { if (open) bonusOpen.add(id); else bonusOpen.delete(id); };
+function bonusBox(s) {
+  const book = S.bonusBook(s), mul = {}, add = {};
+  for (const c of book) { for (const [k, v] of Object.entries(c.mul)) mul[k] = (mul[k] ?? 1) * v; for (const [k, v] of Object.entries(c.add)) add[k] = (add[k] ?? 0) + v; }
+  const allMain = Object.fromEntries(MAIN_FX.filter((k) => mul[k] !== undefined).map((k) => [k, mul[k]]));
+  const group = (id, title, sub, totalMul, totalAdd, body) => `<details class="bonus" data-bonus="${id}"${bonusOpen.has(id) ? ' open' : ''}><summary><b>${title}</b> <span class="small muted">${sub}</span><div class="fxs small">${fxList(totalMul, totalAdd, 4)}</div></summary>${body}</details>`;
+  return `<h3>Every bonus you have <span class="muted small">(${book.reduce((a, c) => a + c.items.length, 0)} sources in ${book.length} groups)</span></h3>
+    <p class="small muted">Grouped by where they come from, each with its total. Bonuses multiply: the totals of every group multiplied together are what the game uses. Open a group to see each source. For costs, times and losses, lower is better.</p>
+    ${group('all', '∑ All together', 'every group multiplied', allMain, {}, `<div class="fxs small">${fxList(mul, add)}</div>`)}
+    ${book.map((c) => group(c.id, `${c.icon} ${esc(c.name)}`, `${c.items.length} source${c.items.length === 1 ? '' : 's'}`, c.mul, c.add,
+      `${c.note ? `<p class="small muted">${esc(c.note)}</p>` : ''}<div class="bonus-total small"><b>Total</b><div class="fxs">${fxList(c.mul, c.add)}</div></div>
+      <ul class="bonus-items small">${c.items.map((it) => `<li><b>${esc(it.name)}</b>${it.note ? ` <span class="muted">(${esc(it.note)})</span>` : ''}<div class="fxs">${fxList(it.mul, it.add)}</div></li>`).join('')}</ul>`)).join('')}`;
+}
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
@@ -954,6 +992,7 @@ export function paneRecords(s, ctx) {
     }).join('')}</div>
     ${DISC_IDS.every((id) => id === 'm_scrolls' || found.includes(id)) ? `<p class="fd-note">${esc(DISC_ALL_NOTE)}</p>` : ''}
     ${scrollShelf(s)}
+    ${bonusBox(s)}
     <h3>Statistics</h3>
     <dl class="stats">
       <dt>Compute this run</dt><dd class="mono" data-live="computeRun"></dd>

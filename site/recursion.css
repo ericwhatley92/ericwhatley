@@ -960,3 +960,13 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .mc-expect ul { margin: 4px 0; padding-left: 18px; }
 .mc-expect li { margin: 2px 0; }
 .mc-expect p { margin: 2px 0 0; }
+
+/* Records: every bonus you have */
+.bonus { border: 1px solid rgba(127,127,127,.25); border-radius: 8px; margin: 6px 0; padding: 6px 10px; }
+.bonus > summary { cursor: pointer; list-style-position: outside; }
+.bonus[data-bonus="all"] { border-color: var(--accent); }
+.bonus .fxs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; }
+.bonus .fx { white-space: nowrap; }
+.bonus-total { margin: 6px 0; padding: 4px 8px; background: rgba(127,127,127,.1); border-radius: 6px; }
+.bonus-items { list-style: none; margin: 4px 0 2px; padding: 0; }
+.bonus-items li { padding: 4px 0; border-top: 1px solid rgba(127,127,127,.15); }

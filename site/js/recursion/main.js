@@ -727,6 +727,7 @@ function wire() {
     if ('close' in d) t.closest('dialog')?.close();
     if (d.photo) photoBox(+d.photo);
   });
+  document.addEventListener('toggle', (e) => { const d = e.target?.dataset; if (d?.bonus) R.bonusToggle(d.bonus, e.target.open); }, true);   // Records: which bonus groups are open
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
