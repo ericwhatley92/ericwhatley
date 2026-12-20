@@ -204,6 +204,15 @@ export const migrations = {
     if (H && 'v' in H) { H.v = 12; H.content = 'r12.0'; }
     return s;
   },
+  // v12 → v13 (content r13.0): after the heat death. No universe is dark yet, and no Last Lights caught.
+  12: (s) => {
+    s.v = 13; s.content = 'r13.0';
+    s.cosmos.after = null; s.trans.lights = 0; s.trans.machine.end = 'cookie';   // and the Machine's new setting, as it behaved
+    const H = s.trans.conj?.held;
+    if (H && 'v' in H) { H.v = 13; H.content = 'r13.0'; }
+    if (H?.cosmos) H.cosmos.after = null;
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -219,7 +228,7 @@ export function migrate(state, table = migrations, target = VERSION) {
 
 // ── structural checks on anything loaded from outside
 // Transcendence; a Conjecture's held universe is checked as a whole state of its own
-const NOTE_KINDS = new Set(['proved', 'failed', 'harmony', 'dailyok', 'dailyfail']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper']);   // the plain ones carry no id
+const NOTE_KINDS = new Set(['proved', 'failed', 'harmony', 'dailyok', 'dailyfail']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper', 'dark']);   // the plain ones carry no id
 const ENDINGS = new Set(Object.keys(ENDING_TEXT));
 function validateTrans(s) {
   const T = s.trans, nat = (x) => Number.isInteger(x) && x >= 0, obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
@@ -239,6 +248,7 @@ function validateTrans(s) {
     || !idsOf(I.laws, LAWS) || I.laws.some((id) => !T.known.includes(id)) || new Set(I.laws).size !== I.laws.length || I.laws.length > 4
     || !(fin(I.crumbs) && I.crumbs >= 0) || !(fin(I.crumbsAll) && I.crumbsAll >= I.crumbs - 1e-6) || !idsOf(I.tree, KNODES)
     || !obj(I.lv) || Object.entries(I.lv).some(([id, n]) => !KNODES[id]?.repeat || !nat(n) || !I.tree.includes(id)) || !Number.isInteger(I.best) || I.best < I.age || I.best > 10) return 'the laptop inside';
+  if (!(fin(T.lights) && T.lights >= 0 && T.lights <= 1e6)) return 'Last Lights';
   const C = T.conj;
   if (C !== null) {
     if (C?.daily !== undefined && !(obj(C.daily) && DAILY_RE.test(C.daily.date) && idsOf(C.daily.laws, LAWS) && C.daily.laws.length === 3)) return 'conjecture';
@@ -270,6 +280,7 @@ export function validateState(s) {
   if (!Number.isInteger(G.filaments) || G.filaments < 0 || G.filaments > FILAMENTS.n || !Number.isInteger(G.bek) || G.bek < 0 || G.bek > BEK.stages.length) return 'cosmic web';
   const K = s.cosmos;
   if (!K || typeof K !== 'object' || !(fin(K.entropy) && K.entropy >= 0 && K.entropy <= 100) || !nn(K.dark) || !nn(K.hold) || K.hold > K.dark + 1e-6 || typeof K.ended !== 'boolean') return 'entropy';
+  if (K.after !== null && !(K.after && typeof K.after === 'object' && nn(K.after.t) && fin(K.after.next) && nn(K.after.until) && Number.isInteger(K.after.caught) && K.after.caught >= 0 && K.entropy === 100)) return 'the long dark';
   const U = s.multi;
   if (!U || typeof U !== 'object' || !Number.isInteger(U.folds) || U.folds < 0 || !fin(U.uk) || U.uk < 0 || !fin(U.ukAll) || U.ukAll < U.uk - 1e-6
     || !idsOf(U.tree, UNODES) || !U.lv || typeof U.lv !== 'object' || Object.entries(U.lv).some(([id, n]) => !UNODES[id]?.repeat || !Number.isInteger(n) || n < 0 || !U.tree.includes(id))

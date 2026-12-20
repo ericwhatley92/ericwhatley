@@ -13,12 +13,13 @@ import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from
 import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { readChallenge } from '../content/challenge.js';
+import { DARK, darkStar } from '../content/dark.js';
 import { INNER, SHARES, TRAIT, KNODES, newInner } from '../content/inner.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
-export const VERSION = 12;              // save format
-export const CONTENT_VERSION = 'r12.0'; // content set (buildings, tech, events, …)
+export const VERSION = 13;              // save format
+export const CONTENT_VERSION = 'r13.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -54,15 +55,18 @@ export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, wo
 // Transcendence (r10.0). era: what this Era has done (folds, theorem tiers proved, UK earned) for its Axioms;
 // write: the Ruleset can be rewritten (a new Era, or a fold with Amendments) until the first distillation;
 // conj: a Conjecture under way ({ id, tier, t0, held: the universe set aside }); note: news for the UI
-export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } , inner: newInner()});
+export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } , inner: newInner(), lights: 0 });
 // the Machine (r11.0): automation for the prestige layers, as presets with settings picked from lists (no rules to
 // write: Eric). preset: off | climb (Singularities and Migrations) | fold (also folds, and buys Universal nodes) |
 // every (also Transcends). singAt / migAt: when the gain is that many times what you've earned; transAt: Axioms
-export const MACHINE_DEFAULT = { preset: 'off', singAt: 2, migAt: 2, focus: 'uk', transAt: 10 };
-export const MACHINE_OPTS = { preset: ['off', 'climb', 'fold', 'every'], singAt: [1, 2, 5, 10, 100], migAt: [1, 2, 5, 10], focus: ['uk', 'compute', 'research', 'know'], transAt: [1, 5, 10, 25, 100] };
+// end (r13): at the Last Ages, 'cookie' lets a run go on to The Last Proof (the Machine stops in Age X), 'fold' folds it
+// in Ages IX and X as soon as a fold pays (Eric: "what if I want a run to fold some universes? that doesn't happen if
+// it goes for a cookie ... maybe more preset options are needed")
+export const MACHINE_DEFAULT = { preset: 'off', singAt: 2, migAt: 2, focus: 'uk', transAt: 10, end: 'cookie' };
+export const MACHINE_OPTS = { preset: ['off', 'climb', 'fold', 'every'], singAt: [1, 2, 5, 10, 100], migAt: [1, 2, 5, 10], focus: ['uk', 'compute', 'research', 'know'], transAt: [1, 5, 10, 25, 100], end: ['cookie', 'fold'] };
 // r11.0. entropy: 0–100 (%); dark: seconds of the Last Age so far (the stars fade with it); hold: seconds in a
 // row of the Last Age with entropy under ENT.hold; ended: The Last Proof is done and the kitchen is waiting
-export const newCosmos = () => ({ entropy: 0, dark: 0, hold: 0, ended: false });
+export const newCosmos = () => ({ entropy: 0, dark: 0, hold: 0, ended: false, after: null });   // after: the long dark (r13)
 // a keystone of a Knowledge tree (one of an exclusive pair): one per tree can be kept through a fold (r9.0)
 export const isKeystone = (id) => !!NODES[id]?.group && !NODES[id].cur;
 export const keystoneChoices = (s) => s.prestige.tree.filter(isKeystone);
@@ -107,7 +111,7 @@ function fresh(c, s) {
   const P = s.prestige, U = s.multi, T = s.trans, W = U.worlds;
   if (c.age !== s.age || c.ach !== s.ach.length || c.ring !== P.ring || c.lay !== P.layers || c.tech !== s.tech.length || c.up !== s.up.length
     || c.pol !== s.policies.length || c.tree !== P.tree.length || c.mods !== s.mods.length || c.leg !== P.legacyAll || c.reached !== P.reached.length
-    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null) || c.ends !== (T.endings?.length ?? 0)) return false;
+    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null) || c.ends !== (T.endings?.length ?? 0) || c.lights !== (T.lights ?? 0)) return false;
   if (c.lv !== sumOf(P.lv) || c.ven !== sumOf(s.ven ?? {}) || c.ulv !== sumOf(U.lv) || c.tlv !== sumOf(T.lv)) return false;
   if (!sameArr(c.active, T.active) || !sameObj(c.thm, T.theorems, c.thmN) || c.worlds.length !== W.length * 2) return false;
   for (let i = 0; i < W.length; i++) if (c.worlds[2 * i] !== W[i].focus || c.worlds[2 * i + 1] !== W[i].cell) return false;
@@ -123,7 +127,7 @@ function memo(s) {
   if (!c || !fresh(c, s)) {
     const P = s.prestige, U = s.multi, T = s.trans;
     c = { age: s.age, ach: s.ach.length, ring: P.ring, lay: P.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: P.tree.length,
-      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0, ends: T.endings?.length ?? 0,
+      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0, ends: T.endings?.length ?? 0, lights: T.lights ?? 0,
       daily: T.conj?.daily?.laws ?? null, lv: sumOf(P.lv), ven: sumOf(s.ven ?? {}), ulv: sumOf(U.lv), tlv: sumOf(T.lv), active: [...T.active],
       thm: { ...T.theorems }, thmN: countOf(T.theorems), worlds: U.worlds.flatMap((w) => [w.focus, w.cell]), mul: new Map(), add: new Map(), d: null,
       dyn: P.tree.filter(isDyn) };
@@ -344,6 +348,8 @@ export function rates(s) {
   // (what it computes isn't yours to cap)
   const io = innerFlow(s);
   if (io !== 1) { compute *= io; for (const id in per) per[id] *= io; }
+  // r13: the long dark: nothing computes but a flicker
+  if (s.cosmos.after && !s.cosmos.after.until) { compute = 0; for (const id in per) per[id] = 0; }
   research = (research + MODEL_RESEARCH(s.gen)) * M(s, 'research') * (aligned ? 1.5 : 1);
   robots *= M(s, 'robots');
   // displacement (Age II on): how much of the workforce the machines now do
@@ -399,6 +405,7 @@ function universe(s, r, dt) {
   const C = s.cosmos;
   // r12.1: once The Last Proof is done the universe waits with you: entropy stops. (The bot found it: ~11 hours
   // after the ending, heat death folded the universe and took the kitchen with it, though the card says it waits.)
+  if (C.after) { darkTick(s, dt); return; }
   if (C.ended) return;
   C.entropy = Math.min(ENT.max, C.entropy + entropyRate(s, r) * dt);
   if (s.age >= 10) { C.dark += dt; C.hold = C.entropy < ENT.hold ? C.hold + dt : 0; }
@@ -406,10 +413,51 @@ function universe(s, r, dt) {
 // heat death: entropy at 100%. The universe folds by itself (focus UK); inside a Conjecture, the Conjecture fails
 function heatDeath(s) {
   if (s.trans.conj) { endConj(s, false, 'Heat death.'); return; }
+  // r13: in the Last Age it goes dark first (not with the Machine folding: it keeps the old way, straight to the fold)
+  if (s.age >= 10 && MACHINE_OPTS.preset.indexOf(s.trans.machine.preset) < 2) { goDark(s); return; }
   const before = s.multi.folds;
   if (fold(s, 'uk') || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return; }   // can't fold (no gain): it lingers at the edge
   s.trans.note = { kind: 'heat' };
 }
+// ── r13: after the heat death, the long dark (content/dark.js)
+const nextFlicker = (s, t) => t + DARK.gap[0] + rand(s.rng) * (DARK.gap[1] - DARK.gap[0]);
+function goDark(s) {
+  const C = s.cosmos;
+  C.entropy = ENT.max; C.after = { t: 0, next: nextFlicker(s, 0), until: 0, caught: 0 };
+  s.trans.note = { kind: 'dark', ended: C.ended };
+}
+function darkTick(s, dt) {
+  const A = s.cosmos.after;
+  A.t += dt;
+  if (A.until && A.t > A.until) { s.trans.lights += DARK.idle; A.until = 0; A.next = nextFlicker(s, A.t); }   // it went by unwatched: a little light anyway
+  if (!A.until && A.t >= A.next) A.until = A.t + DARK.life;
+  if (!s.cosmos.ended && A.t >= DARK.len) letFold(s);   // the last flicker: it folds by itself, so nothing waits in the dark for good
+}
+export const flickering = (s) => !!s.cosmos.after?.until;
+export function catchFlicker(s) {
+  const A = s.cosmos.after;
+  if (!A?.until) return 'Nothing to catch: wait for the next flicker.';
+  s.trans.lights += 1; A.caught++; A.until = 0; A.next = nextFlicker(s, A.t);
+  return null;
+}
+// after an ending, walk into the dark on purpose: the cookie waits
+export function runDown(s) {
+  if (!s.cosmos.ended) return 'Only after an ending.';
+  if (s.cosmos.after) return 'It’s already dark.';
+  if (s.trans.conj) return 'Not inside a Conjecture.';
+  goDark(s); return null;
+}
+// out of the dark the way heat death always went: a fold (focus UK). Not after an ending: the cookie is the way out
+export function letFold(s) {
+  if (!s.cosmos.after) return 'It isn’t dark.';
+  if (s.cosmos.ended) return 'Take the cookie: the kitchen is the way out.';
+  const before = s.multi.folds;
+  s.cosmos.after = null;
+  if (fold(s, 'uk') || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return 'It can’t fold yet: no Universal Knowledge in it.'; }   // lingers at the edge, as before
+  s.trans.note = { kind: 'heat' };
+  return null;
+}
+export const inDark = (s) => !!s.cosmos.after;
 // ── Transcendence: the Ruleset's Laws and their harmonies, the Axiom tree, the Theorems proved, and a Conjecture's constraint
 export const harmoniesOn = (T) => HARMONY_IDS.filter((h) => HARMONIES[h].laws.every((l) => T.active.includes(l)));
 export function transMul(s, key) {
@@ -418,6 +466,7 @@ export function transMul(s, key) {
   for (const id of act) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m *= v; }
   for (const h of harmoniesOn({ active: act })) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
   if (key === 'axGain' && T.inner?.tree.includes('k_warm')) m *= KNODES.k_warm.fx.axGain;   // layer 6: warm crumbs
+  if (key === 'star' && T.lights) m *= darkStar(T.lights);   // r13: the Last Lights
   // layer 6: feeding the laptop costs Axioms, ×(1 − share ÷ 2). (The balance run: late on your own loop waits on
   // the Last Age's hour, not on compute, so a compute price alone cost nothing and 50% always won.)
   if (key === 'axGain' && T.inner?.share > 0 && (T.depth ?? 0) >= 1) m *= 1 - T.inner.share * INNER.axCost;
@@ -541,7 +590,7 @@ function second(s, r) {
   if (s.mods.some((m) => m.until >= 0 && m.until <= s.t)) s.mods = s.mods.filter((m) => m.until < 0 || m.until > s.t);
   s.stats.bestRate = Math.max(s.stats.bestRate, r.compute);
   if (s.trans.conj && conjCheck(s)) return;   // a Conjecture ended: the universe set aside is back, untouched this second
-  if (s.cosmos.entropy >= ENT.max) { heatDeath(s); return; }
+  if (s.cosmos.entropy >= ENT.max && !s.cosmos.after) { heatDeath(s); return; }
   sparks(s);
   events(s);
   for (const id of ACH_IDS) { const a = ACHIEVEMENTS[id]; if (!a.egg && !s.ach.includes(id) && a.check(s)) award(s, id); }
@@ -961,6 +1010,7 @@ export function knowProgress(s, rate) {
 }
 export const knowledgePending = (s) => Math.max(0, knowledgeTotal(s) - s.prestige.knowledgeAll);
 export function distill(s) {
+  if (s.cosmos.after) return 'Nothing distills in the dark.';
   if (conjIs(s, 'austerity')) return 'The Austerity Theorem: no distilling.';
   const k = knowledgePending(s);
   if (k < DISTILL_MIN) return 'Nothing to distill yet.';
@@ -982,6 +1032,7 @@ const kept = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NOD
 // unspent Knowledge at a Singularity isn't lost: √ of it, as Shards (r7.0, B3)
 export const overflowShards = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledge / OVERFLOW_DIV)) : 0);
 export function singularity(s) {
+  if (s.cosmos.after) return 'Not in the dark.';
   const g = shardGain(s) + overflowShards(s);
   if (!has(s, 'asi')) return 'Needs Superintelligence first.';
   if (g < 1) return 'Not enough Knowledge earned yet.';
@@ -1023,6 +1074,7 @@ function remember(P, stay) {
 }
 const keptMig = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NODES[id].cur === 'legacy';
 export function greatMigration(s) {
+  if (s.cosmos.after) return 'Not in the dark.';
   if (!has(s, 'solarmind')) return 'Needs The Solar Mind first.';
   const g = legacyGain(s);
   if (g < 1) return 'Not enough Shards earned yet.';
@@ -1827,15 +1879,16 @@ export function setMachine(s, key, val) {
   return null;
 }
 function machine(s) {
-  if (lastStand(s)) return false;
   const MC = s.trans.machine, P = s.prestige, lvl = MACHINE_OPTS.preset.indexOf(MC.preset);
+  const foldOut = lvl >= 2 && MC.end === 'fold' && s.age >= 9 && !s.trans.conj && !s.cosmos.ended && !s.cosmos.after;   // an ending reached stays yours
+  if (lastStand(s) && !foldOut) return false;
   // every preset climbs, but only below the Cosmic Age: past it the run is on its way to The Local Mind
   if (s.age < 7 && has(s, 'solarmind') && legacyGain(s) >= Math.max(1, MC.migAt * P.legacyAll) && !greatMigration(s)) return true;
   if (s.age < 7 && has(s, 'asi') && shardGain(s) + overflowShards(s) >= Math.max(1, MC.singAt * P.shardsAll) && !singularity(s)) return true;
   if (lvl >= 3 && has(s, 'theproof') && axiomGain(s) >= MC.transAt && !transcend(s)) return true;
   if (lvl >= 2) {
     for (let more = true; more;) { more = false; const id = UNODE_IDS_.filter((u) => !uNeed(s, u)).sort((a, b) => uCost(s, a) - uCost(s, b))[0]; if (id && !uBuy(s, id)) more = true; }
-    if (has(s, 'localmind') && foldGain(s) >= 1 && !nextGalaxy(s) && !P.ships.length && !fold(s, MC.focus)) return true;
+    if (has(s, 'localmind') && foldGain(s) >= 1 && (foldOut || (!nextGalaxy(s) && !P.ships.length)) && !fold(s, MC.focus)) return true;
   }
   return false;
 }

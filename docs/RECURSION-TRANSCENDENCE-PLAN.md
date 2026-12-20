@@ -459,3 +459,26 @@ Nothing stalls; your own loop (a cookie every ~3 hours, gated by the Last Age's 
 share, so a price in compute alone made 50% free. Hence the Axiom price: at 50% a quarter of every
 Transcendence's Axioms, until *warm crumbs* (×1.5) wins it back.
 
+### After the heat death: the long dark (built 2026-12-19, r13.0, save v13)
+
+- **Into it.** A universe that reaches 100% entropy in the Last Age goes dark instead of folding at once
+  (in Age IX, or with the Machine folding, heat death folds straight away as before). After an ending,
+  the kitchen card's *Let it run down* walks in on purpose.
+- **In it.** Nothing computes (compute ×0) except while a flicker lasts. A flicker comes every 1–3
+  minutes (seeded, like sparks) and lasts 15 s: catch it for a **Last Light**; one nobody catches leaves
+  ¼. Last Lights are kept for good (`trans.lights`): starlight +1% each, up to ×2 at 100. No distilling,
+  Singularity or Migration in the dark.
+- **Out of it (nothing waits in the dark for good).** A universe that died folds by itself after an hour
+  of dark (the fold heat death always gave), or sooner with *Let it fold*. One that ended stays dark as
+  long as you like: the cookie is the way out, as always.
+- **Achievements:** *The long dark*, *Night light* (25 Last Lights), *Let there be* (100, hidden).
+- Tests: in, flickers, the idle quarter, the cap, saved and checked, folds by itself after the hour, let
+  it fold, the Machine skipping it, walking in after an ending (still dark 3 h later, the cookie out),
+  the v12 → v13 migration.
+
+**The Machine's Last Ages (r13.0).** Eric: "what if I want a run to fold some universes? that doesn't happen
+if it goes for a cookie ... maybe more preset options are needed". With *Fold when ready* or *Every layer*,
+a new setting, *At the Last Ages*: **Stop for the cookie** (as before: the Machine stops in Age X, and a
+run that gets there goes on to The Last Proof) or **Fold them too** (it folds in Ages IX and X as soon as a
+fold pays, without waiting for the galaxies, so no run reaches the ending; one that already has stays yours).
+

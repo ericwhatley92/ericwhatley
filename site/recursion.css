@@ -923,3 +923,34 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .chal.over { border-color: var(--warn); }
 .chal.next { border-style: dashed; opacity: .8; }
 .chal-in { width: 100%; font-size: 20px; padding: 8px 10px; letter-spacing: .08em; text-transform: uppercase; background: var(--card2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+/* r13: the long dark */
+.longdark { margin: 0 0 14px; padding: 16px 18px; border-radius: 14px; border: 1px solid #2a2f45; background: radial-gradient(120% 90% at 50% 0%, #10131f, #05060a); color: #c9cde0; }
+.longdark h2 { margin: 2px 0 8px; color: #e6e8f2; } .longdark .kicker { color: #7f86a8; }
+.longdark [data-flicker]:disabled { opacity: .5; }
+.longdark.flick [data-flicker] { box-shadow: 0 0 18px #ffe9a6aa; animation: flick 1.1s ease-in-out infinite alternate; }
+@keyframes flick { from { box-shadow: 0 0 6px #ffe9a655; } to { box-shadow: 0 0 22px #ffe9a6cc; } }
+@media (prefers-reduced-motion: reduce) { .longdark.flick [data-flicker] { animation: none; } }
+/* r13: the tier is in the picture too, not just the frame (Eric: "same icon, but different in a way to indicate its level"):
+   a metal outline traced round the icon's own shape, a plate of that metal behind it, gold and up glowing, diamond
+   sparkling, cosmic shifting through colors; and a star in the corner for each step */
+.ach-ic { position: relative; overflow: hidden; }
+.ai-pip { position: absolute; right: 2px; bottom: 0; font-size: 8px; line-height: 1; letter-spacing: -1px; color: var(--muted); opacity: .55; text-shadow: 0 0 2px #000; pointer-events: none; }
+.ach-ic.own .ai-pip { opacity: 1; }
+.ach-ic.own.t1 .ai-pip { color: #e0a46a; } .ach-ic.own.t2 .ai-pip { color: #eef3f8; } .ach-ic.own.t3 .ai-pip { color: #ffd76a; }
+.ach-ic.own.t4 .ai-pip { color: #a8f4f7; } .ach-ic.own.t5 .ai-pip { color: #e6fbff; } .ach-ic.own.t6 .ai-pip { color: #d9a8ff; }
+.ach-ic.own.t1 { background: radial-gradient(circle at 50% 40%, #c27c3e40, transparent 70%), var(--card); }
+.ach-ic.own.t2 { background: radial-gradient(circle at 50% 40%, #dfe6ee3a, transparent 70%), var(--card); }
+.ach-ic.own.t3 { background: radial-gradient(circle at 50% 40%, #f2c14e55, transparent 72%), var(--card); }
+.ach-ic.own.t4 { background: radial-gradient(circle at 50% 40%, #7fe3e855, transparent 72%), var(--card); }
+.ach-ic.own.t5 { background: radial-gradient(circle at 50% 40%, #cdf3ff66, transparent 74%), var(--card); }
+.ach-ic.own.t6 { background: radial-gradient(circle at 50% 40%, #c98bff66, #2a1b4a 78%); }
+.ach-ic.own.t1 img, .ach-ic.own.t1 .ai-g { filter: drop-shadow(1px 0 0 #c27c3e) drop-shadow(-1px 0 0 #c27c3e) drop-shadow(0 1px 0 #c27c3e) drop-shadow(0 -1px 0 #c27c3e); }
+.ach-ic.own.t2 img, .ach-ic.own.t2 .ai-g { filter: drop-shadow(1px 0 0 #e4ebf2) drop-shadow(-1px 0 0 #e4ebf2) drop-shadow(0 1px 0 #e4ebf2) drop-shadow(0 -1px 0 #e4ebf2); }
+.ach-ic.own.t3 img, .ach-ic.own.t3 .ai-g { filter: drop-shadow(1px 0 0 #f2c14e) drop-shadow(-1px 0 0 #f2c14e) drop-shadow(0 1px 0 #f2c14e) drop-shadow(0 -1px 0 #f2c14e) drop-shadow(0 0 4px #f2c14ecc); }
+.ach-ic.own.t4 img, .ach-ic.own.t4 .ai-g { filter: drop-shadow(1px 0 0 #9ff0f3) drop-shadow(-1px 0 0 #9ff0f3) drop-shadow(0 1px 0 #9ff0f3) drop-shadow(0 -1px 0 #9ff0f3) drop-shadow(0 0 5px #7fe3e8cc); }
+.ach-ic.own.t5 img, .ach-ic.own.t5 .ai-g { filter: drop-shadow(1px 0 0 #f0fdff) drop-shadow(-1px 0 0 #f0fdff) drop-shadow(0 1px 0 #f0fdff) drop-shadow(0 -1px 0 #f0fdff) drop-shadow(0 0 6px #bdf1ffee) brightness(1.08); }
+.ach-ic.own.t6 img, .ach-ic.own.t6 .ai-g { filter: drop-shadow(1px 0 0 #d9a8ff) drop-shadow(-1px 0 0 #d9a8ff) drop-shadow(0 1px 0 #d9a8ff) drop-shadow(0 -1px 0 #d9a8ff) drop-shadow(0 0 7px #c98bffee); animation: aicosmic 6s linear infinite; }
+@keyframes aicosmic { to { filter: drop-shadow(1px 0 0 #d9a8ff) drop-shadow(-1px 0 0 #d9a8ff) drop-shadow(0 1px 0 #d9a8ff) drop-shadow(0 -1px 0 #d9a8ff) drop-shadow(0 0 7px #c98bffee) hue-rotate(360deg); } }
+.ach-ic.own.t5::after { content: '✦'; position: absolute; left: 4px; top: 2px; font-size: 10px; color: #fff; text-shadow: 0 0 4px #bdf1ff; animation: aisparkle 2.4s ease-in-out infinite; pointer-events: none; }
+@keyframes aisparkle { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .ach-ic.own.t6 img, .ach-ic.own.t6 .ai-g, .ach-ic.own.t5::after { animation: none; } }

@@ -25,6 +25,7 @@ import { scrollWhere } from './map.js';
 import { DISC_STORY, DISC_ALL_NOTE } from '../content/discoveries.js';
 import { ACH_ICON, ACH_ART, TIER_NAME } from './ach-icons.js';
 import { SHARES, KNODES, KNODE_IDS, TRAIT, TRAIT_NAME } from '../content/inner.js';
+import { DARK, darkStar } from '../content/dark.js';
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const need = (cur, amt) => `data-need="${cur} ${amt}"`;
@@ -144,7 +145,7 @@ export function paneBuild(s, r, ctx) {
   // the shelf keeps its place and its height (one row, scrolling sideways) once you've met upgrades, so
   // buying them, by hand or by Auto-upgrade, never moves the buildings below (r11.1)
   const shelf = S.shelf(s), tiles = shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('');
-  return `${kitchenCard(s)}${clickCard(s)}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
+  return `${darkCard(s)}${kitchenCard(s)}${clickCard(s)}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
     ${shelf.length || s.up.length ? `<h3 class="shelf-h">Upgrades <span class="small muted">${shelf.length ? `${shelf.length} on the shelf${shelf.length > SHELF_SHOWN ? `, the cheapest ${SHELF_SHOWN} shown` : ''}` : 'none on the shelf right now'}</span></h3>
     <div class="shelf shelf-row">${tiles || '<p class="small muted shelf-empty">More appear as you buy buildings and breakthroughs.</p>'}</div>` : ''}
     ${s.age >= 4 ? `<p class="small muted proj-note">The Ring, the worlds and the age’s other big builds are on the <b>Projects</b> tab.</p>` : ''}
@@ -225,12 +226,22 @@ function webCard(s) {
     ${bDone ? '' : `<button type="button" class="btn primary btn-sm" data-bek ${need('materials', S.bekCost(s))}>Build · <span class="mono">${num(S.bekCost(s))}</span> materials</button>`}</div>`;
 }
 // after The Last Proof: the kitchen (Build tab and Prestige tab), until you take the cookie
+// r13: after the heat death, the long dark. The flicker button is always there (disabled between flickers), so
+// the page doesn't move when one comes and goes
+export function darkCard(s) {
+  const A = s.cosmos.after; if (!A) return '';
+  const T = s.trans, on = !!A.until, ended = s.cosmos.ended;
+  return `<div class="longdark${on ? ' flick' : ''}"><p class="kicker">After the heat death</p><h2>The long dark</h2>
+    <p>${ended ? 'You let it run down. The stars are gone and nothing computes; the kitchen lamp is the only light left, and the cookie is still on the table.' : 'Entropy reached 100%. The stars are gone and nothing computes. Now and then something flickers in the dark: catch it while it lasts.'}</p>
+    <div class="row"><button type="button" class="btn primary big" data-flicker ${on ? '' : 'disabled'}>${on ? `✨ A flicker! Catch it · ${dur(Math.max(0, A.until - A.t))}` : '✨ Waiting for a flicker…'}</button>${ended ? '' : ' <button type="button" class="btn" data-darkfold>Let it fold</button>'}</div>
+    <p class="small muted">Last Lights: <b>${num(T.lights, T.lights % 1 ? 2 : 0)}</b>, kept for good: starlight ×${num(darkStar(T.lights), 2)}${T.lights >= DARK.maxLights ? ' (the most they give)' : ` (×2 at ${DARK.maxLights})`}. Caught in this dark: ${A.caught}. One nobody catches still leaves a quarter. ${ended ? 'Stay as long as you like: the cookie is the way out.' : `It folds by itself in ${dur(Math.max(0, DARK.len - A.t))}, the fold heat death always gave.`}</p></div>`;
+}
 export function kitchenCard(s) {
   if (!s.cosmos.ended) return '';
   const e = S.endingOf(s), E = ENDINGS[e], d = s.trans.depth;
   return `<div class="kitchen"><img class="kitchen-pic" src="/assets/recursion/scenes/kitchen-end.webp" alt="Grandma’s kitchen at night: cookies on the table, the lamp on, no stars in the window" width="960" height="640" loading="lazy" decoding="async"><p class="kicker">The end${d ? `, ${d} Recursion${d === 1 ? '' : 's'} deep` : ''}</p><h2>Grandma’s kitchen</h2><p>${esc(KITCHEN)}</p>
     <p class="small muted">Your Ruleset will choose the epilogue: <b>${esc(E.name)}</b>${s.trans.endings.includes(e) ? ' (seen before)' : ''}. ${s.trans.endings.includes(e) ? '' : `The cookie comes with her recipe for it: <b>${RECIPES[e].icon} ${esc(RECIPES[e].name)}</b> (${esc(RECIPES[e].desc)}), kept for good${s.trans.endings.length === 7 ? ', and with it the whole cookbook' : ''}. `}Taking the cookie goes one Recursion deeper: a Transcendence for <b>${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}</b> (×2 for the cookie), every Axiom gain after it ×${1 + (d + 1) / 2}, and one more Theorem tier. Nothing is wiped that a Transcendence doesn’t wipe.</p>
-    <div class="row"><button type="button" class="btn primary big" data-cookie>🍪 Take the cookie</button><span class="small muted">Not yet? Keep playing. The kitchen will wait.</span></div></div>`;
+    <div class="row"><button type="button" class="btn primary big" data-cookie>🍪 Take the cookie</button><span class="small muted">Not yet? Keep playing. The kitchen will wait.</span>${s.cosmos.after ? '' : ' <button type="button" class="btn" data-rundown>🌑 Let it run down</button>'}</div></div>`;
 }
 // Age VIII: the Local Group. One seed ship per galaxy; a ship in flight shows when it arrives
 function localCard(s) {
@@ -658,10 +669,10 @@ const MACHINE_LABEL = { off: 'Off', climb: 'Keep climbing: Singularities and Mig
 function machineCard(s) {
   const MC = s.trans.machine, sel = (k, label, fmt) => `<label class="small">${label} <select data-machine="${k}">${S.MACHINE_OPTS[k].map((v) => `<option value="${v}"${v === MC[k] ? ' selected' : ''}>${esc(fmt(v))}</option>`).join('')}</select></label>`;
   const lvl = S.MACHINE_OPTS.preset.indexOf(MC.preset);
-  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; every setting is a choice from a list. It climbs only below the Cosmic Age (past that, the run is on its way to The Local Mind), folds once every galaxy is reached, and never touches a Conjecture. <b>Where the cookie comes from:</b> not from Transcending (that ends an Era for Axioms) but from the end of a run: The Last Proof in the Last Age, Age X. A run that climbs that far gets there with any preset; the Machine stops there, and the cookie waits for you to take it.</p>
+  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; every setting is a choice from a list. It climbs only below the Cosmic Age (past that, the run is on its way to The Local Mind), folds once every galaxy is reached, and never touches a Conjecture. <b>Where the cookie comes from:</b> not from Transcending (that ends an Era for Axioms) but from the end of a run: The Last Proof in the Last Age, Age X. A run that climbs that far gets there with any preset; the Machine stops there, and the cookie waits for you to take it. To keep folding universes instead, set <b>At the Last Ages</b> to <i>Fold them too</i>: it folds in Ages IX and X as soon as a fold pays, so no run reaches the ending (one that already has stays yours).</p>
     <div class="machine">${sel('preset', 'Preset', (v) => MACHINE_LABEL[v])}
       ${lvl >= 1 ? sel('singAt', 'Singularity at', (v) => `×${v} the Shards earned`) + sel('migAt', 'Migration at', (v) => `×${v} the Legacy earned`) : ''}
-      ${lvl >= 2 ? sel('focus', 'Fold with focus', (v) => FOCUS[v].name) : ''}
+      ${lvl >= 2 ? sel('focus', 'Fold with focus', (v) => FOCUS[v].name) + sel('end', 'At the Last Ages', (v) => (v === 'cookie' ? 'Stop for the cookie' : 'Fold them too')) : ''}
       ${lvl >= 3 ? sel('transAt', 'Transcend at', (v) => `${v} Axiom${v === 1 ? '' : 's'} or more`) : ''}</div>`;
 }
 function lawCard(s, id, on, can) {
@@ -770,7 +781,7 @@ function transBox(s, r) {
   const E = T.era;
   return `<div class="prestige trans">${head}
       <p class="small">Transcend: end this Era. Everything a fold resets goes, and Universal Knowledge and its tree too. You keep the Multiverse’s universes, Axioms and their tree, the Laws you know, the Theorems you’ve proved, achievements and discoveries. Then write the laws of physics for the next Era.</p>
-      ${kitchenCard(s)}
+      ${darkCard(s)}${kitchenCard(s)}
       <p>Axioms: <b class="mono">${num(T.axioms, 0)}</b> to spend · <b class="mono">${num(T.axiomsAll, 0)}</b> earned · ${T.eras} Era${T.eras === 1 ? '' : 's'} transcended${T.depth ? ` · <b>${T.depth} Recursion${T.depth === 1 ? '' : 's'} deep</b> (Axioms ×${1 + T.depth / 2})` : ''}</p>
       ${endingsSeen(s)}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
@@ -906,7 +917,7 @@ function achIcon(s, id) {
   const st = `${own ? 'Earned' : secret ? (A.egg ? 'Easter egg, not found' : 'Hidden, not earned') : 'Not earned yet'}${tier ? ` · ${TIER_NAME[tier]}` : ''}`;
   const pic = secret ? '<span class="ai-q" aria-hidden="true">?</span>'
     : ACH_ART.has(art) ? `<img src="/assets/recursion/ach/${art}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">` : `<span class="ai-g" aria-hidden="true">${glyph}</span>`;
-  return `<button type="button" class="ach-ic t${tier}${own ? ' own' : ''}${A.egg ? ' egg' : ''}${secret ? ' secret' : ''}" data-achtip="${id}" data-n="${esc(name)}" data-d="${esc(desc)}" data-st="${esc(st)}" aria-label="${esc(`${name}. ${desc} ${st}.`)}">${pic}</button>`;
+  return `<button type="button" class="ach-ic t${tier}${own ? ' own' : ''}${A.egg ? ' egg' : ''}${secret ? ' secret' : ''}" data-achtip="${id}" data-n="${esc(name)}" data-d="${esc(desc)}" data-st="${esc(st)}" aria-label="${esc(`${name}. ${desc} ${st}.`)}">${pic}${tier && !secret ? `<span class="ai-pip" aria-hidden="true">${'★'.repeat(tier)}</span>` : ''}</button>`;
 }
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));

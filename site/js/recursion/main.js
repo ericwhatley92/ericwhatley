@@ -393,6 +393,7 @@ function drawPanels() {
     else if (note.kind === 'harmony') { toast(`🎶 Harmony found: ${HARMONIES[note.id].name}. ${HARMONIES[note.id].desc}`, 'good', 6000); sfx.ach(); }
     else if (note.kind === 'dailyfail') toast('Today’s Conjecture: set down for now. You can try again today. Back in your own universe, as you left it.', '', 6000);
     else if (note.kind === 'kitchen') { sfx.ach(); tab = 'build'; drawPanels(); confirmBox('Grandma’s kitchen', KITCHEN, 'Stay a while', () => {}); }
+    else if (note.kind === 'dark') { toast(note.ended ? '🌑 The universe runs down. It’s dark now; the kitchen lamp is still on.' : '🌑 Heat death. The stars are gone, and nothing computes. Watch for flickers: it folds by itself in an hour.', 'bad', 8000); tab = 'build'; drawPanels(); toTop(); }
     else if (note.kind === 'heat') { toast('🌡 Heat death. The universe reached 100% entropy and folded by itself. A new one begins, as they do.', 'bad', 8000); toTop(); }
     else if (note.kind === 'deeper') { const E = ENDINGS[note.ending]; const Rc = RECIPES[note.ending], rec = note.fresh ? `\n\nShe writes something on a card and tucks it in your pocket: her recipe for ${Rc.name}. ${Rc.desc}, for good.${s.trans.endings.length >= 8 ? ` That makes every one of them: ${COOKBOOK.name}. ${COOKBOOK.desc}.` : ''}` : '';
       confirmBox(E.name, `${E.text}${rec}\n\n${DEEPER[Math.min(note.depth, DEEPER.length) - 1]}`, 'Begin again', () => {}); toTop(); }
@@ -691,6 +692,9 @@ function wire() {
     else if (d.conjday) { const D = S.dailyOf(d.conjday), Th = THEOREMS[D.id]; confirmBox(`Today’s Conjecture: ${Th.name}, tier ${R.roman(D.tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} And under today’s Laws, not yours: ${D.laws.map((l) => LAWS[l].name).join(', ')}. Prove it today for +1 Axiom; abandon whenever you like.`, 'Attempt it', () => { if (!act(S.startDaily, d.conjday)) { persist(); toTop(); } }); }
     else if ('filament' in d) { if (!act(S.wireFilament)) { sfx.upgrade(); toast(`Filament wired. Ceiling ×1.5.`, 'good', 3500); } }
     else if ('bek' in d) { if (!act(S.buildBek)) { sfx.upgrade(); toast(`The Bekenstein Engine: a stage closes. Ceiling ×4.`, 'good', 3500); } }
+    else if ('flicker' in d) { if (!act(S.catchFlicker)) { sfx.upgrade(); toast('✨ A Last Light, kept for good.', 'good', 2500); persist(); } }
+    else if ('darkfold' in d) confirmBox('Let it fold?', 'The dark ends and the universe folds, as heat death always did (focus Universal Knowledge). The Last Lights you caught stay.', 'Let it fold', () => { if (!act(S.letFold)) { sfx.reset(); toTop(); persist(); } });
+    else if ('rundown' in d) confirmBox('Let it run down?', 'The universe goes dark: no stars, nothing computes, only a flicker now and then to catch for Last Lights (starlight +1% each, kept for good). The kitchen stays, and the cookie waits for you; take it whenever you like.', 'Let it run down', () => { if (!act(S.runDown)) persist(); });
     else if ('cookie' in d) confirmBox('Take the cookie?', `This ends the Era, a Transcendence for ${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}, and goes one Recursion deeper: every Axiom gain after it ×${1 + (s.trans.depth + 1) / 2}, and one more Theorem tier. Your folded universes, Laws, Theorems, the Axiom tree and achievements stay, as they always do.`, 'Take it', () => {
       if (!act(S.takeCookie)) { sfx.ach(); persist(); tab = 'trans'; drawPanels(); }
     });

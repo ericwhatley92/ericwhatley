@@ -206,3 +206,14 @@ icon inside its cell). Still to paint: sheet 8's **6 `innerverse`** and **7 `cru
 layer 6 added them); until then those show their emoji. Ask for just those two and save them as
 `innerverse.png` and `crumbs.png`.
 
+**Added with r13 (2026-12-19): 2 more pictures**, same style block, ask for them as single icons:
+
+| name | icon | for |
+|---|---|---|
+| longdark | A black, starless sky with one tiny warm flicker of light in the middle | dark1 |
+| lastlight | A small candle flame cupped in two hands against total darkness | light25, light100 |
+
+**Tiers (r13):** the step now also shows in the picture itself, in code: a metal outline traced round the
+icon's own shape (bronze, silver, gold, platinum, diamond, cosmic), gold and up glowing, diamond with a
+sparkle, cosmic cycling its colors, and a star in the corner per step. No extra pictures are needed for it.
+

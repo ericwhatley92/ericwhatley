@@ -34,6 +34,8 @@ export function summary(s) {
     ...(s.v >= 11 ? { filaments: s.prestige.filaments, bek: s.prestige.bek, entropy: Number(s.cosmos.entropy.toPrecision(9)), dark: Math.round(s.cosmos.dark), ended: s.cosmos.ended, depth: s.trans.depth, endings: [...s.trans.endings] } : {}),
     // v12 on: the laptop inside (layer 6)
     ...(s.v >= 12 ? { inner: { share: s.trans.inner.share, age: s.trans.inner.age, runs: s.trans.inner.runs, crumbs: s.trans.inner.crumbs, tree: [...s.trans.inner.tree].sort(), laws: [...s.trans.inner.laws] } } : {}),
+    // v13 on: after the heat death, and the Machine's Last Ages
+    ...(s.v >= 13 ? { after: s.cosmos.after ? Math.round(s.cosmos.after.t) : null, lights: s.trans.lights, end: s.trans.machine.end } : {}),
   };
 }
 
@@ -160,6 +162,11 @@ function scenarios() {
   I.age = 10; S.innerCookie(inner); S.buyKnode(inner, 'k_fast'); I.age = 4; I.best = 10;
   S.advance(inner, 300, 1);
   out.push(['inner', inner]);
+  // v13: after the heat death: a universe gone dark, a flicker caught, the Machine set to fold the Last Ages
+  const dark = structuredClone(last); dark.b.maxwell = 0; dark.cosmos.entropy = 99.9999; S.advance(dark, 5);
+  for (let i = 0; i < 400 && !S.flickering(dark); i++) S.advance(dark, 1);
+  S.catchFlicker(dark); dark.trans.machine.end = 'fold'; S.advance(dark, 30);
+  out.push(['dark', dark]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

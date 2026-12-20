@@ -822,6 +822,60 @@ test('the Last Age: the stars fade, Ember Engines give some back, and The Last P
   const w = structuredClone(h); w.cosmos.ended = true; w.cosmos.entropy = 98; const f0 = w.multi.folds;
   S.advance(w, 24 * 3600, 60); eq([w.cosmos.entropy, w.cosmos.ended, w.multi.folds], [98, true, f0], 'a day later, still waiting');
 });
+test('r13, after the heat death: the long dark; flickers for Last Lights, an hour then a fold; walk in after an ending; saved and checked', async () => {
+  const lastAge = (seed) => { const h = webReady(seed); h.res.research = 1e75; S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage'); h.b.maxwell = 0; return h; };
+  const s = lastAge(45); eq(s.age, 10, 'the Last Age');
+  const f0 = s.multi.folds, star0 = S.starCap(s);
+  s.cosmos.entropy = 99.9999; S.advance(s, 5);
+  ok(S.inDark(s), 'heat death: dark, not folded'); eq(s.multi.folds, f0); ok(s.ach.includes('dark1'), 'The long dark');
+  eq(S.rates(s).compute, 0, 'nothing computes between flickers');
+  eq(S.distill(s), 'Nothing distills in the dark.');
+  eq(S.catchFlicker(s), 'Nothing to catch: wait for the next flicker.');
+  // wait for a flicker, catch it
+  let guard = 0; while (!S.flickering(s) && guard++ < 400) S.advance(s, 1);
+  ok(S.flickering(s), 'a flicker comes within the gap'); ok(S.rates(s).compute > 0, 'and while it lasts, compute');
+  eq(S.catchFlicker(s), null); eq(s.trans.lights, 1, 'a Last Light'); ok(!S.flickering(s));
+  // one nobody catches leaves a quarter
+  guard = 0; while (!S.flickering(s) && guard++ < 400) S.advance(s, 1);
+  S.advance(s, 20); eq(s.trans.lights, 1.25, 'unwatched: a quarter');
+  // Last Lights: starlight, kept, capped at ×2
+  s.trans.lights = 50; closeTo(S.transMul(s, 'star'), (S.transMul({ ...s, trans: { ...s.trans, lights: 0 } }, 'star')) * 1.5, 1e-9, 'fifty: ×1.5');
+  s.trans.lights = 500; closeTo(S.transMul(s, 'star') / S.transMul({ ...s, trans: { ...s.trans, lights: 0 } }, 'star'), 2, 1e-9, 'capped at ×2');
+  s.trans.lights = 1.25;
+  // saved and checked, dark and all
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(S.fingerprint(back.state), S.fingerprint(s)); ok(S.inDark(back.state));
+  const bad = structuredClone(s); bad.cosmos.entropy = 50; eq(Save.validateState(bad), 'the long dark');
+  const bad2 = structuredClone(s); bad2.trans.lights = -1; eq(Save.validateState(bad2), 'Last Lights');
+  // not stuck: an hour of dark, then it folds by itself (the fold heat death always gave); the lights stay
+  S.advance(s, 3700, 10);
+  ok(!S.inDark(s), 'out of the dark'); eq(s.multi.folds, f0 + 1, 'folded by itself'); eq([s.age, s.cosmos.entropy], [1, 0]); ok(s.trans.lights >= 1.25, 'the lights stay');
+  // or let it fold sooner
+  const e = lastAge(46); e.cosmos.entropy = 99.9999; S.advance(e, 5); ok(S.inDark(e));
+  const f1 = e.multi.folds; eq(S.letFold(e), null); eq(e.multi.folds, f1 + 1); eq(e.trans.note?.kind, 'heat');
+  // the Machine folding: heat death skips the dark, as before
+  const m = lastAge(47); m.trans.machine.preset = 'fold'; const f2 = m.multi.folds; m.cosmos.entropy = 99.9999; S.advance(m, 5);
+  ok(!S.inDark(m)); eq(m.multi.folds, f2 + 1, 'straight to the fold');
+  // after an ending: walk in on purpose; stays as long as you like, and the cookie is the way out
+  const k = lastAge(48); k.cosmos.hold = 3600; k.cosmos.dark = 3600; eq(S.research(k, 'lastproof'), null);
+  eq(S.runDown(k), null); ok(S.inDark(k) && k.cosmos.ended); eq(S.runDown(k), 'It’s already dark.');
+  eq(S.letFold(k), 'Take the cookie: the kitchen is the way out.');
+  const f3 = k.multi.folds; S.advance(k, 3 * 3600, 30); ok(S.inDark(k), 'still dark hours later'); eq(k.multi.folds, f3, 'never folded');
+  ok(k.trans.lights >= 3 * 3600 / 180 * 0.25, 'the idle quarters add up');
+  eq(S.takeCookie(k), null); ok(!S.inDark(k), 'the cookie: out of the dark'); eq(k.trans.depth, 1);
+  // a v12 save comes through unlit
+  const old = structuredClone(webReady(49)); old.v = 12; old.content = 'r12.0'; delete old.cosmos.after; delete old.trans.lights; delete old.trans.machine.end;
+  const mig = Save.migrate(old); eq([mig.cosmos.after, mig.trans.lights, mig.trans.machine.end], [null, 0, 'cookie']); eq(Save.validateState(mig), null);
+});
+test('r13, the Machine at the Last Ages: stop for the cookie (as before), or fold them too; an ending reached stays yours', async () => {
+  const lastAge = (seed) => { const h = webReady(seed); h.res.research = 1e75; S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage'); h.b.maxwell = 0; return h; };
+  const a = lastAge(50); a.trans.machine.preset = 'fold'; ok(S.foldGain(a) >= 1, 'a fold would pay');
+  const f0 = a.multi.folds; S.advance(a, 5); eq(a.multi.folds, f0, 'stop for the cookie: no fold in the Last Age');
+  eq(S.setMachine(a, 'end', 'fold'), null); S.advance(a, 5); eq(a.multi.folds, f0 + 1, 'fold them too: it folds');
+  eq(S.setMachine(a, 'end', 'nope'), 'Not one of the choices.');
+  const b = lastAge(51); b.trans.machine.preset = 'fold'; b.trans.machine.end = 'fold'; b.cosmos.ended = true; const f1 = b.multi.folds;
+  S.advance(b, 5); eq(b.multi.folds, f1, 'an ending reached stays yours');
+});
 test('the cookie: a Recursion deeper, Axioms ×2 and more with depth, an ending by the Ruleset, a sixth Theorem tier; saves keep it', async () => {
   const s = webReady(); S.research(s, 'cosmicweb');
   ok(S.takeCookie(s), 'not before The Last Proof');
