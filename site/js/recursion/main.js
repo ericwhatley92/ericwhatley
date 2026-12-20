@@ -74,7 +74,7 @@ async function boot() {
   wire();
   requestAnimationFrame(frame);
   { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
-  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? s.playT - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id.startsWith('photo:')) photoBox(+id.slice(6)); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, s.playT + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
+  startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? gClock - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id.startsWith('photo:')) photoBox(+id.slice(6)); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, gClock + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
   bgCtl = startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   // the world beside the game (ui/world.js): ?world=II.c, or recursion.setWorld('II.c'), pins a stage for checking
   { const q = new URLSearchParams(location.search).get('world'); if (q) setWorld(q); }
@@ -457,13 +457,16 @@ function clickChip() {
 }
 // ── Grandma's house and her visits. The house is a view of the scene, open from any age. Every 10–20
 // minutes of play she stops by the lab with cookies for 45 seconds (never while the tab is hidden).
-let atHome = false, visitAt = null, visitNext = null;
+// r13: on the real clock, seconds the page is in front of you: on play time, a late game's speed made her
+// 45 seconds a blink, every few seconds, and the page jumped with her button (Eric: "the tab jumps around")
+let atHome = false, visitAt = null, visitNext = null, gClock = 0, gLast = performance.now();
 const GRANDMA_SAYS = ['“Eat something, dear.”', '“I made extra.”', '“You look thin.”', '“Same recipe as always.”', '“Don’t work too late.”'];
 function grandmaTick() {
   dailyTick();
-  visitNext ??= s.playT + 360 + Math.random() * 240;
-  if (visitAt == null && s.playT >= visitNext && !document.hidden) { visitAt = s.playT; $('#gvisit').hidden = false; }
-  else if (visitAt != null && s.playT - visitAt > 45) endVisit();
+  const now = performance.now(); if (!document.hidden) gClock += Math.min(2, (now - gLast) / 1000); gLast = now;
+  visitNext ??= gClock + 360 + Math.random() * 240;
+  if (visitAt == null && gClock >= visitNext && !document.hidden) { visitAt = gClock; $('#gvisit').hidden = false; }
+  else if (visitAt != null && gClock - visitAt > 45) endVisit();
 }
 // her daily batch: a card with three treats, once a calendar day (see S.dailyBatch)
 const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -480,7 +483,7 @@ function takeDaily(kind) {
   else { toast(`🍪 ${S.DAILY[kind].name}: ${kind === 'tray' ? `+${flop(res.gain)}` : kind === 'notebook' ? `+${num(res.gain)} research` : 'compute ×7 for 2½ minutes'}. “Same time tomorrow?”`, 'good', 5000); sfx.upgrade(); persist(); }
   $('#gdaily').hidden = true;
 }
-function endVisit() { visitAt = null; visitNext = s.playT + 600 + Math.random() * 600; $('#gvisit').hidden = true; }
+function endVisit() { visitAt = null; visitNext = gClock + 600 + Math.random() * 600; $('#gvisit').hidden = true; }
 function takeCookie() {
   if (visitAt == null) return;
   const { kind, gain } = S.grandmaCookie(s), say = GRANDMA_SAYS[Math.floor(Math.random() * GRANDMA_SAYS.length)];

@@ -658,7 +658,7 @@ const MACHINE_LABEL = { off: 'Off', climb: 'Keep climbing: Singularities and Mig
 function machineCard(s) {
   const MC = s.trans.machine, sel = (k, label, fmt) => `<label class="small">${label} <select data-machine="${k}">${S.MACHINE_OPTS[k].map((v) => `<option value="${v}"${v === MC[k] ? ' selected' : ''}>${esc(fmt(v))}</option>`).join('')}</select></label>`;
   const lvl = S.MACHINE_OPTS.preset.indexOf(MC.preset);
-  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; every setting is a choice from a list. It climbs only below the Cosmic Age (past that, the run is on its way to The Local Mind), folds once every galaxy is reached, and never touches a Conjecture.</p>
+  return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; every setting is a choice from a list. It climbs only below the Cosmic Age (past that, the run is on its way to The Local Mind), folds once every galaxy is reached, and never touches a Conjecture. <b>Where the cookie comes from:</b> not from Transcending (that ends an Era for Axioms) but from the end of a run: The Last Proof in the Last Age, Age X. A run that climbs that far gets there with any preset; the Machine stops there, and the cookie waits for you to take it.</p>
     <div class="machine">${sel('preset', 'Preset', (v) => MACHINE_LABEL[v])}
       ${lvl >= 1 ? sel('singAt', 'Singularity at', (v) => `×${v} the Shards earned`) + sel('migAt', 'Migration at', (v) => `×${v} the Legacy earned`) : ''}
       ${lvl >= 2 ? sel('focus', 'Fold with focus', (v) => FOCUS[v].name) : ''}
