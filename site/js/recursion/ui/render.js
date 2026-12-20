@@ -633,7 +633,7 @@ export function conjBanner(s) {
   if (!C) return '';
   const Th = THEOREMS[C.id], goal = Th.fold ? 'fold once (The Local Mind, Age VIII)' : `reach ${AGE_NAME(S.conjGoal(C.id, C.tier))}`;
   const left = Th.clock ? ` · ${dur(Math.max(0, Th.clock - (s.playT - C.t0)))} left` : '';
-  return `<div class="conj-banner" role="status"><b>${C.daily ? `Today’s Conjecture (${esc(C.daily.date)})` : 'Conjecture'}: ${esc(Th.name)}, tier ${roman(C.tier)}.</b>${C.daily ? ` <span class="small">Laws: ${C.daily.laws.map((l) => esc(LAWS[l].name)).join(', ')}.</span>` : ''} <span class="small">${esc(Th.rule)} Goal: ${goal}${left}. Your own universe is set aside, untouched.</span>
+  return `<div class="conj-banner" role="status"><b>${C.daily ? `Today’s Conjecture (${esc(C.daily.date)})` : 'Conjecture'}: ${esc(Th.name)}, tier ${roman(C.tier)}.</b>${C.daily ? ` <span class="small">Laws: ${C.daily.laws.map((l) => esc(LAWS[l].name)).join(', ')}.</span>` : ''} <span class="small"><span class="th-lab">The catch</span> ${esc(Th.rule)} <span class="th-lab">Goal</span> ${goal}${left}. <span class="th-lab">Pays</span> ${C.daily ? '+1 Axiom and a day on your streak' : (() => { const P = tierPrize(Th.rewards[C.tier]); return `${P ? `${esc(P.text)}${P.kind === 'Law' ? ' (a Law)' : ''} + ` : ''}${AXIOMS.perProof} Axioms`; })()}. Your own universe is set aside, untouched.</span>
     <button type="button" class="btn btn-sm" data-abandon>Abandon, go back</button></div>`;
 }
 // today's date where the player is (the page's clock; the engine only ever gets it passed in)
@@ -644,10 +644,13 @@ function dailyCard(s) {
   // r11.1: its button was data-daily, the same as Grandma's treats, so taking a treat opened this and failed "No date." (Eric)
   return `<h3>Today’s Conjecture <span class="small muted">${esc(date)}</span></h3>
     <p class="small muted">A new challenge every day, the same one for every player: a fresh universe under one Theorem’s rule and three set Laws instead of your Ruleset. <b>Attempt</b> sets your universe aside, exactly as it is (nothing in it is lost or spent), and starts the challenge; reach the goal for +1 Axiom and a day on your streak. Abandon whenever you like to go straight back. It doesn’t change your Theorem tiers.</p>
-    <div class="theorem daily"><div><b>${esc(Th.name)}, tier ${roman(D.tier)}</b> <span class="small">${esc(Th.rule)} Goal: reach ${AGE_NAME(S.conjGoal(D.id, D.tier))}${Th.clock ? ` within ${dur(Th.clock)}` : ''}.</span>
-      <span class="small">Under today’s Laws, the same for everyone: ${laws}. Your own Ruleset sits this one out.</span>
-      <span class="small muted">Prove it today: +1 Axiom. ${Y.proved ? `Streak: ${Y.streak} day${Y.streak === 1 ? '' : 's'} (best ${Y.best}), ${Y.proved} proved.` : 'Prove one tomorrow too for a streak.'}</span></div>
-      <button type="button" class="btn btn-sm" data-conjday="${date}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${Y.date === date && Y.done ? '✓ Proved' : 'Attempt'}</button></div>`;
+    <div class="theorem th daily">
+      <div class="th-head"><b>${esc(Th.name)}, tier ${roman(D.tier)}</b>
+        <button type="button" class="btn btn-sm" data-conjday="${date}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${Y.date === date && Y.done ? '✓ Proved' : 'Attempt'}</button></div>
+      <dl class="th-rows"><dt>The catch</dt><dd>${esc(Th.rule)}</dd>
+        <dt>Goal</dt><dd><b>${esc(tierGoal(D.id, D.tier))}</b></dd>
+        <dt>Laws</dt><dd>${laws}. The same for everyone; your own Ruleset sits this one out.</dd>
+        <dt>Pays</dt><dd><span class="th-prize">+1 Axiom</span> and a day on your streak. ${Y.proved ? `<span class="muted">Streak: ${Y.streak} day${Y.streak === 1 ? '' : 's'} (best ${Y.best}), ${Y.proved} proved.</span>` : '<span class="muted">Prove one tomorrow too for a streak.</span>'}</dd></dl></div>`;
 }
 const MACHINE_LABEL = { off: 'Off', climb: 'Keep climbing: Singularities and Migrations', fold: 'Fold when ready: and folds, and Universal nodes', every: 'Every layer: and Transcends' };
 function machineCard(s) {
@@ -684,6 +687,35 @@ function endingAhead(s) {
   const left = Object.keys(ENDINGS).length - T.endings.length;
   return `<p class="small ending-ahead">🍪 <b>Where this Ruleset ends:</b> <b>${esc(E.name)}</b>${T.endings.includes(e) ? ' (seen)' : ' <span class="new-end">new</span>'}, from ${why}.${chord}${left ? ` ${left} ending${left === 1 ? '' : 's'} still to find: “Endings seen”, above, says how to reach each.` : ' Every ending seen.'}</p>`;
 }
+// r12: one format for every Theorem (Eric: "I have to read the whole thing carefully to know what it is and what
+// I'm getting out of it"). Name and progress; the catch; the next tier's goal and prize; a ladder of every tier.
+function tierPrize(r) {
+  if (!r) return null;
+  if (r.law) { const L = LAWS[r.law]; return { kind: 'Law', text: L.name, tip: `A Law to write: ${L.up}. Price: ${L.price}.` }; }
+  return { kind: 'Stays', text: r.desc, tip: `${r.desc}, for good, in every universe.` };
+}
+function tierGoal(id, n) {
+  const Th = THEOREMS[id];
+  return `${Th.fold ? 'Fold once' : AGE_NAME(S.conjGoal(id, n))}${Th.clock ? ` in ${dur(Th.clock)}` : ''}${n > T_TIERS ? `, compute ×${0.5 ** (n - T_TIERS)}` : ''}`;
+}
+function theoremCard(s, id) {
+  const T = s.trans, Th = THEOREMS[id], tier = S.theoremTier(s, id), next = tier + 1, why = S.theoremNeed(s, id), cur = T.conj?.id === id, top = S.maxTier(s), done = next > top;
+  const P = tierPrize(Th.rewards[next]);
+  const later = Object.keys(Th.rewards).map(Number).find((k) => k > next);
+  const pays = done ? '' : P ? `<span class="th-prize"><span class="th-kind">${P.kind}</span> <span title="${esc(P.tip)}">${esc(P.text)}</span></span> + ${AXIOMS.perProof} Axioms${P.kind === 'Law' ? ` <span class="th-law muted">(▲ ${esc(LAWS[Th.rewards[next].law].up)} · ▼ ${esc(LAWS[Th.rewards[next].law].price)})</span>` : ''}`
+    : `${AXIOMS.perProof} Axioms${later ? ` <span class="muted">(next prize at tier ${roman(later)}: ${esc(tierPrize(Th.rewards[later]).text)})</span>` : ''}`;
+  const shown = Math.min(top, T_TIERS);
+  const cells = Array.from({ length: shown }, (_, i) => {
+    const n = i + 1, R = tierPrize(Th.rewards[n]), st = n <= tier ? 'got' : n === next ? 'next' : '';
+    return `<li class="${st}" title="${esc(`Tier ${roman(n)}: ${tierGoal(id, n)}.${R ? ` ${R.tip}` : ''}`)}"><b>${n <= tier ? '✓ ' : ''}${roman(n)}</b><span>${esc(tierGoal(id, n))}</span><span class="th-r">${R ? `${R.kind === 'Law' ? '📜 ' : '★ '}${esc(R.text)}` : '—'}</span></li>`;
+  }).join('') + (top > T_TIERS ? `<li class="${tier >= T_TIERS && !done ? 'next' : done ? 'got' : ''}" title="One more tier for each Recursion deep: tier V's goal, at half the compute each time. Axioms only."><b>${roman(T_TIERS + 1)}${top > T_TIERS + 1 ? `–${roman(top)}` : ''}</b><span>As V, compute ×0.5 each</span><span class="th-r">Axioms</span></li>` : '');
+  return `<div class="theorem th${cur ? ' cur' : ''}${done ? ' done' : ''}">
+    <div class="th-head"><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${top} tiers proved">${'■'.repeat(tier)}${'□'.repeat(top - tier)} ${tier}/${top}</span>
+      ${cur ? '<span class="small"><b>Under way</b></span>' : `<button type="button" class="btn btn-sm" data-theorem="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${done ? '✓ Proved' : `Attempt tier ${roman(next)}`}</button>`}</div>
+    <dl class="th-rows"><dt>The catch</dt><dd>${esc(Th.rule)}</dd>
+      <dt>Next</dt><dd>${done ? 'Proved, every tier.' : `<b>Tier ${roman(next)}: ${esc(tierGoal(id, next))}</b> → ${pays}`}</dd></dl>
+    <ol class="th-ladder" aria-label="Every tier">${cells}</ol></div>`;
+}
 function transBox(s) {
   const T = s.trans, ready = s.tech.includes(PROOF.tech), g = S.axiomGain(s), slots = S.lawSlots(s), can = T.eras > 0 && T.write && !T.conj;
   const head = `<p class="kicker">Prestige · layer 5 of 5</p><h2>Transcendence</h2>`;
@@ -696,14 +728,7 @@ function transBox(s) {
   }).join('');
   const harm = T.harm.length ? `<p class="small">Harmonies found (${T.harm.length}/${HARMONY_IDS.length}): ${T.harm.map((h) => `<span class="harm${S.harmoniesOn(T).includes(h) ? ' on' : ''}" title="${esc(HARMONIES[h].laws.map((l) => LAWS[l].name).join(' + '))}">${esc(HARMONIES[h].name)}: ${esc(HARMONIES[h].desc)}</span>`).join(' · ')}</p>`
     : `<p class="small muted">Some pairs of Laws do more together: a harmony. They show here once you’ve put both in one Ruleset (${HARMONY_IDS.length} to find).</p>`;
-  const theorems = THEOREM_IDS.map((id) => {
-    const Th = THEOREMS[id], tier = S.theoremTier(s, id), next = tier + 1, why = S.theoremNeed(s, id), cur = T.conj?.id === id, top = S.maxTier(s);
-    const rw = Object.entries(Th.rewards).map(([k, r]) => `<span class="${+k <= tier ? 'got' : ''}">${roman(+k)}: ${esc(r.law ? `the Law ${LAWS[r.law].name}` : r.desc)}</span>`).join(' · ');
-    const goal = next > top ? 'Proved, every tier.' : `Tier ${roman(next)}: ${Th.fold ? 'fold once inside it' : `reach ${AGE_NAME(S.conjGoal(id, next))}`}${Th.clock ? ` within ${dur(Th.clock)}` : ''}${next > T_TIERS ? `, with compute ×${0.5 ** (next - T_TIERS)}` : ''}.`;
-    return `<div class="theorem${cur ? ' cur' : ''}"><div><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${top} tiers proved">${'■'.repeat(tier)}${'□'.repeat(top - tier)}</span>
-      <span class="small">${esc(Th.rule)}</span><span class="small muted">${goal} Rewards: ${rw}</span></div>
-      ${cur ? '<span class="small"><b>Under way</b></span>' : `<button type="button" class="btn btn-sm" data-theorem="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${next > top ? '✓' : 'Attempt'}</button>`}</div>`;
-  }).join('');
+  const theorems = THEOREM_IDS.map((id) => theoremCard(s, id)).join('');
   const nodes = ANODE_IDS.map((id) => {
     const N = ANODES[id], lv = S.aLevel(s, id), why = S.aNeed(s, id), owned = !N.repeat && lv > 0;
     return `<button type="button" class="item" data-abuy="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? N.desc)}"><span class="ic">${esc(N.icon)}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div><span class="mono small">${owned ? '✓' : `${S.aCost(s, id)} Ax`}</span></button>`;
@@ -723,7 +748,7 @@ function transBox(s) {
       ${endingAhead(s)}<div class="domains">${domains}</div>${harm}
       <p class="small muted">The Machine, which runs the resets for you, is on the Automation tab.</p>` : ''}
       ${part.trans === 'theorems' ? `${dailyCard(s)}
-      <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Reach the goal to prove the tier: ${AXIOMS.perProof} Axioms at your next Transcendence, and a reward that stays. Abandon whenever you like; nothing is lost.</p>
+      <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Every card reads the same way: <b>the catch</b> (the rule you play under), <b>next</b> (the goal for the next tier, and what it pays), then <b>the ladder</b> of every tier. Each tier proved is worth ${AXIOMS.perProof} Axioms at your next Transcendence; a Law joins the ones you can write, and the other prizes stay for good, in every universe. Abandon whenever you like; nothing is lost.</p>
       <div class="theorems">${theorems}</div>` : ''}
       ${part.trans === 'axioms' ? `<h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}` : ''}
     </div>`;
