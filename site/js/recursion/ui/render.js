@@ -268,7 +268,7 @@ function worldsCard(s) {
 }
 // the map's side panel offers what the Build tab offers for the place you picked: the same buttons (the same
 // data-* commands, costs and checks, buy-N honored), never anything the Build tab doesn't have
-export function mapActions(s, key, buyN) {
+export function mapActions(s, key, buyN, lv = null) {
   const P = s.prestige, btn = (attr, needs, text) => `<button type="button" class="btn primary btn-sm" ${attr} ${needs}>${text}</button>`;
   const out = [];
   if (BUILDINGS[key] && S.buildingOpen(s, key)) {
@@ -283,7 +283,11 @@ export function mapActions(s, key, buyN) {
   }
   if (key === 'sol' && s.age >= 7) out.push(btn('data-probe', need('materials', S.probeCost(s)), `Launch a probe · <span class="mono">${num(S.probeCost(s))}</span> materials`));
   if ((key === 'bh' || key === 'core') && s.age >= 7) out.push(P.bh > 0 ? btn('data-bhfeed', need('compute', S.feedCost(s)), `Feed the black hole · <span class="mono">${flop(S.feedCost(s))}</span>`) : btn('data-bhmake', need('materials', BH.make), `Make a black hole · <span class="mono">${num(BH.make)}</span> materials`));
-  return out.length ? `<div class="map-acts">${out.join('')}<p class="small muted">The same as on the Build and Projects tabs.</p></div>` : '';
+  // name a universe: on the Multiverse, the one picked; looking into one, that one
+  const fu = lv?.kind === 'multiverse' ? (key === 'home' ? -1 : /^fu\d+$/.test(key ?? '') ? +key.slice(2) : null)
+    : !key && lv?.kind === 'universe' && s.multi.folds ? -1 : !key && lv?.kind === 'funi' ? lv.i : null;
+  const nm = fu === null ? '' : `<p class="small map-acts"><label>Name ${nameIn(s, fu)}</label></p>`;
+  return nm + (out.length ? `<div class="map-acts">${out.join('')}<p class="small muted">The same as on the Build and Projects tabs.</p></div>` : '');
 }
 function upTile(s, id) {
   const U = UPGRADES[id], B = U.building ? BUILDINGS[U.building] : null;
@@ -590,12 +594,12 @@ function manifold(s) {
     if (wd) {
       const ns = hexNeighbors(c).map((n) => W[at.get(n)]).filter(Boolean);
       const kin = ns.filter((o) => wd.laws?.some((l) => o.laws?.includes(l))).length, pairs = ns.map((o) => pairOf(wd.focus, o.focus)).filter(Boolean);
-      title = `Universe #${i + 1}: ${FOCUS[wd.focus].name}, power ×${num(S.uniPower(s, wd), 2)}. ${kin ? `Kin beside it: ${kin}. ` : ''}${pairs.length ? `Pairings: ${pairs.join(', ')}. ` : ''}${hexPick === null ? 'Click to move it.' : ''}`;
+      title = `${S.uniName(s, i)}: ${FOCUS[wd.focus].name}, power ×${num(S.uniPower(s, wd), 2)}. ${kin ? `Kin beside it: ${kin}. ` : ''}${pairs.length ? `Pairings: ${pairs.join(', ')}. ` : ''}${hexPick === null ? 'Click to move it.' : ''}`;
       label = FOCUS[wd.focus].icon;
     } else if (hexPick !== null) title = 'Move it here.';
     return `<button type="button" class="hex${wd ? ' on' : ''}${picked ? ' picked' : ''}" data-hex="${c}" style="left:${(xs[c] - x0 - size * 0.86).toFixed(1)}px;top:${(ys[c] - y0 - size).toFixed(1)}px" title="${esc(title)}" aria-label="${esc(title)}">${label}</button>`;
   }).join('');
-  return `<h3>The Manifold</h3><p class="small">Your folded universes, side by side. Neighbors help each other: <b>kin</b> (born under a shared Law) both ×1.25, and a <b>pairing</b> (two focuses that work together, like Knowledge beside Research: a Library) both ×1.2. ${hexPick !== null ? `<b>Universe #${hexPick + 1} picked:</b> click a cell to move it there.` : 'Click a universe, then a cell, to move it.'}</p>
+  return `<h3>The Manifold</h3><p class="small">Your folded universes, side by side. Neighbors help each other: <b>kin</b> (born under a shared Law) both ×1.25, and a <b>pairing</b> (two focuses that work together, like Knowledge beside Research: a Library) both ×1.2. ${hexPick !== null ? `<b>${esc(S.uniName(s, hexPick))} picked:</b> click a cell to move it there.` : 'Click a universe, then a cell, to move it.'}</p>
     <div class="manifold" style="width:${w.toFixed(0)}px;height:${h.toFixed(0)}px">${cells}</div>`;
 }
 // why a universe's power is what it is: its neighbors on the Manifold (kin and pairings), for the card
@@ -605,18 +609,20 @@ function manifoldWhy(s, w) {
   for (const c of hexNeighbors(w.cell)) {
     const o = W.find((x) => x.cell === c);
     if (!o) continue;
-    const n = W.indexOf(o) + 1, p = pairOf(w.focus, o.focus);
-    if (p) why.push(`${p} with #${n} ×${PAIR}`);
-    if (w.laws?.some((l) => o.laws?.includes(l))) why.push(`kin with #${n} ×${KIN}`);
+    const n = S.uniName(s, W.indexOf(o)), p = pairOf(w.focus, o.focus);
+    if (p) why.push(`${p} with ${n} ×${PAIR}`);
+    if (w.laws?.some((l) => o.laws?.includes(l))) why.push(`kin with ${n} ×${KIN}`);
   }
   return why.length ? ` (the Manifold: ${why.join(', ')})` : '';
 }
+// a universe's name, to type (main.js: change → S.nameUniverse); on its card, in the fold box and on the map
+const nameIn = (s, i) => `<input type="text" class="uname" data-uname="${i}" maxlength="${S.NAME_MAX}" value="${esc(S.ownName(s, i))}" placeholder="${esc(i < 0 ? 'Unnamed' : `Universe #${i + 1}`)}" spellcheck="false" aria-label="${esc(i < 0 ? 'This universe’s name' : `Universe #${i + 1}’s name`)}">`;
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
-  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>Universe #${i + 1}</b><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}${esc(manifoldWhy(s, w))}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
+  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>${esc(S.uniName(s, i))}</b>${w.name ? ` <span class="small muted">#${i + 1}</span>` : ''}<span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}${esc(manifoldWhy(s, w))}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
       <span class="small">${esc(FOCUS[w.focus].desc)} ${w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} an hour.` : `${esc(FOCUS[w.focus].name)} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}.`}</span>
-      <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
+      <label class="small">Name ${nameIn(s, i)}</label> <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
   const keys = S.keystoneChoices(s).map((id) => `<label class="small"><input type="checkbox" data-keepkey="${id}" ${foldDrop.has(id) ? '' : 'checked'}> ${esc(NODES[id].icon)} ${esc(NODES[id].name)} <span class="muted">(${esc(TREES[NODES[id].tree].name)})</span></label>`).join(' ');
   const nodes = UNODE_IDS.map((id) => {
     const N = UNODES[id], lv = S.uLevel(s, id), why = S.uNeed(s, id), owned = !N.repeat && lv > 0;
@@ -627,6 +633,7 @@ function foldBox(s) {
       ${s.trans.conj ? `<p class="small"><b>Inside a Conjecture.</b> Folding here ${s.trans.conj.id === 'recursion' ? '<b>proves The Proof by Recursion</b>' : 'is closed until you prove it or abandon it'}.</p>` : ''}
       <p class="small">Fold the universe: start over in 2027 in a new one, with a new seed, and keep the old one running in your Multiverse. A fold resets everything a Great Migration does, and also Legacy to spend, the Local Group and every age. It keeps your achievements and discoveries, the Fundamental tree, the Multiverse and its tree, your settings and looks, and the keystones you choose (one per Knowledge tree, free in the next universe). Automation is all open from the first minute. Each fold makes the Fundamental tree’s repeatable nodes +50% dearer.</p>
       <p>Universal Knowledge: <b class="mono">${num(Math.floor(U.uk), 0)}</b> to spend · <b class="mono">${num(Math.floor(U.ukAll), 0)}</b> earned · ${U.folds} fold${U.folds === 1 ? '' : 's'}${rate ? ` · +${num(rate, 2)} an hour from your universes` : ''}</p>
+      <p class="small"><label>This universe’s name ${nameIn(s, -1)}</label> <span class="muted">It keeps the name when you fold it. Name the folded ones on their cards, or any of them on the map.</span></p>
       ${ready ? `<p class="small">Keystones to keep (untick to let one go): ${keys || '<span class="muted">none owned (buy one in a Knowledge tree to keep it)</span>'}</p>` : ''}
       <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
       <div class="choices-row">${focusBtns}</div>

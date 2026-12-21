@@ -84,7 +84,7 @@ async function boot() {
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   // the map: reads the state, never writes it (ui/map.js)
   treeCtl = startTreeView($('#trees'), () => s);
-  mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key) => R.mapActions(st, key, settings.buyN), away: () => awayFor,
+  mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key, lv) => R.mapActions(st, key, settings.buyN, lv), away: () => awayFor,
     // found: its scene opens (r11.1, Eric: "something should happen when you find them/click them")
     discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); if (DISC_STORY[id]) storyBox(id); } },
     // the fog of exploration: regions you've walked into stay mapped (cosmetic; stats.seen)
@@ -232,7 +232,7 @@ function patchKids(to, from) {
 function put(id, html) { html = siify(html, siFrac(s)); if (shown[id] !== html) { const el = document.getElementById(id), f = document.activeElement?.dataset;
   // put focus back on the same control: same attribute, same value. (Matching the value alone sent the focus
   // from the Distill tab to the Auto-distill checkbox, data-auto="distill", and scrolled the page down to it.)
-  const k = f && ['buy', 'research', 'node', 'choose', 'auto', 'achtip'].find((a) => f[a] !== undefined);
+  const k = f && ['buy', 'research', 'node', 'choose', 'auto', 'achtip', 'uname'].find((a) => f[a] !== undefined);
   morph(el, html); shown[id] = html;
   if (k && !el.contains(document.activeElement)) el.querySelector(`[data-${k}="${CSS.escape(f[k])}"]`)?.focus({ preventScroll: true }); } }
 // ── the world beside the game: life in the gutters, the cards' frames, and the moments of a reset
@@ -732,6 +732,7 @@ function wire() {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
     else if (d.ufocus) act(S.setFocus, +d.ufocus, t.value);
+    else if (d.uname !== undefined) { if (!act(S.nameUniverse, +d.uname, t.value)) { t.value = S.ownName(s, +d.uname); persist(); } }
     else if (d.machine) act(S.setMachine, d.machine, t.type === 'checkbox' ? (t.checked ? d.on : d.off) : t.value);
     else if (d.keepkey) { if (t.checked) R.foldDrop.delete(d.keepkey); else R.foldDrop.add(d.keepkey); }
     else if (d.autoNum) act(S.setAuto, d.autoNum, +t.value);

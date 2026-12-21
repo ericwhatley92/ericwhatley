@@ -533,7 +533,7 @@ export function bonusBook(s) {
   const ut = cat('utree', 'The Universal tree', '∞', true, 'Bought with Universal Knowledge; a Transcendence resets it.');
   for (const id of U.tree) { const N = UNODES[id]; if (N) item(ut, `${N.name}${N.repeat ? ` · level ${U.lv[id] ?? 0}` : ''}`, N.repeat ? pow(N.fx?.mul, U.lv[id] ?? 0) : N.fx?.mul); }
   const worlds = cat('worlds', 'Folded universes', '🌌', true, 'Universes you folded, lending a hand.');
-  U.worlds.forEach((w, i) => { const F = FOCUS[w.focus]; if (F?.key && F.key !== 'multi') item(worlds, `Universe #${i + 1}, ${F.name}`, { [F.key]: 1 + F.per * uniPower(s, w) }); });
+  U.worlds.forEach((w, i) => { const F = FOCUS[w.focus]; if (F?.key && F.key !== 'multi') item(worlds, `${uniName(s, i)}, ${F.name}`, { [F.key]: 1 + F.per * uniPower(s, w) }); });
   const act = T.conj?.daily ? T.conj.daily.laws : T.active;
   const laws = cat('laws', T.conj?.daily ? 'Today’s Laws' : 'The Ruleset', '⚖️', true, 'The Laws in force, and the harmonies between them.');
   for (const id of act) item(laws, LAWS[id]?.name ?? id, LAWS[id]?.fx.mul);
@@ -1193,7 +1193,8 @@ export function fold(s, focus = 'uk', keys = keystoneChoices(s)) {
   U.keys = keystoneChoices(s).filter((id) => keys.includes(id));
   const keep = (id) => NODES[id]?.cur === 'legacy' || (keepX && NODES[id]?.tree === 'expansionist') || U.keys.includes(id);
   if (U.worlds.length >= MAX_WORLDS) U.worlds.shift();
-  U.worlds.push({ cell: freeCell(s), seed: s.seed, age: s.age, gal: P.reached.length, focus, ...(s.trans.active.length ? { laws: [...s.trans.active] } : {}) });
+  U.worlds.push({ cell: freeCell(s), seed: s.seed, age: s.age, gal: P.reached.length, focus, ...(s.trans.active.length ? { laws: [...s.trans.active] } : {}), ...(ownName(s, -1) ? { name: ownName(s, -1) } : {}) });
+  delete U.here;
   U.folds++; U.uk += g; U.ukAll += g;
   s.trans.era.folds++; s.trans.era.uk += g;
   if (s.trans.tree.includes('a_rewrite')) s.trans.write = true;
@@ -1513,6 +1514,23 @@ function conjCheck(s) {
   if (Th.clock && s.playT - C.t0 > Th.clock) return !endConj(s, false, 'Out of time.');
   if (!Th.fold && s.age >= conjGoal(C.id, C.tier)) return !endConj(s, true);
   return false;
+}
+// a universe's name: the one you gave it, or its number. i = -1 is the universe you're in now: its name is
+// held in the Multiverse with its seed, so it goes with it into a fold (and a Conjecture's fresh universe has none)
+export const NAME_MAX = 32;
+export const cleanName = (t) => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
+export function ownName(s, i) {
+  if (i < 0) { const h = s.multi.here; return h && h.seed === s.seed ? h.name : ''; }
+  return s.multi.worlds[i]?.name ?? '';
+}
+export const uniName = (s, i) => ownName(s, i) || (i < 0 ? 'This universe' : `Universe #${i + 1}`);
+export function nameUniverse(s, i, text) {
+  const U = s.multi, n = cleanName(text);
+  if (i < 0) { if (n) U.here = { seed: s.seed, name: n }; else delete U.here; return null; }
+  const w = U.worlds[i];
+  if (!w) return 'No such universe.';
+  if (n) w.name = n; else delete w.name;
+  return null;
 }
 export function setFocus(s, i, focus) {
   const w = s.multi.worlds[i];

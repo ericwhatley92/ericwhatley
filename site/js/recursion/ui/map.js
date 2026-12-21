@@ -300,9 +300,9 @@ function thingsOf(s, lv, r) {
   // N4: past the edge, the Multiverse: yours in the middle, the folded ones in a ring around it, each a
   // universe of its own seed you can look into (frozen as it was when you folded it)
   if (lv.kind === 'multiverse') {
-    const Wn = s.multi.worlds, out = [{ key: 'home', x: W / 2, y: H / 2, r: 36, label: 'This universe', child: { kind: 'universe' }, info: `Yours, now. ${num(s.multi.folds)} fold${s.multi.folds === 1 ? '' : 's'} behind it.` }];
+    const Wn = s.multi.worlds, out = [{ key: 'home', x: W / 2, y: H / 2, r: 36, label: S.uniName(s, -1), child: { kind: 'universe' }, info: `Yours, now. ${num(s.multi.folds)} fold${s.multi.folds === 1 ? '' : 's'} behind it.` }];
     Wn.forEach((w, i) => { const a = (i / Math.max(1, Wn.length)) * 6.283 - 1.57 + (hash(s.seed, 'mv') % 100) / 300, d = Wn.length > 12 ? 190 + (i % 2) * 70 : 230;
-      out.push({ key: `fu${i}`, x: W / 2 + Math.cos(a) * d * 1.45, y: H / 2 + Math.sin(a) * d, r: 16 + Math.min(14, w.gal * 1.4), label: `Universe #${i + 1}`, child: { kind: 'funi', i },
+      out.push({ key: `fu${i}`, x: W / 2 + Math.cos(a) * d * 1.45, y: H / 2 + Math.sin(a) * d, r: 16 + Math.min(14, w.gal * 1.4), label: S.uniName(s, i), child: { kind: 'funi', i },
         info: `Folded in ${(AGES[w.age]?.name ?? 'the last age').replace(/^The /, 'the ')}, ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached. It's still running, focused on ${FOCUS[w.focus]?.name ?? '?'}. Seed ${w.seed}.` }); });
     return out;
   }
@@ -310,7 +310,7 @@ function thingsOf(s, lv, r) {
     const w = s.multi.worlds[lv.i];
     if (!w) return [];
     return universeOf(w.seed).map((u) => { const at = galaxyAt(u);
-      return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: 'Their Milky Way', child: { kind: 'fearth', i: lv.i }, info: `Where Universe #${lv.i + 1}'s mind began. Zoom in to see its Earth.` }
+      return u.gi === 0 ? { key: 'milkyway', ...at, r: 14, label: 'Their Milky Way', child: { kind: 'fearth', i: lv.i }, info: `Where ${S.uniName(s, lv.i)}'s mind began. Zoom in to see its Earth.` }
         : { key: `gx${u.gi}`, ...at, r: 4 + u.size * 4, label: u.name, info: 'A galaxy in a universe you left. Nothing here changes any more.' }; });
   }
   if (lv.kind === 'fearth') {
@@ -388,7 +388,7 @@ export function parentOf(lv, s) {
     default: return null;
   }
 }
-const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? genName(lv, s) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name, universe: 'Universe', multiverse: 'Multiverse', funi: `Universe #${(lv.i ?? 0) + 1}`, fearth: 'Their Earth' })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
+const crumbName = (lv, s) => (lv.kind === 'nest' ? NEST_NAME[lv.step] : null) ?? (lv.kind === 'region' || lv.kind === 'wregion' ? regionName(s, lv.w ?? null, lv.i ?? 0) : null) ?? genName(lv, s) ?? ({ galaxy: 'Galaxy', system: 'Sol', earth: 'Earth', world: WORLDS[lv.w]?.name, universe: S.ownName(s, -1) || 'Universe', multiverse: 'Multiverse', funi: S.uniName(s, lv.i ?? 0), fearth: 'Their Earth' })[lv.kind] ?? BUILDINGS[lv.id]?.name ?? '?';
 function genName(lv, s) {
   switch (lv.kind) {
     case 'ogalaxy': { const id = lgShown(s) && localGroup(s.seed).get(lv.gi); return id ? GALAXIES[id].name : universeOf(s.seed)[lv.gi]?.name; }
@@ -506,7 +506,7 @@ const LEVEL_TEXT = {
   gplanet: (s, lv) => `${gPlanet(s, lv).name}. Drag to turn it; every region is wild.`,
   gregion: () => 'Wild country: nobody has built here, and nobody may ever.',
   multiverse: (s) => `The Multiverse: this universe and ${s.multi.worlds.length} folded one${s.multi.worlds.length === 1 ? '' : 's'}, still running. Their focus is set in the Prestige tab.`,
-  funi: (s, lv) => `Universe #${lv.i + 1}, drawn from its own seed (${s.multi.worlds[lv.i]?.seed}). Its galaxies are different from yours.`,
+  funi: (s, lv) => `${S.uniName(s, lv.i)}, drawn from its own seed (${s.multi.worlds[lv.i]?.seed}). Its galaxies are different from yours.`,
   fearth: () => 'Their Earth, at night, as it was when they folded.',
   universe: () => 'The Universe: a few hundred galaxies near yours, in clusters, all from your seed. Yours is in the middle.',
   ogalaxy: (s, lv) => { const id = lgShown(s) && localGroup(s.seed).get(lv.gi); return `${id ? `${GALAXIES[id].name}, in the Local Group${s.prestige.reached.includes(id) ? ': your seed ship got here' : ''}` : universeOf(s.seed)[lv.gi].name}. Zoom in to see its stars one by one; any of them opens.`; },
@@ -1103,7 +1103,7 @@ export function startMap(dlg, getState, opts = {}) {
     const html = `${sel ? `<h3>${esc(sel.label)}</h3><p class="small">${esc(sel.info)}</p>${sel.extra ? `<p class="small">${esc(sel.extra)}</p>` : ''}${sel.child ? `<button type="button" class="btn btn-sm primary" data-map-in="${esc(sel.key)}">Zoom in ⤵</button>` : ''}`
       : `<h3>${esc(crumbName(lv, s))}</h3><p class="small">${esc(things.find((t) => t.key === 'floor')?.info ?? LEVEL_TEXT[lv.kind]?.(s, lv) ?? '')}</p>`}
       ${note ? `<p class="small warn">${esc(note)}</p>` : ''}
-      ${opts.actions?.(s, sel?.key ?? (lv.kind === 'facility' ? lv.id : null)) ?? ''}
+      ${opts.actions?.(s, sel?.key ?? (lv.kind === 'facility' ? lv.id : null), lv) ?? ''}
       ${pickable.length ? `<h4 class="small muted">Here</h4><div class="map-list">${pickable.map((t) => `<button type="button" class="map-item${t === sel ? ' on' : ''}" data-map-sel="${esc(t.key)}" aria-pressed="${t === sel}">${esc(t.label)}</button>`).join('')}</div>` : ''}
       <p class="small muted map-help">${parentOf(lv, s) ? 'Esc or Backspace: back out. ' : ''}Everything here is also in the panels; the map is just a way to look.</p>`;
     if (html !== lastSide) { side.innerHTML = html; lastSide = html; }

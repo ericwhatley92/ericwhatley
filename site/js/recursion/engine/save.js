@@ -281,12 +281,13 @@ export function validateState(s) {
   const K = s.cosmos;
   if (!K || typeof K !== 'object' || !(fin(K.entropy) && K.entropy >= 0 && K.entropy <= 100) || !nn(K.dark) || !nn(K.hold) || K.hold > K.dark + 1e-6 || typeof K.ended !== 'boolean') return 'entropy';
   if (K.after !== null && !(K.after && typeof K.after === 'object' && nn(K.after.t) && fin(K.after.next) && nn(K.after.until) && Number.isInteger(K.after.caught) && K.after.caught >= 0 && K.entropy === 100)) return 'the long dark';
-  const U = s.multi;
+  const U = s.multi, okName = (n) => typeof n === 'string' && n.length > 0 && n.length <= 32 && n === n.trim() && !/[\u0000-\u001f\u007f]/.test(n);   // a universe's name (sim.js cleanName)
   if (!U || typeof U !== 'object' || !Number.isInteger(U.folds) || U.folds < 0 || !fin(U.uk) || U.uk < 0 || !fin(U.ukAll) || U.ukAll < U.uk - 1e-6
     || !idsOf(U.tree, UNODES) || !U.lv || typeof U.lv !== 'object' || Object.entries(U.lv).some(([id, n]) => !UNODES[id]?.repeat || !Number.isInteger(n) || n < 0 || !U.tree.includes(id))
     || !Array.isArray(U.worlds) || U.worlds.length > MAX_WORLDS || U.worlds.length > U.folds
-    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 10 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus] || (w.laws !== undefined && !idsOf(w.laws, LAWS)) || !(Number.isInteger(w.cell) && w.cell >= 0 && w.cell < HEX_CELLS.length))
+    || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 10 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus] || (w.laws !== undefined && !idsOf(w.laws, LAWS)) || (w.name !== undefined && !okName(w.name)) || !(Number.isInteger(w.cell) && w.cell >= 0 && w.cell < HEX_CELLS.length))
     || new Set(U.worlds.map((w) => w.cell)).size !== U.worlds.length
+    || (U.here !== undefined && !(U.here && typeof U.here === 'object' && Number.isInteger(U.here.seed) && okName(U.here.name)))
     || !idsOf(U.keys, NODES) || U.keys.some((id) => !NODES[id].group || NODES[id].cur || !s.prestige.tree.includes(id))) return 'multiverse';
   const why = validateTrans(s);
   if (why) return why;

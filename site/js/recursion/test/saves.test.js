@@ -1023,6 +1023,26 @@ test('the Manifold: universes fill from the middle, neighbors help (kin and pair
   ok(!Save.validateState(s), Save.validateState(s));
   const bad = structuredClone(s); bad.multi.worlds[1].cell = 40; eq(Save.validateState(bad), 'multiverse');
 });
+test('universe names: tidied, kept with the seed, carried into a fold, shown, saved and checked', async () => {
+  const s = proofReady();
+  eq(S.uniName(s, 0), 'Universe #1'); eq(S.uniName(s, -1), 'This universe');
+  eq(S.nameUniverse(s, 0, '  Old\n  Faithful\u0007 '), null); eq(s.multi.worlds[0].name, 'Old Faithful', 'spaces and control characters tidied');
+  eq(S.nameUniverse(s, 1, 'x'.repeat(50)), null); eq(s.multi.worlds[1].name.length, S.NAME_MAX, 'cut to the limit');
+  eq(S.nameUniverse(s, 1, '   '), null); ok(!('name' in s.multi.worlds[1]), 'blank: back to its number');
+  eq(S.nameUniverse(s, 9, 'Nope'), 'No such universe.');
+  eq(S.nameUniverse(s, -1, 'Home'), null); eq(S.uniName(s, -1), 'Home');
+  S.nameUniverse(s, 1, 'Engine Room'); ok(S.bonusBook(s).some((c) => c.items.some((x) => x.name.startsWith('Engine Room,'))), 'Records uses the name (a compute universe)'); S.nameUniverse(s, 1, '');
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq([back.state.multi.worlds[0].name, S.uniName(back.state, -1)], ['Old Faithful', 'Home'], 'saved');
+  const n = s.multi.worlds.length; s.tech.push('theproof'); S.fold(s, 'research');
+  eq(s.multi.worlds[n].name, 'Home', 'a fold takes the name along'); eq(S.uniName(s, -1), 'This universe', 'the new one starts unnamed');
+  ok(!Save.validateState(s), Save.validateState(s));
+  const bad = structuredClone(s); bad.multi.worlds[0].name = ' x'; eq(Save.validateState(bad), 'multiverse');
+  const bad2 = structuredClone(s); bad2.multi.here = { seed: 1, name: '' }; eq(Save.validateState(bad2), 'multiverse');
+  ok(mapActions(s, 'fu0', 1, { kind: 'multiverse' }).includes('data-uname="0"') && mapActions(s, 'home', 1, { kind: 'multiverse' }).includes('data-uname="-1"'), 'the map: name one on the Multiverse');
+  ok(!mapActions(s, 'home', 1, { kind: 'earth' }).includes('data-uname'), 'but not Earth’s home region');
+  ok(mapActions(s, null, 1, { kind: 'funi', i: 1 }).includes('data-uname="1"'), 'or looking into one');
+});
 test('the Machine: presets and settings from lists only; it climbs, folds and Transcends on its own', async () => {
   const s = proofReady();
   ok(S.setMachine(s, 'preset', 'every'), 'not before a Transcendence');
