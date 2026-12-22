@@ -41,6 +41,16 @@ body[data-age="6"] { --core-bg: url('/assets/recursion/core/core-6.webp'); } bod
 .world { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); background: var(--card2); }
 .world.on { border-style: solid; border-color: var(--accent); }
 .world > div { display: flex; flex-direction: column; gap: 4px; }
+.uni-group { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); overflow: hidden; }
+.uni-group > h4 { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 7px 12px; font-size: 13px; border-bottom: 1px solid var(--line); }
+.uni { border-top: 1px solid var(--line); }
+.uni:first-of-type { border-top: 0; }
+.uni > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: baseline; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+.uni-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uni[open] > summary { background: rgba(127,127,127,.08); }
+.uni-more { display: flex; flex-direction: column; gap: 4px; padding: 4px 12px 10px 24px; }
+.uni-ctl { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+@media (max-width: 520px) { .uni > summary { grid-template-columns: minmax(0, 1fr) auto; } .uni > summary .muted.mono { display: none; } }
 .world .ic { width: 30px; height: 30px; color: var(--accent); }
 .world .ic.wpic { width: 48px; height: 48px; }
 .world:not(.on) .wpic { filter: grayscale(0.6) brightness(0.8); }

@@ -756,7 +756,8 @@ test('auto-distill waits while the Ruleset is open with room, or a new Era is un
   s.t = S.WRITE_HOLD; ok(!S.rulesetWait(s), 'full and ten minutes in');
   S.step(s, 1); eq(s.prestige.distills, 1, 'then a full Ruleset doesn’t wait');
   s = setup(); eq(S.setLaws(s, s.trans.known.slice(0, S.lawSlots(s))), null); s.trans.era.folds = 1; ok(!S.rulesetWait(s), 'reopened by a fold (Amendments): only an empty clause waits');
-  s = setup(); s.trans.machine.preset = 'every'; ok(!S.rulesetWait(s), 'the Machine on every never waits');
+  s = setup(); s.trans.machine.preset = 'every'; ok(S.rulesetWait(s), 'the Machine on every: still the ten minutes in a new Era (Eric, after a cookie)');
+  s.t = S.WRITE_HOLD; ok(!S.rulesetWait(s), 'but not for an empty clause after that');
 });
 // ── r11.0: Ages IX–X, heat death, the kitchen and a Recursion deeper
 const closeTo = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);

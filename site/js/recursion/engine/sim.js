@@ -1386,7 +1386,9 @@ export const lastStand = (s) => s.age >= 10 && !s.trans.conj;
 // r13: and a new Era's first WRITE_HOLD seconds, full or not (Eric: "trying to change them right after a cookie, which is a
 // natural place, and it won't let me": his Ruleset came through full, so auto-distill closed it in seconds)
 export const WRITE_HOLD = 600;
-export const rulesetWait = (s) => { const T = s.trans; return T.write && T.eras > 0 && !T.conj && T.machine.preset !== 'every' && (T.active.length < Math.min(lawSlots(s), T.known.length) || (T.era.folds === 0 && s.t < WRITE_HOLD)); };
+// r13.1: the Machine on "every" still gets the ten minutes (Eric's Ruleset closed 5 s after a cookie with it on "every");
+// it only skips the open-ended wait for an empty clause, which could stall it overnight
+export const rulesetWait = (s) => { const T = s.trans; return T.write && T.eras > 0 && !T.conj && ((T.machine.preset !== 'every' && T.active.length < Math.min(lawSlots(s), T.known.length)) || (T.era.folds === 0 && s.t < WRITE_HOLD)); };
 export function keepLaws(s) {
   if (!s.trans.write) return 'The Ruleset is already set for this universe.';
   if (s.trans.conj) return 'Not inside a Conjecture.';

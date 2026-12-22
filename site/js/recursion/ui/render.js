@@ -617,12 +617,28 @@ function manifoldWhy(s, w) {
 }
 // a universe's name, to type (main.js: change → S.nameUniverse); on its card, in the fold box and on the map
 const nameIn = (s, i) => `<input type="text" class="uname" data-uname="${i}" maxlength="${S.NAME_MAX}" value="${esc(S.ownName(s, i))}" placeholder="${esc(i < 0 ? 'Unnamed' : `Universe #${i + 1}`)}" spellcheck="false" aria-label="${esc(i < 0 ? 'This universe’s name' : `Universe #${i + 1}’s name`)}">`;
+// the Multiverse, short: grouped by focus, a line each (name, power, what it gives); click one for the rest
+// (Eric: "the multiverse page gets rather long")
+const uniGives = (s, w) => (w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} UK an hour` : `${FOCUS[w.focus].name} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}`);
+function uniList(s) {
+  const W = s.multi.worlds;
+  if (!W.length) return '';
+  return FOCUS_IDS.map((f) => {
+    const mine = W.map((w, i) => [w, i]).filter(([w]) => w.focus === f);
+    if (!mine.length) return '';
+    const F = FOCUS[f], tot = f === 'uk' ? `+${num(mine.reduce((a, [w]) => a + FOCUS.uk.rate * S.uniPower(s, w), 0), 2)} UK an hour`
+      : `${F.name} ×${num(mine.reduce((a, [w]) => a * (1 + F.per * S.uniPower(s, w)), 1), 2)}`;
+    const rows = mine.map(([w, i]) => `<details class="uni" data-uni="${i}"><summary><span class="uni-n"><b>${esc(S.uniName(s, i))}</b>${w.name ? ` <span class="muted">#${i + 1}</span>` : ''}</span><span class="mono muted">power ×${num(S.uniPower(s, w), 2)}</span><span class="mono">${esc(uniGives(s, w))}</span></summary>
+      <div class="uni-more"><span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached${esc(manifoldWhy(s, w))}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
+      <span class="small">${esc(F.desc)}</span>
+      <span class="uni-ctl"><label class="small">Name ${nameIn(s, i)}</label> <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((g) => `<option value="${g}"${g === w.focus ? ' selected' : ''}>${esc(FOCUS[g].name)}</option>`).join('')}</select></label></span></div></details>`).join('');
+    return `<div class="uni-group"><h4><span>${esc(F.icon)} ${esc(F.name)} <span class="muted">(${mine.length})</span></span><span class="mono small">${esc(tot)}</span></h4>${rows}</div>`;
+  }).join('');
+}
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
-  const cards = U.worlds.map((w, i) => `<div class="world on">${icon('spiral')}<div><b>${esc(S.uniName(s, i))}</b>${w.name ? ` <span class="small muted">#${i + 1}</span>` : ''}<span class="small muted">Seed ${w.seed} · folded in Age ${w.age} · ${w.gal} galax${w.gal === 1 ? 'y' : 'ies'} reached · power ×${num(S.uniPower(s, w), 2)}${esc(manifoldWhy(s, w))}${w.laws?.length ? ` · born under ${w.laws.map((l) => LAWS[l].name).join(', ')}` : ''}</span>
-      <span class="small">${esc(FOCUS[w.focus].desc)} ${w.focus === 'uk' ? `+${num(FOCUS.uk.rate * S.uniPower(s, w), 2)} an hour.` : `${esc(FOCUS[w.focus].name)} ×${num(1 + FOCUS[w.focus].per * S.uniPower(s, w), 2)}.`}</span>
-      <label class="small">Name ${nameIn(s, i)}</label> <label class="small">Focus <select data-ufocus="${i}">${FOCUS_IDS.map((f) => `<option value="${f}"${f === w.focus ? ' selected' : ''}>${esc(FOCUS[f].name)}</option>`).join('')}</select></label></div></div>`).join('');
+  const cards = uniList(s);
   const keys = S.keystoneChoices(s).map((id) => `<label class="small"><input type="checkbox" data-keepkey="${id}" ${foldDrop.has(id) ? '' : 'checked'}> ${esc(NODES[id].icon)} ${esc(NODES[id].name)} <span class="muted">(${esc(TREES[NODES[id].tree].name)})</span></label>`).join(' ');
   const nodes = UNODE_IDS.map((id) => {
     const N = UNODES[id], lv = S.uLevel(s, id), why = S.uNeed(s, id), owned = !N.repeat && lv > 0;
@@ -633,14 +649,14 @@ function foldBox(s) {
       ${s.trans.conj ? `<p class="small"><b>Inside a Conjecture.</b> Folding here ${s.trans.conj.id === 'recursion' ? '<b>proves The Proof by Recursion</b>' : 'is closed until you prove it or abandon it'}.</p>` : ''}
       <p class="small">Fold the universe: start over in 2027 in a new one, with a new seed, and keep the old one running in your Multiverse. A fold resets everything a Great Migration does, and also Legacy to spend, the Local Group and every age. It keeps your achievements and discoveries, the Fundamental tree, the Multiverse and its tree, your settings and looks, and the keystones you choose (one per Knowledge tree, free in the next universe). Automation is all open from the first minute. Each fold makes the Fundamental tree’s repeatable nodes +50% dearer.</p>
       <p>Universal Knowledge: <b class="mono">${num(Math.floor(U.uk), 0)}</b> to spend · <b class="mono">${num(Math.floor(U.ukAll), 0)}</b> earned · ${U.folds} fold${U.folds === 1 ? '' : 's'}${rate ? ` · +${num(rate, 2)} an hour from your universes` : ''}</p>
-      <p class="small"><label>This universe’s name ${nameIn(s, -1)}</label> <span class="muted">It keeps the name when you fold it. Name the folded ones on their cards, or any of them on the map.</span></p>
+      <p class="small"><label>This universe’s name ${nameIn(s, -1)}</label> <span class="muted">It keeps the name when you fold it. Name the folded ones in the Multiverse list (click one), or any of them on the map.</span></p>
       ${ready ? `<p class="small">Keystones to keep (untick to let one go): ${keys || '<span class="muted">none owned (buy one in a Knowledge tree to keep it)</span>'}</p>` : ''}
       <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
       <div class="choices-row">${focusBtns}</div>
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
       ${partNav('fold', [['worlds', `The Multiverse${U.worlds.length ? ` (${U.worlds.length})` : ''}`], ['tree', 'The Universal tree']])}
       ${part.fold === 'tree' ? `<h3>The Universal tree</h3><div class="list">${nodes}</div>`
-        : `${U.worlds.length ? manifold(s) : ''}${cards ? `<h3>The Multiverse</h3><div class="worlds">${cards}</div>` : '<p class="small muted">No universes folded yet: the first fold starts your Multiverse.</p>'}`}
+        : `${U.worlds.length ? manifold(s) : ''}${cards ? `<h3>The Multiverse</h3>${cards}` : '<p class="small muted">No universes folded yet: the first fold starts your Multiverse.</p>'}`}
     </div>`;
 }
 
@@ -688,7 +704,7 @@ function machineExpect(s) {
     ? li('<b>Stop for the cookie is ticked:</b> a run that reaches Age X before its fold stops there. The Machine does nothing more until you take the cookie (after The Last Proof, about an hour). A heat death there folds instead.')
     : li('<b>Stop for the cookie is off:</b> in Ages IX and X it folds as soon as a fold pays, without waiting for the galaxies, so no run reaches The Last Proof. No endings and no cookies, but it never stops for you. A run that already ended stays yours.'));
   if (lvl === 2) return [...out, li(stop ? '<b>Expect:</b> universes folded one after another, until a run gets to Age X first; then it waits for you. Transcending is yours to press.' : '<b>Expect:</b> universes folded one after another, all night, never waiting. Transcending is yours to press.')];
-  out.push(li(`<b>Transcends:</b> once you have The Proof and Transcending would give ${MC.transAt} Axiom${MC.transAt === 1 ? '' : 's'} or more. Each new Era keeps your Ruleset as it is (you can still change it until the first distillation, but auto-distill won’t wait for you to).`));
+  out.push(li(`<b>Transcends:</b> once you have The Proof and Transcending would give ${MC.transAt} Axiom${MC.transAt === 1 ? '' : 's'} or more. Each new Era keeps your Ruleset as it is (you can change it until the first distillation; auto-distill holds off for the first ten minutes of the Era, then goes on whether it’s changed or not).`));
   return [...out, li(stop ? '<b>Expect:</b> it climbs, folds and Transcends through whole Eras by itself, until a run gets to Age X; then it waits for you to take the cookie.' : '<b>Expect:</b> it climbs, folds and Transcends through whole Eras by itself and never waits for you, but never reaches an ending.')];
 }
 function machineCard(s) {
