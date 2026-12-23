@@ -867,6 +867,14 @@ function trophyShelf(s) {
 const sprGlyph = '<i class="sprk" aria-hidden="true"></i>';
 const sprAmt = (n) => `<span class="mono">${num(n, 0)}</span>${sprGlyph}`;
 const RARITY_IDS_SHOWN = ['rare', 'epic', 'legendary'];
+// a look's picture (art pack 22, assets/recursion/looks/<id>.webp) in a frame of its rarity's color; till it's
+// painted, its color (a skin) or a glyph. LOOK_ART lists the pictures that exist, so nothing asks for a missing one
+export const LOOK_ART = new Set([]);
+function lookPic(id, glyph) {
+  const k = COSMETICS[id], cls = `look rf-${k.season ? 'season' : k.rarity ?? 'common'}`;
+  if (LOOK_ART.has(id)) return `<i class="${cls}"><img src="/assets/recursion/looks/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async"></i>`;
+  return `<i class="${cls}"${k.color ? ` style="--sw:${k.color}"` : ''}>${k.color ? '<b class="look-sw"></b>' : glyph}</i>`;
+}
 const rarTag = (k) => (k.rarity ? ` <span class="rar rar-${k.rarity}">${RARITY[k.rarity].name}${k.need ? ' · ultra' : ''}</span>` : '');
 function cosBuy(s, id) {
   const k = COSMETICS[id], want = S.cosNeed(id), n = achCount(s);
@@ -888,9 +896,9 @@ export function paneShop(s) {
       const btn = H ? `<span class="cos-btns">${claim ? `<button type="button" class="btn btn-sm primary" data-cos="${id}">${H.icon} Claim the ${holYear} one · free</button>` : own ? '' : `<span class="small muted">Comes back for ${esc(H.name)} ${H.icon}</span>`}${wear}</span>`
         : own ? wear
         : cosBuy(s, id);
-      return `<div class="cos ${own ? 'own' : ''}${claim ? ' season-now' : ''}"><i class="swatch scene">${H ? H.icon : '✧'}</i><div><b>${esc(k.name)}${rarTag(k)}</b><span class="small muted">${esc(k.desc)}${Y.length ? ` Editions: ${Y.join(' · ')}.` : ''}</span></div>${btn}</div>`;
+      return `<div class="cos ${own ? 'own' : ''}${claim ? ' season-now' : ''}">${lookPic(id, H ? H.icon : '✧')}<div><b>${esc(k.name)}${rarTag(k)}</b><span class="small muted">${esc(k.desc)}${Y.length ? ` Editions: ${Y.join(' · ')}.` : ''}</span></div>${btn}</div>`;
     }
-    const swatch = k.color ? `<i class="swatch" style="background:${k.color}"></i>` : '<i class="swatch scene">✦</i>';
+    const swatch = lookPic(id, '✦');
     const btn = own ? (k.kind === 'skin' ? `<button type="button" class="btn btn-sm ${worn ? 'primary' : ''}" data-wear="${worn ? '' : id}">${worn ? 'Wearing · take off' : 'Wear'}</button>` : '<span class="small good">✓ in the scene</span>')
       : k.ach ? `<span class="small muted">Found, not bought${ACHIEVEMENTS[k.ach].hidden ? '' : `: ${esc(ACHIEVEMENTS[k.ach].name)}`}</span>`
         : cosBuy(s, id);

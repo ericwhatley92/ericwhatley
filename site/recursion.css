@@ -442,7 +442,7 @@ dialog ul { padding-left: 18px; } dialog li { margin-bottom: 6px; }
 
 /* shop and trophy shelf */
 .coslist { display: grid; gap: 6px; }
-.cos { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; background: var(--card2); }
+.cos { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; background: var(--card2); }
 .cos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cos.own { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent); }
 .swatch { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; color: var(--muted); border: 1px solid var(--line); }
@@ -996,6 +996,12 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 [data-theme="light"] .rar-rare { color: #1f63c4; }
 [data-theme="light"] .rar-epic { color: #7a2fc4; }
 [data-theme="light"] .rar-legendary { color: #a8620a; }
+/* a look's picture in a frame of its rarity's color (ui/render.js lookPic) */
+.look { flex: none; width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-size: 20px; color: var(--muted); background: rgba(127,127,127,.08); border: 2px solid var(--rf, var(--line)); box-shadow: inset 0 0 10px color-mix(in srgb, var(--rf, transparent) 25%, transparent); }
+.look img { width: 44px; height: 44px; }
+.look-sw { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 2px solid rgba(255,255,255,.35); }
+.rf-common { --rf: #9aa4b2; } .rf-uncommon { --rf: #5fd38a; } .rf-rare { --rf: #5aa9ff; } .rf-epic { --rf: #c07aff; } .rf-season { --rf: #e8a03a; }
+.rf-legendary { --rf: #ffb84a; box-shadow: 0 0 10px rgba(255, 184, 74, .45), inset 0 0 12px rgba(255, 184, 74, .3); }
 .cos-lock { max-width: 9.5em; text-align: right; line-height: 1.35; }
 .rar { font-weight: 600; }
 .chip .bx-inf { filter: drop-shadow(0 0 4px #8fe3ff); }
