@@ -2,7 +2,7 @@
 // IndexedDB holds the game and rotating recovery points; export writes a gzipped, checksummed file;
 // import verifies, migrates and validates before loading. Saves never expire: migrations[v] upgrades
 // a save from version v to v + 1, and shipped migrations are never edited.
-import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE } from './sim.js';
+import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE, sprEarned } from './sim.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
@@ -320,7 +320,8 @@ export function validateState(s) {
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 10)) return 'stats';
   if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';
-  if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id)))))) return 'cosmetics';
+  if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id))))
+    || (s.cos.spent !== undefined && !(Number.isInteger(s.cos.spent) && s.cos.spent >= 0 && s.cos.spent <= sprEarned(s))))) return 'cosmetics';
   if (st.treeV !== undefined && st.treeV !== 2) return 'stats';
   if (st.knowEver !== undefined && !(Number.isInteger(st.knowEver) && st.knowEver >= 0)) return 'stats';
   if (st.daily !== undefined && !(typeof st.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(st.daily))) return 'stats';

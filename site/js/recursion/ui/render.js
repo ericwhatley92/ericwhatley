@@ -18,6 +18,7 @@ import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { challengeOf } from '../content/challenge.js';
 import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
+import { RARITY, sprOf } from '../content/sprinkles.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { num, flop, money, dur, pct, watts } from '../engine/num.js';
 import { icon, sprite } from './art.js';
@@ -862,7 +863,16 @@ function trophyShelf(s) {
   return `<p class="small">Every few achievements also put something on the shelf, kept forever:</p>
     <div class="trophies">${TROPHIES.map((T) => `<span class="trophy ${n >= T.at ? 'own' : ''}" title="${n >= T.at ? 'Earned' : `${T.at - n} more to go`}"><b class="mono">${T.at}</b> ${esc(T.desc)}</span>`).join('')}</div>`;
 }
-// ── Shop: what capital buys. Ventures last this run; looks last forever.
+// ── Shop: what capital buys. Ventures last this run; looks last forever, and cost sprinkles (r13.2)
+const sprGlyph = '<i class="sprk" aria-hidden="true"></i>';
+const sprAmt = (n) => `<span class="mono">${num(n, 0)}</span>${sprGlyph}`;
+const RARITY_IDS_SHOWN = ['rare', 'epic', 'legendary'];
+const rarTag = (k) => (k.rarity ? ` <span class="rar rar-${k.rarity}">${RARITY[k.rarity].name}${k.need ? ' · ultra' : ''}</span>` : '');
+function cosBuy(s, id) {
+  const k = COSMETICS[id], want = S.cosNeed(id), n = achCount(s);
+  if (n < want) return `<span class="small muted cos-lock" title="${esc(`${RARITY[k.rarity].name}: for sale once you have ${want} achievements`)}">🔒 ${want} achievements <span class="mono">(you: ${n})</span><br>${sprAmt(k.spr)}</span>`;
+  return `<button type="button" class="btn btn-sm" data-cos="${id}" ${S.sprinkles(s) >= k.spr ? '' : 'disabled'}>Buy · ${sprAmt(k.spr)}</button>`;
+}
 export function paneShop(s) {
   const V = VENTURE_IDS.map((id) => {
     const v = VENTURES[id], lv = S.ventureLevel(s, id), maxed = v.max && lv >= v.max, c = S.ventureCost(s, id);
@@ -877,21 +887,24 @@ export function paneShop(s) {
       const wear = own ? `<button type="button" class="btn btn-sm ${on ? 'primary' : ''}" data-chipwear="${id}" aria-pressed="${on}">${on ? 'On · take off' : 'Put on'}</button>` : '';
       const btn = H ? `<span class="cos-btns">${claim ? `<button type="button" class="btn btn-sm primary" data-cos="${id}">${H.icon} Claim the ${holYear} one · free</button>` : own ? '' : `<span class="small muted">Comes back for ${esc(H.name)} ${H.icon}</span>`}${wear}</span>`
         : own ? wear
-        : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
-      return `<div class="cos ${own ? 'own' : ''}${claim ? ' season-now' : ''}"><i class="swatch scene">${H ? H.icon : '✧'}</i><div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}${Y.length ? ` Editions: ${Y.join(' · ')}.` : ''}</span></div>${btn}</div>`;
+        : cosBuy(s, id);
+      return `<div class="cos ${own ? 'own' : ''}${claim ? ' season-now' : ''}"><i class="swatch scene">${H ? H.icon : '✧'}</i><div><b>${esc(k.name)}${rarTag(k)}</b><span class="small muted">${esc(k.desc)}${Y.length ? ` Editions: ${Y.join(' · ')}.` : ''}</span></div>${btn}</div>`;
     }
     const swatch = k.color ? `<i class="swatch" style="background:${k.color}"></i>` : '<i class="swatch scene">✦</i>';
     const btn = own ? (k.kind === 'skin' ? `<button type="button" class="btn btn-sm ${worn ? 'primary' : ''}" data-wear="${worn ? '' : id}">${worn ? 'Wearing · take off' : 'Wear'}</button>` : '<span class="small good">✓ in the scene</span>')
       : k.ach ? `<span class="small muted">Found, not bought${ACHIEVEMENTS[k.ach].hidden ? '' : `: ${esc(ACHIEVEMENTS[k.ach].name)}`}</span>`
-        : `<button type="button" class="btn btn-sm" data-cos="${id}" ${need('capital', k.cost)}>Buy · <span class="mono">${money(k.cost)}</span></button>`;
-    return `<div class="cos ${own ? 'own' : ''}">${swatch}<div><b>${esc(k.name)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
+        : cosBuy(s, id);
+    return `<div class="cos ${own ? 'own' : ''}">${swatch}<div><b>${esc(k.name)}${rarTag(k)}</b><span class="small muted">${esc(k.desc)}</span></div>${btn}</div>`;
   };
-  const C = COSMETIC_IDS.filter((id) => COSMETICS[id].kind !== 'chip').map(row).join('');
+  const byPrice = (a, b) => (COSMETICS[a].spr ?? 1e9) - (COSMETICS[b].spr ?? 1e9);
+  const C = COSMETIC_IDS.filter((id) => COSMETICS[id].kind !== 'chip').sort(byPrice).map(row).join('');
   const { id: hol = null, year: holYear = 0 } = holidayNow() ?? {};
-  const B = COSMETIC_IDS.filter((id) => COSMETICS[id].kind === 'chip' && !COSMETICS[id].season).map(row).join('');
+  const B = COSMETIC_IDS.filter((id) => COSMETICS[id].kind === 'chip' && !COSMETICS[id].season).sort(byPrice).map(row).join('');
   const HC = COSMETIC_IDS.filter((id) => COSMETICS[id].season).sort((a, b) => (COSMETICS[b].season === hol) - (COSMETICS[a].season === hol)).map(row).join('');
-  return `<p class="small">Capital comes from your models. Spend it here: <b>ventures</b> help this run (a distillation resets them, and each level costs more), and <b>looks</b> are yours forever.</p>
+  const n = achCount(s);
+  return `<p class="small">Capital comes from your models: it buys <b>ventures</b>, which help this run (a distillation resets them, and each level costs more). <b>Looks</b> are yours forever, and cost <b>sprinkles</b> ${sprGlyph}, which only achievements pay, so nothing ever resets them: not a fold, a Transcendence or a cookie.</p>
     <h3>Ventures</h3><div class="list">${V}</div>
+    <div class="spr-purse"><b>${sprAmt(S.sprinkles(s))}</b> to spend <span class="small muted">· ${num(S.sprEarned(s), 0)} earned from ${n} achievements. Each pays by how hard it is: 5 for a first-hour one up to 320 for the hardest (Records shows each one’s). From Rare up, a look also waits for a number of achievements: ${RARITY_IDS_SHOWN.map((r) => `${RARITY[r].name} ${RARITY[r].need}`).join(', ')}; one ultra-rare piece waits for 170.</span></div>
     <h3>For your chip</h3><p class="small muted">Bling for the chip. Wear any mix; it shows on your civilization report too.</p><div class="coslist">${B}</div>
     <h3>Holiday charms</h3><p class="small muted">${hol ? `It’s ${esc(HOLIDAYS[hol].name)}! Grandma has decorated, and this one’s free to claim today. ` : ''}One for each holiday, a new edition each year: free while its day is on, and yours to keep after. Miss a year and that year’s is gone.</p><div class="coslist">${HC}</div>
     <h3>Looks</h3><div class="coslist">${C}</div>`;
@@ -956,7 +969,7 @@ function challengeBox(s) {
 function achIcon(s, id) {
   const A = ACHIEVEMENTS[id], own = s.ach.includes(id), secret = A.hidden && !own, [art, tier, glyph] = ACH_ICON[id] ?? ['', 0, '🏅'];
   const name = secret ? '???' : A.name, desc = secret ? (A.egg ? 'An easter egg. Look around.' : 'Hidden. Play strangely.') : A.desc;
-  const st = `${own ? 'Earned' : secret ? (A.egg ? 'Easter egg, not found' : 'Hidden, not earned') : 'Not earned yet'}${tier ? ` · ${TIER_NAME[tier]}` : ''}`;
+  const st = `${own ? 'Earned' : secret ? (A.egg ? 'Easter egg, not found' : 'Hidden, not earned') : 'Not earned yet'}${tier ? ` · ${TIER_NAME[tier]}` : ''} · ${own ? '' : 'pays '}${sprOf(id)} sprinkles`;
   const pic = secret ? '<span class="ai-q" aria-hidden="true">?</span>'
     : ACH_ART.has(art) ? `<img src="/assets/recursion/ach/${art}.webp" alt="" width="40" height="40" loading="lazy" decoding="async">` : `<span class="ai-g" aria-hidden="true">${glyph}</span>`;
   return `<button type="button" class="ach-ic t${tier}${own ? ' own' : ''}${A.egg ? ' egg' : ''}${secret ? ' secret' : ''}" data-achtip="${id}" data-n="${esc(name)}" data-d="${esc(desc)}" data-st="${esc(st)}" aria-label="${esc(`${name}. ${desc} ${st}.`)}">${pic}${tier && !secret ? `<span class="ai-pip" aria-hidden="true">${'★'.repeat(tier)}</span>` : ''}</button>`;
@@ -1002,7 +1015,7 @@ function bonusBox(s) {
 export function paneRecords(s, ctx) {
   const got = achCount(s), total = ACH_IDS.length, found = DISC_IDS.filter((id) => s.ach.includes(id));
   const seen = s.news.seen.length, newsTotal = Object.keys(NEWS).length;
-  return `<h3>Achievements · ${got}/${total} <span class="muted small">(+${ACH_BONUS * 100}% compute each: ×${S.achMul(s).toFixed(2)})</span></h3>
+  return `<h3>Achievements · ${got}/${total} <span class="muted small">(+${ACH_BONUS * 100}% compute each: ×${S.achMul(s).toFixed(2)}; and sprinkles for the Shop’s looks: ${sprAmt(S.sprEarned(s))} earned, ${sprAmt(S.sprinkles(s))} to spend)</span></h3>
     ${trophyShelf(s)}
     <p class="small muted">Hover over one (or tap it) to read it. A frame marks a step up a ladder: bronze, silver, gold, platinum, diamond, cosmic. Hidden ones show a ?, easter eggs a gold rim once found.</p>
     <div class="ach-grid">${ACH_IDS.map((id) => achIcon(s, id)).join('')}</div>

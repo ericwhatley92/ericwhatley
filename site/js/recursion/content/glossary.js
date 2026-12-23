@@ -4,7 +4,10 @@
 export const GLOSSARY = {
   capital: { name: 'Capital', age: 1,
     what: 'Money. Your models earn it, more with each model generation.',
-    does: ['Buys power plants, and some event choices cost it.', 'Public trust over 60 raises it: up to ×1.4 at trust 100.', 'Unrest (displacement over 30% while trust is under 40) cuts it to ×0.7.'] },
+    does: ['Buys power plants and the Shop’s ventures, and some event choices cost it.', 'Public trust over 60 raises it: up to ×1.4 at trust 100.', 'Unrest (displacement over 30% while trust is under 40) cuts it to ×0.7.'] },
+  sprinkles: { name: 'Sprinkles', age: 1,
+    what: 'What the Shop’s looks cost. Only achievements pay them, and nothing ever takes them away.',
+    does: ['Each achievement pays once, by how hard it is: 5 for a first-hour one, then 10, 20, 40, 80, 160, and 320 for the very hardest.', 'They never reset: not in a distillation, a fold, a Transcendence or a cookie.', 'From Rare up, a look also waits for a number of achievements (Rare 40, Epic 100, Legendary 140; one ultra-rare piece 170).'] },
   research: { name: 'Research', age: 1,
     what: 'What your labs and models figure out.',
     does: ['Buys breakthroughs (Lab tab), which open buildings, change how things work and lead to the next age.', 'Alignment 70 or higher: research ×1.5.'] },

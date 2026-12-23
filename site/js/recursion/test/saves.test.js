@@ -200,6 +200,8 @@ test('the shop: ventures last a run, looks last forever, trophies pay out', () =
   ok(S.ventureCost(s, 'moonshot') === 1e6 * 4 ** 2, 'each level costs more');
   for (let i = 0; i < 5; i++) S.buyVenture(s, 'pr');
   ok(S.buyVenture(s, 'pr') === 'Maxed out.', 'capped');
+  ok(/Not enough sprinkles/.test(S.buyCosmetic(s, 'terminal')), 'looks cost sprinkles, not capital');
+  s.ach.push('click1', 'b10', 'gen1', 'tech5', 'up1', 'old1', 'flopM', 'flopG');   // 8 first-hour ones: 40 sprinkles
   ok(!S.buyCosmetic(s, 'terminal') && s.cos.skin === 'terminal' && S.buyCosmetic(s, 'cookie') === 'Found, not bought.', 'looks');
   ok(!S.wearSkin(s, null) && s.cos.skin === null && S.wearSkin(s, 'gold'), 'wear only what you own');
   ok(!Save.validateState(s), Save.validateState(s));
@@ -1023,6 +1025,31 @@ test('the Manifold: universes fill from the middle, neighbors help (kin and pair
   s.tech.push('theproof'); S.fold(s, 'research'); eq(s.multi.worlds.at(-1).cell, 1, 'a new one takes the free cell nearest the middle');
   ok(!Save.validateState(s), Save.validateState(s));
   const bad = structuredClone(s); bad.multi.worlds[1].cell = 40; eq(Save.validateState(bad), 'multiverse');
+});
+test('sprinkles: achievements pay by grade, never reset, looks spend them, rarities wait for achievements', async () => {
+  const { GRADE, GRADE_SPR, sprOf, RARITY } = await import('../content/sprinkles.js');
+  const { COSMETICS, COSMETIC_IDS } = await import('../content/shop.js');
+  const { BLING_IDS } = await import('../ui/art.js');
+  for (const id of ACH_IDS) ok(GRADE[id] >= 1 && GRADE[id] < GRADE_SPR.length, `${id}: a grade`);
+  for (const id of Object.keys(GRADE)) ok(ACH_IDS.includes(id), `${id}: graded but no such achievement`);
+  const all = ACH_IDS.reduce((a, id) => a + sprOf(id), 0), price = COSMETIC_IDS.reduce((a, id) => a + (COSMETICS[id].spr ?? 0), 0);
+  ok(price <= all && price >= 0.85 * all, `the looks cost ${price} of the ${all} the achievements pay: nearly all of it`);
+  for (const id of COSMETIC_IDS) { const C = COSMETICS[id]; if (C.season) continue;
+    ok(RARITY[C.rarity], `${id}: a rarity`); ok(C.ach || (Number.isInteger(C.spr) && C.spr > 0), `${id}: a price in sprinkles`); ok(!('cost' in C), `${id}: no capital price`);
+    if (C.kind === 'chip') ok(BLING_IDS.includes(id), `${id}: drawn on the chip`); }
+  const s = proofReady();
+  s.ach = ACH_IDS.filter((id) => GRADE[id] === 1); const n = s.ach.length, earned = S.sprEarned(s);
+  eq(earned, s.ach.reduce((a, id) => a + sprOf(id), 0)); s.ach.push('m_teapot'); eq(S.sprEarned(s), earned, 'discoveries pay nothing');
+  ok(n < RARITY.rare.need && /waits for 40 achievements/.test(S.buyCosmetic(s, 'halo')), 'a rare look waits for achievements');
+  eq(S.buyCosmetic(s, 'sticker'), null); eq(S.sprinkles(s), earned - COSMETICS.sticker.spr, 'spent');
+  const cap = s.res.capital; eq(S.buyCosmetic(s, 'googly'), null); eq(s.res.capital, cap, 'capital untouched');
+  ok(!Save.validateState(s), Save.validateState(s));
+  s.tech.push('theproof'); S.transcend(s); S.fold(s); eq(S.sprinkles(s), earned - COSMETICS.sticker.spr - COSMETICS.googly.spr, 'nothing resets them');
+  const back = await Save.importFile(fileOf(new Uint8Array(await (await Save.exportBlob(s)).arrayBuffer())));
+  eq(back.state.cos.spent, s.cos.spent, 'saved');
+  const bad = structuredClone(s); bad.cos.spent = S.sprEarned(s) + 1; eq(Save.validateState(bad), 'cosmetics');
+  const old = structuredClone(s); delete old.cos.spent; ok(!Save.validateState(old), 'older saves: looks bought with capital stay, free');
+  s.ach = [...ACH_IDS.slice(0, 169)]; ok(/170/.test(S.buyCosmetic(s, 'infinity')), 'the ultra-rare one waits for 170');
 });
 test('universe names: tidied, kept with the seed, carried into a fold, shown, saved and checked', async () => {
   const s = proofReady();

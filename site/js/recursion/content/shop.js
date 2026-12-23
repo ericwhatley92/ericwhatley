@@ -3,6 +3,9 @@
 // fx per level: mul values are raised to the level, add values multiplied by it. max: a level cap.
 // COSMETICS: kept forever, through every reset. skin: an accent color for the chip and the page.
 // scene: an extra in the living scene. ach: unlocked by that achievement instead of bought.
+// r13.2: looks cost sprinkles (content/sprinkles.js), which achievements pay, not capital. rarity: its tier, and
+// from rare up how many achievements it waits for (RARITY.need; need: an item's own, higher, bar). Prices add
+// up to 10,000 of the 10,895 sprinkles the achievements pay in all (docs/RECURSION-SPRINKLES.md).
 export const VENTURES = {
   bakesale: { icon: 'oldlaptop', name: 'Grandma’s bake sale', cost: 2000, grow: 3, fx: { mul: { click: 1.5 } }, desc: 'Cookies for the whole team. Clicks ×1.5 per level.' },
   lobby: { icon: 'eye', name: 'Lobbyists', cost: 5e4, grow: 4, fx: { mul: { build: 0.95 } }, desc: 'Permits go faster. Infrastructure 5% cheaper per level.' },
@@ -14,42 +17,49 @@ export const VENTURES = {
 export const VENTURE_IDS = Object.keys(VENTURES);
 
 export const COSMETICS = {
-  jar: { kind: 'scene', name: 'Cookie jar', cost: 2e5, desc: 'On the desk at the start of every run, and on Grandma’s porch after that. Grandma insisted.' },
-  cat: { kind: 'scene', name: 'Grandma’s cat', cost: 5e6, desc: 'Sleeps on the warmest machine. Later, on the warmest roof.' },
-  neon: { kind: 'scene', name: 'Neon sign', cost: 5e9, desc: '“OPEN 24/7” over the lab, in your accent color.' },
-  terminal: { kind: 'skin', name: 'Terminal green', cost: 1e6, color: '#39ff88', desc: 'Phosphor on black, like it’s 1983.' },
-  beige: { kind: 'skin', name: 'Beige box', cost: 1e8, color: '#d8c8a0', desc: 'The color of every computer in 1998.' },
-  vapor: { kind: 'skin', name: 'Vaporwave', cost: 1e10, color: '#ff71ce', desc: 'Aesthetic.' },
-  gold: { kind: 'skin', name: 'Gold-plated', cost: 1e13, color: '#ffd24a', desc: 'Tasteful, in the way gold-plated things are.' },
-  cookie: { kind: 'skin', name: 'Chocolate chip', ach: 'cookie', color: '#c68642', desc: 'Found, not bought.' },
-  heirloom: { kind: 'skin', name: 'Heirloom', ach: 'recipe', color: '#e8a0a0', desc: 'Grandma’s favorite color. Found, not bought.' },
+  jar: { kind: 'scene', name: 'Cookie jar', spr: 30, rarity: 'common', desc: 'On the desk at the start of every run, and on Grandma’s porch after that. Grandma insisted.' },
+  cat: { kind: 'scene', name: 'Grandma’s cat', spr: 110, rarity: 'uncommon', desc: 'Sleeps on the warmest machine. Later, on the warmest roof.' },
+  neon: { kind: 'scene', name: 'Neon sign', spr: 250, rarity: 'rare', desc: '“OPEN 24/7” over the lab, in your accent color.' },
+  terminal: { kind: 'skin', name: 'Terminal green', spr: 35, rarity: 'common', color: '#39ff88', desc: 'Phosphor on black, like it’s 1983.' },
+  beige: { kind: 'skin', name: 'Beige box', spr: 130, rarity: 'uncommon', color: '#d8c8a0', desc: 'The color of every computer in 1998.' },
+  vapor: { kind: 'skin', name: 'Vaporwave', spr: 225, rarity: 'rare', color: '#ff71ce', desc: 'Aesthetic.' },
+  gold: { kind: 'skin', name: 'Gold-plated', spr: 400, rarity: 'epic', color: '#ffd24a', desc: 'Tasteful, in the way gold-plated things are.' },
+  cookie: { kind: 'skin', name: 'Chocolate chip', rarity: 'rare', ach: 'cookie', color: '#c68642', desc: 'Found, not bought.' },
+  heirloom: { kind: 'skin', name: 'Heirloom', rarity: 'rare', ach: 'recipe', color: '#e8a0a0', desc: 'Grandma’s favorite color. Found, not bought.' },
 };
 // chip: bling for the chip, kept forever; wear any mix (s.cos.chip). Drawn in ui/art.js and on the report.
 Object.assign(COSMETICS, {
-  sticker: { kind: 'chip', name: 'Grandma’s heart sticker', cost: 5e4, desc: 'She stuck it on when you weren’t looking.' },
-  googly: { kind: 'chip', name: 'Googly eyes', cost: 3e5, desc: 'The chip can see you now.' },
-  pins: { kind: 'chip', name: 'Gold-plated pins', cost: 2e6, desc: 'Same signal, better conductivity, much better vibes.' },
-  rgb: { kind: 'chip', name: 'RGB edge lighting', cost: 2e7, desc: 'Every color, slowly. +0% compute, +100% style.' },
-  shades: { kind: 'chip', name: 'Pixel shades', cost: 1e8, desc: 'For when the chip has dealt with it.' },
-  crown: { kind: 'chip', name: 'A tiny crown', cost: 2e9, desc: 'Ruler of all it computes.' },
-  chocdie: { kind: 'chip', name: 'Chocolate-chip die', cost: 3e10, desc: 'Grandma’s recipe, at the nanometer scale.' },
-  halo: { kind: 'chip', name: 'Halo', cost: 5e11, desc: 'Aligned, and wants everyone to know.' },
-  flames: { kind: 'chip', name: 'Racing flames', cost: 1e13, desc: 'Flames make it faster. Everyone knows this.' },
-  diamonds: { kind: 'chip', name: 'Diamond studs', cost: 1e15, desc: 'Four diamonds, one on each corner. They twinkle.' },
+  sticker: { kind: 'chip', name: 'Grandma’s heart sticker', spr: 15, rarity: 'common', desc: 'She stuck it on when you weren’t looking.' },
+  googly: { kind: 'chip', name: 'Googly eyes', spr: 25, rarity: 'common', desc: 'The chip can see you now.' },
+  pins: { kind: 'chip', name: 'Gold-plated pins', spr: 45, rarity: 'common', desc: 'Same signal, better conductivity, much better vibes.' },
+  rgb: { kind: 'chip', name: 'RGB edge lighting', spr: 70, rarity: 'uncommon', desc: 'Every color, slowly. +0% compute, +100% style.' },
+  shades: { kind: 'chip', name: 'Pixel shades', spr: 90, rarity: 'uncommon', desc: 'For when the chip has dealt with it.' },
+  crown: { kind: 'chip', name: 'A tiny crown', spr: 150, rarity: 'uncommon', desc: 'Ruler of all it computes.' },
+  chocdie: { kind: 'chip', name: 'Chocolate-chip die', spr: 150, rarity: 'rare', desc: 'Grandma’s recipe, at the nanometer scale.' },
+  halo: { kind: 'chip', name: 'Halo', spr: 175, rarity: 'rare', desc: 'Aligned, and wants everyone to know.' },
+  flames: { kind: 'chip', name: 'Racing flames', spr: 200, rarity: 'rare', desc: 'Flames make it faster. Everyone knows this.' },
+  diamonds: { kind: 'chip', name: 'Diamond studs', spr: 250, rarity: 'rare', desc: 'Four diamonds, one on each corner. They twinkle.' },
 });
 // r12: more bling for the late game, where capital runs to 1e100 and beyond
 Object.assign(COSMETICS, {
-  bowtie: { kind: 'chip', name: 'Bow tie', cost: 1e18, desc: 'For formal computations.' },
-  mustache: { kind: 'chip', name: 'Distinguished mustache', cost: 1e22, desc: 'It has opinions about the old days.' },
-  beanie: { kind: 'chip', name: 'Propeller beanie', cost: 1e26, desc: 'The propeller turns at the speed of thought, which is slowly.' },
-  ringlet: { kind: 'chip', name: 'A ring of its own', cost: 1e32, desc: 'Saturn has one. Now the chip does too.' },
-  moonlet: { kind: 'chip', name: 'Pet moon', cost: 1e40, desc: 'A tiny moon on a tiny orbit. It follows the chip everywhere.' },
-  cape: { kind: 'chip', name: 'Superhero cape', cost: 1e48, desc: 'Super, after all. It says so on the executive order.' },
-  monocle: { kind: 'chip', name: 'Monocle', cost: 1e58, desc: 'For reading the fine print of the universe.' },
-  wings: { kind: 'chip', name: 'Wings', cost: 1e70, desc: 'They flap. It doesn’t need to fly. It flies anyway.' },
-  partyhat: { kind: 'chip', name: 'Party hat', cost: 1e85, desc: 'Every age is a reason.' },
-  starcrown: { kind: 'chip', name: 'A crown of stars', cost: 1e100, desc: 'Seven of them, borrowed from a galaxy that won’t miss them.' },
-  pocketbh: { kind: 'chip', name: 'Pocket black hole', cost: 1e120, desc: 'Very small, very heavy, very well-behaved. Mostly.' },
+  bowtie: { kind: 'chip', name: 'Bow tie', spr: 275, rarity: 'rare', desc: 'For formal computations.' },
+  mustache: { kind: 'chip', name: 'Distinguished mustache', spr: 325, rarity: 'epic', desc: 'It has opinions about the old days.' },
+  beanie: { kind: 'chip', name: 'Propeller beanie', spr: 350, rarity: 'epic', desc: 'The propeller turns at the speed of thought, which is slowly.' },
+  ringlet: { kind: 'chip', name: 'A ring of its own', spr: 375, rarity: 'epic', desc: 'Saturn has one. Now the chip does too.' },
+  moonlet: { kind: 'chip', name: 'Pet moon', spr: 425, rarity: 'epic', desc: 'A tiny moon on a tiny orbit. It follows the chip everywhere.' },
+  cape: { kind: 'chip', name: 'Superhero cape', spr: 450, rarity: 'epic', desc: 'Super, after all. It says so on the executive order.' },
+  monocle: { kind: 'chip', name: 'Monocle', spr: 475, rarity: 'epic', desc: 'For reading the fine print of the universe.' },
+  wings: { kind: 'chip', name: 'Wings', spr: 550, rarity: 'legendary', desc: 'They flap. It doesn’t need to fly. It flies anyway.' },
+  partyhat: { kind: 'chip', name: 'Party hat', spr: 175, rarity: 'rare', desc: 'Every age is a reason.' },
+  starcrown: { kind: 'chip', name: 'A crown of stars', spr: 700, rarity: 'legendary', desc: 'Seven of them, borrowed from a galaxy that won’t miss them.' },
+  pocketbh: { kind: 'chip', name: 'Pocket black hole', spr: 800, rarity: 'legendary', desc: 'Very small, very heavy, very well-behaved. Mostly.' },
+});
+// r13.2: for the long road. The ultra-rare one waits for 170 achievements, nearly all of them
+Object.assign(COSMETICS, {
+  aurora: { kind: 'skin', name: 'Aurora', spr: 500, rarity: 'epic', color: '#7af5c8', desc: 'The light the sky makes when the sun leans on it.' },
+  laurel: { kind: 'chip', name: 'Laurel wreath', spr: 600, rarity: 'legendary', desc: 'Gold leaves, for a mind that won everything there was to win.' },
+  cookieorbit: { kind: 'chip', name: 'Orbiting cookies', spr: 900, rarity: 'legendary', desc: 'Three of Grandma’s, on stable orbits. Nobody is allowed to eat them.' },
+  infinity: { kind: 'chip', name: 'Recursion, worn', spr: 750, rarity: 'legendary', need: 170, desc: 'An infinity sign that loops back into the chip. Ultra rare: it waits for 170 achievements.' },
 });
 // holiday charms (content/holidays.js): free to claim while their holiday is on, kept forever after
 Object.assign(COSMETICS, {

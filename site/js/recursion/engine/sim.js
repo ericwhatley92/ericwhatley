@@ -11,6 +11,7 @@ import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
 import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
+import { sprOf, RARITY } from '../content/sprinkles.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { readChallenge } from '../content/challenge.js';
 import { DARK, darkStar } from '../content/dark.js';
@@ -1648,6 +1649,11 @@ export function buyVenture(s, id) {
   s.ven[id] = ventureLevel(s, id) + 1;
   return null;
 }
+// sprinkles (content/sprinkles.js): every achievement pays its grade's worth once, kept forever; the looks spend
+// them (s.cos.spent). Looks bought with capital before r13.2 stay yours and cost nothing here
+export const sprEarned = (s) => s.ach.reduce((a, id) => a + (ACHIEVEMENTS[id]?.map ? 0 : sprOf(id)), 0);
+export const sprinkles = (s) => sprEarned(s) - (s.cos?.spent ?? 0);
+export const cosNeed = (id) => COSMETICS[id]?.need ?? RARITY[COSMETICS[id]?.rarity]?.need ?? 0;
 export const cosOwned = (s, id) => (COSMETICS[id]?.ach ? s.ach.includes(COSMETICS[id].ach) : !!s.cos?.own.includes(id));
 export function buyCosmetic(s, id) {
   const C = COSMETICS[id];
@@ -1663,8 +1669,11 @@ export function buyCosmetic(s, id) {
   } else {
     if (cosOwned(s, id)) return 'Owned.';
     if (C.ach) return 'Found, not bought.';
-    if (s.res.capital < C.cost) return 'Not enough capital.';
-    s.res.capital -= C.cost;
+    const need = cosNeed(id), n = achCount(s);
+    if (n < need) return `${RARITY[C.rarity]?.name ?? 'This one'}: it waits for ${need} achievements (you have ${n}).`;
+    if (sprinkles(s) < C.spr) return 'Not enough sprinkles: achievements pay them.';
+    s.cos ??= { own: [], skin: null };
+    s.cos.spent = (s.cos.spent ?? 0) + C.spr;
   }
   s.cos ??= { own: [], skin: null };
   s.cos.own.push(id);

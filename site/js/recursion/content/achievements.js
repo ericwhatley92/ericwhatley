@@ -22,6 +22,10 @@ export const TROPHIES = [
 // Polymath: the five first chains (c1–c5, i1–i5, n1–n5, h1–h5, t1–t5), as they were before the trees branched
 import { NODES, NODE_IDS } from './tree.js';
 import { SCROLLS, SCROLL_IDS, ROMAN } from './scrolls.js';
+import { THEOREM_IDS, ANODE_IDS } from './transcendence.js';
+import { UNODE_IDS, hexNeighbors } from './multiverse.js';
+import { BEK, GALAXY_IDS } from './ages.js';
+import { COSMETICS } from './shop.js';
 const KNOW_ALL = NODE_IDS.filter((id) => !NODES[id].cur && !NODES[id].group);
 const POLY = ['c', 'i', 'n', 'h', 't'].flatMap((k) => [1, 2, 3, 4, 5].map((n) => k + n));
 export const ACHIEVEMENTS = {
@@ -214,6 +218,30 @@ export const ACHIEVEMENTS = {
   bsod: { hidden: true, egg: true, name: 'Fatal exception', desc: 'Crash three of Grandma’s laptops in a row.' },
   liftoff: { hidden: true, egg: true, name: 'Ground control', desc: 'Launch five rockets at the Moon.' },
   respec: { hidden: true, egg: true, name: 'Second thoughts', desc: 'Redistribute your Knowledge.' },
+  // ── r13.2: the newer systems (Eric: "add some if some need to be added since we've changed the game a lot")
+  machine: { name: 'Set it and forget it', desc: 'Switch the Machine on.', check: (s) => (s.trans?.eras ?? 0) > 0 && (s.trans.machine?.preset ?? 'off') !== 'off' },
+  fullrules: { name: 'Full house', desc: 'Put six Laws in force at once.', check: (s) => (s.trans?.active?.length ?? 0) >= 6 },
+  t_proofs: { name: 'Mathematician', desc: 'Prove every Theorem, at least to tier I.', check: (s) => THEOREM_IDS.every((id) => (s.trans?.theorems?.[id] ?? 0) >= 1) },
+  t_allv: { hidden: true, name: 'Beyond all doubt', desc: 'Prove every Theorem to tier V.', check: (s) => THEOREM_IDS.every((id) => (s.trans?.theorems?.[id] ?? 0) >= 5) },
+  daily1: { name: 'Problem of the day', desc: 'Prove a Daily Conjecture.', check: (s) => (s.trans?.daily?.proved ?? 0) >= 1 },
+  daily7: { name: 'Every day this week', desc: 'Prove the Daily Conjecture seven days in a row.', check: (s) => (s.trans?.daily?.best ?? 0) >= 7 },
+  t_axioms: { name: 'Axiomatic', desc: 'Own every node of the Axiom tree.', check: (s) => ANODE_IDS.every((id) => s.trans?.tree?.includes(id)) },
+  u_all: { name: 'Universal library', desc: 'Own every node of the Universal tree at once.', check: (s) => UNODE_IDS.every((id) => s.multi?.tree?.includes(id)) },
+  t_era10: { name: 'Ten Eras', desc: 'Transcend ten times.', check: (s) => (s.trans?.eras ?? 0) >= 10 },
+  fold10: { name: 'Origami', desc: 'Fold the universe ten times.', check: (s) => (s.multi?.folds ?? 0) >= 10 },
+  fold25: { name: 'A thousand cranes', desc: 'Fold the universe 25 times.', check: (s) => (s.multi?.folds ?? 0) >= 25 },
+  manifold: { name: 'Good neighbors', desc: 'Surround a folded universe with six others on the Manifold.', check: (s) => (s.multi?.worlds ?? []).some((w) => hexNeighbors(w.cell).every((c) => s.multi.worlds.some((o) => o.cell === c))) },
+  uname: { name: 'What’s in a name', desc: 'Give a universe a name.', check: (s) => !!s.multi?.here || (s.multi?.worlds ?? []).some((w) => w.name) },
+  endings4: { name: 'Half the cookbook', desc: 'See four endings.', check: (s) => (s.trans?.endings?.length ?? 0) >= 4 },
+  deeper5: { name: 'Turtles, mostly', desc: 'Go five Recursions deep.', check: (s) => (s.trans?.depth ?? 0) >= 5 },
+  deeper10: { hidden: true, name: 'Bottomless', desc: 'Go ten Recursions deep.', check: (s) => (s.trans?.depth ?? 0) >= 10 },
+  localgroup: { name: 'The neighborhood', desc: 'Reach every galaxy of the Local Group.', check: (s) => GALAXY_IDS.every((g) => (s.prestige.reached ?? []).includes(g)) },
+  bek: { name: 'Bekenstein bound', desc: 'Finish the Bekenstein Engine.', check: (s) => (s.prestige.bek ?? 0) >= BEK.stages.length },
+  bling5: { name: 'Accessorized', desc: 'Wear five pieces of bling on the chip at once.', check: (s) => (s.cos?.chip?.length ?? 0) >= 5 },
+  charms3: { name: 'Festive', desc: 'Collect three holiday charms.', check: (s) => (s.cos?.own ?? []).filter((id) => COSMETICS[id]?.season).length >= 3 },
+  legendary: { hidden: true, name: 'One of a kind', desc: 'Own a legendary look from the Shop.', check: (s) => (s.cos?.own ?? []).some((id) => COSMETICS[id]?.rarity === 'legendary') },
+  ach100: { name: 'Hall of fame', desc: 'Earn 100 achievements.', check: (s) => achCount(s) >= 100 },
+  ach150: { name: 'Completionist', desc: 'Earn 150 achievements.', check: (s) => achCount(s) >= 150 },
   // ── discoveries: found only by exploring the map (ui/map.js), placed by your seed. They pay nothing: no
   // compute bonus, no trophy shelf, not in the achievements total, and nothing waits on them (the map rule).
   m_answer: { map: true, hidden: true, egg: true, name: 'The Answer', desc: 'A signal from system 42. It says what you think it says.' },
