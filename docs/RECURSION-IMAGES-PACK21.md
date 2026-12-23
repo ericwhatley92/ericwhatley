@@ -14,8 +14,8 @@ zip.
 **How to make them.** Paste the style block, then the sheet list below, in one message. Save the result as
 `ach-sheet-10.png`, zip it (or drop the PNG as it is) and put it in chat. Claude cuts it into its 9 icons,
 cleans the edges, converts them to 96 × 96 WebP in `site/assets/recursion/ach/` and adds the names to
-`ACH_ART` in ui/ach-icons.js. If one icon comes out off-style, ask for just that one with the single-icon style
-block, and save it as `<name>.png`. Sheets and single icons can be mixed in one zip.
+`ACH_ART` in ui/ach-icons.js. If one icon comes out off-style, use its ready-made prompt under "Redoing one icon"
+and save it as `<name>.png`. Sheets and single icons can be mixed in one zip.
 
 The tier (bronze to cosmic) is drawn by the game around each icon's shape, so the pictures need **no frame,
 no background and no ring**. No real logos, brands, people's faces, or readable text or numbers anywhere.
@@ -57,16 +57,47 @@ Notes, since the game shows them small on a dark panel:
 
 ---
 
-## Single-icon style block (for redoing one icon)
+## Redoing one icon (only if one comes out wrong)
 
-> A single game achievement icon on a transparent background, centered with clear empty space around it,
-> no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie
-> incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left,
-> rich saturated colors (deep blues and purples for space, warm honey, cream and rust for Grandma's
-> kitchen, bright greens and cyans for computers). It must read clearly at 40 × 40 pixels: one main
-> object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG.
+You don't need this unless one picture on the sheet looks off. Copy the whole prompt for that icon below,
+exactly as it is, into a new message. Save the picture it makes as the file name shown, and put it in the zip
+with the sheet (or on its own).
 
-Then paste the one row you want from the sheet 10 table (just the icon description).
+**machine** (save as `machine.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A chunky brass control panel with three big round dials and one glowing green lever pushed all the way up.
+
+**manifold** (save as `manifold.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: Seven glowing hexagon tiles fitted together in a flower shape, one in the middle and six around it, each with a tiny swirl of stars inside.
+
+**naming** (save as `naming.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A cream paper luggage tag (blank, no writing) on a red string, tied around a small glowing blue marble of a universe.
+
+**daily** (save as `daily.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A tear-off desk calendar page with a big gold star sticker on it instead of a date (no numbers).
+
+**axiomtree** (save as `axiomtree.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A small tree made of glowing white marble, its branches ending in tiny geometric shapes: a triangle, a circle and a square.
+
+**utree** (save as `utree.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A small tree whose round canopy is a swirling purple galaxy, roots glowing faintly blue.
+
+**bekenstein** (save as `bekenstein.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A perfect black sphere with a thin bright rim of light, its surface covered in a faint grid of tiny glowing squares, like a cosmic hard drive.
+
+**charms** (save as `charms.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A small red gift box with a gold ribbon, the lid tipped open and three tiny charms spilling out: a holly leaf, a star and a little lantern.
+
+**legend** (save as `legend.png`):
+
+> A single game achievement icon on a transparent background, centered with clear empty space around it, no border, frame, ring or background tile. Bold, chunky painted icon style like a cozy indie incremental game: thick dark outline, simple readable shapes, soft shading lit from the upper left, rich saturated colors. It must read clearly at 40 × 40 pixels: one main object, little detail. No text, letters, numbers or logos. 1024 × 1024 PNG. The icon: A faceted golden-orange gemstone with a bright sparkle, resting on a little velvet cushion.
 
 ---
 
