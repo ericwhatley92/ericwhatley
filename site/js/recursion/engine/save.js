@@ -2,7 +2,7 @@
 // IndexedDB holds the game and rotating recovery points; export writes a gzipped, checksummed file;
 // import verifies, migrates and validates before loading. Saves never expire: migrations[v] upgrades
 // a save from version v to v + 1, and shipped migrations are never edited.
-import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE, sprEarned } from './sim.js';
+import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE, sprEarned, mendNumbers } from './sim.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
@@ -37,7 +37,7 @@ async function op(store, mode, fn) {
     tx.onerror = () => reject(tx.error);
   });
 }
-function checked(state) { const err = validateState(state); if (err) throw new Error(`This save didn’t pass validation: ${err}`); return state; }
+function checked(state) { mendNumbers(state); const err = validateState(state); if (err) throw new Error(`This save didn’t pass validation: ${err}`); return state; }
 // { state, savedAt } or null
 export async function loadGame() {
   const v = await op('slots', 'readonly', (st) => st.get(SLOT));

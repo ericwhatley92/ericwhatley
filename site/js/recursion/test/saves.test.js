@@ -1453,6 +1453,20 @@ test('the pinned HUD: at most four, capital and research first, trouble jumps th
   const s = S.newState(5); s.age = 5; s.trust = 20;
   ok(/data-k="trust" class="rs pri/.test(resources(s, S.rates(s))), 'low trust is pinned in the Interplanetary Age');
 });
+test('the ceiling: amounts stop at 1e300, and a save that overflowed still loads', () => {
+  // Eric's overnight save, 2026-12-24: research passed 1.8e308, became Infinity, then NaN (saved by JSON as null)
+  const s = S.newState(7);
+  s.res.research = 1e299; S.step(s, 1); s.res.research = 1e300; s.res.capital = 1e300;
+  s.res.research = Infinity; S.step(s, 1);   // a lump past the ceiling, as a spark at the top could add
+  ok(Number.isFinite(s.res.research) && s.res.research <= S.HUGE, `research stays finite: ${s.res.research}`);
+  eq(Save.validateState(s), null, 'a state at the ceiling is valid');
+  const bad = JSON.parse(JSON.stringify(S.newState(8)));
+  bad.res.research = null; bad.res.compute = Infinity; bad.stats.computeAll = null;
+  S.mendNumbers(bad);
+  eq(bad.res.research, 0, 'research that became NaN loads as 0');
+  eq(bad.res.compute, S.HUGE, 'compute past the ceiling loads at the ceiling');
+  eq(Save.validateState(bad), null, 'the mended save passes validation');
+});
 test('every readout name explains itself, in every age', () => {
   for (const age of [1, 2, 3, 4, 5, 6, 7]) {
     const s = S.newState(age); s.age = age;

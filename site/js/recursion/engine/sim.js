@@ -372,10 +372,10 @@ export function step(s, dt = STEP) {
   const r = rates(s);
   s.disp = r.disp;
   addCompute(s, r.compute * dt);
-  s.res.capital += r.capital * dt;
-  s.res.research += r.research * dt;
-  s.res.robots += r.robots * dt;
-  s.res.materials += r.materials * dt;
+  s.res.capital = plus(s.res.capital, r.capital * dt);
+  s.res.research = plus(s.res.research, r.research * dt);
+  s.res.robots = plus(s.res.robots, r.robots * dt);
+  s.res.materials = plus(s.res.materials, r.materials * dt);
   for (const id of WORLD_B) if (s.b[id] || s.lagN[id]) { const n = s.b[id] ?? 0, L = s.lagN[id] ?? 0; s.lagN[id] = Math.abs(n - L) < 1e-3 ? n : L + (n - L) * (1 - Math.exp(-dt / lagOf(s, BUILDINGS[id].world))); }
   s.trust = clamp(s.trust + (r.trustTarget - s.trust) * (1 - Math.exp(-dt / 30)), 0, 100);
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
@@ -385,6 +385,7 @@ export function step(s, dt = STEP) {
   if (s.multi.worlds.length) trickle(s, dt);
   s.t += dt; s.playT += dt; s.acc += dt;
   while (s.acc >= 1) { s.acc -= 1; second(s, r); }
+  for (const k of RES_KEYS) { const x = s.res[k]; if (!(x <= HUGE)) s.res[k] = x !== x ? 0 : HUGE; }   // a spark's or click's lump past the ceiling
 }
 // run a stretch of game time (offline catch-up, tests); 1-second steps past the first few seconds
 export function advance(s, seconds, dt = 1) {
@@ -616,7 +617,21 @@ function arrive(s) {
   for (const sh of P.ships.filter((x) => x.at <= s.playT)) { P.reached.push(sh.g); }
   P.ships = P.ships.filter((x) => x.at > s.playT);
 }
-function addCompute(s, x) { s.res.compute += x; s.stats.computeRun += x; s.stats.computeAll += x; s.stats.computeCycle += x; }
+// the ceiling: no amount goes past 1e300. Late-game multipliers grow a run's research by hundreds of orders of
+// magnitude, and past ~1.8e308 a double is Infinity, then Infinity minus a cost is NaN, which the save refuses
+// (Eric's 2026-12-24 save: research reached 1.16e308 and the next second made it NaN). A step that would make NaN
+// keeps the old amount
+export const HUGE = 1e300;
+const plus = (v, d) => { const n = v + d; return n !== n ? v : n > HUGE ? HUGE : n; };
+function addCompute(s, x) { s.res.compute = plus(s.res.compute, x); s.stats.computeRun = plus(s.stats.computeRun, x); s.stats.computeAll = plus(s.stats.computeAll, x); s.stats.computeCycle = plus(s.stats.computeCycle, x); }
+// a save written before the ceiling may hold Infinity (stored as null by JSON, like NaN). Loading mends it: a
+// resource or counter that isn't a number becomes 0, one past the ceiling becomes the ceiling
+const RES_KEYS = ['compute', 'capital', 'research', 'robots', 'materials'], STAT_KEYS = ['computeAll', 'computeRun', 'computeCycle', 'bestRate'];
+export function mendNumbers(s) {
+  const fix = (o, keys) => { if (o && typeof o === 'object') for (const k of keys) if (k in o) { const x = o[k]; o[k] = typeof x !== 'number' || x !== x ? 0 : x > HUGE ? HUGE : x; } };
+  fix(s?.res, RES_KEYS); fix(s?.stats, STAT_KEYS); fix(s?.trans?.conj?.held?.res, RES_KEYS); fix(s?.trans?.conj?.held?.stats, STAT_KEYS);
+  return s;
+}
 
 // r12: the run history for Records (ui/render.js historyChart): FLOP/s every 10 minutes of play (400 points at
 // most, the older half thinned when full), and a mark at each reset above a distillation: S Singularity,
