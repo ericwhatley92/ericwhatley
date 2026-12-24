@@ -1768,7 +1768,9 @@ export function pastPeak(s, k = knowledgePending(s), r = rates(s)) {
   return now < Math.log1p(k / all) / Math.max(1, s.t);
 }
 // the infrastructure that adds the most compute per unit of cost (what auto-buy and the bot pick)
-export function bestBuy(s, r = rates(s)) {
+// (catch-up speed, 2026-12-23: this ran up to 50 times a game-second and computed every rate each time without using
+// them, and each building's multiplier three times: most of a late-game second, and why "Catching up…" crawled)
+export function bestBuy(s) {
   let best = null, bestV = 0;
   for (const id of COMPUTE_IDS) {
     if (!buildingOpen(s, id)) continue;
@@ -1776,7 +1778,7 @@ export function bestBuy(s, r = rates(s)) {
     // alignment: oversight is bought by need (oversightNeeded), and the machines that strain it wait while it's low
     if (B.align || B.repair || (B.strain && s.align < 55)) continue;
     const out = B.out * (B.grows ? 4 : 1) * (B.sun ? sunlight(s) : 1);
-    const gain = out * M(s, 'b:' + id) * tierMul(n + 1, s) * (n + 1) - out * M(s, 'b:' + id) * tierMul(n, s) * n + (B.research ?? 0) * 50 * M(s, 'b:' + id);
+    const m = M(s, 'b:' + id), gain = out * m * tierMul(n + 1, s) * (n + 1) - out * m * tierMul(n, s) * n + (B.research ?? 0) * 50 * m;   // the same sums as before, bit for bit
     const v = gain / buildingCost(s, id);
     if (v > bestV) { bestV = v; best = id; }
   }

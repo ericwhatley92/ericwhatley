@@ -112,9 +112,9 @@ async function catchUpOffline(away) {
   $('#away-body').innerHTML = `<p>Catching up…</p>`;
   $('#away').showModal();
   let left = sim;
-  while (left > 0) {   // a slice at a time (40 ms), so the page can draw "Catching up…" and stay responsive
+  while (left > 0) {   // a slice at a time (160 ms; was 40), so the page can draw "Catching up…" and stay responsive
     const t0 = performance.now();
-    while (left > 0 && performance.now() - t0 < 40) { const chunk = Math.min(left, 25); S.advance(s, chunk, 1); left -= chunk; }
+    while (left > 0 && performance.now() - t0 < 160) { const chunk = Math.min(left, 25); S.advance(s, chunk, 1); left -= chunk; }
     $('#away-body').innerHTML = `<p>Catching up… <span class="mono">${dur(left)}</span> of game time to go.</p>`;
     await new Promise((r) => setTimeout(r));
   }
@@ -139,7 +139,7 @@ function awayChanges(b) {
 // steps, the same steps as ever, but a slice at a time between frames (r11.1): it used to run up to 20,000
 // of them in one go, minutes of a frozen page late in the game. While it runs, "Catching up…" shows.
 let last = performance.now(), acc = 0, lastPanel = 0, behind = 0, behindFrom = 0;
-const CATCH_MS = 40;   // simulation per frame while catching up; the rest of the frame draws
+const CATCH_MS = 140;   // simulation per frame while catching up (was 40: most of each frame went to drawing, 2026-12-23); the bar still moves 6 times a second
 function catchUp(now) {
   if (!behind) behindFrom = acc;
   const t0 = performance.now();
