@@ -207,3 +207,23 @@ seen piece), V2, the icons, and V4, the scene. V5–V8 after those.
 - **Age title cards:** yes, 2 seconds, only the first time you reach each Age.
 - V1 is done in the commit that adds this section: the flicker fix, the style guide
   (RECURSION-STYLE.md), the motion tokens, the pinned HUD, and Your Lab capped at 12 icons per building.
+
+## Where it stands (2026-12-23, end of the pass)
+
+Every phase's code is in, pushed one commit per phase:
+
+| Phase | Commit | Done | Waiting on images |
+|---|---|---|---|
+| V1 | 829a9e3 | pinned HUD (495 → 155 px late game), Your Lab capped, style guide, motion tokens, flicker fix | — |
+| V2 | 6707ad0 | 39 more game-icons.net glyphs replace interface emoji: header, tabs, scene buttons, badges, toasts | — |
+| V3 | 35d2ef3 | click squash, sparks and combo glow; `CHIP_ART` hook | pack 23: 12 chip surfaces |
+| V4 | 7d90a5e | scene 168 px tall, backdrop drift and mouse parallax; `SCENE_FG` hook | pack 24: 10 foregrounds |
+| V5 | c3e9622 | full-page world layer (a glow in the Age's color until painted); `WORLD_ART`, `LIFE_ART` hooks | pack 25: 10 backdrops; pack 26: 16 creatures |
+| V6 | a78cf25 | building frames at 25 / 100 / 500 / 1,000 owned, stars under the count, a hop when bought by hand | — |
+| V7 | a699b0f | first-time Age title card (on the existing painted strips, so no pack 27), achievement picture flies to Records, 3-card welcome | — |
+| V8 | the commit adding this section | Fraunces for titles and moments (Google Fonts, like the other two faces); light theme and reduced motion checked | — |
+
+Also pack 22 (45 Shop thumbnails, `LOOK_ART`) is still to paint.
+
+Left for later: the bling slot limit (at most one piece per head, face, around); a spotlight on a building's
+first sprite in the scene; a performance check on an old phone.

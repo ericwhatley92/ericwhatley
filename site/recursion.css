@@ -159,6 +159,10 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 'Space
 .mono, code, kbd { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 a { color: var(--accent); }
 h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.25; }
+/* the display face (visual pass V8): Fraunces, warm like the painted art, for titles and moments; numbers stay
+   monospaced so live values don't jiggle, and body text stays Space Grotesk */
+h2, .agecard b, .tk-label + .tk-text b { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; font-weight: 600; letter-spacing: -.005em; }
+.agecard b { font-weight: 700; font-size: 30px; }
 h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; }
 p { margin: 0 0 8px; }
 .muted { color: var(--muted); } .small { font-size: 12.5px; }
