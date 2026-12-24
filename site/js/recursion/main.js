@@ -457,6 +457,14 @@ function pulseChip(v) {
   comboFade = setTimeout(function fade() { combo = Math.max(0, combo - 0.15); chip.style.setProperty('--combo', combo.toFixed(2)); if (combo > 0) comboFade = setTimeout(fade, 120); else chip.classList.remove('combo'); }, 1000);
 }
 let combo = 0, comboFade = 0;
+// a building bought by hand: its picture hops and its count lights up (visual pass V6). Web Animations, so the panel's
+// redraw (which rewrites classes) can't cut it short
+function bought(id) {
+  if (settings.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const row = document.querySelector(`[data-buy="${CSS.escape(id)}"]`);
+  row?.querySelector('.spr')?.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-5px) scale(1.12)' }, { transform: 'translateY(0) scale(1)' }], { duration: 320, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+  row?.querySelector('.count')?.animate([{ color: 'var(--accent)', transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
 // the world behind the whole page (visual pass V5): a painted backdrop per Age (art pack 25, scenes/world-<age>.webp)
 // for the Ages painted so far, else a slow glow in the Age's color; seen in the margins and gaps, never under text
 const WORLD_ART = new Set([]);
@@ -660,7 +668,7 @@ function wire() {
     const d = t.dataset;
     if (t.closest('#away') && (d.tabGo || 'rules' in d)) $('#away').close();   // the What next line's buttons go there
     if ('shamed' in d) { if (s.flags.cheated) s.flags.cheated.seen = true; $('#cheat').close(); persist(); return; }
-    if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) sfx.buy(); }
+    if (d.buy) { if (!act(S.buy, d.buy, settings.buyN)) { sfx.buy(); bought(d.buy); } }
     else if (d.up) { if (!act(S.buyUpgrade, d.up)) sfx.upgrade(); }
     else if ('ring' in d) { if (!act(S.buildRing)) { sfx.upgrade(); toast(`${RING[s.prestige.ring - 1].name} built. Compute ×1.5, data wall ×2 in orbit.`, 'good', 4000); } }
     else if (d.ship) { if (!act(S.sendShip, d.ship)) { sfx.upgrade(); toast(`Seed ship away to ${GALAXIES[d.ship].name}. It arrives in ${dur(S.travelOf(s, d.ship))}.`, 'good', 4000); } }

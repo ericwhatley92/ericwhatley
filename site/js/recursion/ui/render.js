@@ -347,8 +347,8 @@ function buildingRow(s, r, id, buyN) {
   if (B.strain) bits.push('strains alignment');
   if (B.world) bits.push(`${dur(S.lagOf(s, B.world))} light-lag`);
   if (B.orbital) bits.push(S.launchOpen(s) ? 'launch window: half price' : 'in orbit: no power');
-  const ok = outKind(B);
-  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
+  const ok = outKind(B), grow = n >= 1000 ? 4 : n >= 500 ? 3 : n >= 100 ? 2 : n >= 25 ? 1 : 0;   // visual pass V6: the picture's frame grows with how many you own
+  return `<button type="button" class="item bld age-${B.age}${ok ? ` out out-${ok[0]}` : ''}${grow ? ` grow grow-${grow}` : ''}" data-buy="${id}" ${needFor(s, id, buyN)} title="${esc(B.desc)}">${sprite(id, B.icon)}<div><b>${esc(B.name)}${ok ? ` <span class="otag">${ok[1]}</span>` : ''}</b>
     ${costLine(s, id, buyN)}<span class="small muted">${esc(bits.join(' · '))}${nextTier && !B.hive && !B.hawk ? ` · ×${tierX} at ${nextTier}` : ''}</span>${B.out ? `<span class="small muted per-line"${n ? ` data-live="per:${id}"` : ''}>${n ? '' : 'none yet'}</span>` : ''}</div><span class="count mono">${n}</span></button>`;
 }
 

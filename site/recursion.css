@@ -762,6 +762,18 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .age-sep span { font-weight: 700; color: var(--ac); letter-spacing: .04em; }
 .age-sep::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--ac) 45%, transparent); }
 .item.bld { border-left: 3px solid color-mix(in srgb, var(--ac) 75%, transparent); border-radius: 4px 9px 9px 4px; }
+/* a building's picture grows a frame as you own more (visual pass V6): 25 a ring in its Age's color, 100 a glow,
+   500 gold, 1,000 a slow pulse; stars after the count say the same */
+.item.grow > .spr { border-radius: 10px; padding: 2px; background: radial-gradient(circle, color-mix(in srgb, var(--ac) 18%, transparent), transparent 70%); }
+.item.grow-1 > .spr { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ac) 70%, transparent); }
+.item.grow-2 > .spr { box-shadow: 0 0 0 1.5px var(--ac), 0 0 10px color-mix(in srgb, var(--ac) 55%, transparent); }
+.item.grow-3 > .spr, .item.grow-4 > .spr { box-shadow: 0 0 0 2px #e8b84a, 0 0 12px rgba(232, 184, 74, .5); }
+.item.grow-4 > .spr { animation: grow-pulse 3.2s ease-in-out infinite alternate; }
+@keyframes grow-pulse { from { box-shadow: 0 0 0 2px #e8b84a, 0 0 6px rgba(232, 184, 74, .35); } to { box-shadow: 0 0 0 2px #ffd978, 0 0 18px rgba(255, 217, 120, .7); } }
+.item.grow .count::after { display: block; font-size: 9px; letter-spacing: 1px; text-align: right; color: #e8b84a; }
+.item.grow-1 .count::after { content: '★'; color: var(--ac); } .item.grow-2 .count::after { content: '★★'; color: var(--ac); }
+.item.grow-3 .count::after { content: '★★★'; } .item.grow-4 .count::after { content: '✦✦✦✦'; }
+@media (prefers-reduced-motion: reduce) { .item.grow-4 > .spr { animation: none; } }
 .item.out { background: color-mix(in srgb, var(--oc) 8%, transparent); }
 .item.out:hover:not(:disabled) { background: color-mix(in srgb, var(--oc) 15%, var(--card2)); }
 .item.out > .ic { color: var(--oc); }
