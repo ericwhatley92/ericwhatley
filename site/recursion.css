@@ -244,6 +244,13 @@ body.walled .chip .die { stroke: #b48cff; }
 body.misaligned .chip .cell { fill: var(--bad); }
 body.calm .chip .rings { animation: none; }
 .chip:hover .glow { opacity: 1.4; }
+/* click juice (visual pass V3): a squash, sparks off the die, a glow that builds with fast clicking (--combo) */
+.chip svg.tap { animation: chip-tap calc(var(--t-tap) * 2.5) var(--ease-pop); transform-origin: 50% 50%; }
+@keyframes chip-tap { 0% { transform: scale(1); } 35% { transform: scale(1.035, .965); } 100% { transform: scale(1); } }
+.chip .spk { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; pointer-events: none; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: spk 520ms var(--ease-settle) forwards; }
+@keyframes spk { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+.chip.combo svg { filter: drop-shadow(0 0 calc(var(--combo, 0) * 18px) color-mix(in srgb, var(--accent) calc(var(--combo, 0) * 80%), transparent)); transition: filter var(--t-mid) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .chip .spk { display: none; } .chip svg.tap { animation: none; } }
 .float { position: absolute; pointer-events: none; color: var(--accent); font-weight: 700; font-size: 14px; animation: rise .9s ease-out forwards; }
 @keyframes rise { to { transform: translateY(-50px); opacity: 0; } }
 body.calm .float, body.calm .tk-text.roll, body.calm .chip .cell.hot { animation: none; }
@@ -556,6 +563,7 @@ body.calm .chip .aura-seeds .ship, body.calm .chip .aura-web circle, body.calm .
 .chip .m-era circle { fill: none; stroke: #ffe27a; stroke-width: 1; opacity: .35; } .chip .m-era path { stroke: #ffe27a; stroke-width: 3; stroke-linecap: round; opacity: .8; }
 .chip .die-tex { opacity: .55; pointer-events: none; }
 :root[data-theme="light"] .chip .die-tex { opacity: .3; }
+.chip .die-tex.die-age { opacity: .85; } :root[data-theme="light"] .chip .die-tex.die-age { opacity: .7; }
 .chip svg.tier5 .die { fill: color-mix(in srgb, #0b0614 70%, var(--card2)); }
 .chip .m-read { fill: var(--accent); font: 600 10.5px 'JetBrains Mono', monospace; letter-spacing: .06em; opacity: .9; }
 

@@ -439,7 +439,23 @@ function pulseChip(v) {
   f.style.top = `${box.height * 0.35 + Math.random() * 40}px`;
   $('#chip').append(f);
   setTimeout(() => f.remove(), 900);
+  // click juice (visual pass V3): the chip squashes, a few sparks fly off the die, and fast clicking builds a glow
+  // that fades a second after you stop. All of it off under calm or reduced motion
+  const chip = $('#chip'), sv = chip.querySelector('svg');
+  sv?.classList.remove('tap'); void sv?.getBoundingClientRect(); sv?.classList.add('tap');
+  for (let i = 0; i < 4; i++) {
+    const p = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 50;
+    p.className = 'spk';
+    p.style.cssText = `left:${box.width / 2 + (Math.random() - 0.5) * box.width * 0.4}px;top:${box.height * 0.5 + (Math.random() - 0.5) * box.height * 0.4}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px`;
+    chip.append(p);
+    setTimeout(() => p.remove(), 520);
+  }
+  combo = Math.min(1, combo + 0.08);
+  chip.style.setProperty('--combo', combo.toFixed(2)); chip.classList.add('combo');
+  clearTimeout(comboFade);
+  comboFade = setTimeout(function fade() { combo = Math.max(0, combo - 0.15); chip.style.setProperty('--combo', combo.toFixed(2)); if (combo > 0) comboFade = setTimeout(fade, 120); else chip.classList.remove('combo'); }, 1000);
 }
+let combo = 0, comboFade = 0;
 function idleCells() {
   if (!settings.calm) for (const c of $$('#chip .cell')) c.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);
 }

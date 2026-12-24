@@ -9,6 +9,8 @@ export const STAGES = [
   { g: 10, label: 'GALACTIC MIND' }, { g: 10, label: 'SEED MIND' }, { g: 11, label: 'COSMIC WEB' }, { g: 12, label: 'LAST LIGHT' },
 ];
 // the die's surface (art pack 15b) is the deepest layer reached: die-1 distilled … die-5 Transcended
+// before any reset, the stage's own painted surface (art pack 23, core/chip-<stage>.webp), for the stages painted so far
+export const CHIP_ART = new Set([]);
 // prestige marks: what every reset you have ever done leaves on the chip, for good (they never reset, and they
 // stack), so a glance tells how far someone has come. m: { d: distills, s: singularities, m: migrations,
 // f: folds, e: Transcendences (eras) }; each layer adds its own piece, and a readout along the top of the die
@@ -209,7 +211,7 @@ export function chipSVG(stage = 1, bling = [], aura = '', marks = {}) {
     ${rings}
     <g class="pins">${pins}</g>
     <rect class="die" x="62" y="32" width="236" height="236" rx="22"/>
-    ${M.tier ? `<clipPath id="dieclip"><rect x="65" y="35" width="230" height="230" rx="19"/></clipPath><image class="die-tex" href="/assets/recursion/core/die-${M.tier}.webp" x="65" y="35" width="230" height="230" preserveAspectRatio="xMidYMid slice" clip-path="url(#dieclip)"/>` : ''}
+    ${M.tier || CHIP_ART.has(stage) ? `<clipPath id="dieclip"><rect x="65" y="35" width="230" height="230" rx="19"/></clipPath><image class="die-tex${M.tier ? '' : ' die-age'}" href="/assets/recursion/core/${M.tier ? `die-${M.tier}` : `chip-${stage}`}.webp" x="65" y="35" width="230" height="230" preserveAspectRatio="xMidYMid slice" clip-path="url(#dieclip)"/>` : ''}
     ${Wd.die}
     ${M.front}
     ${Wd.front}
