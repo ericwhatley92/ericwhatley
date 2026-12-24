@@ -40,19 +40,19 @@
   <span class="logo mono">RECURSION</span>
   <span class="grow"></span>
   <span class="small muted" id="saved" aria-live="off"></span>
-  <button class="btn btn-sm" type="button" data-open="report" title="A picture of how far you’ve come, to save or share">📜<span class="lbl"> Share</span></button>
-  <a class="btn btn-sm" href="/recursion-math" target="_blank" rel="noopener" title="Every formula the game runs on, with worked examples (opens in a new tab)">∑<span class="lbl"> The math</span></a>
-  <button class="btn btn-sm" type="button" data-act="export" title="Download your save as a file, to back it up or move it to another browser">⬇<span class="lbl"> Export</span></button>
-  <button class="btn btn-sm" type="button" data-act="import" title="Load a save file you exported">📂<span class="lbl"> Import</span></button>
+  <button class="btn btn-sm" type="button" data-open="report" title="A picture of how far you’ve come, to save or share"><i data-gi="share"></i><span class="lbl"> Share</span></button>
+  <a class="btn btn-sm" href="/recursion-math" target="_blank" rel="noopener" title="Every formula the game runs on, with worked examples (opens in a new tab)"><i data-gi="math"></i><span class="lbl"> The math</span></a>
+  <button class="btn btn-sm" type="button" data-act="export" title="Download your save as a file, to back it up or move it to another browser"><i data-gi="export"></i><span class="lbl"> Export</span></button>
+  <button class="btn btn-sm" type="button" data-act="import" title="Load a save file you exported"><i data-gi="import"></i><span class="lbl"> Import</span></button>
   <input type="file" id="f-import" accept=".gz,.json,application/gzip,application/json" hidden>
   <button class="btn btn-sm" id="b-help" type="button">? How to play</button>
-  <button type="button" class="btn btn-sm" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  <button type="button" class="btn btn-sm" id="theme" aria-label="Toggle light and dark theme"><i data-gi="theme"></i></button>
 </header>
 <div id="update" class="update-bar" role="status" hidden><span><b>A new version of RECURSION is out.</b> Reload to play it: your game is saved first, and keeps going where it is.</span><button class="btn btn-sm primary" type="button" id="update-go">Reload now</button></div>
 
 <div class="cheatbar" id="cheatbar" hidden role="status">🤥 <b>CHEATER.</b> This save was edited by hand on <span id="cheatbar-at"></span>. It never washes off.</div>
 <div class="ticker" id="ticker" role="button" tabindex="0" aria-label="News ticker. Press to see where the headline happened on the map, or the archive of every headline you have seen.">
-  <span class="tk-label mono">NEWS</span><span class="tk-text" id="tk-text" aria-live="polite"></span><span class="tk-place small" id="tk-place" hidden>📍 on the map</span><button type="button" class="tk-arch" id="tk-arch" aria-label="Open the news archive" title="Every headline you’ve seen">☰</button>
+  <span class="tk-label mono">NEWS</span><span class="tk-text" id="tk-text" aria-live="polite"></span><span class="tk-place small" id="tk-place" hidden><i data-gi="pin"></i> on the map</span><button type="button" class="tk-arch" id="tk-arch" aria-label="Open the news archive" title="Every headline you’ve seen"><i data-gi="menu"></i></button>
 </div>
 
 <nav class="agetrack" id="agetrack" aria-label="Ages: where you are"></nav>
@@ -75,7 +75,7 @@
     <button type="button" class="genbtn" id="gen"></button>
     <div class="gdaily" id="gdaily" role="region" aria-label="Grandma’s daily batch" hidden></div>
     <button type="button" class="gvisit" id="gvisit" hidden>👵 Grandma stopped by with a plate of cookies. <b>Take one 🍪</b></button>
-    <div class="diorama-wrap"><canvas class="diorama" id="diorama" aria-hidden="true"></canvas><div class="drow"><p class="dtip" id="dtip" data-idle="Point at anything in the scene to see what it is. Click it to see what it does.">Point at anything in the scene to see what it is. Click it to see what it does.</p><button type="button" class="btn btn-sm dexpand" id="dexpand" aria-pressed="false" title="Show the scene bigger (Esc to close)">⤢ Expand</button><button type="button" class="btn btn-sm dmap" id="dmap" title="Open the map: your lab, from the kitchen table to the planet">🗺 Map</button><button type="button" class="btn btn-sm dhome" id="dhome" title="Visit Grandma’s kitchen. It’s always open.">🏠 Grandma’s house</button></div></div>
+    <div class="diorama-wrap"><canvas class="diorama" id="diorama" aria-hidden="true"></canvas><div class="drow"><p class="dtip" id="dtip" data-idle="Point at anything in the scene to see what it is. Click it to see what it does.">Point at anything in the scene to see what it is. Click it to see what it does.</p><button type="button" class="btn btn-sm dexpand" id="dexpand" aria-pressed="false" title="Show the scene bigger (Esc to close)"><i data-gi="expand"></i> Expand</button><button type="button" class="btn btn-sm dmap" id="dmap" title="Open the map: your lab, from the kitchen table to the planet"><i data-gi="map"></i> Map</button><button type="button" class="btn btn-sm dhome" id="dhome" title="Visit Grandma’s kitchen. It’s always open."><i data-gi="home"></i> Grandma’s house</button></div></div>
     <div class="event" id="event" role="region" aria-live="assertive" aria-labelledby="ev-h" hidden></div>
     <div class="goal small" id="goal"></div>
     <h3>Your lab</h3>
@@ -83,18 +83,18 @@
   </section>
   <section class="side" aria-label="Panels">
     <div class="tabs" role="tablist" aria-label="Panels" id="tabs">
-      <button class="tab" role="tab" type="button" data-tab="build" aria-selected="true">Build</button>
-      <button class="tab" role="tab" type="button" data-tab="projects" aria-selected="false" hidden title="The age’s big one-off builds and what it takes to reach the next age">Projects</button>
-      <button class="tab" role="tab" type="button" data-tab="power" aria-selected="false">Power</button>
-      <button class="tab" role="tab" type="button" data-tab="lab" aria-selected="false">Lab</button>
-      <button class="tab" role="tab" type="button" data-tab="society" aria-selected="false" hidden>Society</button>
-      <button class="tab" role="tab" type="button" data-tab="distill" aria-selected="false" hidden title="Distill, The Singularity and The Great Migration">Prestige</button>
-      <button class="tab" role="tab" type="button" data-tab="fold" aria-selected="false" hidden title="Universal Recursion: fold the universe, the Multiverse and the Universal tree">Recursion</button>
-      <button class="tab" role="tab" type="button" data-tab="trans" aria-selected="false" hidden title="Transcendence: the Ruleset, the Theorems and the Axiom tree">Transcendence</button>
-      <button class="tab" role="tab" type="button" data-tab="specialize" aria-selected="false" hidden title="The specialization trees: spend Knowledge, Shards and Legacy">Specialize</button>
-      <button class="tab" role="tab" type="button" data-tab="auto" aria-selected="false" hidden>Automation</button>
-      <button class="tab" role="tab" type="button" data-tab="shop" aria-selected="false" hidden>Shop</button>
-      <button class="tab" role="tab" type="button" data-tab="records" aria-selected="false">Records</button>
+      <button class="tab" role="tab" type="button" data-tab="build" aria-selected="true"><i data-gi="anvil"></i>Build</button>
+      <button class="tab" role="tab" type="button" data-tab="projects" aria-selected="false" hidden title="The age’s big one-off builds and what it takes to reach the next age"><i data-gi="rocket"></i>Projects</button>
+      <button class="tab" role="tab" type="button" data-tab="power" aria-selected="false"><i data-gi="bolt"></i>Power</button>
+      <button class="tab" role="tab" type="button" data-tab="lab" aria-selected="false"><i data-gi="flask"></i>Lab</button>
+      <button class="tab" role="tab" type="button" data-tab="society" aria-selected="false" hidden><i data-gi="people"></i>Society</button>
+      <button class="tab" role="tab" type="button" data-tab="distill" aria-selected="false" hidden title="Distill, The Singularity and The Great Migration"><i data-gi="crystal"></i>Prestige</button>
+      <button class="tab" role="tab" type="button" data-tab="fold" aria-selected="false" hidden title="Universal Recursion: fold the universe, the Multiverse and the Universal tree"><i data-gi="spiral"></i>Recursion</button>
+      <button class="tab" role="tab" type="button" data-tab="trans" aria-selected="false" hidden title="Transcendence: the Ruleset, the Theorems and the Axiom tree"><i data-gi="scales"></i>Transcendence</button>
+      <button class="tab" role="tab" type="button" data-tab="specialize" aria-selected="false" hidden title="The specialization trees: spend Knowledge, Shards and Legacy"><i data-gi="tree"></i>Specialize</button>
+      <button class="tab" role="tab" type="button" data-tab="auto" aria-selected="false" hidden><i data-gi="gears"></i>Automation</button>
+      <button class="tab" role="tab" type="button" data-tab="shop" aria-selected="false" hidden><i data-gi="shop"></i>Shop</button>
+      <button class="tab" role="tab" type="button" data-tab="records" aria-selected="false"><i data-gi="records"></i>Records</button>
     </div>
     <div class="pane" id="pane" role="tabpanel"></div>
   </section>
@@ -151,7 +151,7 @@
   <img id="rp-img" alt="Your civilization report: the age you reached and your numbers so far.">
   <div class="row rp-pick" role="group" aria-label="Picture"><span class="small muted">Picture:</span><button type="button" class="btn btn-sm" data-rpic="chip" aria-pressed="true">Your chip</button><button type="button" class="btn btn-sm" data-rpic="age" aria-pressed="false">This age</button></div>
   <p class="rp-caption small" id="rp-caption"></p>
-  <div class="row"><button class="btn primary" type="button" data-act="report-share" id="rp-share" hidden>↗ Share…</button><button class="btn primary" type="button" data-act="report-save">⬇ Save image</button><button class="btn" type="button" data-act="report-copy">⧉ Copy image</button><button class="btn" type="button" data-act="report-text">🔗 Copy caption and link</button><button class="btn" type="button" data-close>Close</button></div>
+  <div class="row"><button class="btn primary" type="button" data-act="report-share" id="rp-share" hidden>↗ Share…</button><button class="btn primary" type="button" data-act="report-save"><i data-gi="export"></i> Save image</button><button class="btn" type="button" data-act="report-copy">⧉ Copy image</button><button class="btn" type="button" data-act="report-text">🔗 Copy caption and link</button><button class="btn" type="button" data-close>Close</button></div>
 </dialog>
 <dialog id="away" aria-labelledby="away-h">
   <h2 id="away-h">While you were away</h2>
@@ -201,7 +201,7 @@
   <div class="row"><button class="btn big" type="button" data-shamed>I’m ashamed of myself</button></div>
 </dialog>
 <dialog id="chal" aria-labelledby="chal-h">
-  <h2 id="chal-h">🏁 A friend’s challenge</h2>
+  <h2 id="chal-h"><i data-gi="flag"></i> A friend’s challenge</h2>
   <p class="small">Type the code from their share picture. Then reach their age in their time, in one run.</p>
   <input id="chal-in" class="mono chal-in" placeholder="RC-1A2B-3C4D5" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Challenge code">
   <p class="small muted" id="chal-what" aria-live="polite"></p>
@@ -215,7 +215,7 @@
 </dialog>
 <dialog id="map" class="mapdlg" aria-labelledby="map-h">
   <div class="map-top"><h2 id="map-h">Map</h2><nav class="map-crumbs small" data-map-crumbs aria-label="Where you are on the map"></nav><span class="grow"></span>
-    <button class="btn btn-sm" type="button" data-map-home aria-label="Fly home to Earth" title="Home">🏠</button><button class="btn btn-sm" type="button" data-map-zoom="out" aria-label="Zoom out">−</button><button class="btn btn-sm" type="button" data-map-zoom="in" aria-label="Zoom in">+</button><button class="btn btn-sm" type="button" data-map-close>✕ Close</button></div>
+    <button class="btn btn-sm" type="button" data-map-home aria-label="Fly home to Earth" title="Home"><i data-gi="home"></i></button><button class="btn btn-sm" type="button" data-map-zoom="out" aria-label="Zoom out">−</button><button class="btn btn-sm" type="button" data-map-zoom="in" aria-label="Zoom in">+</button><button class="btn btn-sm" type="button" data-map-close>✕ Close</button></div>
   <div class="map-body"><canvas class="map-cv" aria-label="The map. Use the list beside it to pick places with the keyboard."></canvas><aside class="map-side" data-map-side aria-live="polite"></aside></div>
 </dialog>
 <dialog id="trees" class="mapdlg treedlg" aria-labelledby="trees-h">

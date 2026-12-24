@@ -15,7 +15,8 @@ import { FOCUS } from './content/multiverse.js';
 import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from './content/transcendence.js';
 import { NODES } from './content/tree.js';
 import * as R from './ui/render.js';
-import { chipSVG, auraFor } from './ui/art.js';
+import { chipSVG, auraFor, icon } from './ui/art.js';
+import { ACH_ICON, ACH_ART } from './ui/ach-icons.js';
 import { startBackground, treeDepth } from './ui/bg.js';
 import { startDiorama } from './ui/diorama.js';
 import { updateLook } from './ui/look.js';
@@ -52,6 +53,7 @@ const shown = {};   // pane HTML currently in the DOM, to skip identical rebuild
 
 // ── boot
 async function boot() {
+  for (const el of document.querySelectorAll('[data-gi]')) el.outerHTML = icon(el.dataset.gi);   // the page's glyphs (visual pass V2)
   applySettings();
   themeToggle($('#theme'));
   let loaded = null;
@@ -364,7 +366,8 @@ function drawPanels() {
     const a = ACHIEVEMENTS[s.ach[lastAch++]];
     if (a.scroll) { toast(`📜 ${a.name}. Read it in Records, with the others you find.`, 'good', 6000); sfx.ach(); continue; }
     if (a.map) { toast(`🔭 Discovery: ${a.name}. ${a.desc}`, 'good', 6000); sfx.ach(); continue; }
-    toast(`🏆 Achievement: ${a.name}`, 'ach'); sfx.ach();
+    const art = ACH_ICON[s.ach[lastAch - 1]]?.[0];
+    toast(`🏆 Achievement: ${a.name}`, 'ach', 3500, art && ACH_ART.has(art) ? `/assets/recursion/ach/${art}.webp` : null); sfx.ach();
     const n = s.ach.slice(0, lastAch).filter((id) => !ACHIEVEMENTS[id]?.map).length, T = TROPHIES.find((x) => x.at === n);
     if (T) toast(`🏅 Trophy shelf (${T.at} achievements): ${T.desc}, for good.`, 'good', 5000);
   }
@@ -499,7 +502,7 @@ function radioLine() {
 }
 function setHome(on) {
   atHome = on;
-  $('#dhome').textContent = on ? '← Back to the lab' : '🏠 Grandma’s house';
+  $('#dhome').innerHTML = on ? '← Back to the lab' : `${icon('home')} Grandma’s house`;
   $('#dtip').dataset.idle = on ? 'Grandma’s kitchen. Point at anything; click it.' : 'Point at anything in the scene to see what it is. Click it to see what it does.';
   $('#dtip').textContent = $('#dtip').dataset.idle;
   if (on) egg('homevisit');
@@ -767,7 +770,7 @@ function wire() {
     for (const k in shown) delete shown[k]; dirty = true;
   });
   $('#decree').addEventListener('cancel', (e) => e.preventDefault());   // it wants an answer
-  const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); document.body.classList.toggle('scene-big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').textContent = on ? '✕ Close' : '⤢ Expand'; };
+  const expand = (on) => { $('.diorama-wrap').classList.toggle('big', on); document.body.classList.toggle('scene-big', on); $('#dexpand').setAttribute('aria-pressed', String(on)); $('#dexpand').innerHTML = on ? '✕ Close' : `${icon('expand')} Expand`; };
   $('#dexpand').addEventListener('click', () => expand(!$('.diorama-wrap').classList.contains('big')));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.diorama-wrap').classList.contains('big')) expand(false); });
   $('#gvisit').addEventListener('click', takeCookie);
@@ -852,10 +855,16 @@ function conjDone(p) {
   $('#cd-body').innerHTML = (p.body ?? []).map((x) => `<p>${siify(x, siFrac(s))}</p>`).join('');
   if (!$('#conjdone').open) $('#conjdone').showModal();
 }
-function toast(msg, kind = '', ms = 3500) {
+// a toast's leading emoji becomes the interface's glyph (visual pass V2: one icon language), or a painted picture
+// when there is one (an achievement's)
+const TOAST_GI = { '💡': 'bulb', '🧠': 'brain', '🏁': 'flag', '📜': 'scroll', '🔭': 'telescope', '🏆': 'trophy', '🏅': 'medal', '🎶': 'notes', '🌑': 'night', '🌡': 'thermo', '🌌': 'galaxy', '✨': 'sparkles', '🍪': 'cookie' };
+function toast(msg, kind = '', ms = 3500, pic = null) {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.textContent = siify(msg, s ? siFrac(s) : 0);   // no state yet when a save fails to load at boot
+  const lead = Object.keys(TOAST_GI).find((e) => msg.startsWith(e));
+  if (lead) msg = msg.slice(lead.length).replace(/^\uFE0F?\s*/, '');
+  if (pic || lead) { el.classList.add('has-pic'); el.innerHTML = pic ? `<img class="toast-pic" src="${pic}" alt="" width="32" height="32">` : icon(TOAST_GI[lead]).replace('class="ic', 'class="ic toast-gi'); }
+  el.append(siify(msg, s ? siFrac(s) : 0));   // no state yet when a save fails to load at boot
   $('#toasts').append(el);
   while ($('#toasts').children.length > 4) $('#toasts').firstElementChild.remove();   // a burst of achievements stays readable
   setTimeout(() => el.remove(), ms);

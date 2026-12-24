@@ -330,6 +330,13 @@ body.calm .spark { animation: none; }
 .item.tech { grid-template-columns: 26px 1fr; }
 .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
 .ic.gi { fill: currentColor; stroke: none; }
+/* the interface's glyphs in buttons, tabs and toasts (visual pass V2): game-icons.net silhouettes at text size, in the text's color */
+:is(.btn, .tab, .tk-place, .tk-arch, h2, .chal, .autoline, .otag, .th-r) > .ic.gi { width: 1.15em; height: 1.15em; vertical-align: -0.22em; color: inherit; flex: none; }
+.tab > .ic.gi { margin-right: 5px; opacity: .75; } .tab[aria-selected="true"] > .ic.gi { opacity: 1; color: var(--accent); }
+.toast.has-pic { display: flex; align-items: center; gap: 10px; }
+.toast-gi.ic.gi { width: 22px; height: 22px; flex: none; color: var(--accent); }
+.toast.good .toast-gi { color: var(--good); } .toast.bad .toast-gi { color: var(--bad); } .toast.ach .toast-gi { color: var(--warn); }
+.toast-pic { width: 32px; height: 32px; flex: none; }
 .item > .ic.gi { width: 28px; height: 28px; color: color-mix(in srgb, var(--accent) 55%, var(--muted)); }
 .item.locked > .ic.gi { color: var(--muted); }
 /* buildings: their painted sprite (the map's), a little larger than an icon */

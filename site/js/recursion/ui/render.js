@@ -123,7 +123,7 @@ function chalLine(s) {
   if (!C) return '';
   const what = `Age ${roman(C.age)} in ${dur(C.t)}${C.cheat ? ' <b class="bad">(set by a CHEATER)</b>' : ''}`;
   const now = st === 'next' ? 'starts with your next run' : st === 'over' ? 'over time this run: distill and try again' : `this run: ${dur(s.t)}`;
-  return `<span class="chal small ${st}">🏁 <b>Challenge</b> · ${what} · ${now}</span> `;
+  return `<span class="chal small ${st}">${icon('flag')} <b>Challenge</b> · ${what} · ${now}</span> `;
 }
 export function goal(s) {
   const C = s.trans.conj;
@@ -168,7 +168,7 @@ export function paneBuild(s, r, ctx) {
   // the shelf keeps its place and its height (one row, scrolling sideways) once you've met upgrades, so
   // buying them, by hand or by Auto-upgrade, never moves the buildings below (r11.1)
   const shelf = S.shelf(s), tiles = shelf.slice(0, SHELF_SHOWN).map((id) => upTile(s, id)).join('');
-  return `${darkCard(s)}${kitchenCard(s)}${clickCard(s)}${autos.length ? `<p class="small autoline">⚙ Running: ${esc(autos.join(', '))}</p>` : ''}
+  return `${darkCard(s)}${kitchenCard(s)}${clickCard(s)}${autos.length ? `<p class="small autoline">${icon('gears')} Running: ${esc(autos.join(', '))}</p>` : ''}
     ${shelf.length || s.up.length ? `<h3 class="shelf-h">Upgrades <span class="small muted">${shelf.length ? `${shelf.length} on the shelf${shelf.length > SHELF_SHOWN ? `, the cheapest ${SHELF_SHOWN} shown` : ''}` : 'none on the shelf right now'}</span></h3>
     <div class="shelf shelf-row">${tiles || '<p class="small muted shelf-empty">More appear as you buy buildings and breakthroughs.</p>'}</div>` : ''}
     ${s.age >= 4 ? `<p class="small muted proj-note">The Ring, the worlds and the age’s other big builds are on the <b>Projects</b> tab.</p>` : ''}
@@ -256,7 +256,7 @@ export function darkCard(s) {
   const T = s.trans, on = !!A.until, ended = s.cosmos.ended;
   return `<div class="longdark${on ? ' flick' : ''}"><p class="kicker">After the heat death</p><h2>The long dark</h2>
     <p>${ended ? 'You let it run down. The stars are gone and nothing computes; the kitchen lamp is the only light left, and the cookie is still on the table.' : 'Entropy reached 100%. The stars are gone and nothing computes. Now and then something flickers in the dark: catch it while it lasts.'}</p>
-    <div class="row"><button type="button" class="btn primary big" data-flicker ${on ? '' : 'disabled'}>${on ? `✨ A flicker! Catch it · ${dur(Math.max(0, A.until - A.t))}` : '✨ Waiting for a flicker…'}</button>${ended ? '' : ' <button type="button" class="btn" data-darkfold>Let it fold</button>'}</div>
+    <div class="row"><button type="button" class="btn primary big" data-flicker ${on ? '' : 'disabled'}>${on ? `${icon('sparkles')} A flicker! Catch it · ${dur(Math.max(0, A.until - A.t))}` : `${icon('sparkles')} Waiting for a flicker…`}</button>${ended ? '' : ' <button type="button" class="btn" data-darkfold>Let it fold</button>'}</div>
     <p class="small muted">Last Lights: <b>${num(T.lights, T.lights % 1 ? 2 : 0)}</b>, kept for good: starlight ×${num(darkStar(T.lights), 2)}${T.lights >= DARK.maxLights ? ' (the most they give)' : ` (×2 at ${DARK.maxLights})`}. Caught in this dark: ${A.caught}. One nobody catches still leaves a quarter. ${ended ? 'Stay as long as you like: the cookie is the way out.' : `It folds by itself in ${dur(Math.max(0, DARK.len - A.t))}, the fold heat death always gave.`}</p></div>`;
 }
 export function kitchenCard(s) {
@@ -332,7 +332,7 @@ function costLine(s, id, n) {
 const needFor = (s, id, n) => need(S.currencyOf(id), n === 'max' ? S.buildingCost(s, id) : S.bulkCost(s, id, n));
 const shareOf = (x, total) => { const p = total > 0 ? (100 * x) / total : 0; return p >= 99.95 ? '100%' : p >= 10 ? `${p.toFixed(0)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : '<0.1%'; };
 // what a building makes, for its look: FLOP is the default and stays plain; anything else gets a tag
-const OUT_KIND = { research: ['research', '🔬 Research'], align: ['align', '🛡 Alignment'], materials: ['materials', '⛏ Materials'], repair: ['repair', '🛠 Repairs'], hive: ['probes', '🛰 Probes'], hawk: ['ceiling', '🕳 Ceiling'] };
+const OUT_KIND = { research: ['research', `${icon('flask')} Research`], align: ['align', `${icon('shield')} Alignment`], materials: ['materials', `${icon('pick')} Materials`], repair: ['repair', `${icon('tools')} Repairs`], hive: ['probes', `${icon('sat')} Probes`], hawk: ['ceiling', `${icon('vortex')} Ceiling`] };
 const outKind = (B) => (B.out ? null : OUT_KIND[Object.keys(OUT_KIND).find((k) => B[k])] ?? null);
 const ageSep = (n) => `<div class="age-sep age-${n}"><span>Age ${ROMAN[n]}</span> ${esc(AGES[n]?.name ?? '')}</div>`;
 function buildingRow(s, r, id, buyN) {
@@ -788,7 +788,7 @@ function theoremCard(s, id) {
   const shown = Math.min(top, T_TIERS);
   const cells = Array.from({ length: shown }, (_, i) => {
     const n = i + 1, R = tierPrize(Th.rewards[n]), st = n <= tier ? 'got' : n === next ? 'next' : '';
-    return `<li class="${st}" title="${esc(`Tier ${roman(n)}: ${tierGoal(id, n)}.${R ? ` ${R.tip}` : ''}`)}"><b>${n <= tier ? '✓ ' : ''}${roman(n)}</b><span>${esc(tierGoal(id, n))}</span><span class="th-r">${R ? `${R.kind === 'Law' ? '📜 ' : '★ '}${esc(R.text)}` : '—'}</span></li>`;
+    return `<li class="${st}" title="${esc(`Tier ${roman(n)}: ${tierGoal(id, n)}.${R ? ` ${R.tip}` : ''}`)}"><b>${n <= tier ? '✓ ' : ''}${roman(n)}</b><span>${esc(tierGoal(id, n))}</span><span class="th-r">${R ? `${R.kind === 'Law' ? `${icon('scroll')} ` : '★ '}${esc(R.text)}` : '—'}</span></li>`;
   }).join('') + (top > T_TIERS ? `<li class="${tier >= T_TIERS && !done ? 'next' : done ? 'got' : ''}" title="One more tier for each Recursion deep: tier V's goal, at half the compute each time. Axioms only."><b>${roman(T_TIERS + 1)}${top > T_TIERS + 1 ? `–${roman(top)}` : ''}</b><span>As V, compute ×0.5 each</span><span class="th-r">Axioms</span></li>` : '');
   return `<div class="theorem th${cur ? ' cur' : ''}${done ? ' done' : ''}">
     <div class="th-head"><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${top} tiers proved">${'■'.repeat(tier)}${'□'.repeat(top - tier)} ${tier}/${top}</span>
@@ -850,7 +850,7 @@ function transBox(s, r) {
       <p>Axioms: <b class="mono">${num(T.axioms, 0)}</b> to spend · <b class="mono">${num(T.axiomsAll, 0)}</b> earned · ${T.eras} Era${T.eras === 1 ? '' : 's'} transcended${T.depth ? ` · <b>${T.depth} Recursion${T.depth === 1 ? '' : 's'} deep</b> (Axioms ×${1 + T.depth / 2})` : ''}</p>
       ${endingsSeen(s)}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Axioms = ${AXIOMS.perProof} per tier proved + ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
-      <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `✨ Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
+      <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `${icon('sparkles')} Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
       ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree'], ...(S.innerOpen(s) ? [['inner', 'The laptop inside']] : [])])}
       ${part.trans === 'rules' ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? `<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.${T.active.length >= slots ? ' <b>It’s full:</b> click a lit Law to take it out, then pick another in its place.' : ''}${S.rulesetWait(s) && s.auto.distill ? ' <b>Auto-distill waits</b> until it’s full and this Era is 10 minutes old, or you keep it as it is.' : ''} <button type="button" class="btn btn-sm" data-keeplaws>Keep this Ruleset</button>` : (T.active.length < slots ? `<b>${slots - T.active.length} empty clause${slots - T.active.length === 1 ? '' : 's'}</b>: fill ${slots - T.active.length === 1 ? 'it' : 'them'} any time. ` : '') + 'Set for this universe: changing a Law waits for your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or each fold, with Amendments in the Axiom tree).')}
@@ -992,7 +992,7 @@ function challengeBox(s) {
   return `<h3>Challenges</h3>
     <p class="small">${mine ? `Your run sets one right now: reach <b>Age ${roman(mine.age)}</b> in <b>${dur(mine.t)}</b>. Code <b class="mono">${mine.code}</b> <button type="button" class="btn btn-sm" data-copychal="${mine.code}">Copy</button> <span class="muted">It’s on your share picture too. Anyone can type it in here and try to beat it.</span>` : 'Reach Age II in a run and it sets a challenge for your friends: a code on your share picture, for them to beat.'}</p>
     ${C ? `<p class="small">Yours to beat: <b>Age ${roman(C.age)} in ${dur(C.t)}</b> <span class="mono muted">${C.code}</span>${C.cheat ? ' <b class="bad">(set by a CHEATER)</b>' : ''}: ${S.chalState(s) === 'next' ? 'it starts with your next run' : S.chalState(s) === 'over' ? 'this run went over, so the next one tries again' : `this run, ${dur(s.t)} so far`}. <button type="button" class="btn btn-sm" data-chaldrop>Give up</button></p>` : ''}
-    <p class="small"><button type="button" class="btn btn-sm primary" data-open="chal">🏁 ${C ? 'Take on a different one' : 'Take on a friend’s challenge'}</button></p>
+    <p class="small"><button type="button" class="btn btn-sm primary" data-open="chal">${icon('flag')} ${C ? 'Take on a different one' : 'Take on a friend’s challenge'}</button></p>
     ${W.length ? `<p class="small muted">Beaten: ${W.slice().reverse().map((w) => `Age ${roman(w.age)} in ${dur(w.took)} <span class="mono">(${dur(w.t)} to beat${w.cheat ? ', a cheater’s' : ''})</span>`).join(' · ')}</p>` : ''}`;
 }
 // r12: one achievement as an icon (Eric: "laid out in the icon way that cookie clicker is"); its card is
@@ -1076,7 +1076,7 @@ export function paneRecords(s, ctx) {
     ${historyChart(s)}
     ${s.stats.runs.length ? `<h3>Past runs</h3><table class="runs small"><tr><th>#</th><th>Length</th><th>Reached</th><th>Knowledge</th></tr>${s.stats.runs.map((x, i) => `<tr><td>${s.prestige.distills - s.stats.runs.length + i + 1}</td><td>${dur(x.t)}</td><td>Age ${x.age} · gen ${x.gen}</td><td>+${x.gain}</td></tr>`).join('')}</table>` : ''}
     <h3>Share</h3>
-    <p class="small">A picture of your civilization so far: the age, the numbers, made in your browser. <button type="button" class="btn btn-sm primary" data-open="report">📜 Civilization report</button></p>
+    <p class="small">A picture of your civilization so far: the age, the numbers, made in your browser. <button type="button" class="btn btn-sm primary" data-open="report">${icon('share')} Civilization report</button></p>
     ${challengeBox(s)}
     <h3>Saves</h3>
     <p class="small">Saved in this browser automatically every 30 seconds. <span class="muted" data-live="saved"></span></p>
