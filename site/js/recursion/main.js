@@ -65,9 +65,9 @@ async function boot() {
     S.welcomeBack(s, awayFor);   // after the catch-up, so the window starts now
   } else {
     s = S.newState(crypto.getRandomValues(new Uint32Array(1))[0]);
-    openHelp();
+    $('#welcome').showModal();   // three cards first (visual pass V7); the full guide is one click away
   }
-  lastAch = s.ach.length; lastReached = s.prestige.reached.length;
+  lastAch = s.ach.length; lastReached = s.prestige.reached.length; lastTop = S.maxAge(s);
   window.recursion = { get state() { return s; }, sim: S };
   const h = new Date().getHours();
   if (h === 3) egg('night');
@@ -363,6 +363,7 @@ function drawPanels() {
   const won = s.stats.chalWon?.at(-1);   // r12: a friend's challenge, beaten
   if (won && won !== lastChal) { if (lastChal !== undefined) { sfx.ach(); toast(`🏁 Challenge beaten! Age ${R.roman(won.age)} in ${dur(won.took)}, under their ${dur(won.t)}.${won.cheat ? ' (They cheated anyway.)' : ''}`, 'good', 6000); } lastChal = won; }
   else if (lastChal === undefined) lastChal = won ?? null;
+  if (S.maxAge(s) > lastTop) { lastTop = S.maxAge(s); ageCard(Math.min(10, lastTop)); }
   while (lastAch < s.ach.length) {
     const a = ACHIEVEMENTS[s.ach[lastAch++]];
     if (a.scroll) { toast(`📜 ${a.name}. Read it in Records, with the others you find.`, 'good', 6000); sfx.ach(); continue; }
@@ -457,6 +458,31 @@ function pulseChip(v) {
   comboFade = setTimeout(function fade() { combo = Math.max(0, combo - 0.15); chip.style.setProperty('--combo', combo.toFixed(2)); if (combo > 0) comboFade = setTimeout(fade, 120); else chip.classList.remove('combo'); }, 1000);
 }
 let combo = 0, comboFade = 0;
+// ── moments (visual pass V7)
+// the first time you reach an Age: a 2-second card over the chip, its painted strip behind its name. Click to skip
+let lastTop = 0;
+const AGE_STRIP = ['town', 'works', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];
+function ageCard(n) {
+  if (reducedMotion() || !AGES[n]) return;
+  const el = document.createElement('div');
+  el.className = 'agecard'; el.setAttribute('role', 'status');
+  el.style.setProperty('--strip', `url(/assets/recursion/scenes/strip-${AGE_STRIP[n - 1]}.webp)`);
+  el.innerHTML = `<span class="agecard-n mono">Age ${R.roman(n)}</span><b>${R.esc(AGES[n].name)}</b><span class="small">${AGES[n].year ? `${AGES[n].year} · ` : ''}a new age begins</span>`;
+  el.addEventListener('click', () => el.remove());
+  $('.core').append(el);
+  setTimeout(() => el.remove(), 2400);
+}
+// an achievement's picture flies from its toast to the Records tab
+function flyToRecords(img) {
+  const tab = document.querySelector('.tab[data-tab="records"]');
+  if (!img || !tab || !img.isConnected) return;
+  const a = img.getBoundingClientRect(), b = tab.getBoundingClientRect(), f = img.cloneNode();
+  f.className = 'fly-pic'; f.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
+  document.body.append(f);
+  f.animate([{ transform: 'translate(0, 0) scale(1)', opacity: 1 }, { transform: `translate(${b.left + 8 - a.left}px, ${b.top + 4 - a.top}px) scale(.45)`, opacity: .9 }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' }).onfinish = () => {
+    f.remove(); tab.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+  };
+}
 // a building bought by hand: its picture hops and its count lights up (visual pass V6). Web Animations, so the panel's
 // redraw (which rewrites classes) can't cut it short
 function bought(id) {
@@ -741,6 +767,7 @@ function wire() {
     else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${num(S.legacyGain(s), 0)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toTop(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
+    else if (d.act === 'welcome-guide') { $('#welcome').close(); openHelp(); }
     else if (d.act === 'import') $('#f-import').click();
     else if (d.act === 'wipe') { confirmBox('Start over from nothing?', 'This deletes your game, Knowledge, achievements and recovery points in this browser. Export first if you might want it back. This can’t be undone.', 'Delete everything', async () => { const seed = parseSeed($('#cf-seed-in').value) ?? crypto.getRandomValues(new Uint32Array(1))[0]; await Save.wipeGame(); s = S.newState(seed); lastAch = 0; await persist(); refreshSnaps(); }); $('#cf-seed').hidden = false; $('#cf-seed-in').value = ''; }
     else if ('copyseed' in d) navigator.clipboard?.writeText(d.copyseed).then(() => toast(`Seed ${d.copyseed} copied.`, '', 2500), () => toast(`Your seed is ${d.copyseed}.`, '', 4000));
@@ -894,6 +921,7 @@ function toast(msg, kind = '', ms = 3500, pic = null) {
   if (lead) msg = msg.slice(lead.length).replace(/^\uFE0F?\s*/, '');
   if (pic || lead) { el.classList.add('has-pic'); el.innerHTML = pic ? `<img class="toast-pic" src="${pic}" alt="" width="32" height="32">` : icon(TOAST_GI[lead]).replace('class="ic', 'class="ic toast-gi'); }
   el.append(siify(msg, s ? siFrac(s) : 0));   // no state yet when a save fails to load at boot
+  if (pic && kind === 'ach' && !reducedMotion()) setTimeout(() => flyToRecords(el.querySelector('.toast-pic')), 900);
   $('#toasts').append(el);
   while ($('#toasts').children.length > 4) $('#toasts').firstElementChild.remove();   // a burst of achievements stays readable
   setTimeout(() => el.remove(), ms);
