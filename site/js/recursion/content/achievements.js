@@ -2,6 +2,7 @@
 // check(s): earned when it becomes true (checked once a second). egg: earned by an easter egg the page
 // notices (the page sends the egg command; the engine only accepts ids marked egg here).
 // hidden: name and description stay "???" until earned. news: a headline when earned.
+import { gte } from '../engine/big.js';   // amounts may be Bigs past 1e300 (engine/big.js)
 const b = (s, id) => s.b[id] ?? 0;
 const ALL = (s) => Object.values(s.b).reduce((a, n) => a + n, 0);
 
@@ -44,10 +45,10 @@ export const ACHIEVEMENTS = {
   gen12: { name: 'Beyond the frontier', desc: 'Train model generation 12.', check: (s) => s.gen >= 12 },
   tech5: { name: 'Published', desc: 'Research 5 breakthroughs in one run.', check: (s) => s.tech.length >= 5 },
   tech12: { name: 'Prolific', desc: 'Research 12 breakthroughs in one run.', check: (s) => s.tech.length >= 12 },
-  flopM: { name: 'Megaflop', desc: 'Generate 1 million FLOP in total.', check: (s) => s.stats.computeAll >= 1e6 },
-  flopG: { name: 'Gigaflop', desc: 'Generate 1 billion FLOP in total.', check: (s) => s.stats.computeAll >= 1e9 },
-  flopT: { name: 'Teraflop', desc: 'Generate 1 trillion FLOP in total.', check: (s) => s.stats.computeAll >= 1e12 },
-  flopP: { name: 'Petaflop', desc: 'Generate 1 quadrillion FLOP in total.', check: (s) => s.stats.computeAll >= 1e15 },
+  flopM: { name: 'Megaflop', desc: 'Generate 1 million FLOP in total.', check: (s) => gte(s.stats.computeAll, 1e6) },
+  flopG: { name: 'Gigaflop', desc: 'Generate 1 billion FLOP in total.', check: (s) => gte(s.stats.computeAll, 1e9) },
+  flopT: { name: 'Teraflop', desc: 'Generate 1 trillion FLOP in total.', check: (s) => gte(s.stats.computeAll, 1e12) },
+  flopP: { name: 'Petaflop', desc: 'Generate 1 quadrillion FLOP in total.', check: (s) => gte(s.stats.computeAll, 1e15) },
   age2: { name: 'General intelligence', desc: 'Reach the AGI Age.', check: (s) => s.age >= 2 },
   won: { name: 'To be continued', desc: 'Research Recursive self-improvement.', check: (s) => s.tech.includes('rsi') },
   distill1: { name: 'Teacher and student', desc: 'Distill a model for the first time.', check: (s) => s.prestige.distills >= 1 },
@@ -75,8 +76,8 @@ export const ACHIEVEMENTS = {
   align80: { name: 'In good hands', desc: 'Reach 80 alignment.', check: (s) => s.age >= 3 && s.align >= 80 },
   asi: { name: 'The last invention', desc: 'Research Superintelligence.', check: (s) => s.tech.includes('asi') },
   arcology: { name: 'City of minds', desc: 'Build a Compute Arcology.', check: (s) => b(s, 'arcology') >= 1 },
-  flopE: { name: 'Exaflop', desc: 'Generate 1 quintillion FLOP in total.', check: (s) => s.stats.computeAll >= 1e18 },
-  flopZ: { name: 'Zettaflop', desc: 'Generate 1 sextillion FLOP in total.', check: (s) => s.stats.computeAll >= 1e21 },
+  flopE: { name: 'Exaflop', desc: 'Generate 1 quintillion FLOP in total.', check: (s) => gte(s.stats.computeAll, 1e18) },
+  flopZ: { name: 'Zettaflop', desc: 'Generate 1 sextillion FLOP in total.', check: (s) => gte(s.stats.computeAll, 1e21) },
   sing1: { name: 'Event horizon', desc: 'Go through The Singularity.', check: (s) => s.prestige.sings >= 1 },
   sing5: { name: 'Again, and better', desc: 'Go through The Singularity 5 times.', check: (s) => s.prestige.sings >= 5 },
   age4: { name: 'Liftoff', desc: 'Reach the Orbital Age.', check: (s) => s.age >= 4 },
@@ -190,8 +191,8 @@ export const ACHIEVEMENTS = {
   gen15: { name: 'It writes itself', desc: 'Reach model generation 15.', check: (s) => s.gen >= 15 },
   b1000: { name: 'Megaproject', desc: 'Own 1,000 pieces of infrastructure at once.', check: (s) => ALL(s) >= 1000 },
   distill50: { name: 'Distillery', desc: 'Distill 50 times.', check: (s) => s.prestige.distills >= 50 },
-  know100: { name: 'Well read', desc: 'Earn 100 Knowledge in one cycle.', check: (s) => s.prestige.knowledgeAll >= 100 },
-  know1000: { name: 'Library of Alexandria', desc: 'Earn 1,000 Knowledge in one cycle.', check: (s) => s.prestige.knowledgeAll >= 1000 },
+  know100: { name: 'Well read', desc: 'Earn 100 Knowledge in one cycle.', check: (s) => gte(s.prestige.knowledgeAll, 100) },
+  know1000: { name: 'Library of Alexandria', desc: 'Earn 1,000 Knowledge in one cycle.', check: (s) => gte(s.prestige.knowledgeAll, 1000) },
   sing10: { name: 'Groundhog decade', desc: 'Go through The Singularity 10 times.', check: (s) => s.prestige.sings >= 10 },
   mig2: { name: 'Old soul', desc: 'Begin a second Great Migration.', check: (s) => s.prestige.migrations >= 2 },
   venture1: { name: 'Seed round', desc: 'Buy a venture with capital.', check: (s) => Object.keys(s.ven ?? {}).length >= 1 },
@@ -202,7 +203,7 @@ export const ACHIEVEMENTS = {
   minimal: { hidden: true, name: 'Minimalist', desc: 'Reach model generation 8 with 20 or fewer machines.', check: (s) => s.gen >= 8 && ALL(s) <= 20 },
   speedrun: { hidden: true, name: 'Speedrunner', desc: 'Distill for 3+ Knowledge within 15 minutes of a run starting.', check: (s) => s.stats.runs.some((r) => r.t < 900 && r.gain >= 3) },
   patience: { hidden: true, name: 'The long game', desc: 'Keep one run going for six hours.', check: (s) => s.t >= 21600 },
-  hoard: { hidden: true, name: 'Rainy day fund', desc: 'Sit on $1 quadrillion of capital.', check: (s) => s.res.capital >= 1e15 },
+  hoard: { hidden: true, name: 'Rainy day fund', desc: 'Sit on $1 quadrillion of capital.', check: (s) => gte(s.res.capital, 1e15) },
   // easter eggs the page notices
   cookie: { hidden: true, egg: true, name: 'Something smells good', desc: 'Type “cookie” anywhere on the page.', news: 'Lab reports unexplained smell of baking. Productivity up 3%.' },
   recipe: { hidden: true, egg: true, name: 'The secret recipe', desc: 'Visit Grandma’s house ten times in the scene.', news: 'Grandma declines to share the recipe “with a computer.”' },

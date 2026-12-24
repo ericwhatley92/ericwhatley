@@ -1,4 +1,5 @@
 // ages.js: the seven ages, model names, training curve, policies and automation unlocks. Plain data.
+import { mul, pow } from '../engine/big.js';
 export const AGES = [
   null,
   { n: 1, name: 'The AI Age', year: 2027, goal: 'Train model generation 8 and research Generalization.' },
@@ -56,8 +57,8 @@ export const LEGACY_DIV = 100, LEGACY_SHARDS = 0.25;   // each Legacy ever earne
 
 // ── training: generation n costs TRAIN_BASE × TRAIN_GROWTH^n compute; the newest model sets the rates
 export const TRAIN_BASE = 250, TRAIN_GROWTH = 4.5;
-export const MODEL_CAPITAL = (gen) => (gen ? 1.2 * 3 ** (gen - 1) : 0);     // $/s
-export const MODEL_RESEARCH = (gen) => (gen ? 0.15 * 2.6 ** (gen - 1) : 0); // research/s
+export const MODEL_CAPITAL = (gen) => (gen ? mul(1.2, pow(3, gen - 1)) : 0);     // $/s (a Big past 1e300: engine/big.js)
+export const MODEL_RESEARCH = (gen) => (gen ? mul(0.15, pow(2.6, gen - 1)) : 0); // research/s
 export const MODEL_COMPUTE = (gen) => 1 + 0.3 * gen;   // smarter models schedule the hardware better: compute ×
 const NAMES = ['Echo', 'Chatter', 'Scribe', 'Muse', 'Sage', 'Oracle', 'Polymath', 'Atlas', 'Meridian', 'Zenith',
   'Prometheus', 'Daedalus', 'Archimedes', 'Noether', 'Lovelace', 'Hopper', 'Ramanujan', 'Euclid', 'Gauss', 'Hypatia'];

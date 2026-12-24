@@ -1,6 +1,7 @@
 // news.js: the ticker. Milestones (m) run once ever, as soon as their condition is true, ahead of the
 // queue. Ambient lines (a) are drawn at random from those whose condition holds right now.
 // Event choices and achievements add their own lines (content/events.js, content/achievements.js).
+import { gte } from '../engine/big.js';   // amounts may be Bigs past 1e300 (engine/big.js)
 const b = (s, id) => s.b[id] ?? 0;
 const D = (s) => s.prestige.distills;
 const t = (s, id) => s.tech.includes(id);
@@ -75,7 +76,7 @@ const LIST = [
   m('d50', (s) => D(s) >= 50, 'Model distilled 50 times reports dreams of datacenters that no longer exist.'),
   m('d100', (s) => D(s) >= 100, 'The intelligence remembers.'),
   m('auto_on', (s) => s.auto.buy === true, 'Company now buys its own hardware. Procurement department reassigned to “vibes.”'),
-  m('know10', (s) => s.prestige.knowledgeAll >= 10, 'Distilled knowledge passes 10 units. The units are not defined, which bothers everyone.'),
+  m('know10', (s) => gte(s.prestige.knowledgeAll, 10), 'Distilled knowledge passes 10 units. The units are not defined, which bothers everyone.'),
   // ── ambient: the rivals (parody names, in every age)
   a('r_closed', (s) => s.age <= 2, 'ClosedAI announces its next model “in the coming weeks.” Analysts check which weeks are coming.'),
   a('r_closed2', (s) => s.age <= 3 && s.gen >= 3, 'ClosedAI publishes a 90-page safety report. Page 1: “We take safety very seriously.” Pages 2–90: redacted.'),
@@ -122,7 +123,7 @@ const LIST = [
   a('a_power', (s) => s.flags.overdraw >= 1, 'Utility executives seen pricing yachts.'),
   a('a_gas', (s) => b(s, 'gas') >= 5, 'Your gas turbines are now a recognized local landmark. Not in a good way.'),
   a('a_solar', (s) => b(s, 'solar') >= 3, 'Your solar farms are so large they have their own weather.'),
-  a('a_ipo', (s) => s.res.capital >= 1e6, 'Your company valued at more than the GDP of a mid-sized country. The country is fine with it.'),
+  a('a_ipo', (s) => gte(s.res.capital, 1e6), 'Your company valued at more than the GDP of a mid-sized country. The country is fine with it.'),
   a('a_regulation', (s) => s.age === 1, 'Regulators release 300-page AI guidance. An AI summarizes it in one sentence: “Be careful.”'),
   a('a_intern', any, 'Intern accidentally deletes the training data. Model is fine. Intern is promoted.'),
   a('a_ceo', (s) => s.gen >= 2, 'CEO says AGI is “two years away,” as they have every year since 2019.'),
@@ -250,7 +251,7 @@ const LIST = [
   a('p_fast', (s) => D(s) >= 2, 'Industry watchers note your company “got good suspiciously fast.”'),
   a('p_echo', (s) => D(s) >= 3 && s.gen <= 2, 'Your new model is small, but it has an old soul.'),
   a('p_loop', (s) => D(s) >= 5, 'Physicist proposes your company is stuck in a time loop. Company confirms, offers stock options.'),
-  a('p_know', (s) => s.prestige.knowledgeAll >= 25, 'Model seems to know things it was never taught. Data team checks the logs twice.'),
+  a('p_know', (s) => gte(s.prestige.knowledgeAll, 25), 'Model seems to know things it was never taught. Data team checks the logs twice.'),
   a('p_auto', (s) => s.auto.buy === true || s.auto.train === true, 'Company now mostly runs itself. Founders take up sourdough.'),
   a('p_many', (s) => D(s) >= 20, 'There is a museum of your previous companies. All exhibits are the same exhibit.'),
   a('p_remember', (s) => D(s) >= 50, 'The model asks, gently, how many times it has been born. Nobody is sure.'),

@@ -2,6 +2,7 @@
 // costs); numbers that tick every frame are filled in by live() through data-live / data-bar, and
 // affordability through data-need, so a button is never replaced under the pointer.
 import * as S from '../engine/sim.js';
+import { add as bAdd, sub as bSub, mul as bMul, div as bDiv, pow as bPow, gt as bGt, gte as bGte, lt as bLt, max as bMax, min as bMin, toNum, isBig } from '../engine/big.js';   // the economy's values may be Bigs past 1e300
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, TIERS } from '../content/buildings.js';
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS } from '../content/events.js';
@@ -29,7 +30,8 @@ import { SHARES, KNODES, KNODE_IDS, TRAIT, TRAIT_NAME } from '../content/inner.j
 import { DARK, darkStar } from '../content/dark.js';
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const need = (cur, amt) => `data-need="${cur} ${amt}"`;
+const need = (cur, amt) => `data-need="${cur} ${amt}"`;   // a Big writes itself as 1.23e456; main.js reads it back with B()
+const ceilB = (x) => (isBig(x) ? x : Math.ceil(x));
 const fmtCost = (cur, n) => (cur === 'capital' ? money(n) : cur === 'research' ? `${num(n)} research` : `${flop(n)}`);
 
 // ── the left column
@@ -38,7 +40,7 @@ export function resources(s, r) {
   rows.push(`<div class="rs"><button type="button" class="term" data-term="capital">Capital</button><b class="mono" data-live="capital"></b><span class="muted small mono" data-live="capitalRate"></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="research">Research</button><b class="mono" data-live="research"></b><span class="muted small mono" data-live="researchRate"></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="power">Power</button><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
-  if (s.flags.walled || r.raw > 0.3 * r.wall) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><button type="button" class="term" data-term="wall">Data wall</button><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
+  if (s.flags.walled || bGt(r.raw, bMul(0.3, r.wall))) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><button type="button" class="term" data-term="wall">Data wall</button><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="trust">Public trust</button><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
   if (s.age >= 9) rows.push(`<div class="rs"><button type="button" class="term" data-term="entropy">Entropy</button><b class="mono" data-live="entropy"></b><span class="bar entropy" title="At 100%, heat death: the universe folds by itself."><i data-bar="entropy"></i></span><span class="muted small mono" data-live="entRate"></span></div>`);
   if (s.age >= 3) rows.push(`<div class="rs"><button type="button" class="term" data-term="align">Alignment</button><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
@@ -141,7 +143,7 @@ function ageGoal(s) {
   if (s.age === 6 && s.tech.includes('stellarmind')) return `<b>The Stellar Mind is awake.</b> · <span>The whole Sun is thinking. Research Interstellar probes to reach the Cosmic Age, or begin The Great Migration for Legacy (+${LAYERS.length * 25}% from the layers).</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm primary" data-tab-go="distill">The Great Migration →</button>`;
   if (s.age === 5 && s.tech.includes('solarmind') && !s.tech.includes('stellar')) return `<b>The Solar Mind is awake.</b> · <span>Research Stellar engineering to reach the Stellar Age, or begin The Great Migration for Legacy now.</span> <button type="button" class="btn btn-sm primary" data-tab-go="lab">Breakthroughs →</button> <button type="button" class="btn btn-sm" data-tab-go="distill">The Great Migration →</button>`;
   const checks = goalChecks(s);
-  const wall = s.flags.walled && S.knowledgePending(s) >= 1
+  const wall = s.flags.walled && bGte(S.knowledgePending(s), 1)
     ? `<span class="wallhint">You’ve hit the data wall: more hardware barely helps now. <button type="button" class="btn btn-sm primary" data-tab-go="distill">Distill to go higher →</button></span>` : '';
   return `<b>Goal · ${esc(a.name)}</b> ${checks.map(([t, ok]) => `<span class="ck ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</span>`).join('')}${wall}`;
 }
@@ -330,7 +332,7 @@ function costLine(s, id, n) {
   return `<span class="small">${n > 1 ? `×${n} for` : 'Cost:'} <span class="mono">${fmtCost(cur, S.bulkCost(s, id, n))}</span></span>`;
 }
 const needFor = (s, id, n) => need(S.currencyOf(id), n === 'max' ? S.buildingCost(s, id) : S.bulkCost(s, id, n));
-const shareOf = (x, total) => { const p = total > 0 ? (100 * x) / total : 0; return p >= 99.95 ? '100%' : p >= 10 ? `${p.toFixed(0)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : '<0.1%'; };
+const shareOf = (x, total) => { const p = bGt(total, 0) ? 100 * toNum(bDiv(x, total)) : 0; return p >= 99.95 ? '100%' : p >= 10 ? `${p.toFixed(0)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : '<0.1%'; };
 // what a building makes, for its look: FLOP is the default and stays plain; anything else gets a tag
 const OUT_KIND = { research: ['research', `${icon('flask')} Research`], align: ['align', `${icon('shield')} Alignment`], materials: ['materials', `${icon('pick')} Materials`], repair: ['repair', `${icon('tools')} Repairs`], hive: ['probes', `${icon('sat')} Probes`], hawk: ['ceiling', `${icon('vortex')} Ceiling`] };
 const outKind = (B) => (B.out ? null : OUT_KIND[Object.keys(OUT_KIND).find((k) => B[k])] ?? null);
@@ -338,9 +340,9 @@ const ageSep = (n) => `<div class="age-sep age-${n}"><span>Age ${ROMAN[n]}</span
 function buildingRow(s, r, id, buyN) {
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
   const tAt = S.M(s, 'tierAt'), nextTier = TIERS.map((t) => Math.max(1, Math.round(t * tAt))).find((t) => t > n), tierX = 2 + S.A(s, 'tierPay');
-  const each = B.out ? `${flop(B.out * S.M(s, 'b:' + id), 1)}/s each` : B.research ? `${num(B.research * S.M(s, 'b:' + id) * S.M(s, 'research'))} research/s each`
-    : B.materials ? `${num(B.materials * S.M(s, 'b:' + id) * S.M(s, 'materials'), 1)} materials/s each` : B.repair ? 'repairs orbital hardware'
-    : B.hive ? `probes spread ${num(HIVE_PROBE * 100, 0)}% faster each` : B.hawk ? `ceiling +${num(BH.ceil * 100 * S.hawking(s) * S.M(s, 'b:' + id), 1)}% each at Hawking ×${num(S.hawking(s), 1)}` : 'raises alignment';
+  const each = B.out ? `${flop(bMul(B.out, S.M(s, 'b:' + id)), 1)}/s each` : B.research ? `${num(bMul(bMul(B.research, S.M(s, 'b:' + id)), S.M(s, 'research')))} research/s each`
+    : B.materials ? `${num(bMul(bMul(B.materials, S.M(s, 'b:' + id)), S.M(s, 'materials')), 1)} materials/s each` : B.repair ? 'repairs orbital hardware'
+    : B.hive ? `probes spread ${num(HIVE_PROBE * 100, 0)}% faster each` : B.hawk ? `ceiling +${num(bMul(BH.ceil * 100 * S.hawking(s), S.M(s, 'b:' + id)), 1)}% each at Hawking ×${num(S.hawking(s), 1)}` : 'raises alignment';
   const bits = [each];
   if (B.draw) bits.push(watts(B.draw * S.M(s, 'draw') * S.M(s, 'draw:' + id)));
   if (B.robots) bits.push(`${num(B.robots * S.M(s, 'robots'), 2)} robots/s`);
@@ -383,7 +385,7 @@ function lineage(s, fresh) {
 }
 // how close you are to affording a breakthrough: the scarcer of research and capital (some cost both)
 function techProg(s, id) {
-  const fr = (have, cost) => (cost > 0 ? Math.min(1, have / cost) : 1);
+  const fr = (have, cost) => (bGt(cost, 0) ? Math.min(1, toNum(bDiv(have, cost))) : 1);
   return Math.min(fr(s.res.research, S.techCost(s, id)), fr(s.res.capital, TECH[id].capital ?? 0));
 }
 // what the lab has found, by age: tap a dot to read it (the cards are the jokes; the lab shouldn't hide them)
@@ -409,7 +411,7 @@ function techMap(s, L) {
 }
 export function paneLab(s, r, ctx) {
   const cost = S.trainCost(s), g = s.gen + 1, L = ctx?.lab;
-  const nextCap = MODEL_CAPITAL(g) * S.M(s, 'capital'), nextRes = MODEL_RESEARCH(g) * S.M(s, 'research');
+  const nextCap = bMul(MODEL_CAPITAL(g), S.M(s, 'capital')), nextRes = bMul(MODEL_RESEARCH(g), S.M(s, 'research'));
   const open = TECH_IDS.filter((id) => TECH[id].age <= Math.min(s.age, MAX_AGE_V1) && !s.tech.includes(id));
   const autoRes = s.auto.research && S.autoOpen(s, 'research'), autoTrain = s.auto.train && S.autoOpen(s, 'train');
   const next = autoNext(s);
@@ -420,7 +422,7 @@ export function paneLab(s, r, ctx) {
         <span class="small">${esc(T.desc)}</span><span class="small ${why ? 'warn' : 'muted'}">${esc(why ?? price)}</span></div></button>`;
     }).join('') || '<p class="small muted">Nothing left to research in this age.</p>'}</div>`;
   return `<h3>Models</h3>
-    <div class="model"><div>${icon('model')}<b>${esc(modelName(s.gen))}</b><span class="small muted">${s.gen ? `earns ${money(r.capital)}/s and ${num(MODEL_RESEARCH(s.gen) * S.M(s, 'research'))} research/s` : 'No model yet. Train one to earn capital and research.'}</span></div>
+    <div class="model"><div>${icon('model')}<b>${esc(modelName(s.gen))}</b><span class="small muted">${s.gen ? `earns ${money(r.capital)}/s and ${num(bMul(MODEL_RESEARCH(s.gen), S.M(s, 'research')))} research/s` : 'No model yet. Train one to earn capital and research.'}</span></div>
       <button type="button" class="btn primary" data-train ${need('compute', cost)}>Train ${esc(modelName(g))} · <span class="mono">${flop(cost)}</span></button>
       <span class="small muted">${autoTrain ? 'Your lab trains the next model by itself as soon as it can. ' : ''}${s.tech.includes('scaling') || s.gen < 2 ? `Next: about ${money(nextCap)}/s and ${num(nextRes)} research/s.` : 'Research Scaling laws to predict the next model.'}</span></div>
     ${lineage(s, L?.newModels)}
@@ -491,7 +493,7 @@ const modName = (k) => MOD_NAMES[k] ?? (k.startsWith('b:') ? BUILDINGS[k.slice(2
 // ── Distill: prestige, the trees, automation
 export function paneDistill(s) {
   const P = s.prestige, k = S.knowledgePending(s), total = S.knowledgeTotal(s);
-  const nextAt = ((Math.max(total, P.knowledgeAll) + 1) / S.knowGain(s)) ** 3 * KNOW_DIV;   // the next point that counts
+  const nextAt = bMul(bPow(bDiv(bAdd(bMax(total, P.knowledgeAll), 1), S.knowGain(s)), 3), KNOW_DIV);   // the next point that counts
   const off = S.offlineRule(s);
   return `${conjBanner(s)}<div class="prestige">
       <p class="kicker">Prestige · layer 1 of 5</p><h2>Model Distillation</h2>
@@ -499,7 +501,7 @@ export function paneDistill(s) {
       <p class="small">Distill everything this lab has learned into a small model, and start over in 2027 with it. You keep Knowledge, the trees, automation, achievements and the headlines you’ve seen. Everything else resets.</p>
       <p>Knowledge: <b class="mono">${num(P.knowledge, 0)}</b> to spend · <b class="mono">${num(P.knowledgeAll, 0)}</b> earned (each gives +${KNOW_BONUS * 100}% compute, less past ${num(KNOW_BEND, 0)}: ×${num(S.knowledgeMul(s), 2)} now)</p>
       <div class="knownext" title="Catching up: your Knowledge × is lower than when you last distilled (Compound interest grows with each breakthrough and starts over each run), so nothing new counts until this run passes what you’ve earned."><span class="bar"><i data-bar="know"></i></span><span class="small mono" data-live="knowNext"></span></div>
-      <button type="button" class="btn primary big" data-distill ${k < 1 ? 'disabled' : ''}><span data-live="distillBtn"></span></button>
+      <button type="button" class="btn primary big" data-distill ${bLt(k, 1) ? 'disabled' : ''}><span data-live="distillBtn"></span></button>
       <p class="small muted">Knowledge = ∛(compute ${P.sings ? 'since your last Singularity' : 'all time'} ÷ ${num(KNOW_DIV)})${S.knowGain(s) !== 1 ? ` × ${num(S.knowGain(s), 2)}` : ''}. Next point at ${flop(nextAt)} (now <span data-live="computeCycle"></span>). No timing trap: one long run earns the same as many short ones.</p>
       ${P.distills ? `<p class="small">Distilled ${P.distills} time${P.distills > 1 ? 's' : ''}.</p>` : ''}
     </div>
@@ -558,7 +560,7 @@ function autoSettings(s, key) {
       + `<p class="small muted">Lower keeps more capital on hand; 100% spends every spare dollar.</p><div class="auto-live small mono">${SHOP_LINES.map((k) => `<span data-live="${k}"></span>`).join('')}</div>`;
     case 'distill': return row('distillAt', 0.1, 100, 0.1, 'Distill when the gain is at least', '× Knowledge earned')
       + `<label class="auto-row"><span>Then wait for the best moment</span><span class="auto-in"><input type="checkbox" data-auto-peak ${s.auto.peak === false ? '' : 'checked'}></span></label>`
-      + `<p class="small muted">${s.auto.peak === false ? 'Next auto-distill at' : 'Waits for at least'} <b>+${num(Math.max(DISTILL_MIN, Math.ceil(s.auto.distillAt * Math.max(1, s.prestige.knowledgeAll))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned)${s.auto.peak === false ? '' : ', then distills once Knowledge grows more slowly than it has on average this run: the most Knowledge per minute'}.</p>`;
+      + `<p class="small muted">${s.auto.peak === false ? 'Next auto-distill at' : 'Waits for at least'} <b>+${num(bMax(DISTILL_MIN, ceilB(bMul(s.auto.distillAt, bMax(1, s.prestige.knowledgeAll)))), 0)}</b> Knowledge (${num(s.auto.distillAt, 1)} × ${num(s.prestige.knowledgeAll, 0)} earned)${s.auto.peak === false ? '' : ', then distills once Knowledge grows more slowly than it has on average this run: the most Knowledge per minute'}.</p>`;
     default: return '';
   }
 }
@@ -575,13 +577,13 @@ function autoPanel(s) {
 }
 
 function singularityBox(s) {
-  const P = s.prestige, g = S.shardGain(s) + S.overflowShards(s), ready = s.tech.includes('asi');
+  const P = s.prestige, g = bAdd(S.shardGain(s), S.overflowShards(s)), ready = s.tech.includes('asi');
   return `<div class="prestige sing">
       <p class="kicker">Prestige · layer 2 of 5</p><h2>The Singularity</h2>
       <p class="small">Fold everything this cycle learned into <b>Intelligence Shards</b>. A Singularity resets what a distillation does, and also Knowledge and the Computational, Intellectual, Industrial and Humanist trees, and the Temporal nodes that add compute. The rest of the Temporal tree, the Expansionist tree, automation and achievements stay.</p>
       <p class="small">Each Shard ever earned: compute +${SHARD_COMPUTE * 100}%, and the data wall moves out with (1 + Shards)^1.5, so the next cycle climbs faster and further. Spend Shards in the Expansionist tree.</p>
       <p>Shards: <b class="mono">${num(P.shards, 0)}</b> to spend · <b class="mono">${num(P.shardsAll, 0)}</b> earned · ${P.sings} Singularit${P.sings === 1 ? 'y' : 'ies'}</p>
-      <button type="button" class="btn primary big" data-sing ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="singBtn"></span>' : 'Needs Superintelligence this run'}</button>
+      <button type="button" class="btn primary big" data-sing ${ready && bGte(g, 1) ? '' : 'disabled'}>${ready ? '<span data-live="singBtn"></span>' : 'Needs Superintelligence this run'}</button>
       <p class="small muted">Shards = √(Knowledge earned this cycle ÷ ${SHARD_DIV}), rounded down. You have ${num(P.knowledgeAll, 0)} Knowledge earned this cycle. Knowledge you haven’t spent isn’t lost: it adds √(unspent ÷ ${OVERFLOW_DIV}) more${S.overflowShards(s) ? ` (+${S.overflowShards(s)} now)` : ''}.</p>
     </div>`;
 }
@@ -593,7 +595,7 @@ function migrationBox(s) {
       <p class="small">Send the mind out to the planets for good, and start a new era from Earth in 2027. A Great Migration resets what a Singularity does, and also Shards, the Expansionist tree, the Orbital Ring, the settled worlds, the Dyson swarm, the Matrioshka layers, your probes’ star systems and the black hole. Each layer built adds 25% to the Legacy it pays. The Fundamental tree, the Temporal tree’s offline nodes, automation and achievements stay.</p>
       <p class="small">Each Legacy ever earned: +${LEGACY_SHARDS * 100}% Shards from every Singularity. Spend Legacy in the Fundamental tree.</p>
       <p>Legacy: <b class="mono">${num(P.legacy, 0)}</b> to spend · <b class="mono">${num(P.legacyAll, 0)}</b> earned · ${P.migrations} Migration${P.migrations === 1 ? '' : 's'}</p>
-      <button type="button" class="btn primary big" data-migrate ${ready && g >= 1 ? '' : 'disabled'}>${ready ? '<span data-live="migBtn"></span>' : 'Needs The Solar Mind this run'}</button>
+      <button type="button" class="btn primary big" data-migrate ${ready && bGte(g, 1) ? '' : 'disabled'}>${ready ? '<span data-live="migBtn"></span>' : 'Needs The Solar Mind this run'}</button>
       <p class="small muted">Legacy = log₂(1 + Shards earned this era ÷ ${num(LEGACY_DIV)}), rounded down: each doubling of your Shards is one more. You have ${num(P.shardsAll)} Shards earned this era.</p>
     </div>`;
 }
@@ -660,7 +662,7 @@ function uniList(s) {
 }
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
-  const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && g >= 1 ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
+  const focusBtns = FOCUS_IDS.map((f) => `<button type="button" class="btn btn-sm${f === 'uk' ? ' primary' : ''}" data-fold="${f}" ${ready && bGte(g, 1) ? '' : 'disabled'} title="${esc(FOCUS[f].desc)}">${FOCUS[f].icon} ${esc(FOCUS[f].name)}</button>`).join(' ');
   const cards = uniList(s);
   const keys = S.keystoneChoices(s).map((id) => `<label class="small"><input type="checkbox" data-keepkey="${id}" ${foldDrop.has(id) ? '' : 'checked'}> ${esc(NODES[id].icon)} ${esc(NODES[id].name)} <span class="muted">(${esc(TREES[NODES[id].tree].name)})</span></label>`).join(' ');
   const nodes = UNODE_IDS.map((id) => {
@@ -1020,7 +1022,7 @@ const FX_NAME = {
 };
 const fxName = (k) => FX_NAME[k] ?? (k.startsWith('b:') ? `${BUILDINGS[k.slice(2)]?.name ?? k.slice(2)} output` : k.startsWith('cost:') ? `${BUILDINGS[k.slice(5)]?.name ?? k.slice(5)} cost`
   : k.startsWith('draw:') ? `${BUILDINGS[k.slice(5)]?.name ?? k.slice(5)} power draw` : k.startsWith('autoAt:') ? `Auto-${k.slice(7)} threshold` : k);
-const fxX = (v) => (v >= 1000 ? `×${num(v, 2)}` : `×${+v.toFixed(v < 10 ? 2 : 1)}`);
+const fxX = (v) => (bGte(v, 1000) ? `×${num(v, 2)}` : `×${+v.toFixed(v < 10 ? 2 : 1)}`);
 const fxAdd = (v) => `${v < 0 ? '−' : '+'}${+Math.abs(v).toFixed(2)}`;
 const MAIN_FX = ['compute', 'research', 'capital', 'know', 'wall', 'click', 'star', 'materials', 'axGain', 'ukGain', 'multi', 'build'];
 const fxOrder = (keys) => [...keys].sort((a, b) => ((MAIN_FX.indexOf(a) + 1 || 99) - (MAIN_FX.indexOf(b) + 1 || 99)) || fxName(a).localeCompare(fxName(b)));
@@ -1033,7 +1035,7 @@ const bonusOpen = new Set(['all']);
 export const bonusToggle = (id, open) => { if (open) bonusOpen.add(id); else bonusOpen.delete(id); };
 function bonusBox(s) {
   const book = S.bonusBook(s), mul = {}, add = {};
-  for (const c of book) { for (const [k, v] of Object.entries(c.mul)) mul[k] = (mul[k] ?? 1) * v; for (const [k, v] of Object.entries(c.add)) add[k] = (add[k] ?? 0) + v; }
+  for (const c of book) { for (const [k, v] of Object.entries(c.mul)) mul[k] = bMul(mul[k] ?? 1, v); for (const [k, v] of Object.entries(c.add)) add[k] = (add[k] ?? 0) + v; }
   const allMain = Object.fromEntries(MAIN_FX.filter((k) => mul[k] !== undefined).map((k) => [k, mul[k]]));
   const group = (id, title, sub, totalMul, totalAdd, body) => `<details class="bonus" data-bonus="${id}"${bonusOpen.has(id) ? ' open' : ''}><summary><b>${title}</b> <span class="small muted">${sub}</span><div class="fxs small">${fxList(totalMul, totalAdd, 4)}</div></summary>${body}</details>`;
   return `<h3>Every bonus you have <span class="muted small">(${book.reduce((a, c) => a + c.items.length, 0)} sources in ${book.length} groups)</span></h3>
@@ -1097,7 +1099,7 @@ export function paneRecords(s, ctx) {
 }
 
 // ── numbers that change every frame
-function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return k.behind ? Math.min(1, k.x / (s.prestige.knowledgeAll + 1)) : k.perSec >= KNOW_FAST ? 1 : k.frac; }
+function knowBar(s, r) { const k = S.knowProgress(s, r.compute); return bGt(k.behind, 0) ? Math.min(1, toNum(bDiv(k.x, bAdd(s.prestige.knowledgeAll, 1)))) : bGte(k.perSec, KNOW_FAST) ? 1 : k.frac; }
 // Auto-invest's card: what's spare, what's held back and why, and when the next venture is bought
 const SHOP_LINES = ['shopSpare', 'shopHeld', 'shopNext', 'shopLater'];
 function shopLines(s, r) {
@@ -1106,7 +1108,7 @@ function shopLines(s, r) {
   const held = [h.held ? `${money(h.held)} for ${TECH[h.tech].name}` : '', h.power ? `${money(h.power)} for Auto-power` : ''].filter(Boolean);
   L.shopSpare = `Spare: ${money(h.spare)} of ${money(s.res.capital)}`;
   L.shopHeld = `Held: ${held.length ? held.join(', ') : 'nothing'}`;
-  L.shopNext = !id ? 'Next: every venture is bought.' : `Next: ${VENTURES[id].name}, ${money(S.ventureCost(s, id))}, at ${money(S.ventureCost(s, id) / at)} spare`;
+  L.shopNext = !id ? 'Next: every venture is bought.' : `Next: ${VENTURES[id].name}, ${money(S.ventureCost(s, id))}, at ${money(bDiv(S.ventureCost(s, id), at))} spare`;
   L.shopLater = h.later ? `Saving for ${TECH[h.later].name} starts at ${money(TECH[h.later].capital / 2)}` : '\u00a0';
   return L;
 }
@@ -1115,14 +1117,14 @@ export function live(s, r, extra) {
   const per = {};
   // what each building makes, updated in place (a rebuilt row under the pointer eats clicks)
   for (const id in r.per) per['per:' + id] = r.per[id] ? `making ${flop(r.per[id])}/s (${shareOf(r.per[id], r.compute)} of your compute)` : 'idle';
-  const k = S.knowledgePending(s), g = S.shardGain(s) + S.overflowShards(s);
+  const k = S.knowledgePending(s), g = bAdd(S.shardGain(s), S.overflowShards(s));
   return {
     ...per,
     ...(S.autoOpen(s, 'shop') ? shopLines(s, r) : {}),
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
     migBtn: `Begin The Great Migration for +${num(S.legacyGain(s), 0)} Legacy`,
-    knowNext: kp.behind ? `Catching up: ${num(kp.x, 0)} of the ${num(s.prestige.knowledgeAll, 0)} earned${kp.perSec > 0 ? `, ${dur(kp.behind / kp.perSec)} to go` : ''}.`
+    knowNext: bGt(kp.behind, 0) ? `Catching up: ${num(kp.x, 0)} of the ${num(s.prestige.knowledgeAll, 0)} earned${bGt(kp.perSec, 0) ? `, ${dur(bDiv(kp.behind, kp.perSec))} to go` : ''}.`
       : kp.perSec >= KNOW_FAST ? `+${num(kp.perSec * 60)} Knowledge a minute` : `${pct(kp.frac)} of the way to the next point${kp.perSec > 0 ? `, about ${dur((1 - kp.frac) / kp.perSec)} away` : ''}`,
     count: flop(s.res.compute), rate: `+${flop(r.compute, 1)}/s`,
     capital: money(s.res.capital), capitalRate: `+${money(r.capital)}/s`,
@@ -1131,21 +1133,21 @@ export function live(s, r, extra) {
     trust: num(s.trust, 0), trustTarget: num(r.trustTarget, 0), disp: `${num(r.disp, 1)}%`,
     robots: num(s.res.robots), robotsRate: `+${num(r.robots, 2)}/s`,
     computeRun: flop(s.stats.computeRun), computeAll: flop(s.stats.computeAll), computeCycle: flop(s.stats.computeCycle), bestRate: `${flop(s.stats.bestRate, 1)}/s`,
-    wall: r.raw > r.wall ? `${flop(r.wall)}/s · ×${num(r.raw / r.wall, 1)} past` : `${flop(r.wall)}/s`,
+    wall: bGt(r.raw, r.wall) ? `${flop(r.wall)}/s · ×${num(bDiv(r.raw, r.wall), 1)} past` : `${flop(r.wall)}/s`,
     clicks: s.stats.clicks.toLocaleString('en-US'), runT: dur(s.t), playT: dur(s.playT),
     align: num(s.align, 0), alignTarget: num(r.alignTarget, 0),
     systems: num(s.prestige.systems, 0), galPct: `${s.prestige.systems / GALAXY < 0.001 ? (s.prestige.systems / GALAXY * 100).toPrecision(2) : num(s.prestige.systems / GALAXY * 100, 1)}% of the galaxy`,
     hawk: s.prestige.bh > 0 ? `mass ${num(s.prestige.bh, 2)} · Hawking ×${num(S.hawking(s), 1)}` : 'none', bhLife: s.prestige.bh > 0 ? `gone in ${dur(S.bhLife(s))} unfed` : '',
     entropy: `${num(s.cosmos.entropy, s.cosmos.entropy < 10 ? 2 : 1)}%`, entRate: s.age >= 9 ? `+${num(S.entropyRate(s, r) * 3600, 2)}% an hour${S.entropyRate(s, r) > 0 ? ` · heat death in ${dur((100 - s.cosmos.entropy) / S.entropyRate(s, r))}` : ''}` : '',
     hold: dur(Math.min(ENT.holdFor, s.cosmos.hold)), starlight: `${num(S.fadeMul(s) * 100, 1)}%`,
-    sun: `${num(S.sunlight(s) * 100, 1)}%`, star: r.star < Infinity ? `ceiling ${flop(r.star)}/s${r.starBound ? ' · star-bound' : ''}` : '',
+    sun: `${num(S.sunlight(s) * 100, 1)}%`, star: r.star !== Infinity ? `ceiling ${flop(r.star)}/s${r.starBound ? ' · star-bound' : ''}` : '',
     clickEach: flop(r.click, 1), clicksRun: s.stats.clicksRun.toLocaleString('en-US'),
     materials: num(s.res.materials), materialsRate: `+${num(r.materials, 1)}/s`,
     uptime: `${num(r.uptime * 100, 0)}% up`, launch: S.launchOpen(s) ? `launch window: ${dur(S.launchIn(s))}` : `next window ${dur(S.launchIn(s))}`, ...extra,
   };
 }
 const KNOW_FAST = 0.5;   // points per second past which a bar would just flicker: show the rate instead
-export const bars = (s, r) => ({ entropy: s.cosmos.entropy / 100, know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, r.raw / r.wall), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
+export const bars = (s, r) => ({ entropy: s.cosmos.entropy / 100, know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, toNum(bDiv(r.raw, r.wall))), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
 
 // ── what a word means: the card a readout's name opens, with what it's doing right now
 function termNow(s, r, id) {
@@ -1155,7 +1157,7 @@ function termNow(s, r, id) {
     case 'entropy': { const e = S.entropyRate(s, r); return [`Entropy ${num(s.cosmos.entropy, 1)}%${e > 0 ? `, rising ${num(e * 3600, 2)}% an hour: heat death in ${dur((100 - s.cosmos.entropy) / e)}` : ', not rising (it only does in the Universal and Last Ages)'}.`, s.b.maxwell ? `${s.b.maxwell} Maxwell’s Demon${s.b.maxwell === 1 ? '' : 's'}: ×${num(ENT.demon ** s.b.maxwell, 3)} as fast.` : '', s.b.revcomp ? `Reversible Computers: ${pct(S.revShare(s))} of your compute adds none.` : '']; }
     case 'research': return [`Making ${num(r.research)} research/s.`, r.aligned ? 'Aligned: research ×1.5.' : ''];
     case 'power': return [`Drawing ${watts(r.draw)} of ${watts(r.cap)}.`, r.draw > r.cap ? `Short: powered hardware runs ${Math.round(100 * (1 - r.eff))}% slower. Build plants (Power tab).` : r.oc > 1.0005 ? `Headroom: overclock +${(100 * (r.oc - 1)).toFixed(1)}%.` : ''];
-    case 'wall': return [r.raw > r.wall ? `You’re ${x(r.raw / r.wall)} past the wall (${flop(r.wall)}/s). Distilling will move it out.` : `The wall is at ${flop(r.wall)}/s; you’re at ${pct(r.raw / r.wall)} of it.`];
+    case 'wall': return [bGt(r.raw, r.wall) ? `You’re ${x(bDiv(r.raw, r.wall))} past the wall (${flop(r.wall)}/s). Distilling will move it out.` : `The wall is at ${flop(r.wall)}/s; you’re at ${pct(toNum(bDiv(r.raw, r.wall)))} of it.`];
     case 'trust': return [`Trust ${Math.floor(s.trust)}, heading for ${Math.round(r.trustTarget)}.`, r.regulated ? 'Regulated: compute ×0.75.' : '', r.disp > 0 ? `Displacement is costing ${num(r.disp * 0.5 * S.M(s, 'dispTrust'), 0)} trust.` : '', r.gasPenalty > 0 ? `Gas turbines are costing ${num(r.gasPenalty, 0)} trust.` : ''];
     case 'align': return [`Alignment ${Math.floor(s.align)}, heading for ${Math.round(r.alignTarget)}.`, r.aligned ? 'Aligned: research ×1.5.' : r.misaligned ? 'Misaligned: compute ×0.6, trust −10.' : 'Between 30 and 70: no effect.'];
     case 'disp': return [`${num(r.disp, 1)}% of the world’s work.`, `It’s costing ${num(r.disp * 0.5 * S.M(s, 'dispTrust'), 0)} trust.`, r.unrest ? 'Unrest: capital ×0.7.' : r.disp > 30 ? 'Over 30%: keep trust at 40 or more to avoid unrest.' : ''];

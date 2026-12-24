@@ -32,6 +32,7 @@ import { SCROLL_IDS } from '../content/scrolls.js';
 import { seedCode, parseSeed } from '../ui/seed.js';
 import { challengeOf, readChallenge } from '../content/challenge.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, paneProjects, panePower, mapActions } from '../ui/render.js';
+import * as Rn from '../ui/render.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -1455,21 +1456,62 @@ test('the pinned HUD: at most four, capital and research first, trouble jumps th
   const s = S.newState(5); s.age = 5; s.trust = 20;
   ok(/data-k="trust" class="rs pri/.test(resources(s, S.rates(s))), 'low trust is pinned in the Interplanetary Age');
 });
-test('the ceiling: amounts stop at 1e300, and a save that overflowed still loads', () => {
-  // Eric's overnight save, 2026-12-24: research passed 1.8e308, became Infinity, then NaN (saved by JSON as null)
+test('past 1e308: amounts go Big and keep growing, and a save holding them loads back the same', async () => {
+  // Eric's overnight save, 2026-12-24: research passed 1.8e308, became Infinity, then NaN; the next day the
+  // compute multiplier overflowed (0 FLOP at +∞ FLOP/s). Now the economy's values are Bigs past 1e300
   const s = S.newState(7);
-  s.res.research = 1e299; S.step(s, 1); s.res.research = 1e300; s.res.capital = 1e300;
-  s.res.research = Infinity; S.step(s, 1);   // a lump past the ceiling, as a spark at the top could add
-  ok(Number.isFinite(s.res.research) && s.res.research <= S.HUGE, `research stays finite: ${s.res.research}`);
-  eq(Save.validateState(s), null, 'a state at the ceiling is valid');
+  s.res.research = B(1e300).mul(1e10); s.res.compute = B('5e400'); s.stats.computeCycle = B('5e400'); s.stats.computeAll = B('5e400');
+  s.mods.push({ key: 'compute', mul: 1e200, until: s.t + 1e6 }, { key: 'compute', mul: 1e200, until: s.t + 1e6 });   // M(compute) = 1e400
+  s.b.oldlaptop = 10;
+  const r = S.rates(s);
+  ok(r.raw instanceof Big && r.raw.e >= 400, `the raw rate is past 1e400, not Infinity: ${r.raw}`);
+  ok(r.compute > 0 || (r.compute instanceof Big && r.compute.isFinite()), `and the rate after the data wall is a real number: ${r.compute}`);
+  const before = s.res.compute;
+  s.res.compute = 0;
+  for (let i = 0; i < 5; i++) S.step(s, 1);
+  ok(s.res.compute > 0 || s.res.compute instanceof Big, `compute grows: ${s.res.compute}`);
+  s.res.compute = before.add(s.res.compute);
+  ok(s.res.research instanceof Big && s.res.research.isFinite(), `research stays a finite Big: ${s.res.research}`);
+  const k = S.knowledgeTotal(s);
+  ok(k > 1e100 || (k instanceof Big && k.e > 100), `Knowledge is the cube root of 5e400: ${k}`);
+  eq(Save.validateState(s), null, 'a state past 1e308 is valid');
+  // through JSON (as a save, or an export) and back
+  const back = S.mendNumbers(JSON.parse(JSON.stringify(s)));
+  ok(back.res.compute instanceof Big && back.res.compute.eq(s.res.compute), 'compute reads back exactly');
+  eq(Save.validateState(back), null, 'and the save read back is valid');
+  // a save from the days of the 1e300 cap: NaN (saved as null) mends to 0, broken history points go
   const bad = JSON.parse(JSON.stringify(S.newState(8)));
-  bad.res.research = null; bad.res.compute = Infinity; bad.stats.computeAll = null;
+  bad.res.research = null; bad.stats.computeAll = null;
   bad.stats.hist = [[0, 3.2, 8], [600, null, 8], [1200, 4.1, 8]];
   S.mendNumbers(bad);
   eq(bad.res.research, 0, 'research that became NaN loads as 0');
-  eq(bad.res.compute, S.HUGE, 'compute past the ceiling loads at the ceiling');
   eq(bad.stats.hist.length, 2, 'the history point whose rate overflowed is dropped');
   eq(Save.validateState(bad), null, 'the mended save passes validation');
+});
+test('past 1e308: every panel and readout draws without using a Big as a plain number', async () => {
+  // Big.strict makes a Big throw where it would quietly become Infinity (x > y, x * y, Math.max...); the page
+  // must use the helpers in engine/big.js instead. Late-game fixtures, pumped past a double's end
+  const m = await getManifest();
+  for (const name of ['last-age', 'deeper', 'dark', 'conjecture']) {
+    const f = m.fixtures.findLast((x) => x.file.includes(`-${name}.`));
+    const s = (await Save.importFile(await fixture(f))).state;
+    s.auto.distill = false; if (s.trans?.machine) s.trans.machine.preset = 'off';
+    Object.assign(s.res, { compute: B('3e400'), capital: B('2e400'), research: B('5e400'), materials: B('4e400') });
+    Object.assign(s.stats, { computeAll: B('9e400'), computeCycle: B('3e400'), computeRun: B('3e400'), bestRate: B('1e350') });
+    Object.assign(s.prestige, { knowledge: B('1e320'), knowledgeAll: B('2e320'), shards: B('1e310'), shardsAll: B('2e310') });
+    for (const key of ['compute', 'research', 'capital', 'know']) s.mods.push({ key, mul: 1e250, until: s.t + 1e7 }, { key, mul: 1e250, until: s.t + 1e7 });
+    Big.strict = true;
+    try {
+      for (let i = 0; i < 20; i++) S.step(s, 1);
+      const r = S.rates(s), ctx = { settings: { buyN: 1, scene: true }, snaps: [], buyN: 1, lab: { fresh: new Set(), newModels: 0 }, hist: [] };
+      const calls = { resources: () => Rn.resources(s, r), bars: () => Rn.bars(s, r), goal: () => Rn.goal(s), build: () => Rn.paneBuild(s, r, ctx), projects: () => Rn.paneProjects(s), power: () => Rn.panePower(s, r, ctx), lab: () => Rn.paneLab(s, r, ctx), society: () => Rn.paneSociety(s, r, ctx), distill: () => Rn.paneDistill(s), fold: () => Rn.paneFold(s), trans: () => Rn.paneTrans(s, r), specialize: () => Rn.paneSpecialize(s), auto: () => Rn.paneAuto(s), shop: () => Rn.paneShop(s), records: () => Rn.paneRecords(s, ctx), live: () => Rn.live(s, r, {}), scene: () => Rn.scene(s) };
+      for (const [k, fn] of Object.entries(calls)) {
+        let err = null; try { fn(); } catch (e) { err = `${e.message} ${e.stack.split('\n')[2]?.trim()}`; }
+        eq(err, null, `${name}: ${k}`);
+      }
+    } finally { Big.strict = false; }
+    eq(Save.validateState(s), null, `${name}: still valid`);
+  }
 });
 test('Big: numbers past 1e308 add, multiply, compare, save and show', () => {
   const near = (x, y, msg) => ok(Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)), `${msg}: ${x} vs ${y}`);

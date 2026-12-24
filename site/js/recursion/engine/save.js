@@ -3,6 +3,7 @@
 // import verifies, migrates and validates before loading. Saves never expire: migrations[v] upgrades
 // a save from version v to v + 1, and shipped migrations are never edited.
 import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE, sprEarned, mendNumbers } from './sim.js';
+import { isBig, gt as gtB } from './big.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
 import { TECH } from '../content/tech.js';
@@ -260,6 +261,9 @@ function validateTrans(s) {
 }
 const fin = (x) => Number.isFinite(x);
 const nn = (x) => fin(x) && x >= -1e-6;
+// the economy's values may be Bigs past 1e300 (engine/big.js; revived from their strings by mendNumbers)
+const nnB = (x) => (isBig(x) ? x.isFinite() && x.m > 0 : nn(x));
+const natB = (x) => (isBig(x) ? x.isFinite() && x.m > 0 : Number.isInteger(x) && x >= 0);
 const idsOf = (arr, table) => Array.isArray(arr) && arr.every((id) => typeof id === 'string' && Object.hasOwn(table, id)) && new Set(arr).size === arr.length;
 export function validateState(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return 'empty';
@@ -268,7 +272,7 @@ export function validateState(s) {
   if (!Number.isInteger(s.seed) || s.seed < 0 || !s.rng || !Number.isInteger(s.rng.r)) return 'random state';
   if (!nn(s.t) || !nn(s.playT) || !nn(s.acc) || s.acc > 1.01 || !nn(s.ageT) || s.ageT > s.t + 1e-6) return 'time';
   if (!Number.isInteger(s.age) || s.age < 1 || s.age > 10) return 'age';
-  if (!s.res || ['compute', 'capital', 'research', 'robots', 'materials'].some((k) => !nn(s.res[k]))) return 'resources';
+  if (!s.res || ['compute', 'capital', 'research', 'robots', 'materials'].some((k) => !nnB(s.res[k]))) return 'resources';
   if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
   if (!idsOf(s.settled, WORLDS)) return 'worlds';
@@ -292,7 +296,7 @@ export function validateState(s) {
   const why = validateTrans(s);
   if (why) return why;
   if (!s.lagN || typeof s.lagN !== 'object' || Array.isArray(s.lagN) || Object.entries(s.lagN).some(([id, n]) => !BUILDINGS[id]?.world || !nn(n) || n > 1e6)) return 'light-lag';
-  if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 500) return 'models';
+  if (!Number.isInteger(s.gen) || s.gen < 0 || s.gen > 1e6) return 'models';   // was 500: training costs 4.5^gen, and 4.5^500 was a double's end (engine/big.js)
   if (!idsOf(s.tech, TECH)) return 'breakthroughs';
   if (!idsOf(s.up, UPGRADES)) return 'upgrades';
   if (![s.align, s.alignBase].every((x) => fin(x) && x >= 0 && x <= 100)) return 'alignment';
@@ -305,7 +309,7 @@ export function validateState(s) {
   if (s.flags?.sealed !== undefined && s.flags.sealed !== true) return 'flags';
   if (typeof s.won !== 'boolean' || !s.flags || !Number.isInteger(s.flags.overdraw) || typeof s.flags.wonSeen !== 'boolean' || typeof s.flags.walled !== 'boolean') return 'flags';
   const st = s.stats;
-  if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nn(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
+  if (!st || ['computeAll', 'computeRun', 'computeCycle', 'bestRate'].some((k) => !nnB(st[k])) || ['clicks', 'clicksRun', 'streak', 'events', 'bought', 'sparks'].some((k) => !Number.isInteger(st[k]) || st[k] < 0)) return 'stats';
   if (st.siAt !== undefined && !nn(st.siAt)) return 'stats';
   if (st.siPick !== undefined && !(st.siPick === 'now' || st.siPick === 'later') || (st.siPick !== undefined && st.siAt == null)) return 'stats';
   if (st.siNo !== undefined && !(Number.isInteger(st.siNo) && st.siNo >= 1 && st.siNo <= 20 && st.siPick !== undefined)) return 'stats';
@@ -323,20 +327,20 @@ export function validateState(s) {
   if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id))))
     || (s.cos.spent !== undefined && !(Number.isInteger(s.cos.spent) && s.cos.spent >= 0 && s.cos.spent <= sprEarned(s))))) return 'cosmetics';
   if (st.treeV !== undefined && st.treeV !== 2) return 'stats';
-  if (st.knowEver !== undefined && !(Number.isInteger(st.knowEver) && st.knowEver >= 0)) return 'stats';
+  if (st.knowEver !== undefined && !natB(st.knowEver)) return 'stats';
   if (st.daily !== undefined && !(typeof st.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(st.daily))) return 'stats';
   if (st.dailies !== undefined && !(Number.isInteger(st.dailies) && st.dailies >= 0)) return 'stats';
   if (st.seen !== undefined && !(Array.isArray(st.seen) && st.seen.length <= 400 && st.seen.every((k) => typeof k === 'string' && /^[a-z]{1,10}\d{1,2}$/.test(k)) && new Set(st.seen).size === st.seen.length)) return 'stats';
   if (st.cookies !== undefined && !(Number.isInteger(st.cookies) && st.cookies >= 0)) return 'stats';
-  if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !Number.isInteger(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
+  if (!Array.isArray(st.runs) || st.runs.length > 20 || st.runs.some((r) => !nn(r?.t) || !natB(r.gain) || !Number.isInteger(r.gen) || !Number.isInteger(r.age))) return 'run history';
   const P = s.prestige;
-  if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !Number.isInteger(P.knowledge) || !Number.isInteger(P.knowledgeAll) || P.knowledge < 0 || P.knowledge > P.knowledgeAll) return 'prestige';
+  if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !natB(P.knowledge) || !natB(P.knowledgeAll) || gtB(P.knowledge, P.knowledgeAll)) return 'prestige';
   // every node's prerequisites are owned, unless an owned node grants it; and one per exclusive group
   if (!idsOf(P.tree, NODES) || P.tree.some((id) => !prereqOk(NODES[id], P.tree) && !P.tree.some((o) => NODES[o].grant?.includes(id)) && !s.multi?.keys?.includes(id)) || P.tree.some((id) => lockedBy(id, P.tree))) return 'specialization tree';
   const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= 1000);
   if (!levels(P.lv, P.tree)) return 'tree levels';
   if (![P.migrations, P.legacy, P.legacyAll].every((x) => Number.isInteger(x) && x >= 0) || P.legacy > P.legacyAll) return 'migration';
-  if (!Number.isInteger(P.sings) || P.sings < 0 || !Number.isInteger(P.shards) || !Number.isInteger(P.shardsAll) || P.shards < 0 || P.shards > P.shardsAll) return 'singularity';
+  if (!Number.isInteger(P.sings) || P.sings < 0 || !natB(P.shards) || !natB(P.shardsAll) || gtB(P.shards, P.shardsAll)) return 'singularity';
   if (!idsOf(P.memory, NODES) || !levels(P.memLv, P.memory)) return 'tree memory';
   const a = s.auto;
   if (!a || ['buy', 'train', 'research', 'power', 'event', 'distill', 'upgrades', 'tree', 'colonize'].some((k) => typeof a[k] !== 'boolean') || (a.shop !== undefined && typeof a.shop !== 'boolean') || (a.peak !== undefined && typeof a.peak !== 'boolean') || !fin(a.reserve) || a.reserve < 0 || a.reserve > 90 || !fin(a.distillAt) || a.distillAt <= 0

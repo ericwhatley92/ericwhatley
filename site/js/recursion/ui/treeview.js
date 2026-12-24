@@ -8,10 +8,11 @@
 import * as S from '../engine/sim.js';
 import { NODES, NODE_IDS, TREES, LANES, needsOf, lockedBy } from '../content/tree.js';
 import { num } from '../engine/num.js';
+import { gt } from '../engine/big.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const CURS = [
-  { cur: 'knowledge', name: 'Knowledge', icon: '📚', unit: (n) => 'Knowledge', open: (s) => s.prestige.distills > 0 || s.prestige.knowledgeAll > 0 || s.prestige.tree.length > 0 },
+  { cur: 'knowledge', name: 'Knowledge', icon: '📚', unit: (n) => 'Knowledge', open: (s) => s.prestige.distills > 0 || gt(s.prestige.knowledgeAll, 0) || s.prestige.tree.length > 0 },
   { cur: 'shards', name: 'Shards', icon: '💎', unit: (n) => (n === 1 ? 'Shard' : 'Shards'), open: (s) => s.prestige.sings > 0 },
   { cur: 'legacy', name: 'Legacy', icon: '♾️', unit: () => 'Legacy', open: (s) => s.prestige.migrations > 0 },
 ];

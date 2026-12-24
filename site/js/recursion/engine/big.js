@@ -128,15 +128,33 @@ export function B(x) {
   if (typeof x === 'string') return Big.parse(x);
   return NAN;
 }
-// the same operations as plain functions, for when either side may still be a number
-export const add = (a, b) => B(a).add(b);
-export const sub = (a, b) => B(a).sub(b);
-export const mul = (a, b) => B(a).mul(b);
-export const div = (a, b) => B(a).div(b);
-export const cmp = (a, b) => B(a).cmp(b);
-export const gte = (a, b) => B(a).gte(b);
-export const lt = (a, b) => B(a).lt(b);
-export const log10 = (a) => (a instanceof Big ? a.log10() : Math.log10(a));
+// ── the game's arithmetic. A value is a plain number while it's under 1e300 and a Big past that, so a game that
+// never gets that far runs exactly as it always has (same rounding, same speed, same saves), and one that does
+// keeps going. Each takes numbers or Bigs and gives back a number when the result fits
+const LIM = 1e300;
+const out = (b) => (b.m === 0 ? 0 : b.e < 300 && b.e > -300 ? b.toNumber() : b);
+const num2 = (a, b) => typeof a === 'number' && typeof b === 'number';
+const fitsN = (r) => (r < LIM && r > -LIM) || r !== r;
+export function add(a, b) { if (num2(a, b)) { const r = a + b; if (fitsN(r)) return r; } return out(B(a).add(b)); }
+export function sub(a, b) { if (num2(a, b)) { const r = a - b; if (fitsN(r)) return r; } return out(B(a).sub(b)); }
+export function mul(a, b) { if (num2(a, b)) { const r = a * b; if (fitsN(r)) return r; } return out(B(a).mul(b)); }
+export function div(a, b) { if (num2(a, b)) { const r = a / b; if (fitsN(r) || b === 0) return r; } return out(B(a).div(b)); }
+export function pow(a, p) { if (typeof a === 'number') { const r = a ** p; if (fitsN(r)) return r; } return out(B(a).pow(p)); }
+export const sqrt = (a) => (typeof a === 'number' ? Math.sqrt(a) : out(a.sqrt()));
+export const cbrt = (a) => (typeof a === 'number' ? Math.cbrt(a) : out(a.cbrt()));
+export const floor = (a) => (typeof a === 'number' ? Math.floor(a) : out(a.floor()));
+export const log10 = (a) => (typeof a === 'number' ? Math.log10(a) : a.log10());
+export const cmp = (a, b) => (num2(a, b) ? (a < b ? -1 : a > b ? 1 : 0) : B(a).cmp(b));
+export const lt = (a, b) => (num2(a, b) ? a < b : B(a).lt(b));
+export const lte = (a, b) => (num2(a, b) ? a <= b : B(a).lte(b));
+export const gt = (a, b) => (num2(a, b) ? a > b : B(a).gt(b));
+export const gte = (a, b) => (num2(a, b) ? a >= b : B(a).gte(b));
+export const min = (a, b) => (num2(a, b) ? Math.min(a, b) : B(a).lte(b) ? a : b);
+export const max = (a, b) => (num2(a, b) ? Math.max(a, b) : B(a).gte(b) ? a : b);
+// for a ratio, a share or a log: the plain number (Infinity past range)
+export const toNum = (a) => (typeof a === 'number' ? a : a.toNumber());
 export const isBig = (x) => x instanceof Big;
+// a game value read back from a save: a number stays, the string form becomes a Big (or a number, if it fits)
+export const revive = (x) => (typeof x === 'string' && /^-?\d/.test(x) ? out(Big.parse(x)) : x);
 // a saved value: a finite number, or a string that reads as a finite Big
 export const bigOk = (x) => (typeof x === 'number' ? Number.isFinite(x) : typeof x === 'string' ? Big.parse(x).isFinite() : x instanceof Big && x.isFinite());

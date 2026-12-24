@@ -2,6 +2,7 @@
 // turns input into engine commands, saves, and notices easter eggs. The engine is in engine/sim.js.
 import * as S from './engine/sim.js';
 import * as Save from './engine/save.js';
+import { add as bAdd, sub as bSub, div as bDiv, gte as bGte, max as bMax, log10 as bLog10, toNum, B as toBig } from './engine/big.js';   // amounts may be Bigs past 1e300
 import { setScientific, flop, dur, pct, num, money, watts } from './engine/num.js';
 import { AGES, RING, WORLDS, LAYERS, GALAXIES, modelName } from './content/ages.js';
 import { TECH } from './content/tech.js';
@@ -48,6 +49,7 @@ const applySettings = () => { setScientific(settings.sci); setSound(settings.sou
 const saveSettings = () => store.set(SET_KEY, settings);
 
 let lastChal;   // r12: the last challenge beaten that's been toasted
+const needAmt = (x) => { const v = +x; return Math.abs(v) < 1e300 || v !== v || x === 'Infinity' ? v : toBig(x); };   // a data-need amount; past 1e300 it's written 1.23e456
 let s = null, savedAt = 0, tab = 'build', snaps = [], dirty = true, lastAch = 0, lastReached = 0, chipStage = -1, lastRate = 0;
 const shown = {};   // pane HTML currently in the DOM, to skip identical rebuilds
 
@@ -128,7 +130,7 @@ async function catchUpOffline(away) {
     await new Promise((r) => setTimeout(r));
   }
   $('#away-body').innerHTML = `<p>The page was closed for <b>${dur(away)}</b>. The Temporal tree ran your lab at <b>${pct(rule.rate)}</b> speed for up to <b>${rule.hours} hours</b>, so <b>${dur(sim)}</b> of game time passed.</p>
-    <ul><li>Compute: <b>+${flop(s.stats.computeAll - before.c)}</b></li><li>Capital: <b>${s.res.capital >= before.cap ? '+' : ''}${R.esc(num(s.res.capital - before.cap))}</b></li><li>Research: <b>+${num(Math.max(0, s.res.research - before.res))}</b></li></ul>
+    <ul><li>Compute: <b>+${flop(bSub(s.stats.computeAll, before.c))}</b></li><li>Capital: <b>${bGte(s.res.capital, before.cap) ? '+' : ''}${R.esc(num(bSub(s.res.capital, before.cap)))}</b></li><li>Research: <b>+${num(bMax(0, bSub(s.res.research, before.res)))}</b></li></ul>
     ${s.events.active ? '<p class="small">An event is waiting for your decision.</p>' : ''}
     ${awayChanges(before)}
     <p class="away-next"><span class="kicker">What next</span>${R.goal(s)}</p>`;
@@ -185,7 +187,7 @@ function drawFast() {
   for (const el of $$('[data-bar]')) { el.style.width = `${(b[el.dataset.bar] * 100).toFixed(1)}%`; el.classList.toggle('over', el.dataset.bar === 'power' && b.over); }
   for (const el of $$('[data-need]')) {
     const [cur, amt] = el.dataset.need.split(' '), [cur2, amt2] = (el.dataset.need2 ?? ' ').split(' ');
-    const can = s.res[cur] >= +amt && (!cur2 || s.res[cur2] >= +amt2);
+    const can = bGte(s.res[cur], needAmt(amt)) && (!cur2 || bGte(s.res[cur2], needAmt(amt2)));
     if (el.disabled === can) el.disabled = !can;
   }
   for (const el of $$('[data-max]')) {
@@ -332,8 +334,8 @@ function drawPanels() {
   document.body.dataset.age = String(s.age);
   if (worldAge !== s.age) { worldAge = s.age; const bd = $('#worldbd'); bd.classList.toggle('art', WORLD_ART.has(s.age)); bd.style.setProperty('--wb', WORLD_ART.has(s.age) ? `url(/assets/recursion/scenes/world-${s.age}.webp)` : 'none'); }
   updateLook(s, COSMETICS[s.cos?.skin]?.color ?? null);   // the age's colors, blended by how far through it you are; a shop skin replaces the accent
-  document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
-  lastRate = r.compute;
+  document.body.style.setProperty('--heat', Math.min(1, Math.max(0, bLog10(bAdd(1, r.compute))) / 14).toFixed(3));
+  lastRate = toNum(r.compute);   // only its order of magnitude is used (the background's depth)
   document.body.classList.toggle('walled', r.walled);
   document.body.classList.toggle('misaligned', r.misaligned);
   put('scene', R.scene(s));
@@ -346,11 +348,11 @@ function drawPanels() {
   $('#event').hidden = !ev;
   put('event', ev);
   // tabs that open as the game does
-  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: S.knowledgeTotal(s) >= 1 || s.prestige.distills > 0, fold: R.recursionOpen(s), trans: R.transOpen(s), shop: s.gen >= 1 || s.prestige.distills > 0 };
+  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: bGte(S.knowledgeTotal(s), 1) || s.prestige.distills > 0, fold: R.recursionOpen(s), trans: R.transOpen(s), shop: s.gen >= 1 || s.prestige.distills > 0 };
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
-    const T = s.trans, dot = t.dataset.tab === 'distill' ? S.knowledgePending(s) >= 1
+    const T = s.trans, dot = t.dataset.tab === 'distill' ? bGte(S.knowledgePending(s), 1)
       : t.dataset.tab === 'specialize' ? !t.hidden && S.treeReady(s)   // a node or a level you can buy
       : t.dataset.tab === 'fold' ? s.tech.includes('localmind') && S.foldGain(s) >= 1 && !T.conj
         : t.dataset.tab === 'trans' ? T.eras > 0 && T.write && !T.conj && T.active.length < Math.min(S.lawSlots(s), T.known.length) : false;   // a fold ready; a Ruleset to write
@@ -739,7 +741,7 @@ function wire() {
     else if ('wear' in d) act(S.wearSkin, d.wear);
     else if (d.act === 'respec') confirmBox('Redistribute your Knowledge?', `All ${num(S.respecRefund(s), 0)} Knowledge spent in the Computational, Intellectual, Industrial and Humanist trees comes back to spend again${s.t < 60 ? '. This run has only just started, so nothing else changes.' : ', and this run starts over in 2027 (your Knowledge progress toward the next point is kept).'} Temporal, Shard and Legacy nodes stay.`, 'Redistribute', () => { if (!act(S.respec)) { sfx.reset(); egg('respec'); } persist(); });
     else if ('distill' in d) confirmBox('Distill this model?', `You’ll gain ${num(S.knowledgePending(s), 0)} Knowledge and start over in 2027. Breakthroughs, buildings, upgrades, models, policies and resources reset.`, 'Distill', () => { if (!act(S.distill)) { sfx.reset(); toTop(); } persist(); lastAch = Math.min(lastAch, s.ach.length); });
-    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${num(S.shardGain(s) + S.overflowShards(s), 0)} Intelligence Shards${S.overflowShards(s) ? ` (${num(S.overflowShards(s), 0)} of them from unspent Knowledge)` : ''} and start over in 2027 with no Knowledge, no Ring, no settled worlds, no Dyson swarm or Matrioshka layers, and no probes or black hole. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toTop(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
+    else if ('sing' in d) confirmBox('Go through The Singularity?', `You’ll gain ${num(bAdd(S.shardGain(s), S.overflowShards(s)), 0)} Intelligence Shards${S.overflowShards(s) ? ` (${num(S.overflowShards(s), 0)} of them from unspent Knowledge)` : ''} and start over in 2027 with no Knowledge, no Ring, no settled worlds, no Dyson swarm or Matrioshka layers, and no probes or black hole. The Computational, Intellectual, Industrial and Humanist trees reset; Temporal, Expansionist, automation and achievements stay.`, 'Go through it', () => { if (!act(S.singularity)) { sfx.reset(); toTop(); toast('The Singularity. Everything starts again, faster.', 'good', 6000); } persist(); });
     else if (d.fold) confirmBox('Fold the universe?', `You’ll gain ${S.foldGain(s)} Universal Knowledge and start over in 2027 in a new universe. This one keeps running in your Multiverse, focused on ${FOCUS[d.fold].name}. Achievements, discoveries, the Fundamental tree, the Multiverse and your settings stay; everything else starts over.`, 'Fold it', () => { if (!act(S.fold, d.fold, S.keystoneChoices(s).filter((id) => !R.foldDrop.has(id)))) { R.foldDrop.clear(); sfx.reset(); toTop(); lastReached = 0; toast('The universe folds. A new one begins, and the old one keeps thinking.', 'good', 6000); persist(); } });
     else if (d.ubuy) { if (!act(S.uBuy, d.ubuy)) sfx.upgrade(); }
     else if (d.abuy) { if (!act(S.aBuy, d.abuy)) sfx.upgrade(); }
@@ -867,7 +869,7 @@ function sceneLabel(id) {
   if (id.startsWith('photo:')) return `Her photo of Age ${R.roman(+id.slice(6))}, ${AGES[+id.slice(6)].name}. Click to look closer.`;
   const B = BUILDINGS[id], n = s.b[id] ?? 0;
   if (!B) return null;
-  const r = S.rates(s), share = r.compute > 0 && r.per[id] ? ` · ${Math.max(0.1, (100 * r.per[id]) / r.compute).toFixed(r.per[id] / r.compute >= 0.1 ? 0 : 1)}% of your compute` : '';
+  const r = S.rates(s), f = toNum(bDiv(r.per[id] || 0, r.compute || 1)), share = f > 0 ? ` · ${Math.max(0.1, 100 * f).toFixed(f >= 0.1 ? 0 : 1)}% of your compute` : '';
   const what = B.kind === 'power' ? ` · ${watts(n * B.cap)}` : B.materials && !B.out ? ' · makes materials' : B.research && !B.out ? ' · does research' : share;
   return siify(`${B.name} · ${n} owned${what}.`, siFrac(s));
 }

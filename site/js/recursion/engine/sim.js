@@ -2,6 +2,7 @@
 // Math.random, Date or the DOM, so the same save plus the same commands gives the same future.
 // The page calls step(s, STEP) in fixed 100 ms steps, and the commands below for every player action.
 import { rand, pick } from './rng.js';
+import { add, sub, mul, div, pow, sqrt, cbrt, floor as bfloor, log10 as blog10, lt, lte, gt, gte, min as bmin, max as bmax, toNum, isBig, revive, cmp as cmpx } from './big.js';
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX, OC_FULL, POWER_EASE } from '../content/buildings.js';
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
@@ -94,7 +95,7 @@ function applyStart(s, id) {
   if (!st) return;
   for (const [b, n] of Object.entries(st.b ?? {})) s.b[b] = Math.max(s.b[b] ?? 0, n);
   for (const t of st.tech ?? []) if (!s.tech.includes(t)) s.tech.push(t);
-  s.res.capital += st.capital ?? 0;
+  s.res.capital = add(s.res.capital, st.capital ?? 0);
   s.gen = Math.max(s.gen, st.gen ?? 0);
 }
 
@@ -143,7 +144,7 @@ export function M(s, key) {
   if (v === undefined) {
     let st = c.mul.get(key);
     if (st === undefined) { st = mulStatic(s, key); c.mul.set(key, st); }
-    v = st * mulDyn(s, key, c.dyn); d.mul.set(key, v);
+    v = mul(st, mulDyn(s, key, c.dyn)); d.mul.set(key, v);
   }
   return v;
 }
@@ -159,16 +160,16 @@ export function A(s, key) {
   return v;
 }
 // uncached, for the tree conditions (M and A while one is being checked)
-const mulOf = (s, key) => mulStatic(s, key) * mulDyn(s, key, s.prestige.tree.filter(isDyn));
+const mulOf = (s, key) => mul(mulStatic(s, key), mulDyn(s, key, s.prestige.tree.filter(isDyn)));
 const addOf = (s, key) => addStatic(s, key) + addDyn(s, key, s.prestige.tree.filter(isDyn));
 // the nodes that depend on time or counts: a condition (when) that holds, and every syn and ramp
 function mulDyn(s, key, ids) {
   let m = 1;
   for (const id of ids) {
     const N = NODES[id];
-    if (N.when) { if (!nodeLive(s, N)) continue; const v = N.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (s.prestige.lv[id] ?? 0) : v; }
-    for (const y of N.syn ?? []) if (y.on === key) m *= 1 + y.x * synCount(s, y.per);
-    if (N.ramp?.on === key) m *= 1 + Math.min(N.ramp.max, (N.ramp.perMin * s.t) / 60);
+    if (N.when) { if (!nodeLive(s, N)) continue; const v = N.fx?.mul?.[key]; if (v !== undefined) m = mul(m, N.repeat ? pow(v, s.prestige.lv[id] ?? 0) : v); }
+    for (const y of N.syn ?? []) if (y.on === key) m = mul(m, 1 + y.x * synCount(s, y.per));
+    if (N.ramp?.on === key) m = mul(m, 1 + Math.min(N.ramp.max, (N.ramp.perMin * s.t) / 60));
   }
   return m;
 }
@@ -180,25 +181,25 @@ function addDyn(s, key, ids) {
 function mulStatic(s, key) {
   // Orbital Ring segments, in the Orbital Age only: carried into Ages I–III they made every early run
   // stronger, compute outran the data wall, and Knowledge ran away (found by the bot at hour 45)
-  let m = RING_FX[key] && s.age >= 4 ? RING_FX[key] ** s.prestige.ring : 1;
-  if (LAYER_FX[key] && s.age >= 6) m *= LAYER_FX[key] ** s.prestige.layers;   // Matrioshka layers, in the Stellar Age only, like the Ring
-  if (s.age >= 8) for (const g of s.prestige.reached) { const v = GALAXIES[g]?.fx?.[key]; if (v !== undefined) m *= v; }   // galaxies reached, in the Intergalactic Age only
-  for (const id of s.multi.tree) { const N = UNODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (s.multi.lv[id] ?? 0) : v; }   // the Universal Knowledge tree
-  if (key !== 'multi') for (const w of s.multi.worlds) { const F = FOCUS[w.focus]; if (F?.key === key) m *= 1 + F.per * uniPower(s, w); }   // folded universes lending a hand
-  m *= transMul(s, key);
-  for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
-  for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
-  for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v; }
+  let m = RING_FX[key] && s.age >= 4 ? pow(RING_FX[key], s.prestige.ring) : 1;
+  if (LAYER_FX[key] && s.age >= 6) m = mul(m, pow(LAYER_FX[key], s.prestige.layers));   // Matrioshka layers, in the Stellar Age only, like the Ring
+  if (s.age >= 8) for (const g of s.prestige.reached) { const v = GALAXIES[g]?.fx?.[key]; if (v !== undefined) m = mul(m, v); }   // galaxies reached, in the Intergalactic Age only
+  for (const id of s.multi.tree) { const N = UNODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, N.repeat ? pow(v, s.multi.lv[id] ?? 0) : v); }   // the Universal Knowledge tree
+  if (key !== 'multi') for (const w of s.multi.worlds) { const F = FOCUS[w.focus]; if (F?.key === key) m = mul(m, 1 + F.per * uniPower(s, w)); }   // folded universes lending a hand
+  m = mul(m, transMul(s, key));
+  for (const id of s.tech) { const v = TECH[id]?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, v); }
+  for (const id of s.policies) { const v = POLICIES[id]?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, v); }
+  for (const id of s.up) { const v = UPGRADES[id]?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, v); }
   for (const id of s.prestige.tree) {   // conditional nodes, syn and ramp: mulDyn
     const N = NODES[id];
     if (!N || N.when) continue;
     const v = N.fx?.mul?.[key];
-    if (v !== undefined) m *= N.repeat ? v ** (s.prestige.lv[id] ?? 0) : v;
+    if (v !== undefined) m = mul(m, N.repeat ? pow(v, s.prestige.lv[id] ?? 0) : v);
   }
-  for (const x of s.mods) if (x.key === key) m *= x.mul;
-  for (const id in s.ven ?? {}) { const v = VENTURES[id]?.fx?.mul?.[key]; if (v !== undefined) m *= v ** s.ven[id]; }
+  for (const x of s.mods) if (x.key === key) m = mul(m, x.mul);
+  for (const id in s.ven ?? {}) { const v = VENTURES[id]?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, pow(v, s.ven[id])); }
   const nAch = achCount(s);
-  for (const T of TROPHIES) if (nAch >= T.at) { const v = T.fx.mul?.[key]; if (v !== undefined) m *= v; }
+  for (const T of TROPHIES) if (nAch >= T.at) { const v = T.fx.mul?.[key]; if (v !== undefined) m = mul(m, v); }
   return m;
 }
 function addStatic(s, key) {
@@ -247,17 +248,24 @@ export const noClicking = (s) => hasNode(s, 'noClick');
 export function welcomeBack(s, away) { if (away > 0) s.flags.backUntil = s.t + Math.min(away, 1800); }
 // linear for the first KNOW_BEND points (+2% each), then with the square root, so Knowledge can't
 // feed compute that feeds Knowledge without end (the r7.0 balance)
-export const knowledgeMul = (s) => { const k = s.prestige.knowledgeAll; return 1 + KNOW_BONUS * (k <= KNOW_BEND ? k : KNOW_BEND * Math.sqrt(k / KNOW_BEND)); };
-export const shardMul = (s) => 1 + SHARD_COMPUTE * s.prestige.shardsAll;
+export const knowledgeMul = (s) => { const k = s.prestige.knowledgeAll; return add(1, mul(KNOW_BONUS, lte(k, KNOW_BEND) ? k : mul(KNOW_BEND, sqrt(div(k, KNOW_BEND))))); };
+export const shardMul = (s) => add(1, mul(SHARD_COMPUTE, s.prestige.shardsAll));
 export const achMul = (s) => 1 + ACH_BONUS * achCount(s);   // discoveries (the map's) pay nothing
 // Ages IX–X: the cosmic web and the Bekenstein Engine raise the wall too (all the universe's data, up to the
 // bound on what a region can hold): late on, the wall binds and the star ceiling doesn't (r11.1)
-export const dataWall = (s) => WALL_BASE * (1 + s.prestige.knowledgeAll) ** WALL_K * (1 + s.prestige.shardsAll) ** WALL_K * M(s, 'wall') * (s.age >= 9 ? webMul(s) : 1);
+export const dataWall = (s) => prod(WALL_BASE, pow(add(1, s.prestige.knowledgeAll), WALL_K), pow(add(1, s.prestige.shardsAll), WALL_K), M(s, 'wall'), s.age >= 9 ? webMul(s) : 1);
+// log2 of a value that may be Big (Legacy is the log of Shards: past here the layers are small again)
+const log2x = (x) => (isBig(x) ? x.log10() / Math.log10(2) : Math.log2(x));
+// a deep copy that keeps Bigs as they are (they never change; structuredClone would strip them to plain objects)
+const deepCopy = (x) => (x === null || typeof x !== 'object' || isBig(x) ? x : Array.isArray(x) ? x.map(deepCopy) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deepCopy(v)])));
+// a product of factors any of which may be Big
+// left to right, as the old a * b * c did. Fixed arity (no rest array): it runs in every building's rate, every step; a × 1 is exact
+function prod(a, b, c = 1, d = 1, e = 1, f = 1, g = 1, h = 1) { if (arguments.length > 8) throw new Error('prod: at most 8 factors'); return mul(mul(mul(mul(mul(mul(mul(a, b), c), d), e), f), g), h); }
 const age3Tech = (s) => s.tech.filter((id) => TECH[id].age === 3).length;
 // Age IV: launch windows (game time since the age began) and radiation in orbit
 export const launchOpen = (s) => s.age >= 4 && (s.t - s.ageT) % LAUNCH_EVERY < LAUNCH_OPEN;
 export const launchIn = (s) => (launchOpen(s) ? LAUNCH_OPEN - ((s.t - s.ageT) % LAUNCH_EVERY) : LAUNCH_EVERY - ((s.t - s.ageT) % LAUNCH_EVERY));
-export const repairOf = (s) => (s.b.drones ?? 0) * M(s, 'b:drones');
+export const repairOf = (s) => (s.b.drones ?? 0) * toNum(M(s, 'b:drones'));
 export const failShare = (s) => Math.min(0.9, (FAIL_BASE * M(s, 'fail')) / (1 + 0.15 * repairOf(s)));
 // Age V: light-lag, in game seconds, for a world
 const WORLD_B = COMPUTE_IDS.filter((id) => BUILDINGS[id].world);
@@ -266,41 +274,38 @@ export const settleCost = (s, w) => WORLDS[w].settle * M(s, 'settlecost') * M(s,
 // Age VI: the swarm's share of the Sun's light, and the ceiling it sets
 export const sunlight = (s) => 1 - Math.exp(-s.prestige.swarm / SWARM.k);
 // in the Cosmic Age the ceiling is the galaxy's: the star's, × (1 + systems)^GAL_EXP × breakthroughs
-export const starCap = (s) => STAR_FLOP * (STAR_FLOOR + sunlight(s)) * M(s, 'star') * (s.age >= 7 ? galMul(s) * M(s, 'galaxy') * bhMul(s) : 1) * (s.age >= 8 ? localMul(s) : 1) * (s.age >= 9 ? webMul(s) : 1);
+export const starCap = (s) => prod(STAR_FLOP * (STAR_FLOOR + sunlight(s)), M(s, 'star'), s.age >= 7 ? prod(galMul(s), M(s, 'galaxy'), bhMul(s)) : 1, s.age >= 8 ? localMul(s) : 1, s.age >= 9 ? webMul(s) : 1);
 // Ages IX–X: the cosmic web's filaments (and the taps on them), the Bekenstein Engine, and in the Last Age the stars going out
-export const webMul = (s) => FILAMENTS.ceil ** s.prestige.filaments * (1 + FILAMENTS.tap * (s.b.filtap ?? 0) * M(s, 'b:filtap') * s.prestige.filaments) * BEK.ceil ** s.prestige.bek * M(s, 'web') * (s.age >= 10 ? fadeMul(s) : 1);
+export const webMul = (s) => prod(pow(FILAMENTS.ceil, s.prestige.filaments), add(1, prod(FILAMENTS.tap * (s.b.filtap ?? 0), M(s, 'b:filtap'), s.prestige.filaments)), pow(BEK.ceil, s.prestige.bek), M(s, 'web'), s.age >= 10 ? fadeMul(s) : 1);
 export const starlightLeft = (s) => Math.max(FADE.floor, 0.5 ** (s.cosmos.dark * M(s, 'fade') / FADE.half));   // fade: Sun Tea (r12.1)
-export const fadeMul = (s) => { const f = starlightLeft(s); return f + (1 - f) * Math.min(1, FADE.ember * (s.b.ember ?? 0) * M(s, 'b:ember')); };
-export const filamentCost = (s) => (s.prestige.filaments < FILAMENTS.n ? FILAMENTS.cost * FILAMENTS.grow ** s.prestige.filaments * M(s, 'filcost') : Infinity);
-export const bekCost = (s) => (s.prestige.bek < BEK.stages.length ? BEK.cost * BEK.grow ** s.prestige.bek * M(s, 'matcost') : Infinity);
+export const fadeMul = (s) => { const f = starlightLeft(s); return f + (1 - f) * Math.min(1, FADE.ember * (s.b.ember ?? 0) * toNum(M(s, 'b:ember'))); };
+export const filamentCost = (s) => (s.prestige.filaments < FILAMENTS.n ? prod(FILAMENTS.cost, pow(FILAMENTS.grow, s.prestige.filaments), M(s, 'filcost')) : Infinity);
+export const bekCost = (s) => (s.prestige.bek < BEK.stages.length ? prod(BEK.cost, pow(BEK.grow, s.prestige.bek), M(s, 'matcost')) : Infinity);
 // entropy, % a second: the log of the compute that makes heat (Reversible Computers' share makes none)
-export const revShare = (s) => Math.min(ENT.revMax, ENT.rev * (s.b.revcomp ?? 0) * M(s, 'b:revcomp'));
+export const revShare = (s) => Math.min(ENT.revMax, ENT.rev * (s.b.revcomp ?? 0) * toNum(M(s, 'b:revcomp')));
 export function entropyRate(s, r = rates(s)) {
-  if (s.age < 9 || r.compute <= 0) return 0;
+  if (s.age < 9 || lte(r.compute, 0)) return 0;
   // r11.1: the Reversible share scales the rate itself (inside the log, 90% reversible cut it by 1/62); the
   // Demons stop at ×demonMin, so stacking them can't switch entropy off
-  return ENT.k * Math.log10(1 + r.compute) * (1 - revShare(s)) * M(s, 'entropy') * Math.max(ENT.demonMin, ENT.demon ** ((s.b.maxwell ?? 0) * M(s, 'b:maxwell'))) * (s.age >= 10 ? ENT.last : 1);
+  return ENT.k * blog10(add(1, r.compute)) * (1 - revShare(s)) * M(s, 'entropy') * Math.max(ENT.demonMin, ENT.demon ** ((s.b.maxwell ?? 0) * toNum(M(s, 'b:maxwell')))) * (s.age >= 10 ? ENT.last : 1);
 }
 // Age VIII: the Local Group. The stars of the galaxies reached, the galaxies' traits, and the relays
 export const starsReached = (s) => s.prestige.reached.reduce((a, g) => a + GALAXIES[g].stars, 0);
-export const localMul = (s) => (1 + starsReached(s) / GALAXY) ** LG_EXP * M(s, 'local') * (1 + RELAY_CEIL * (s.b.relay ?? 0) * M(s, 'b:relay') * s.prestige.reached.length);
+export const localMul = (s) => prod((1 + starsReached(s) / GALAXY) ** LG_EXP, M(s, 'local'), add(1, prod(RELAY_CEIL * (s.b.relay ?? 0), M(s, 'b:relay'), s.prestige.reached.length)));
 export const travelOf = (s, g) => GALAXIES[g].travel * M(s, 'travel') / (1 + YARD_TRAVEL * (s.b.shipyard ?? 0));
-export const shipCost = (s) => SHIP.cost * SHIP.grow ** (s.prestige.ships.length + s.prestige.reached.length) * M(s, 'shipcost') * M(s, 'matcost');
+export const shipCost = (s) => prod(SHIP.cost, pow(SHIP.grow, s.prestige.ships.length + s.prestige.reached.length), M(s, 'shipcost'), M(s, 'matcost'));
 // Age VII: the galaxy the probes hold, and the black hole's Hawking power
 export const galMul = (s) => (1 + s.prestige.systems) ** GAL_EXP;
 export const hawking = (s) => (s.prestige.bh > 0 ? Math.min(100, (BH.seed / s.prestige.bh) ** 2) : 0);
 export const bhLife = (s) => (s.prestige.bh > 0 ? (s.prestige.bh ** 3 - 1) / (3 * BH.evap) : 0);   // seconds until it's under mass 1, unfed
 export const probeRate = (s) => PROBE.r * M(s, 'probe') * (1 + HIVE_PROBE * (s.b.starhive ?? 0));
-export const bhMul = (s) => 1 + BH.ceil * (s.b.bhcore ?? 0) * hawking(s) * M(s, 'b:bhcore');   // Black-hole Computers' headroom
+export const bhMul = (s) => add(1, mul(BH.ceil * (s.b.bhcore ?? 0) * hawking(s), M(s, 'b:bhcore')));   // Black-hole Computers' headroom
 export const legacyMul = (s) => 1 + LEGACY_SHARDS * s.prestige.legacyAll;
 export const robotDiscount = (s) => 1 / (1 + 0.1 * Math.log10(1 + s.res.robots));
 
 // ── rates: everything per second, derived from the state
-// a building's share, kept finite: when the multipliers pass what a double can hold, Infinity × 0 is NaN and
-// Infinity / Infinity (the data wall) is NaN, and NaN spreads to every amount (Eric's save, 2026-12-24: 0 FLOP at
-// +∞ FLOP/s). Capped at a hundredth of the ceiling, so forty buildings still sum under it. A stopgap until the
-// amounts can go past 1e308
-const share = (x) => (x <= HUGE / 100 ? x : x !== x ? 0 : HUGE / 100);
+// the economy's amounts (compute, research, capital, materials) and the multipliers on them are plain numbers under
+// 1e300 and Bigs past it (engine/big.js, docs/RECURSION-BIG-NUMBERS.md), so they go through add/mul/… here
 export function rates(s) {
   const drawMul = M(s, 'draw');
   let draw = 0, cap = BASE_CAPACITY;
@@ -310,7 +315,7 @@ export function rates(s) {
   const oc = draw > 0 && cap > draw ? 1 + OC_MAX * Math.min(1, (cap - draw) / draw / OC_FULL) : 1;   // overclock
   const regulated = s.trust < REGULATED;
   const aligned = s.age >= 3 && s.align >= ALIGNED, misaligned = s.age >= 3 && s.align < MISALIGNED;
-  const global = M(s, 'compute') * MODEL_COMPUTE(s.gen) * knowledgeMul(s) * shardMul(s) * achMul(s) * (regulated ? 0.75 : 1) * (misaligned ? 0.6 : 1);
+  const global = prod(M(s, 'compute'), MODEL_COMPUTE(s.gen), knowledgeMul(s), shardMul(s), achMul(s), regulated ? 0.75 : 1, misaligned ? 0.6 : 1);
   let compute = 0, research = 0, robots = 0, oversee = 0, strain = 0, materials = 0;
   const uptime = 1 - failShare(s);
   const per = {}, sun = sunlight(s);
@@ -321,67 +326,67 @@ export function rates(s) {
     // small gear runs off the wall socket; orbit has sunlight and radiation; in The Dark Theorem oversight runs off the
     // old grid (no power plants meant no oversight, so Alignment never reached 60 and Age IV was out of reach)
     const B = BUILDINGS[id], k = B.orbital ? uptime : B.align && conjIs(s, 'dark') ? 1 : B.draw ? eff * oc : 1;
-    const each = M(s, 'b:' + id) * tierMul(n, s);
+    const each = mul(M(s, 'b:' + id), tierMul(n, s));
     if (B.world) n = s.lagN[id] ?? 0;   // light-lag: only what has arrived counts
-    per[id] = n * B.out * each * k * global * (B.grows && s.age >= 3 ? grow : 1) * (id === 'foundry' ? foundry : 1) * (B.sun ? sun : 1);
-    per[id] = share(per[id]);
-    compute += per[id];
-    research += share(n * (B.research ?? 0) * each * k * global);
+    // in the same order as ever, so a game under 1e300 rounds exactly as it always has
+    per[id] = prod(n * B.out, each, k, global, B.grows && s.age >= 3 ? grow : 1, id === 'foundry' ? foundry : 1, B.sun ? sun : 1);
+    compute = add(compute, per[id]);
+    research = add(research, prod(n * (B.research ?? 0), each, k, global));
     robots += n * (B.robots ?? 0) * k;
-    oversee += n * (B.align ?? 0) * M(s, 'b:' + id) * k;
+    oversee += toNum(prod(n * (B.align ?? 0), M(s, 'b:' + id), k));   // feeds a log: a plain number is plenty
     strain += n * (B.strain ?? 0);
-    materials += n * (B.materials ?? 0) * each * k;
+    materials = add(materials, prod(n * (B.materials ?? 0), each, k));
   }
-  materials *= M(s, 'materials');
+  materials = mul(materials, M(s, 'materials'));
   // the data wall: past it, more hardware helps less and less. Knowledge (and a few choices) push it out,
   // which is what makes a reset worth it: the next run gets further before it hits.
-  const raw = compute, wall = dataWall(s);
-  if (raw > wall) {
-    compute = wall * (raw / wall) ** WALL_EXP;
-    const f = compute / raw;
-    for (const id in per) per[id] *= f;
-    research *= f;   // the wall slows the labs' science too
+  const raw = compute, wall = dataWall(s), walled = gt(raw, wall);
+  if (walled) {
+    compute = mul(wall, pow(div(raw, wall), WALL_EXP));
+    const f = div(compute, raw);
+    for (const id in per) per[id] = mul(per[id], f);
+    research = mul(research, f);   // the wall slows the labs' science too
   }
   // the Stellar Age: the star is the ceiling. Compute eases toward what the captured light can run;
   // well under it nothing changes, past it only collectors and layers help
   let star = Infinity;
-  if (s.age >= 6 && compute > 0) {
+  if (s.age >= 6 && gt(compute, 0)) {
     star = starCap(s);
-    const f = (star * -Math.expm1(-compute / star)) / compute;   // expm1: far under the ceiling, 1 − e^(−x) would round to 0
-    compute *= f; for (const id in per) per[id] *= f;
+    const f = div(mul(star, -Math.expm1(-toNum(div(compute, star)))), compute);   // expm1: far under the ceiling, 1 − e^(−x) would round to 0
+    compute = mul(compute, f); for (const id in per) per[id] = mul(per[id], f);
   }
-  const starBound = s.age >= 6 && compute >= 0.6 * star;
+  const starBound = s.age >= 6 && gte(compute, mul(star, 0.6));
   // r12.2, layer 6: the laptop inside takes its share and sends back its echo, past the wall and the stars
   // (what it computes isn't yours to cap)
   const io = innerFlow(s);
-  if (io !== 1) { compute *= io; for (const id in per) per[id] *= io; }
+  if (io !== 1) { compute = mul(compute, io); for (const id in per) per[id] = mul(per[id], io); }
   // r13: the long dark: nothing computes but a flicker
   if (s.cosmos.after && !s.cosmos.after.until) { compute = 0; for (const id in per) per[id] = 0; }
-  research = (research + MODEL_RESEARCH(s.gen)) * M(s, 'research') * (aligned ? 1.5 : 1);
+  research = prod(add(research, MODEL_RESEARCH(s.gen)), M(s, 'research'), aligned ? 1.5 : 1);
   robots *= M(s, 'robots');
   // displacement (Age II on): how much of the workforce the machines now do
   const W = (s.b.lab ?? 0) + 3 * (s.b.factory ?? 0) + 2 * (s.b.agicloud ?? 0) + 2 * (s.b.fab ?? 0) + 0.25 * (s.b.agents ?? 0) + 0.002 * s.res.robots
     + 3 * (s.b.sicluster ?? 0) + 4 * (s.b.foundry ?? 0) + 6 * (s.b.arcology ?? 0) + (s.b.theorem ?? 0);
   const disp = s.age >= 2 ? 100 * (1 - Math.exp((-W * M(s, 'disp')) / 60)) : 0;
   const unrest = disp > 30 && s.trust < 40;
-  const capital = MODEL_CAPITAL(s.gen) * M(s, 'capital') * (s.trust >= 60 ? 1 + (s.trust - 60) / 100 : 1) * (unrest ? 0.7 : 1);
+  const capital = prod(MODEL_CAPITAL(s.gen), M(s, 'capital'), (s.trust >= 60 ? 1 + (s.trust - 60) / 100 : 1) * (unrest ? 0.7 : 1));
   const gasPenalty = Math.min(GAS_TRUST_CAP, -BUILDINGS.gas.trust * (s.b.gas ?? 0));
   const trustTarget = clamp(s.trustBase + A(s, 'trust') - gasPenalty - disp * 0.5 * M(s, 'dispTrust') - (misaligned ? 10 : 0), Math.max(0, A(s, 'trustFloor')), 100);
   // alignment (Age III on): oversight pulls it up, the self-improving machines pull it down
   const alignTarget = s.age >= 3 ? clamp(s.alignBase + A(s, 'align') + 12 * Math.log2(1 + oversee) - 10 * Math.log2(1 + strain), 0, 100) : 50;
-  const click = (M(s, 'click') * knowledgeMul(s) * shardMul(s) + A(s, 'clickShare') * compute) * M(s, 'clickAll');
-  return { compute, raw, wall, walled: raw > wall, capital, research, robots, draw, cap, eff, oc, per, regulated, unrest, disp, trustTarget, click, gasPenalty, alignTarget, aligned, misaligned, oversee, strain, materials, uptime, star, starBound };
+  const click = mul(add(prod(M(s, 'click'), knowledgeMul(s), shardMul(s)), mul(A(s, 'clickShare'), compute)), M(s, 'clickAll'));
+  return { compute, raw, wall, walled, capital, research, robots, draw, cap, eff, oc, per, regulated, unrest, disp, trustTarget, click, gasPenalty, alignTarget, aligned, misaligned, oversee, strain, materials, uptime, star, starBound };
 }
 
 // ── the tick
 export function step(s, dt = STEP) {
   const r = rates(s);
   s.disp = r.disp;
-  addCompute(s, r.compute * dt);
-  s.res.capital = plus(s.res.capital, r.capital * dt);
-  s.res.research = plus(s.res.research, r.research * dt);
-  s.res.robots = plus(s.res.robots, r.robots * dt);
-  s.res.materials = plus(s.res.materials, r.materials * dt);
+  addCompute(s, mul(r.compute, dt));
+  s.res.capital = add(s.res.capital, mul(r.capital, dt));
+  s.res.research = add(s.res.research, mul(r.research, dt));
+  s.res.robots += r.robots * dt;
+  s.res.materials = add(s.res.materials, mul(r.materials, dt));
   for (const id of WORLD_B) if (s.b[id] || s.lagN[id]) { const n = s.b[id] ?? 0, L = s.lagN[id] ?? 0; s.lagN[id] = Math.abs(n - L) < 1e-3 ? n : L + (n - L) * (1 - Math.exp(-dt / lagOf(s, BUILDINGS[id].world))); }
   s.trust = clamp(s.trust + (r.trustTarget - s.trust) * (1 - Math.exp(-dt / 30)), 0, 100);
   s.align = clamp(s.align + (r.alignTarget - s.align) * (1 - Math.exp(-dt / 30)), 0, 100);
@@ -391,7 +396,6 @@ export function step(s, dt = STEP) {
   if (s.multi.worlds.length) trickle(s, dt);
   s.t += dt; s.playT += dt; s.acc += dt;
   while (s.acc >= 1) { s.acc -= 1; second(s, r); }
-  for (const k of RES_KEYS) { const x = s.res[k]; if (!(x <= HUGE)) s.res[k] = x !== x ? 0 : HUGE; }   // a spark's or click's lump past the ceiling
 }
 // run a stretch of game time (offline catch-up, tests); 1-second steps past the first few seconds
 export function advance(s, seconds, dt = 1) {
@@ -405,7 +409,7 @@ function cosmic(s, r, dt) {
   if (N > 0 && N < GALAXY) P.systems = Math.min(GALAXY, GALAXY / (1 + (GALAXY / N - 1) * Math.exp(-probeRate(s) * dt)));
   if (P.bh > 0) {
     P.bh -= (BH.evap * M(s, 'bhDecay') / P.bh ** 2) * dt;
-    if (P.bh < 1) { P.bh = 0; addCompute(s, r.compute * BH.flash); s.stats.pops = (s.stats.pops ?? 0) + 1; }
+    if (P.bh < 1) { P.bh = 0; addCompute(s, mul(r.compute, BH.flash)); s.stats.pops = (s.stats.pops ?? 0) + 1; }
   }
 }
 // Ages IX–X, each tick: entropy rises; in the Last Age the dark grows, and the hour under 99% is counted
@@ -471,32 +475,33 @@ export const harmoniesOn = (T) => HARMONY_IDS.filter((h) => HARMONIES[h].laws.ev
 export function transMul(s, key) {
   const T = s.trans, act = T.conj?.daily ? T.conj.daily.laws : T.active;   // a Daily Conjecture: today's three Laws, not your Ruleset
   let m = 1;
-  for (const id of act) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m *= v; }
-  for (const h of harmoniesOn({ active: act })) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m *= v; }
-  if (key === 'axGain' && T.inner?.tree.includes('k_warm')) m *= KNODES.k_warm.fx.axGain;   // layer 6: warm crumbs
-  if (key === 'star' && T.lights) m *= darkStar(T.lights);   // r13: the Last Lights
+  for (const id of act) { const v = LAWS[id]?.fx.mul[key]; if (v !== undefined) m = mul(m, v); }
+  for (const h of harmoniesOn({ active: act })) { const v = HARMONIES[h].fx.mul[key]; if (v !== undefined) m = mul(m, v); }
+  if (key === 'axGain' && T.inner?.tree.includes('k_warm')) m = mul(m, KNODES.k_warm.fx.axGain);   // layer 6: warm crumbs
+  if (key === 'star' && T.lights) m = mul(m, darkStar(T.lights));   // r13: the Last Lights
   // layer 6: feeding the laptop costs Axioms, ×(1 − share ÷ 2). (The balance run: late on your own loop waits on
   // the Last Age's hour, not on compute, so a compute price alone cost nothing and 50% always won.)
-  if (key === 'axGain' && T.inner?.share > 0 && (T.depth ?? 0) >= 1) m *= 1 - T.inner.share * INNER.axCost;
-  for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m *= N.repeat ? v ** (T.lv[id] ?? 0) : v; }
-  for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m *= v; }
+  if (key === 'axGain' && T.inner?.share > 0 && (T.depth ?? 0) >= 1) m = mul(m, 1 - T.inner.share * INNER.axCost);
+  for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, N.repeat ? pow(v, T.lv[id] ?? 0) : v); }
+  for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m = mul(m, v); }
   const ends = T.endings ?? [];   // r12.1: Grandma's recipes, one for each ending seen, and the cookbook for all eight
-  for (const e of ends) { const v = RECIPES[e]?.fx.mul[key]; if (v !== undefined) m *= v; }
-  if (ends.length >= 8 && COOKBOOK.fx.mul[key] !== undefined) m *= COOKBOOK.fx.mul[key];
-  if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m *= v; if (key === 'wall' && T.tree.includes('a_conj')) m *= ANODES.a_conj.conjWall; if (key === 'compute' && T.conj.tier > T_TIERS) m *= 0.5 ** (T.conj.tier - T_TIERS); }   // past tier V (a Recursion deeper): harder each tier
+  for (const e of ends) { const v = RECIPES[e]?.fx.mul[key]; if (v !== undefined) m = mul(m, v); }
+  if (ends.length >= 8 && COOKBOOK.fx.mul[key] !== undefined) m = mul(m, COOKBOOK.fx.mul[key]);
+  if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m = mul(m, v); if (key === 'wall' && T.tree.includes('a_conj')) m = mul(m, ANODES.a_conj.conjWall); if (key === 'compute' && T.conj.tier > T_TIERS) m = mul(m, pow(0.5, T.conj.tier - T_TIERS)); }   // past tier V (a Recursion deeper): harder each tier
   return m;
 }
 // ── every bonus you have, by where it comes from (Eric: "on the record page ... every single bonus you have grouped
 // as needed ... and a total for each category"). The same walk as mulStatic, mulDyn, addStatic, addDyn and transMul,
 // writing down each source as it goes; a category marked core: true is one M() and A() include, so the product of
 // the core totals for a key is M(s, key) (a test holds it to that). The rest multiply on top, where the rates use them.
+const powB = pow;   // bonusBook has its own pow, for a whole set of effects
 const ROMAN_ = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export function bonusBook(s) {
   const P = s.prestige, U = s.multi, T = s.trans, out = [];
   const cat = (id, name, icon, core, note = '') => { const c = { id, name, icon, core, note, items: [] }; out.push(c); return c; };
   const item = (c, name, mul = {}, add = {}, note = '') => { if (Object.keys(mul).length || Object.keys(add).length) c.items.push({ name, mul, add, note }); };
-  const pow = (o, n) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v ** n]));
-  const times = (o, n) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v * n]));
+  const pow = (o, n) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, powB(v, n)]));
+  const times = (o, n) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, mul(v, n)]));
   const nAch = achCount(s);
   // outside M(): the rates multiply these in themselves
   const ach = cat('ach', 'Achievements', '🏆', false);
@@ -504,8 +509,8 @@ export function bonusBook(s) {
   const tro = cat('trophies', 'The trophy shelf', '🏅', true);
   for (const X of TROPHIES) if (nAch >= X.at) item(tro, `${X.at} achievements: ${X.desc}`, X.fx.mul, X.fx.add);
   const pre = cat('prestige', 'Knowledge and Shards', '📚', false, 'Earned for good by distilling and Singularities.');
-  item(pre, 'Knowledge earned', { compute: knowledgeMul(s), click: knowledgeMul(s), wall: (1 + P.knowledgeAll) ** WALL_K });
-  if (P.shardsAll) item(pre, 'Shards earned', { compute: shardMul(s), click: shardMul(s), wall: (1 + P.shardsAll) ** WALL_K });
+  item(pre, 'Knowledge earned', { compute: knowledgeMul(s), click: knowledgeMul(s), wall: powB(add(1, P.knowledgeAll), WALL_K) });
+  if (P.shardsAll) item(pre, 'Shards earned', { compute: shardMul(s), click: shardMul(s), wall: powB(add(1, P.shardsAll), WALL_K) });
   const run = cat('run', 'This run', '🧪', false, 'Your model and your lab’s standing right now.');
   item(run, `Model generation ${s.gen}`, { compute: MODEL_COMPUTE(s.gen) });
   const aligned = s.age >= 3 && s.align >= ALIGNED, misaligned = s.age >= 3 && s.align < MISALIGNED;
@@ -529,7 +534,7 @@ export function bonusBook(s) {
     const N = NODES[id]; if (!N) continue;
     const lv = N.repeat ? P.lv[id] ?? 0 : 1, live = !N.when || nodeLive(s, N), name = `${N.name}${N.repeat ? ` · level ${lv}` : ''}`;
     const mul = {}, add = {};
-    if (live) { for (const [k, v] of Object.entries(N.fx?.mul ?? {})) mul[k] = N.repeat ? v ** lv : v; for (const [k, v] of Object.entries(N.fx?.add ?? {})) add[k] = v * lv; }
+    if (live) { for (const [k, v] of Object.entries(N.fx?.mul ?? {})) mul[k] = N.repeat ? powB(v, lv) : v; for (const [k, v] of Object.entries(N.fx?.add ?? {})) add[k] = v * lv; }
     if (live) for (const y of N.syn ?? []) mul[y.on] = (mul[y.on] ?? 1) * (1 + y.x * synCount(s, y.per));
     if (live && N.ramp) mul[N.ramp.on] = (mul[N.ramp.on] ?? 1) * (1 + Math.min(N.ramp.max, (N.ramp.perMin * s.t) / 60));
     item(tree, name, mul, add, N.when ? (live ? 'its condition holds now' : '') : '');
@@ -563,12 +568,12 @@ export function bonusBook(s) {
     const cj = cat('conj', 'The Conjecture you’re in', '🧩', true, 'Its rule, while you’re inside it.');
     const m = { ...(THEOREM_FX[T.conj.id] ?? {}) };
     if (T.tree.includes('a_conj') && m.wall === undefined) m.wall = ANODES.a_conj.conjWall; else if (T.tree.includes('a_conj')) m.wall *= ANODES.a_conj.conjWall;
-    if (T.conj.tier > T_TIERS) m.compute = (m.compute ?? 1) * 0.5 ** (T.conj.tier - T_TIERS);
+    if (T.conj.tier > T_TIERS) m.compute = (m.compute ?? 1) * powB(0.5, T.conj.tier - T_TIERS);
     item(cj, `${THEOREMS[T.conj.id]?.name ?? 'Today’s Conjecture'}, tier ${ROMAN_[T.conj.tier] ?? T.conj.tier}`, m);
   }
   for (const c of out) {
     c.mul = {}; c.add = {};
-    for (const it of c.items) { for (const [k, v] of Object.entries(it.mul)) c.mul[k] = (c.mul[k] ?? 1) * v; for (const [k, v] of Object.entries(it.add)) c.add[k] = (c.add[k] ?? 0) + v; }
+    for (const it of c.items) { for (const [k, v] of Object.entries(it.mul)) c.mul[k] = mul(c.mul[k] ?? 1, v); for (const [k, v] of Object.entries(it.add)) c.add[k] = (c.add[k] ?? 0) + v; }
   }
   return out.filter((c) => c.items.length);
 }
@@ -623,19 +628,23 @@ function arrive(s) {
   for (const sh of P.ships.filter((x) => x.at <= s.playT)) { P.reached.push(sh.g); }
   P.ships = P.ships.filter((x) => x.at > s.playT);
 }
-// the ceiling: no amount goes past 1e300. Late-game multipliers grow a run's research by hundreds of orders of
-// magnitude, and past ~1.8e308 a double is Infinity, then Infinity minus a cost is NaN, which the save refuses
-// (Eric's 2026-12-24 save: research reached 1.16e308 and the next second made it NaN). A step that would make NaN
-// keeps the old amount
-export const HUGE = 1e300;
-const plus = (v, d) => { const n = v + d; return n !== n ? v : n > HUGE ? HUGE : n; };
-function addCompute(s, x) { s.res.compute = plus(s.res.compute, x); s.stats.computeRun = plus(s.stats.computeRun, x); s.stats.computeAll = plus(s.stats.computeAll, x); s.stats.computeCycle = plus(s.stats.computeCycle, x); }
-// a save written before the ceiling may hold Infinity (stored as null by JSON, like NaN). Loading mends it: a
-// resource or counter that isn't a number becomes 0, one past the ceiling becomes the ceiling
+// compute made: the amount and its three counters. Past 1e300 they're Bigs (engine/big.js); before that (2026-12-24)
+// research overflowed to Infinity, then NaN, on Eric's overnight save
+function addCompute(s, x) { s.res.compute = add(s.res.compute, x); s.stats.computeRun = add(s.stats.computeRun, x); s.stats.computeAll = add(s.stats.computeAll, x); s.stats.computeCycle = add(s.stats.computeCycle, x); }
+// a save written in the days of the 1e300 cap may hold Infinity or NaN (both stored as null by JSON). Loading mends
+// it: a resource or counter that isn't a number becomes 0
+// It also brings back the Bigs a save holds as strings (engine/big.js: a value past 1e300 is saved as "1.23e456"):
+// the amounts, the counters, Knowledge and Shards, and each past run's gain
 const RES_KEYS = ['compute', 'capital', 'research', 'robots', 'materials'], STAT_KEYS = ['computeAll', 'computeRun', 'computeCycle', 'bestRate'];
+const PRE_KEYS = ['knowledge', 'knowledgeAll', 'shards', 'shardsAll'];
 export function mendNumbers(s) {
-  const fix = (o, keys) => { if (o && typeof o === 'object') for (const k of keys) if (k in o) { const x = o[k]; o[k] = typeof x !== 'number' || x !== x ? 0 : x > HUGE ? HUGE : x; } };
-  fix(s?.res, RES_KEYS); fix(s?.stats, STAT_KEYS); fix(s?.trans?.conj?.held?.res, RES_KEYS); fix(s?.trans?.conj?.held?.stats, STAT_KEYS);
+  const fix = (o, keys) => { if (o && typeof o === 'object') for (const k of keys) if (k in o) { const x = revive(o[k]); o[k] = isBig(x) ? x : typeof x !== 'number' || !Number.isFinite(x) ? 0 : x; } };
+  for (const u of [s, s?.trans?.conj?.held]) {
+    if (!u || typeof u !== 'object') continue;
+    fix(u.res, RES_KEYS); fix(u.stats, STAT_KEYS); fix(u.prestige, PRE_KEYS);
+    if (u.stats && 'knowEver' in u.stats) u.stats.knowEver = revive(u.stats.knowEver);
+    if (Array.isArray(u.stats?.runs)) for (const r of u.stats.runs) if (r && typeof r === 'object') r.gain = revive(r.gain);
+  }
   // the Records chart's points: a point whose rate overflowed is dropped, and the reset counters it compares mend to 0
   for (const st of [s?.stats, s?.trans?.conj?.held?.stats]) {
     if (!st || typeof st !== 'object') continue;
@@ -683,7 +692,7 @@ function history(s, r) {
   st.histC = now;
   const H = (st.hist ??= []);
   if (!H.length || s.playT - H.at(-1)[0] >= HIST_EVERY) {
-    const lg = Math.log10(Math.max(1, r.compute));
+    const lg = blog10(bmax(1, r.compute));
     if (Number.isFinite(lg)) H.push([t, Math.round(lg * 100) / 100, s.age]);   // an overflowed rate leaves a gap, not a bad point
     if (H.length > 400) st.hist = H.filter((_, i) => i >= 200 || i % 2 === 0);
   }
@@ -703,7 +712,7 @@ function second(s, r) {
   if (drift) s.trustBase = clamp(s.trustBase - drift / 60, 0, 100);
   if (r.walled) s.flags.walled = true;
   if (s.mods.some((m) => m.until >= 0 && m.until <= s.t)) s.mods = s.mods.filter((m) => m.until < 0 || m.until > s.t);
-  s.stats.bestRate = Math.max(s.stats.bestRate, r.compute);
+  s.stats.bestRate = bmax(s.stats.bestRate, r.compute);
   if (s.trans.conj && conjCheck(s)) return;   // a Conjecture ended: the universe set aside is back, untouched this second
   if (s.cosmos.entropy >= ENT.max && !s.cosmos.after) { heatDeath(s); return; }
   sparks(s);
@@ -734,15 +743,15 @@ export function catchSpark(s) {
   const r = rates(s), x = rand(s.rng);
   let kind, gain = 0;   // how much was gained (insight: compute, eureka: research)
   if (x < 0.45) {
-    gain = Math.min(s.res.compute * 0.15, r.compute * 900) + 13;
+    gain = add(bmin(mul(s.res.compute, 0.15), mul(r.compute, 900)), 13);
     addCompute(s, gain); kind = 'insight';
   } else if (x < 0.8) {
     s.mods.push({ key: 'compute', mul: 7, until: s.t + 77 }); kind = 'overclock';
   } else if (x < 0.93 || s.gen < 1) {
     s.mods.push({ key: 'clickAll', mul: 77, until: s.t + 13 }); kind = 'storm';
   } else {
-    gain = r.research * 600 + 10;
-    s.res.research += gain; kind = 'eureka';
+    gain = add(mul(r.research, 600), 10);
+    s.res.research = add(s.res.research, gain); kind = 'eureka';
   }
   return { kind, gain };
 }
@@ -753,9 +762,9 @@ export function grandmaCookie(s) {
   const r = rates(s), x = rand(s.rng);
   let kind, gain = 0;
   if (x < 0.35) { s.mods.push({ key: 'clickAll', mul: 10, until: s.t + 30 }); kind = 'sugar'; }
-  else if (x < 0.65) { gain = Math.min(s.res.compute * 0.1, r.compute * 600) + 13; addCompute(s, gain); kind = 'batch'; }
+  else if (x < 0.65) { gain = add(bmin(mul(s.res.compute, 0.1), mul(r.compute, 600)), 13); addCompute(s, gain); kind = 'batch'; }
   else if (x < 0.85) { s.mods.push({ key: 'compute', mul: 3, until: s.t + 120 }); kind = 'milk'; }
-  else { gain = r.research * 300 + 10; s.res.research += gain; kind = 'advice'; }
+  else { gain = add(mul(r.research, 300), 10); s.res.research = add(s.res.research, gain); kind = 'advice'; }
   return { kind, gain };
 }
 
@@ -776,9 +785,9 @@ export function dailyBatch(s, kind, today) {
   s.stats.daily = today; s.stats.dailies = (s.stats.dailies ?? 0) + 1;
   const r = rates(s);
   let gain = 0;
-  if (kind === 'tray') { gain = Math.min(s.res.compute * 0.3, r.compute * 1800) + 13; addCompute(s, gain); }
+  if (kind === 'tray') { gain = add(bmin(mul(s.res.compute, 0.3), mul(r.compute, 1800)), 13); addCompute(s, gain); }
   else if (kind === 'oven') s.mods.push({ key: 'compute', mul: 7, until: s.t + 154 });
-  else { gain = r.research * 1200 + 10; s.res.research += gain; }
+  else { gain = add(mul(r.research, 1200), 10); s.res.research = add(s.res.research, gain); }
   return { kind, gain };
 }
 
@@ -878,8 +887,8 @@ export function choose(s, i) {
   const dt_ = fx.trust < 0 ? fx.trust * M(s, 'trustLoss') : fx.trust;   // Calm hands halves what an answer costs in trust
   if (dt_) { s.trustBase = clamp(s.trustBase + dt_, 0, 100); s.trust = clamp(s.trust + dt_, 0, 100); }
   if (fx.align) { s.alignBase = clamp(s.alignBase + fx.align, 0, 100); s.align = clamp(s.align + fx.align, 0, 100); }
-  for (const [k, f] of Object.entries(fx.lose ?? {})) s.res[k] *= 1 - f;
-  for (const [k, secs] of Object.entries(fx.gain ?? {})) { const x = r[k] * secs; if (k === 'compute') addCompute(s, x); else s.res[k] += x; }
+  for (const [k, f] of Object.entries(fx.lose ?? {})) s.res[k] = mul(s.res[k], 1 - f);
+  for (const [k, secs] of Object.entries(fx.gain ?? {})) { const x = mul(r[k], secs); if (k === 'compute') addCompute(s, x); else s.res[k] = add(s.res[k], x); }
   for (const m of fx.mods ?? []) s.mods.push({ key: m.key, mul: m.mul, until: m.dur ? s.t + m.dur : -1 });
   if (fx.policy && !s.policies.includes(fx.policy)) s.policies.push(fx.policy);
   s.events.done.push(id);
@@ -899,13 +908,13 @@ export const conjForbids = (s, id) => (conjIs(s, 'grandma') && BUILDINGS[id].kin
 export const powerEase = (s) => Math.max(POWER_EASE.floor, POWER_EASE.perAge ** (Math.max(s.age, s.stats.maxAge ?? 1) - 1));
 export function buildingCost(s, id, count = s.b[id] ?? 0) {
   const B = BUILDINGS[id];
-  return B.cost * (conjIs(s, 'hotel') ? (GROWTH * 1.5) : GROWTH) ** count * (B.kind === 'power' ? M(s, 'powercost') * powerEase(s) : M(s, 'build') * robotDiscount(s))
-    * (B.orbital ? M(s, 'orbcost') * (launchOpen(s) ? 0.5 : 1) : 1) * M(s, 'cost:' + id);
+  return prod(B.cost, pow(conjIs(s, 'hotel') ? (GROWTH * 1.5) : GROWTH, count), B.kind === 'power' ? mul(M(s, 'powercost'), powerEase(s)) : mul(M(s, 'build'), robotDiscount(s)),
+    B.orbital ? mul(M(s, 'orbcost'), launchOpen(s) ? 0.5 : 1) : 1, M(s, 'cost:' + id));
 }
 export const currencyOf = (id) => (BUILDINGS[id].kind === 'power' ? 'capital' : 'compute');
 // the cost of the next n of a building (prices rise GROWTH× each)
 export const growthOf = (s) => (conjIs(s, 'hotel') ? GROWTH * 1.5 : GROWTH);
-export const bulkCost = (s, id, n) => { const g = growthOf(s); return buildingCost(s, id) * (g ** n - 1) / (g - 1) * (n >= 10 ? M(s, 'bulk') : 1); };
+export const bulkCost = (s, id, n) => { const g = growthOf(s); return mul(div(mul(buildingCost(s, id), sub(pow(g, n), 1)), g - 1), n >= 10 ? M(s, 'bulk') : 1); };
 // how many you can afford right now
 // r11.1 (Eric: "shouldn't max buy... max?"): as many as you can afford. buy() used to refuse more than 1,000
 // at once, an old guard, as "Not enough."; the price is one formula, so the only limit left is a save's own
@@ -913,10 +922,10 @@ export const bulkCost = (s, id, n) => { const g = growthOf(s); return buildingCo
 export const MAX_OWN = 1e6;
 export function maxAfford(s, id) {
   const c = buildingCost(s, id), have = s.res[currencyOf(id)];
-  if (!(have >= c)) return 0;
-  const g = growthOf(s), room = MAX_OWN - (s.b[id] ?? 0);
-  let n = Math.min(room, Math.floor(Math.log(1 + (have * (g - 1)) / c) / Math.log(g)));
-  while (n > 1 && bulkCost(s, id, n) > have) n--;
+  if (!gte(have, c)) return 0;
+  const g = growthOf(s), room = MAX_OWN - (s.b[id] ?? 0), x = div(mul(have, g - 1), c);
+  let n = Math.min(room, Math.floor((isBig(x) ? blog10(x) * Math.LN10 : Math.log(1 + x)) / Math.log(g)));
+  while (n > 1 && gt(bulkCost(s, id, n), have)) n--;
   return Math.max(1, n);
 }
 // buy n (a number, or 'max' for as many as you can afford). All or nothing.
@@ -928,8 +937,8 @@ export function buy(s, id, n = 1) {
   if (!Number.isInteger(n) || n < 1) return 'Not enough.';
   if ((s.b[id] ?? 0) + n > MAX_OWN) return 'At most a million of one building.';
   const cost = bulkCost(s, id, n), cur = currencyOf(id);
-  if (s.res[cur] < cost) return 'Not enough.';
-  s.res[cur] = Math.max(0, s.res[cur] - cost);
+  if (lt(s.res[cur], cost)) return 'Not enough.';
+  s.res[cur] = bmax(0, sub(s.res[cur], cost));
   s.b[id] = (s.b[id] ?? 0) + n;
   s.stats.streak = 0; s.stats.bought += n;
   return null;
@@ -940,8 +949,8 @@ export const shelf = (s) => UPGRADE_IDS.filter((id) => upgradeShown(s, id)).sort
 export function buyUpgrade(s, id) {
   if (!upgradeShown(s, id)) return s.up.includes(id) ? 'Owned.' : 'Not available yet.';
   const c = UPGRADES[id].cost;
-  if (s.res.compute < c) return 'Not enough compute.';
-  s.res.compute -= c;
+  if (lt(s.res.compute, c)) return 'Not enough compute.';
+  s.res.compute = sub(s.res.compute, c);
   s.up.push(id);
   s.stats.streak = 0;
   return null;
@@ -952,32 +961,32 @@ export const clicksOff = (s) => hasNode(s, 'noClick') || conjIs(s, 'uncomputable
 // save stuck before r11.1 frees itself. And when the Machine reset the run (a Great Migration leaves nothing built
 // and no compute): hands off, nobody comes to click it awake, so a run it started sat in Age I for good
 const machineOn = (s) => s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj;
-function unstick(s) { if ((clicksOff(s) || (machineOn(s) && s.res.compute <= 0)) && !Object.values(s.b).some((n) => n > 0)) s.b.oldlaptop = 1; }
+function unstick(s) { if ((clicksOff(s) || (machineOn(s) && lte(s.res.compute, 0))) && !Object.values(s.b).some((n) => n > 0)) s.b.oldlaptop = 1; }
 export function click(s) {
   if (clicksOff(s)) return 0;
   const r = rates(s);
   let v = r.click;
   // the trees: critical clicks (×10), fast clicks stacking (combo), clicks that also do research
   const crit = A(s, 'clickCrit');
-  if (crit > 0 && rand(s.rng) < crit) { v *= 10; s.stats.crits = (s.stats.crits ?? 0) + 1; }
+  if (crit > 0 && rand(s.rng) < crit) { v = mul(v, 10); s.stats.crits = (s.stats.crits ?? 0) + 1; }
   const combo = A(s, 'combo');
   if (combo > 0) {
     s.flags.combo = s.playT - (s.flags.comboT ?? -1) <= 0.5 ? (s.flags.combo ?? 0) + 1 : 0;
     s.flags.comboT = s.playT;
-    v *= 1 + Math.min(2, combo * s.flags.combo);
+    v = mul(v, 1 + Math.min(2, combo * s.flags.combo));
   }
-  s.res.research += A(s, 'clickResearch') * r.research;
+  s.res.research = add(s.res.research, mul(A(s, 'clickResearch'), r.research));
   addCompute(s, v);
   s.stats.clicks++; s.stats.clicksRun++; s.stats.streak++;
   return v;
 }
 // a breakthrough's research price (the trees' tech key; Eureka makes the next one free)
-export const techCost = (s, id) => (s.flags.freeTech ? 0 : TECH[id].cost * M(s, 'tech'));
-export const trainCost = (s) => TRAIN_BASE * TRAIN_GROWTH ** s.gen * M(s, 'train');
+export const techCost = (s, id) => (s.flags.freeTech ? 0 : mul(TECH[id].cost, M(s, 'tech')));
+export const trainCost = (s) => prod(TRAIN_BASE, pow(TRAIN_GROWTH, s.gen), M(s, 'train'));
 export function train(s) {
   const c = trainCost(s);
-  if (s.res.compute < c) return 'Not enough compute.';
-  s.res.compute -= c;
+  if (lt(s.res.compute, c)) return 'Not enough compute.';
+  s.res.compute = sub(s.res.compute, c);
   s.gen++;
   s.stats.streak = 0;
   return null;
@@ -986,8 +995,8 @@ export function research(s, id) {
   const why = techNeed(s, id);
   if (why) return why;
   const T = TECH[id], c = techCost(s, id);
-  if (s.res.research < c || s.res.capital < (T.capital ?? 0)) return 'Not enough.';
-  s.res.research -= c; s.res.capital -= T.capital ?? 0;
+  if (lt(s.res.research, c) || lt(s.res.capital, T.capital ?? 0)) return 'Not enough.';
+  s.res.research = sub(s.res.research, c); s.res.capital = sub(s.res.capital, T.capital ?? 0);
   s.flags.freeTech = c === 0 ? false : s.flags.freeTech;
   s.tech.push(id);
   if (A(s, 'eureka') > 0 && rand(s.rng) < A(s, 'eureka')) s.flags.freeTech = true;
@@ -1009,8 +1018,8 @@ export function buildRing(s) {
   if (s.age < 4) return 'Opens in the Orbital Age.';
   if (s.prestige.ring >= RING.length) return 'The Ring is complete.';
   const c = ringCost(s);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   s.prestige.ring++;
   if (s.prestige.ring >= RING.length) s.won = true;   // the Age IV goal
   return null;
@@ -1022,19 +1031,19 @@ export function settle(s, w) {
   if (s.settled.includes(w)) return 'Already settled.';
   if (conjIs(s, 'lonely')) return 'The Lonely Earth: no worlds may be settled.';
   const c = settleCost(s, w);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   s.settled.push(w);
   return null;
 }
 // ── Age VI: the Dyson swarm (collectors, endless) and the Matrioshka layers (four), built with materials.
 // Both stay through distillations and go with The Singularity, like the Ring and the worlds.
-export const swarmCost = (s) => SWARM.cost * SWARM.grow ** s.prestige.swarm * M(s, 'swarmcost') * M(s, 'matcost');
+export const swarmCost = (s) => prod(SWARM.cost, pow(SWARM.grow, s.prestige.swarm), M(s, 'swarmcost'), M(s, 'matcost'));
 export function launchSwarm(s) {
   if (s.age < 6) return 'Opens in the Stellar Age.';
   const c = swarmCost(s);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   s.prestige.swarm++;
   return null;
 }
@@ -1043,8 +1052,8 @@ export function buildLayer(s) {
   if (s.age < 6) return 'Opens in the Stellar Age.';
   if (s.prestige.layers >= LAYERS.length) return 'All four layers are built.';
   const c = layerCost(s);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   s.prestige.layers++;
   return null;
 }
@@ -1056,8 +1065,8 @@ export function sendShip(s, g) {
   const P = s.prestige;
   if (P.reached.includes(g) || P.ships.some((x) => x.g === g)) return 'A ship is already on its way.';
   const c = shipCost(s);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   const d = travelOf(s, g);
   P.ships.push({ g, at: s.playT + d, d });
   return null;
@@ -1068,8 +1077,8 @@ export function wireFilament(s) {
   if (s.age < 9) return 'Opens in the Universal Age.';
   if (s.prestige.filaments >= FILAMENTS.n) return 'Every filament is wired.';
   const c = filamentCost(s);
-  if (s.res.compute < c) return 'Not enough compute.';
-  s.res.compute -= c;
+  if (lt(s.res.compute, c)) return 'Not enough compute.';
+  s.res.compute = sub(s.res.compute, c);
   s.prestige.filaments++;
   return null;
 }
@@ -1077,17 +1086,17 @@ export function buildBek(s) {
   if (s.age < 9) return 'Opens in the Universal Age.';
   if (s.prestige.bek >= BEK.stages.length) return 'The Engine is complete.';
   const c = bekCost(s);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   s.prestige.bek++;
   return null;
 }
-export const probeCost = (s) => PROBE.cost * PROBE.grow ** s.prestige.probes * M(s, 'matcost');
+export const probeCost = (s) => prod(PROBE.cost, pow(PROBE.grow, s.prestige.probes), M(s, 'matcost'));
 export function launchProbe(s) {
   if (s.age < 7) return 'Opens in the Cosmic Age.';
   const c = probeCost(s);
-  if (s.res.materials < c) return 'Not enough materials.';
-  s.res.materials -= c;
+  if (lt(s.res.materials, c)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, c);
   s.prestige.probes++;
   s.prestige.systems = Math.min(GALAXY, s.prestige.systems + 1);
   return null;
@@ -1095,43 +1104,43 @@ export function launchProbe(s) {
 export function makeBlackHole(s) {
   if (s.age < 7) return 'Opens in the Cosmic Age.';
   if (s.prestige.bh > 0) return 'You already have one.';
-  if (s.res.materials < BH.make) return 'Not enough materials.';
-  s.res.materials -= BH.make;
+  if (lt(s.res.materials, BH.make)) return 'Not enough materials.';
+  s.res.materials = sub(s.res.materials, BH.make);
   s.prestige.bh = BH.seed;
   return null;
 }
-export const feedCost = (s, r = rates(s)) => Math.max(1, r.compute) * BH.feedSec;
+export const feedCost = (s, r = rates(s)) => mul(bmax(1, r.compute), BH.feedSec);
 export function feedBlackHole(s, r) {
   if (!(s.prestige.bh > 0)) return 'Make a black hole first.';
   if (s.prestige.bh + 1 > BH.max) return 'It’s as big as it can usefully get.';
   const c = feedCost(s, r);
-  if (s.res.compute < c) return 'Not enough compute.';
-  s.res.compute -= c;
+  if (lt(s.res.compute, c)) return 'Not enough compute.';
+  s.res.compute = sub(s.res.compute, c);
   s.prestige.bh += 1;
   return null;
 }
 export const ackWon = (s) => { s.flags.wonSeen = true; return null; };
 
 // ── prestige layer 1: Model Distillation
-export const knowGain = (s) => M(s, 'know') * (1 + A(s, 'knowDepth')) * 1.1 ** (s.b.archive ?? 0);
-export const knowledgeTotal = (s) => Math.floor(Math.cbrt(s.stats.computeCycle / KNOW_DIV) * knowGain(s) + 1e-9);
+export const knowGain = (s) => prod(M(s, 'know'), 1 + A(s, 'knowDepth'), pow(1.1, s.b.archive ?? 0));
+export const knowledgeTotal = (s) => bfloor(add(mul(cbrt(div(s.stats.computeCycle, KNOW_DIV)), knowGain(s)), 1e-9));
 // progress toward the next Knowledge point (0–1, even in points), and points per second at this compute rate.
 // behind: how far this cycle's total is under what's already been earned (the × can be lower than at the last
 // distill: Compound interest grows with each breakthrough and starts over), which must be made up first
 export function knowProgress(s, rate) {
-  const cc = s.stats.computeCycle, x = Math.cbrt(cc / KNOW_DIV) * knowGain(s);
-  const behind = Math.max(0, s.prestige.knowledgeAll - Math.floor(x + 1e-9));
-  return { x, behind, frac: x - Math.floor(x + 1e-9), perSec: cc > 0 ? (knowGain(s) / 3) * Math.cbrt(1 / KNOW_DIV) * cc ** (-2 / 3) * rate : 0 };
+  const cc = s.stats.computeCycle, x = mul(cbrt(div(cc, KNOW_DIV)), knowGain(s));
+  const behind = bmax(0, sub(s.prestige.knowledgeAll, bfloor(add(x, 1e-9))));
+  return { x, behind, frac: isBig(x) ? 0 : x - Math.floor(x + 1e-9), perSec: gt(cc, 0) ? prod(div(knowGain(s), 3), Math.cbrt(1 / KNOW_DIV), pow(cc, -2 / 3), rate) : 0 };
 }
-export const knowledgePending = (s) => Math.max(0, knowledgeTotal(s) - s.prestige.knowledgeAll);
+export const knowledgePending = (s) => bmax(0, sub(knowledgeTotal(s), s.prestige.knowledgeAll));
 export function distill(s) {
   if (s.cosmos.after) return 'Nothing distills in the dark.';
   if (conjIs(s, 'austerity')) return 'The Austerity Theorem: no distilling.';
   const k = knowledgePending(s);
-  if (k < DISTILL_MIN) return 'Nothing to distill yet.';
+  if (lt(k, DISTILL_MIN)) return 'Nothing to distill yet.';
   const P = s.prestige;
-  s.stats.knowEver = knowEver(s) + k;
-  P.knowledge += k; P.knowledgeAll += k; P.distills++;
+  s.stats.knowEver = add(knowEver(s), k);
+  P.knowledge = add(P.knowledge, k); P.knowledgeAll = add(P.knowledgeAll, k); P.distills++;
   s.trans.write = false;   // the Ruleset is set once the first run of a universe is distilled
   s.stats.runs.push({ t: Math.round(s.t), gain: k, gen: s.gen, age: s.age });
   if (s.stats.runs.length > 20) s.stats.runs.shift();
@@ -1141,18 +1150,18 @@ export function distill(s) {
 // ── prestige layer 2: The Singularity. Needs Superintelligence this run. Resets Knowledge and the
 // layer-1 trees too (the Temporal and Expansionist trees stay), for Intelligence Shards.
 // Orbital Ring segments built this run raise the Shards (a reason to reach orbit before the Singularity)
-export const shardGain = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledgeAll / SHARD_DIV) * (1 + RING_SHARDS * s.prestige.ring) * legacyMul(s) * M(s, 'shardGain')) : 0);
+export const shardGain = (s) => (has(s, 'asi') ? bfloor(prod(sqrt(div(s.prestige.knowledgeAll, SHARD_DIV)), 1 + RING_SHARDS * s.prestige.ring, legacyMul(s), M(s, 'shardGain'))) : 0);
 // Temporal nodes stay, except the ones marked resets (they add compute: kept, they'd boost every short run after a reset)
 const kept = (id) => (NODES[id].tree === 'temporal' && !NODES[id].resets) || NODES[id].cur === 'shards' || NODES[id].cur === 'legacy';
 // unspent Knowledge at a Singularity isn't lost: √ of it, as Shards (r7.0, B3)
-export const overflowShards = (s) => (has(s, 'asi') ? Math.floor(Math.sqrt(s.prestige.knowledge / OVERFLOW_DIV)) : 0);
+export const overflowShards = (s) => (has(s, 'asi') ? bfloor(sqrt(div(s.prestige.knowledge, OVERFLOW_DIV))) : 0);
 export function singularity(s) {
   if (s.cosmos.after) return 'Not in the dark.';
-  const g = shardGain(s) + overflowShards(s);
+  const g = add(shardGain(s), overflowShards(s));
   if (!has(s, 'asi')) return 'Needs Superintelligence first.';
-  if (g < 1) return 'Not enough Knowledge earned yet.';
+  if (lt(g, 1)) return 'Not enough Knowledge earned yet.';
   const P = s.prestige;
-  P.shards += g; P.shardsAll += g; P.sings++;
+  P.shards = add(P.shards, g); P.shardsAll = add(P.shardsAll, g); P.sings++;
   const stay = (id) => kept(id) || s.multi.keys.includes(id);   // and keystones kept from a fold
   remember(P, stay);
   P.tree = P.tree.filter(stay);
@@ -1173,7 +1182,7 @@ function keepThrough(s) {
 // ── prestige layer 3: The Great Migration. Needs The Solar Mind this run. Resets what a Singularity
 // does, and also Shards, the Expansionist tree and the Ring, for Legacy. Legacy grows with the log of
 // the Shards earned, so the Shard snowball of one era is worth a steady few Legacy, not a runaway.
-export const legacyGain = (s) => (has(s, 'solarmind') ? Math.floor(Math.log2(1 + s.prestige.shardsAll / LEGACY_DIV) * (1 + LAYER_LEGACY * s.prestige.layers) * M(s, 'legacyGain')) : 0);
+export const legacyGain = (s) => (has(s, 'solarmind') ? Math.floor(log2x(add(1, div(s.prestige.shardsAll, LEGACY_DIV))) * (1 + LAYER_LEGACY * s.prestige.layers) * toNum(M(s, 'legacyGain'))) : 0);
 // what Auto-specialize rebuys: everything you've owned that a reset took away, in the order you first bought
 // it, at the most levels you've had. Merged, not replaced (r11.1): a Singularity after a Migration used to
 // overwrite the memory while the Shard nodes were still unbought, and they were never rebought (Eric); a fold
@@ -1323,7 +1332,7 @@ export const innerCrumbs = (s) => Math.floor(INNER.crumbs * (1 + s.trans.inner.r
 // running: fed, open, and not waiting out a Conjecture
 export const innerRuns = (s) => { const I = s.trans?.inner; return !!I && I.share > 0 && innerOpen(s) && (!s.trans.conj || I.tree.includes('k_key')); };
 export function innerFlow(s) { return innerRuns(s) ? (1 - s.trans.inner.share) * innerEcho(s) : 1; }
-export const innerRate = (s, r) => (innerRuns(s) && s.trans.inner.age < 10 ? Math.log10(1 + Math.max(0, r.compute)) * s.trans.inner.share * INNER.feed * innerSpeed(s) : 0);
+export const innerRate = (s, r) => (innerRuns(s) && s.trans.inner.age < 10 ? blog10(add(1, bmax(0, r.compute))) * s.trans.inner.share * INNER.feed * innerSpeed(s) : 0);
 function innerTick(s, r) {
   const I = s.trans.inner;
   if (!innerRuns(s)) return;
@@ -1492,7 +1501,7 @@ export function startConj(s, id, daily = null) {
   const why = daily ? null : theoremNeed(s, id);
   if (why) return why;
   const T = s.trans, held = {};
-  for (const k in s) if (!CONJ_KEEP.has(k)) held[k] = structuredClone(s[k]);
+  for (const k in s) if (!CONJ_KEEP.has(k)) held[k] = deepCopy(s[k]);
   const fresh = newState(((s.seed ^ Math.imul(0x51ed27, 1 + Object.keys(T.theorems).length + 31 * T.eras + id.length)) >>> 0) || 1);
   const legacy = s.prestige.tree.filter((n) => NODES[n]?.cur === 'legacy'), lv = Object.fromEntries(Object.entries(s.prestige.lv).filter(([n]) => legacy.includes(n)));
   adopt(s, fresh, CONJ_KEEP);
@@ -1579,7 +1588,9 @@ export const nodeLevel = (s, id) => (NODES[id]?.repeat ? s.prestige.lv[id] ?? 0 
 // a repeatable's price also grows with its layer's resets (r7.0, B3): Knowledge levels with each Singularity,
 // Shard levels with each Migration, Legacy levels with each fold (r9.0), so a late pile still buys a few levels, not fifteen
 export const resetPrice = (s, id) => { const N = NODES[id]; return !N.repeat ? 1 : N.cur === 'legacy' ? 1 + RESET_PRICE.legacy * s.multi.folds : N.cur === 'shards' ? 1 + RESET_PRICE.shards * s.prestige.migrations : 1 + RESET_PRICE.knowledge * s.prestige.sings; };
-export const nodeCost = (s, id) => Math.ceil(NODES[id].cost * (NODES[id].repeat ? NODES[id].repeat ** nodeLevel(s, id) * resetPrice(s, id) : 1));
+export const nodeCost = (s, id) => ceilx(mul(NODES[id].cost, NODES[id].repeat ? mul(pow(NODES[id].repeat, nodeLevel(s, id)), resetPrice(s, id)) : 1));
+// Math.ceil, for a value that may be Big (a Big has no fraction worth rounding)
+const ceilx = (x) => (isBig(x) ? x : Math.ceil(x));
 export function nodeNeed(s, id) {
   const n = NODES[id];
   if (!n) return 'Unknown.';
@@ -1589,7 +1600,7 @@ export function nodeNeed(s, id) {
   if (n.any && !n.any.some((a) => own.includes(a))) return `Needs ${n.any.map((a) => NODES[a].name).join(' or ')} first.`;
   const lock = lockedBy(id, own);
   if (lock) return `You chose ${NODES[lock].name}; it’s one or the other (redistribute to switch).`;
-  if (s.prestige[n.cur ?? 'knowledge'] < nodeCost(s, id)) return { shards: 'Not enough Shards.', legacy: 'Not enough Legacy.' }[n.cur] ?? 'Not enough Knowledge.';
+  if (lt(s.prestige[n.cur ?? 'knowledge'], nodeCost(s, id))) return { shards: 'Not enough Shards.', legacy: 'Not enough Legacy.' }[n.cur] ?? 'Not enough Knowledge.';
   return null;
 }
 const REPEAT_IDS = NODE_IDS.filter((id) => NODES[id].repeat);
@@ -1598,7 +1609,7 @@ export const treeReady = (s) => NODE_IDS.some((id) => !nodeNeed(s, id));
 export function treeBuy(s, id) {
   const why = nodeNeed(s, id);
   if (why) return why;
-  s.prestige[NODES[id].cur ?? 'knowledge'] -= nodeCost(s, id);
+  { const cur = NODES[id].cur ?? 'knowledge'; s.prestige[cur] = sub(s.prestige[cur], nodeCost(s, id)); }
   const fresh = !s.prestige.tree.includes(id);
   if (fresh) { s.prestige.tree.push(id); applyStart(s, id); }
   if (NODES[id].repeat) s.prestige.lv[id] = (s.prestige.lv[id] ?? 0) + 1;
@@ -1611,15 +1622,15 @@ export function treeBuy(s, id) {
 // Singularity, so its Knowledge may come from an earlier cycle).
 const granted = (s, id) => s.multi.keys.includes(id) || s.prestige.tree.some((o) => NODES[o]?.grant?.includes(id));   // kept keystones were free too
 const refundable = (s, id, cur = 'knowledge') => !granted(s, id) && (cur === 'knowledge' ? !kept(id) : NODES[id].cur === cur);
-const paid = (id, lv) => { const N = NODES[id]; if (!N.repeat) return N.cost; let t = 0; for (let l = 0; l < lv; l++) t += Math.ceil(N.cost * N.repeat ** l); return t; };
-export const respecRefund = (s, cur = 'knowledge') => s.prestige.tree.filter((id) => refundable(s, id, cur)).reduce((a, id) => a + paid(id, s.prestige.lv[id] ?? 0), 0);
+const paid = (id, lv) => { const N = NODES[id]; if (!N.repeat) return N.cost; let t = 0; for (let l = 0; l < lv; l++) t = add(t, ceilx(mul(N.cost, pow(N.repeat, l)))); return t; };
+export const respecRefund = (s, cur = 'knowledge') => s.prestige.tree.filter((id) => refundable(s, id, cur)).reduce((a, id) => add(a, paid(id, s.prestige.lv[id] ?? 0)), 0);
 // cur: which tree's currency comes back ('knowledge', 'shards' or 'legacy'); the others' nodes stay
 export function respec(s, cur = 'knowledge') {
   if (!['knowledge', 'shards', 'legacy'].includes(cur)) return 'No such tree.';
   const k = respecRefund(s, cur);
-  if (k < 1) return { shards: 'No Shards spent to take back.', legacy: 'No Legacy spent to take back.' }[cur] ?? 'No Knowledge spent to take back.';
+  if (lt(k, 1)) return { shards: 'No Shards spent to take back.', legacy: 'No Legacy spent to take back.' }[cur] ?? 'No Knowledge spent to take back.';
   const P = s.prestige, back = new Set(P.tree.filter((id) => refundable(s, id, cur)));
-  P[cur] += k;
+  P[cur] = add(P[cur], k);
   P.tree = P.tree.filter((id) => !back.has(id));
   P.lv = Object.fromEntries(Object.entries(P.lv).filter(([id]) => !back.has(id)));
   resetRun(s);
@@ -1631,13 +1642,13 @@ export function treeRefund(s) {
   const was = (id, lv) => { const N = NODES[id], c = +OLD_COSTS[id]; if (!N.repeat) return c; let t = 0; for (let l = 0; l < lv; l++) t += Math.ceil(c * N.repeat ** l); return t; };
   let back = 0;
   for (const id of s.prestige.tree) if (OLD_COSTS[id] !== undefined && !s.prestige.tree.some((o) => NODES[o]?.grant?.includes(id))) back += was(id, s.prestige.lv[id] ?? 0) - paid(id, s.prestige.lv[id] ?? 0);
-  s.prestige.knowledge += Math.max(0, back);
+  s.prestige.knowledge = add(s.prestige.knowledge, Math.max(0, back));
   s.stats.treeV = 2;
   return back;
 }
 // ── the shop: ventures (this run) and cosmetics (forever), bought with capital
 export const ventureLevel = (s, id) => s.ven?.[id] ?? 0;
-export const ventureCost = (s, id) => VENTURES[id].cost * VENTURES[id].grow ** ventureLevel(s, id);
+export const ventureCost = (s, id) => mul(VENTURES[id].cost, pow(VENTURES[id].grow, ventureLevel(s, id)));
 // Auto-invest: the shop's ventures, with capital nothing more pressing needs. Power comes first (nothing at
 // all while draw is over 90% of capacity), then the capital price of the next breakthrough that costs capital
 // once its research is a quarter there and you have half its price, then auto-power's share this second (while it still wants spare capacity). What's left is spare; a venture
@@ -1647,23 +1658,23 @@ export function shopHold(s, r = rates(s)) {
   const short = r.draw > 0.9 * r.cap;
   // a breakthrough is saved for only once you have half its price: a far-off one (Fully reusable rockets'
   // $5T, with $788B in hand) would otherwise hold back every dollar for hours (Eric)
-  const next = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && s.res.research >= 0.25 * techCost(s, id)).sort((a, b) => TECH[a].capital - TECH[b].capital)[0] ?? null;
-  const tech = next && s.res.capital >= 0.5 * TECH[next].capital ? next : null, later = tech ? null : next;
-  const held = tech ? Math.min(s.res.capital, TECH[tech].capital) : 0;
+  const next = TECH_IDS.filter((id) => TECH[id].capital && !techNeed(s, id) && gte(s.res.research, mul(0.25, techCost(s, id)))).sort((a, b) => TECH[a].capital - TECH[b].capital)[0] ?? null;
+  const tech = next && gte(s.res.capital, 0.5 * TECH[next].capital) ? next : null, later = tech ? null : next;
+  const held = tech ? bmin(s.res.capital, TECH[tech].capital) : 0;
   // Auto-power's share, only while it still wants spare capacity
   const growing = s.auto.power && autoOpen(s, 'power') && r.draw > 0 && r.cap < r.draw * (1 + Math.min(OC_FULL, autoNum(s, 'powerSpare') / 100));
-  const power = growing ? Math.min(s.res.capital - held, s.res.capital * autoNum(s, 'powerBudget') / 100) : 0;
-  return { short, tech, later, held, power, spare: short ? 0 : Math.max(0, s.res.capital - held - power) };
+  const power = growing ? bmin(sub(s.res.capital, held), div(mul(s.res.capital, autoNum(s, 'powerBudget')), 100)) : 0;
+  return { short, tech, later, held, power, spare: short ? 0 : bmax(0, sub(sub(s.res.capital, held), power)) };
 }
 export const shopSpare = (s, r = rates(s)) => shopHold(s, r).spare;
 export const nextVenture = (s) => VENTURE_IDS.filter((id) => !(VENTURES[id].max && ventureLevel(s, id) >= VENTURES[id].max) && !(id === 'bakesale' && clicksOff(s)))
-  .sort((a, b) => ventureCost(s, a) - ventureCost(s, b))[0] ?? null;
+  .sort((a, b) => cmpx(ventureCost(s, a), ventureCost(s, b)))[0] ?? null;
 export function shopAuto(s, r = rates(s)) {
-  let budget = shopSpare(s, r) * autoNum(s, 'shopAt') / 100;
+  let budget = div(mul(shopSpare(s, r), autoNum(s, 'shopAt')), 100);
   for (let i = 0; i < 10; i++) {
     const id = nextVenture(s), c = id && ventureCost(s, id);
-    if (!id || c > budget || buyVenture(s, id)) break;
-    budget -= c;
+    if (!id || gt(c, budget) || buyVenture(s, id)) break;
+    budget = sub(budget, c);
   }
 }
 export function buyVenture(s, id) {
@@ -1671,8 +1682,8 @@ export function buyVenture(s, id) {
   if (!V) return 'Unknown.';
   if (V.max && ventureLevel(s, id) >= V.max) return 'Maxed out.';
   const c = ventureCost(s, id);
-  if (s.res.capital < c) return 'Not enough capital.';
-  s.res.capital -= c;
+  if (lt(s.res.capital, c)) return 'Not enough capital.';
+  s.res.capital = sub(s.res.capital, c);
   s.ven ??= {};
   s.ven[id] = ventureLevel(s, id) + 1;
   return null;
@@ -1745,8 +1756,8 @@ export function offlineRule(s) {
 // existed start from what keeps their unlocked automation unlocked.
 // the highest age reached in any run (saves from before it existed: what their records show)
 export const maxAge = (s) => Math.max(s.age, s.stats.maxAge ?? 0, ...s.stats.runs.map((r) => r.age), s.prestige.sings ? 3 : 1, s.prestige.ring ? 4 : 1, s.prestige.migrations || s.settled.length ? 5 : 1, s.prestige.swarm || s.prestige.layers ? 6 : 1, s.prestige.probes || s.prestige.systems ? 7 : 1, s.prestige.ships.length || s.prestige.reached.length ? 8 : 1);
-export const knowEver = (s) => s.stats.knowEver ?? Math.max(s.prestige.knowledgeAll, ...AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).map((a) => a.know), 0);
-export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (s.multi.folds > 0 || (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : knowEver(s) >= a.know * M(s, 'autoAt:' + key))); };   // after a fold, all of it
+export const knowEver = (s) => s.stats.knowEver ?? AUTOMATION.filter((a) => a.know && s.prestige.distills >= a.at).reduce((m, a) => bmax(m, a.know), bmax(s.prestige.knowledgeAll, 0));
+export const autoOpen = (s, key) => { const a = AUTOMATION.find((x) => x.key === key); return !!a && (s.multi.folds > 0 || (a.mig ? s.prestige.migrations >= a.mig : a.sing ? s.prestige.sings >= a.sing : gte(knowEver(s), mul(a.know, M(s, 'autoAt:' + key))))); };   // after a fold, all of it
 // the automations' number settings: [min, max, default]. reserve and distillAt are in every save; the rest
 // came later and are optional in a save (missing means the default), so no save version changed for them.
 export const AUTO_NUMS = { reserve: [0, 90, 0], distillAt: [0.1, 100, 2], powerSpare: [0, 50, 50], powerBudget: [1, 100, 10], trainAt: [1, 100, 100], upAt: [1, 100, 10], researchAt: [0, 100, 30], shopAt: [1, 100, 25] };
@@ -1792,8 +1803,8 @@ export function setAuto(s, key, val) {
 // stays the least gain to wait for. Hands off with the Machine on, 90 min from Eric's save: 2 Great Migrations
 // and 30 Singularities, against none and 15 at a flat 2x and one and 23 at a flat 10x
 export function pastPeak(s, k = knowledgePending(s), r = rates(s)) {
-  const all = Math.max(1, s.prestige.knowledgeAll), now = knowProgress(s, r.compute).perSec / (all + k);
-  return now < Math.log1p(k / all) / Math.max(1, s.t);
+  const all = bmax(1, s.prestige.knowledgeAll), now = toNum(div(knowProgress(s, r.compute).perSec, add(all, k)));
+  return now < Math.log1p(toNum(div(k, all))) / Math.max(1, s.t);
 }
 // the infrastructure that adds the most compute per unit of cost (what auto-buy and the bot pick)
 // (catch-up speed, 2026-12-23: this ran up to 50 times a game-second and computed every rate each time without using
@@ -1806,9 +1817,9 @@ export function bestBuy(s) {
     // alignment: oversight is bought by need (oversightNeeded), and the machines that strain it wait while it's low
     if (B.align || B.repair || (B.strain && s.align < 55)) continue;
     const out = B.out * (B.grows ? 4 : 1) * (B.sun ? sunlight(s) : 1);
-    const m = M(s, 'b:' + id), gain = out * m * tierMul(n + 1, s) * (n + 1) - out * m * tierMul(n, s) * n + (B.research ?? 0) * 50 * m;   // the same sums as before, bit for bit
-    const v = gain / buildingCost(s, id);
-    if (v > bestV) { bestV = v; best = id; }
+    const m = M(s, 'b:' + id), gain = add(sub(prod(out, m, tierMul(n + 1, s), n + 1), prod(out, m, tierMul(n, s), n)), mul((B.research ?? 0) * 50, m));   // the same sums as before, bit for bit
+    const v = div(gain, buildingCost(s, id));
+    if (gt(v, bestV)) { bestV = v; best = id; }
   }
   return best;
 }
@@ -1821,8 +1832,8 @@ export function bestMaterials(s) {
   for (const id of COMPUTE_IDS) {
     const B = BUILDINGS[id];
     if (!B.materials || !buildingOpen(s, id)) continue;
-    const v = (B.materials * M(s, 'b:' + id)) / buildingCost(s, id);
-    if (v > bestV) { bestV = v; best = id; }
+    const v = div(mul(B.materials, M(s, 'b:' + id)), buildingCost(s, id));
+    if (gt(v, bestV)) { bestV = v; best = id; }
   }
   return best;
 }
@@ -1836,8 +1847,8 @@ export function bestResearchB(s) {
   for (const id of COMPUTE_IDS) {
     const B = BUILDINGS[id];
     if (!B.research || B.out || id === 'simciv' || !buildingOpen(s, id)) continue;
-    const v = (B.research * M(s, 'b:' + id)) / buildingCost(s, id);
-    if (v > bestV) { bestV = v; best = id; }
+    const v = div(mul(B.research, M(s, 'b:' + id)), buildingCost(s, id));
+    if (gt(v, bestV)) { bestV = v; best = id; }
   }
   return best;
 }
@@ -1847,22 +1858,22 @@ export const dronesNeeded = (s) => s.age >= 4 && buildingOpen(s, 'drones') && (s
 // the power plant to buy next: among those you can afford, the best MW per dollar, but a plant within 2× of
 // that value that adds more MW wins (a 2 MW grid contract at the best rate can't keep up with late-game draw)
 export function bestPower(s, allowGas = false, budget = Infinity) {
-  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && (id !== 'gas' || allowGas) && buildingCost(s, id) <= budget);
-  const val = (id) => BUILDINGS[id].cap / buildingCost(s, id), top = Math.max(0, ...ok.map(val));
+  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && (id !== 'gas' || allowGas) && lte(buildingCost(s, id), budget));
+  const val = (id) => div(BUILDINGS[id].cap, buildingCost(s, id)), top = ok.reduce((m, id) => bmax(m, val(id)), 0);
   let best = null;
-  for (const id of ok) if (val(id) >= top / 2 && (!best || BUILDINGS[id].cap > BUILDINGS[best].cap)) best = id;
+  for (const id of ok) if (gte(val(id), div(top, 2)) && (!best || BUILDINGS[id].cap > BUILDINGS[best].cap)) best = id;
   return best;
 }
 // auto-power's pick: the plant you can afford with the fewest dollars per MW (prices rise 15% a purchase, so
 // this spreads across kinds by itself). When that plant is small next to what's wanted (more than 25 of
 // it), a bigger one within 1.5× of its price per MW wins instead.
 export function cheapestPower(s, budget, wantMW = 0, allowGas = false) {
-  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && (id !== 'gas' || allowGas) && buildingCost(s, id) <= budget);
+  const ok = POWER_IDS.filter((id) => buildingOpen(s, id) && (id !== 'gas' || allowGas) && lte(buildingCost(s, id), budget));
   if (!ok.length) return null;
-  const per = (id) => buildingCost(s, id) / BUILDINGS[id].cap;
-  const best = ok.reduce((a, b) => (per(b) < per(a) ? b : a));
+  const per = (id) => div(buildingCost(s, id), BUILDINGS[id].cap);
+  const best = ok.reduce((a, b) => (lt(per(b), per(a)) ? b : a));
   if (wantMW <= 25 * BUILDINGS[best].cap) return best;
-  return ok.filter((id) => per(id) <= 1.5 * per(best)).reduce((a, b) => (BUILDINGS[b].cap > BUILDINGS[a].cap ? b : a));
+  return ok.filter((id) => lte(per(id), mul(1.5, per(best)))).reduce((a, b) => (BUILDINGS[b].cap > BUILDINGS[a].cap ? b : a));
 }
 // auto-power buys gas turbines only while public trust would still settle above 60 (where the capital bonus
 // starts) with the gas penalty at its full cap. Turbines can't be sold and displacement keeps climbing through
@@ -1881,28 +1892,28 @@ export function cosmicAuto(s, r = rates(s)) {
   if (!(s.prestige.bh > 0)) makeBlackHole(s);
   for (let i = 0; i < 5 && s.prestige.bh > 0 && s.prestige.bh < 2.5; i++) if (feedBlackHole(s, r)) break;
   // the first three probes before the black hole (they're cheap and seeds count most early), then all you can
-  for (let i = 0; i < 20 && (s.prestige.bh > 0 || s.prestige.probes < 3) && s.res.materials >= probeCost(s); i++) launchProbe(s);
+  for (let i = 0; i < 20 && (s.prestige.bh > 0 || s.prestige.probes < 3) && gte(s.res.materials, probeCost(s)); i++) launchProbe(s);
 }
 // Age VII buildings work on the ceiling and the galaxy, not output, so auto-buy (and the bot) buys them by
 // price: up to five of each a second while one costs under 5% of your compute
 // Age VIII auto (Auto-colonize, and the bot): a ship to the nearest galaxy not yet reached or on its way
 export const nextGalaxy = (s) => GALAXY_IDS.filter((g) => !s.prestige.reached.includes(g) && !s.prestige.ships.some((x) => x.g === g)).sort((a, b) => GALAXIES[a].travel - GALAXIES[b].travel)[0];
 export function localAuto(s) {
-  for (let i = 0; i < 3; i++) { const g = nextGalaxy(s); if (!g || s.res.materials < shipCost(s) || sendShip(s, g)) break; }
+  for (let i = 0; i < 3; i++) { const g = nextGalaxy(s); if (!g || lt(s.res.materials, shipCost(s)) || sendShip(s, g)) break; }
 }
 // Ages IX–X auto (Auto-colonize, and the bot): the next filament while it costs under half your compute; the Engine when you can
 // Auto-buy (and the bot) save up for the next filament once it's within ten minutes of compute: it costs far
 // more than a second's compute, and auto-buy spends every second's, so it would never come (r11.1)
-export const webReserve = (s, r = rates(s)) => { const c = s.age >= 9 ? filamentCost(s) : Infinity; return c <= 600 * r.compute ? c : 0; };
+export const webReserve = (s, r = rates(s)) => { const c = s.age >= 9 ? filamentCost(s) : Infinity; return c !== Infinity && lte(c, mul(600, r.compute)) ? c : 0; };
 // and save materials for the Bekenstein Engine's next stage once it's within ten minutes of materials: the
 // swarm, the probes and the layers would spend every second's otherwise (r11.1)
-export const bekSaving = (s, r = rates(s)) => s.age >= 9 && bekCost(s) <= 600 * r.materials;
+export const bekSaving = (s, r = rates(s)) => s.age >= 9 && bekCost(s) !== Infinity && lte(bekCost(s), mul(600, r.materials));
 export function webAuto(s) {
-  if (filamentCost(s) <= s.res.compute) wireFilament(s);
-  if (s.res.materials >= bekCost(s)) buildBek(s);
+  if (filamentCost(s) !== Infinity && lte(filamentCost(s), s.res.compute)) wireFilament(s);
+  if (bekCost(s) !== Infinity && gte(s.res.materials, bekCost(s))) buildBek(s);
 }
 export function cosmicBuy(s) {
-  for (const id of ['starhive', 'bhcore', 'simciv', 'shipyard', 'relay', 'voidstation', 'filtap', 'maxwell', 'revcomp', 'ember', 'archive']) for (let i = 0; i < 5 && buildingOpen(s, id) && buildingCost(s, id) <= 0.05 * s.res.compute; i++) buy(s, id);
+  for (const id of ['starhive', 'bhcore', 'simciv', 'shipyard', 'relay', 'voidstation', 'filtap', 'maxwell', 'revcomp', 'ember', 'archive']) for (let i = 0; i < 5 && buildingOpen(s, id) && lte(buildingCost(s, id), mul(0.05, s.res.compute)); i++) buy(s, id);
 }
 const BUY_CHEAP_S = 0.25;   // auto-buy's extra buys past five a second: together at most this many seconds of compute
 function automate(s, r) {
@@ -1910,34 +1921,34 @@ function automate(s, r) {
   if (A_.research && autoOpen(s, 'research')) {
     const open = TECH_IDS.filter((id) => !techNeed(s, id));
     // the cheapest; with Research assistant (smartResearch), the most output per research
-    const val = (id) => (A(s, 'smartResearch') ? ['compute', 'research', 'capital'].reduce((m, k) => m * Math.max(1, TECH[id].fx?.mul?.[k] ?? 1), 1) : 1) / techCost(s, id);
-    const pickT = open.sort((a, b) => val(b) - val(a))[0];
+    const val = (id) => div(A(s, 'smartResearch') ? ['compute', 'research', 'capital'].reduce((m, k) => m * Math.max(1, TECH[id].fx?.mul?.[k] ?? 1), 1) : 1, techCost(s, id));
+    const pickT = open.sort((a, b) => cmpx(val(b), val(a)))[0];
     if (pickT) research(s, pickT);
   }
-  if (A_.train && autoOpen(s, 'train') && trainCost(s) <= s.res.compute * autoNum(s, 'trainAt') / 100) train(s);
+  if (A_.train && autoOpen(s, 'train') && lte(trainCost(s), div(mul(s.res.compute, autoNum(s, 'trainAt')), 100))) train(s);
   // power: always when close to running short; otherwise toward full overclock while it's cheap
   if (A_.power && autoOpen(s, 'power') && r.draw > 0) {
     // short (over 90% of capacity): buy with any capital until you're back under. Otherwise grow toward the spare
     // capacity you set (overclock), spending at most powerBudget% of your capital a second on it, so research
     // and ventures that cost capital aren't starved. The cheapest MW each time; up to 25 plants a second.
     const spare = Math.min(OC_FULL, autoNum(s, 'powerSpare') / 100);
-    let cap = r.cap, budget = s.res.capital * autoNum(s, 'powerBudget') / 100;
+    let cap = r.cap, budget = div(mul(s.res.capital, autoNum(s, 'powerBudget')), 100);
     for (let i = 0; i < 25; i++) {
       const short = r.draw > 0.9 * cap;
       if (!short && cap >= r.draw * (1 + spare)) break;
       const want = (short ? r.draw / 0.9 : r.draw * (1 + spare)) - cap;
-      const p = cheapestPower(s, short ? s.res.capital : Math.min(budget, s.res.capital), want, gasOk(s, r));
+      const p = cheapestPower(s, short ? s.res.capital : bmin(budget, s.res.capital), want, gasOk(s, r));
       if (!p) break;
       const c = buildingCost(s, p);
       if (buy(s, p)) break;
-      if (!short) budget -= c;
+      if (!short) budget = sub(budget, c);
       cap += BUILDINGS[p].cap;
     }
   }
   if (A_.shop && autoOpen(s, 'shop')) shopAuto(s, r);   // after power, so a shortfall is covered first
   if (A_.upgrades && autoOpen(s, 'upgrades')) {
     const id = shelf(s)[0];
-    if (id && UPGRADES[id].cost <= s.res.compute * autoNum(s, 'upAt') / 100) buyUpgrade(s, id);
+    if (id && lte(UPGRADES[id].cost, div(mul(s.res.compute, autoNum(s, 'upAt')), 100))) buyUpgrade(s, id);
   }
   if (A_.tree && autoOpen(s, 'tree')) {
     // in the order you first bought them, each currency waiting on its own next node it can't afford yet.
@@ -1970,46 +1981,47 @@ function automate(s, r) {
         const cur = NODES[id].cur ?? 'knowledge';
         if (wait.has(cur) || nodeNeed(s, id)) continue;
         const c = nodeCost(s, id);
-        if (c < bc) { bc = c; best = id; }
+        if (lt(c, bc)) { bc = c; best = id; }
       }
       if (!best || treeBuy(s, best)) break;
     }
   }
   if (A_.colonize && autoOpen(s, 'colonize')) {
-    if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
-    if (s.age >= 5) for (const w of WORLD_IDS) if (!s.settled.includes(w) && s.res.materials >= settleCost(s, w)) settle(s, w);
+    if (s.age >= 4 && ringCost(s) !== Infinity && gte(s.res.materials, ringCost(s))) buildRing(s);
+    if (s.age >= 5) for (const w of WORLD_IDS) if (!s.settled.includes(w) && gte(s.res.materials, settleCost(s, w))) settle(s, w);
     if (s.age >= 8) localAuto(s);   // first of all: a seed ship is the one thing that can't wait
     if (s.age >= 9) webAuto(s);
     const saving = bekSaving(s, r);
     if (s.age >= 7 && !saving) cosmicAuto(s, r);   // first: the swarm is endless and would eat the materials
-    if (s.age >= 6 && !saving) { if (s.res.materials >= layerCost(s)) buildLayer(s); for (let i = 0; i < 20 && (s.age < 7 || s.prestige.swarm < 60) && s.res.materials >= swarmCost(s); i++) launchSwarm(s); }
+    if (s.age >= 6 && !saving) { if (layerCost(s) !== Infinity && gte(s.res.materials, layerCost(s))) buildLayer(s); for (let i = 0; i < 20 && (s.age < 7 || s.prestige.swarm < 60) && gte(s.res.materials, swarmCost(s)); i++) launchSwarm(s); }
   }
   if (A_.buy && autoOpen(s, 'buy')) {
     if (s.age >= 7) cosmicBuy(s);
-    if (oversightNeeded(s) && buildingCost(s, 'oversight') <= s.res.compute * (1 - A_.reserve / 100)) buy(s, 'oversight');
-    if (dronesNeeded(s) && buildingCost(s, 'drones') <= s.res.compute * (1 - A_.reserve / 100)) buy(s, 'drones');
-    if (s.age >= 4 && s.res.materials >= ringCost(s)) buildRing(s);
+    const free = mul(s.res.compute, 1 - A_.reserve / 100);   // compute auto-buy may spend
+    if (oversightNeeded(s) && lte(buildingCost(s, 'oversight'), free)) buy(s, 'oversight');
+    if (dronesNeeded(s) && lte(buildingCost(s, 'drones'), mul(s.res.compute, 1 - A_.reserve / 100))) buy(s, 'drones');
+    if (s.age >= 4 && ringCost(s) !== Infinity && gte(s.res.materials, ringCost(s))) buildRing(s);
     const mat = materialsWanted(s) && bestMaterials(s);
     const web = webReserve(s, r);   // Ages IX–X: saving for the next filament
-    if (mat && buildingCost(s, mat) <= (s.res.compute - web) * 0.3 * (1 - A_.reserve / 100)) buy(s, mat);
+    if (mat && lte(buildingCost(s, mat), prod(sub(s.res.compute, web), 0.3, 1 - A_.reserve / 100))) buy(s, mat);
     const lab = bestResearchB(s);
-    if (lab && buildingCost(s, lab) <= (s.res.compute - web) * autoNum(s, 'researchAt') / 100 * (1 - A_.reserve / 100)) buy(s, lab);
+    if (lab && lte(buildingCost(s, lab), mul(div(mul(sub(s.res.compute, web), autoNum(s, 'researchAt')), 100), 1 - A_.reserve / 100))) buy(s, lab);
     // five a second, and past that up to 50 more that together cost under a quarter of a second's compute: early
     // in a run after a Transcendence everything is that cheap, and at five a second auto-buy fell far behind
     // buying by hand (Eric's save: Age IV at 3.7 min, now 0.7; Age VII 3 min sooner). A bigger allowance (a
     // whole second's compute) held up training where buildings cost more: Age IV 2 min later in a pre-
     // Transcendence run, where this one is ~1 min sooner
-    for (let i = 0, extra = r.compute * BUY_CHEAP_S; i < 50; i++) {
+    for (let i = 0, extra = mul(r.compute, BUY_CHEAP_S); i < 50; i++) {
       const id = bestBuy(s), c = id && buildingCost(s, id);
-      if (!id || c > s.res.compute * (1 - A_.reserve / 100) - web || (i >= 5 && c > extra)) break;
-      if (i >= 5) extra -= c;
+      if (!id || gt(c, sub(mul(s.res.compute, 1 - A_.reserve / 100), web)) || (i >= 5 && gt(c, extra))) break;
+      if (i >= 5) extra = sub(extra, c);
       buy(s, id);
     }
   }
   if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj && machine(s)) return;
   if (A_.distill && autoOpen(s, 'distill')) {
     const k = knowledgePending(s);
-    if (k >= DISTILL_MIN && k >= A_.distillAt * Math.max(1, s.prestige.knowledgeAll) && (A_.peak === false || pastPeak(s, k, r)) && !rulesetWait(s) && !lastStand(s)) distill(s);
+    if (gte(k, DISTILL_MIN) && gte(k, mul(A_.distillAt, bmax(1, s.prestige.knowledgeAll))) && (A_.peak === false || pastPeak(s, k, r)) && !rulesetWait(s) && !lastStand(s)) distill(s);
   }
 }
 
@@ -2029,7 +2041,7 @@ function machine(s) {
   if (lastStand(s) && !foldOut) return false;
   // every preset climbs, but only below the Cosmic Age: past it the run is on its way to The Local Mind
   if (s.age < 7 && has(s, 'solarmind') && legacyGain(s) >= Math.max(1, MC.migAt * P.legacyAll) && !greatMigration(s)) return true;
-  if (s.age < 7 && has(s, 'asi') && shardGain(s) + overflowShards(s) >= Math.max(1, MC.singAt * P.shardsAll) && !singularity(s)) return true;
+  if (s.age < 7 && has(s, 'asi') && gte(add(shardGain(s), overflowShards(s)), bmax(1, mul(MC.singAt, P.shardsAll))) && !singularity(s)) return true;
   if (lvl >= 3 && has(s, 'theproof') && axiomGain(s) >= MC.transAt && !transcend(s)) return true;
   if (lvl >= 2) {
     for (let more = true; more;) { more = false; const id = UNODE_IDS_.filter((u) => !uNeed(s, u)).sort((a, b) => uCost(s, a) - uCost(s, b))[0]; if (id && !uBuy(s, id)) more = true; }
