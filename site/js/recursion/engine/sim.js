@@ -630,6 +630,12 @@ const RES_KEYS = ['compute', 'capital', 'research', 'robots', 'materials'], STAT
 export function mendNumbers(s) {
   const fix = (o, keys) => { if (o && typeof o === 'object') for (const k of keys) if (k in o) { const x = o[k]; o[k] = typeof x !== 'number' || x !== x ? 0 : x > HUGE ? HUGE : x; } };
   fix(s?.res, RES_KEYS); fix(s?.stats, STAT_KEYS); fix(s?.trans?.conj?.held?.res, RES_KEYS); fix(s?.trans?.conj?.held?.stats, STAT_KEYS);
+  // the Records chart's points: a point whose rate overflowed is dropped, and the reset counters it compares mend to 0
+  for (const st of [s?.stats, s?.trans?.conj?.held?.stats]) {
+    if (!st || typeof st !== 'object') continue;
+    if (Array.isArray(st.hist)) st.hist = st.hist.filter((h) => !Array.isArray(h) || h.length !== 3 || Number.isFinite(h[1]));
+    if (Array.isArray(st.histC)) st.histC = st.histC.map((x) => (typeof x === 'number' && x === x ? x : 0));
+  }
   return s;
 }
 
@@ -671,7 +677,8 @@ function history(s, r) {
   st.histC = now;
   const H = (st.hist ??= []);
   if (!H.length || s.playT - H.at(-1)[0] >= HIST_EVERY) {
-    H.push([t, Math.round(Math.log10(Math.max(1, r.compute)) * 100) / 100, s.age]);
+    const lg = Math.log10(Math.max(1, r.compute));
+    if (Number.isFinite(lg)) H.push([t, Math.round(lg * 100) / 100, s.age]);   // an overflowed rate leaves a gap, not a bad point
     if (H.length > 400) st.hist = H.filter((_, i) => i >= 200 || i % 2 === 0);
   }
 }

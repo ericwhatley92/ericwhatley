@@ -1462,9 +1462,11 @@ test('the ceiling: amounts stop at 1e300, and a save that overflowed still loads
   eq(Save.validateState(s), null, 'a state at the ceiling is valid');
   const bad = JSON.parse(JSON.stringify(S.newState(8)));
   bad.res.research = null; bad.res.compute = Infinity; bad.stats.computeAll = null;
+  bad.stats.hist = [[0, 3.2, 8], [600, null, 8], [1200, 4.1, 8]];
   S.mendNumbers(bad);
   eq(bad.res.research, 0, 'research that became NaN loads as 0');
   eq(bad.res.compute, S.HUGE, 'compute past the ceiling loads at the ceiling');
+  eq(bad.stats.hist.length, 2, 'the history point whose rate overflowed is dropped');
   eq(Save.validateState(bad), null, 'the mended save passes validation');
 });
 test('every readout name explains itself, in every age', () => {
