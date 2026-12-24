@@ -17,7 +17,7 @@ import { readChallenge } from '../content/challenge.js';
 import { DARK, darkStar } from '../content/dark.js';
 import { INNER, SHARES, TRAIT, KNODES, newInner } from '../content/inner.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
-import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
+import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
 export const VERSION = 13;              // save format
 export const CONTENT_VERSION = 'r13.0'; // content set (buildings, tech, events, …)
@@ -1270,7 +1270,7 @@ export function transcend(s) {
 export function endingOf(s) {
   const T = s.trans, act = T.active;
   if (!act.length) return 'bare';
-  if (harmoniesOn(T).length >= 6) return 'chord';
+  if (harmoniesOn(T).length >= CHORD) return 'chord';
   const n = {};
   for (const id of act) { const d = LAWS[id]?.d; if (d) n[d] = (n[d] ?? 0) + 1; }
   return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];

@@ -988,8 +988,9 @@ test('every ending can be reached, and each one not seen says how', () => {
   const s = webReady(), T = s.trans;
   const want = { bare: [] };
   for (const d of ['light', 'matter', 'time', 'mind', 'entropy', 'chance']) want[d] = LAW_IDS.filter((id) => LAWS[id].d === d).slice(0, 1);
-  // six Harmonies outrank every domain
-  want.chord = [...new Set(HARMONY_IDS.slice(0, 6).flatMap((h) => HARMONIES[h].laws))];
+  // three Harmonies in force outrank every domain, and fit in a six-clause Ruleset (Eric's: three pairs, one per domain)
+  want.chord = ['slowlight', 'longdays', 'heavymatter', 'coldstart', 'manyminds', 'kinddice'];
+  T.active = want.chord.slice(0, 4); eq(S.endingOf(s), 'entropy', 'two harmonies are not enough');
   for (const [e, laws] of Object.entries(want)) { T.active = laws; eq(S.endingOf(s), e, e); }
   eq(Object.keys(want).sort(), Object.keys(ENDINGS).sort(), 'all eight covered');
   for (const e of Object.keys(ENDINGS)) ok(ENDINGS[e].how?.length > 10, `${e} says how`);

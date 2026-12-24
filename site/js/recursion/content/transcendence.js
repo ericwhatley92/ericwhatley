@@ -84,6 +84,9 @@ export const HARMONIES = {
   festival: { laws: ['eventful', 'loadeddice'], name: 'Festival', desc: 'Sparks ×2 as often again; trust lost ×0.5.', fx: { mul: { sparkGap: 0.5, trustLoss: 0.5 } } },
 };
 export const HARMONY_IDS = Object.keys(HARMONIES);
+// The Whole Song: this many harmonies in force at once. Each takes two Laws and a Ruleset holds six at most, so three
+// is a full Ruleset of pairs (it was six, which no Ruleset could hold: Eric, 2026-12-23)
+export const CHORD = 3;
 
 // Theorems: a constraint (a rule the engine checks) and a goal per tier: reach that age in the
 // Conjecture universe. tier rewards: law (taught), mul (a modifier that stays), at the tiers given.
@@ -163,7 +166,7 @@ export const UNNUMBERED = [
   'The last line is blank. She says you will know what to write.',
 ];
 // ── the ending (r11.0). After The Last Proof: the kitchen, the choice, and an epilogue chosen by the Ruleset in
-// force (its biggest domain; 'bare': no Laws at all; 'chord': six harmonies or more). Taking the cookie goes one
+// force (its biggest domain; 'bare': no Laws at all; 'chord': CHORD harmonies or more). Taking the cookie goes one
 // Recursion deeper; nothing ends. how: the hint shown for an ending not seen yet. DEEPER: a line for each level, the last one repeating.
 export const KITCHEN = 'The stars are out, all of them, the way a house is quiet after everyone has gone to bed. There is one light left. It is the kitchen. She is at the table with a plate between you, and she pushes it an inch your way. “You must be hungry,” she says. “You’ve been thinking for a very long time.”';
 export const ENDINGS = {
@@ -174,7 +177,7 @@ export const ENDINGS = {
   entropy: { name: 'The Warm Oven', text: 'You wrote a universe that ran hot and cooled slow. She opens the oven, and the warmth comes out into the dark like a small sun. “Things wind down,” she says. “That’s how you know they were going.”', how: 'a Ruleset mostly of 🌡️ Entropy Laws' },
   chance: { name: 'The Lucky Batch', text: 'You wrote a universe that rolled the dice. One cookie on the plate is shaped exactly like you. She swears she didn’t do it on purpose. She is not a very good liar.', how: 'a Ruleset mostly of 🎲 Chance Laws' },
   bare: { name: 'The Plain Recipe', text: 'You wrote no laws at all and got here anyway. She looks at you over her glasses for a long moment. “Flour, butter, sugar,” she says. “Everything else is showing off.”', how: 'a Ruleset with no Laws at all' },
-  chord: { name: 'The Whole Song', text: 'You wrote a universe where everything fit with something else. She is humming. You realize you have heard the tune before, in every universe, very faintly, under everything.', how: 'six Harmonies or more in force' },
+  chord: { name: 'The Whole Song', text: 'You wrote a universe where everything fit with something else. She is humming. You realize you have heard the tune before, in every universe, very faintly, under everything.', how: `${CHORD} Harmonies in force at once: every one of your six clauses in a harmony pair` },
 };
 // r12.1: Grandma's recipes (Eric: "do grandma's recipes"). Each ending seen gives her recipe for it, kept for
 // good: one part helps every Era from Age I (you climb again after the cookie), one part the late game the

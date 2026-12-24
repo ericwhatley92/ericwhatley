@@ -13,7 +13,7 @@ import { UPGRADES } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL, FILAMENTS, FILAMENT_NAMES, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
-import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from '../content/transcendence.js';
+import { PROOF, AXIOMS, DOMAINS, DOMAIN_IDS, LAWS, LAW_IDS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, TIERS as T_TIERS, TAUGHT, ANODES, ANODE_IDS, UNNUMBERED, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from '../content/transcendence.js';
 import { GLOSSARY, TERM_IDS } from '../content/glossary.js';
 import { seedCode } from './seed.js';
 import { challengeOf } from '../content/challenge.js';
@@ -740,9 +740,9 @@ function endingAhead(s) {
   for (const id of T.active) { const d = LAWS[id]?.d; if (d) n[d] = (n[d] ?? 0) + 1; }
   const top = Math.max(0, ...Object.values(n)), tied = DOMAIN_IDS.filter((d) => n[d] === top);
   const lean = DOMAIN_IDS.filter((d) => n[d]).map((d) => `${DOMAINS[d].icon} ${n[d]}`).join(' · ');
-  const why = e === 'bare' ? 'no Laws in force at all' : e === 'chord' ? `${on} Harmonies in force (six or more outranks every domain)`
+  const why = e === 'bare' ? 'no Laws in force at all' : e === 'chord' ? `${on} Harmonies in force at once (${CHORD} or more outranks every domain)`
     : `most Laws in ${DOMAINS[e].icon} ${DOMAINS[e].name} (${lean})${tied.length > 1 ? `: a tie, which goes to the first in A–Z order` : ''}`;
-  const chord = e !== 'chord' && on ? ` ${on}/6 Harmonies in force for The Whole Song.` : '';
+  const chord = e !== 'chord' && on ? ` ${on}/${CHORD} Harmonies in force for The Whole Song (a harmony counts when both its Laws are in this Ruleset).` : '';
   const left = Object.keys(ENDINGS).length - T.endings.length;
   return `<p class="small ending-ahead">🍪 <b>Where this Ruleset ends:</b> <b>${esc(E.name)}</b>${T.endings.includes(e) ? ' (seen)' : ` <span class="new-end">new</span>, and Grandma’s recipe ${RECIPES[e].icon} ${esc(RECIPES[e].name)}`}, from ${why}.${chord}${left ? ` ${left} ending${left === 1 ? '' : 's'} still to find: “Endings seen”, above, says how to reach each.` : ' Every ending seen.'}</p>`;
 }
