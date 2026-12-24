@@ -296,6 +296,11 @@ export const legacyMul = (s) => 1 + LEGACY_SHARDS * s.prestige.legacyAll;
 export const robotDiscount = (s) => 1 / (1 + 0.1 * Math.log10(1 + s.res.robots));
 
 // ── rates: everything per second, derived from the state
+// a building's share, kept finite: when the multipliers pass what a double can hold, Infinity × 0 is NaN and
+// Infinity / Infinity (the data wall) is NaN, and NaN spreads to every amount (Eric's save, 2026-12-24: 0 FLOP at
+// +∞ FLOP/s). Capped at a hundredth of the ceiling, so forty buildings still sum under it. A stopgap until the
+// amounts can go past 1e308
+const share = (x) => (x <= HUGE / 100 ? x : x !== x ? 0 : HUGE / 100);
 export function rates(s) {
   const drawMul = M(s, 'draw');
   let draw = 0, cap = BASE_CAPACITY;
@@ -319,8 +324,9 @@ export function rates(s) {
     const each = M(s, 'b:' + id) * tierMul(n, s);
     if (B.world) n = s.lagN[id] ?? 0;   // light-lag: only what has arrived counts
     per[id] = n * B.out * each * k * global * (B.grows && s.age >= 3 ? grow : 1) * (id === 'foundry' ? foundry : 1) * (B.sun ? sun : 1);
+    per[id] = share(per[id]);
     compute += per[id];
-    research += n * (B.research ?? 0) * each * k * global;
+    research += share(n * (B.research ?? 0) * each * k * global);
     robots += n * (B.robots ?? 0) * k;
     oversee += n * (B.align ?? 0) * M(s, 'b:' + id) * k;
     strain += n * (B.strain ?? 0);
