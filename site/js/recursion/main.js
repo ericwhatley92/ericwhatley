@@ -323,6 +323,7 @@ function drawPanels() {
   if (bling !== chipStage) { chipStage = bling; $('#chip').innerHTML = chipSVG(stage, wornBling(), aura, marks); }
   const CH = s.flags.cheated; $('#cheatbar').hidden = !CH; if (CH) $('#cheatbar-at').textContent = CH.at;
   document.body.dataset.age = String(s.age);
+  if (worldAge !== s.age) { worldAge = s.age; const bd = $('#worldbd'); bd.classList.toggle('art', WORLD_ART.has(s.age)); bd.style.setProperty('--wb', WORLD_ART.has(s.age) ? `url(/assets/recursion/scenes/world-${s.age}.webp)` : 'none'); }
   updateLook(s, COSMETICS[s.cos?.skin]?.color ?? null);   // the age's colors, blended by how far through it you are; a shop skin replaces the accent
   document.body.style.setProperty('--heat', Math.min(1, Math.log10(1 + r.compute) / 14).toFixed(3));
   lastRate = r.compute;
@@ -456,6 +457,10 @@ function pulseChip(v) {
   comboFade = setTimeout(function fade() { combo = Math.max(0, combo - 0.15); chip.style.setProperty('--combo', combo.toFixed(2)); if (combo > 0) comboFade = setTimeout(fade, 120); else chip.classList.remove('combo'); }, 1000);
 }
 let combo = 0, comboFade = 0;
+// the world behind the whole page (visual pass V5): a painted backdrop per Age (art pack 25, scenes/world-<age>.webp)
+// for the Ages painted so far, else a slow glow in the Age's color; seen in the margins and gaps, never under text
+const WORLD_ART = new Set([]);
+let worldAge = 0;
 function idleCells() {
   if (!settings.calm) for (const c of $$('#chip .cell')) c.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);
 }

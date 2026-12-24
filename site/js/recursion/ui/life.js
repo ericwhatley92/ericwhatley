@@ -46,6 +46,11 @@ const planetAt = (i, sd) => ({ x: inX(sd, 0.22 + 0.56 * hash(i, 7)), y: sd.top +
 // their lives, so one kind hands over to the next); mood: only in that mood. rate: births a second per
 // gutter; max: per gutter; life: seconds; r: hit radius around (x, y) (0 = not clickable); reward: what a
 // click gives (see main.js pokeLife).
+// painted creatures (art pack 26, assets/recursion/life/<species>.webp), for the ones painted so far: drawn in place of
+// the line drawing, same size, place and fade; the code still moves them and they're still what you click (visual pass V5)
+export const LIFE_ART = new Set([]);
+const LIFE_PICS = {};
+const lifePic = (sp) => { if (!LIFE_ART.has(sp)) return null; let im = LIFE_PICS[sp]; if (!im) { im = LIFE_PICS[sp] = new Image(); im.src = `/assets/recursion/life/${sp}.webp`; } return im.complete && im.naturalWidth ? im : null; };
 export const SPECIES = {
   // Age I: a spare room's dust, a stray cursor, then the first circuitry
   mote: { from: 'I.a', to: 'I.c', rate: 1.1, max: 16, life: [6, 14],
@@ -403,7 +408,7 @@ export function startLife(canvas, read, opts = {}) {
     for (const sd of sides) {
       g.save(); g.beginPath(); g.rect(sd.a, sd.top, wid(sd), sd.h); g.clip();
       for (const [id, sp] of Object.entries(SPECIES)) if (sp.links) sp.links(g, life.filter((c) => c.sp === id && c.side === sd), col);
-      for (const c of life) if (c.side === sd) SPECIES[c.sp].draw(g, c, c.a, col);
+      for (const c of life) if (c.side === sd) { const im = lifePic(c.sp); if (im) { const z = (SPECIES[c.sp].r ?? 10) * 2.6; g.globalAlpha = c.a; g.drawImage(im, c.x - z / 2, c.y - z / 2, z, z); g.globalAlpha = 1; } else SPECIES[c.sp].draw(g, c, c.a, col); }
       g.restore();
     }
     for (const p of pops) { g.globalAlpha = Math.max(0, 1 - p.t / 1.4); g.fillStyle = col.fg; g.font = '600 13px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText(p.text, p.x, p.y - p.t * 22); }

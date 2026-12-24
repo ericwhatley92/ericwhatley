@@ -74,6 +74,14 @@ body[data-age="6"] { --core-bg: url('/assets/recursion/core/core-6.webp'); } bod
 @media (max-width: 520px) { .ringcard { grid-template-columns: auto 1fr; } .ringcard .btn { grid-column: 1 / -1; } }
 /* the self-rewriting tree behind everything (ui/bg.js) */
 #bg, #life { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+/* the world behind the page (visual pass V5): the Age's painted backdrop, darkened, or a slow glow in its color */
+#worldbd { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(55% 45% at 0% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 100% 0%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%);
+  animation: wb-breathe 16s ease-in-out infinite alternate; }
+#worldbd.art { background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), color-mix(in srgb, var(--bg) 70%, transparent)), var(--wb) center / cover no-repeat; animation: none; }
+@keyframes wb-breathe { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #worldbd { animation: none; } }
 /* the world (ui/life.js, ui/frames.js): decoration only, never under text, never taking clicks */
 body.life-hover { cursor: pointer; }
 .lifetip { position: fixed; z-index: 20; max-width: 240px; padding: 6px 9px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--fg); font-size: 12px; line-height: 1.35; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
