@@ -1081,3 +1081,35 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .cos-lock { max-width: 9.5em; text-align: right; line-height: 1.35; }
 .rar { font-weight: 600; }
 .chip .bx-inf { filter: drop-shadow(0 0 4px #8fe3ff); }
+/* r14.0: Grandma's Attic (ui/attic.js). One color per wing; small round keepsakes on a round map */
+:root { --wing-light: #f2c14e; --wing-matter: #d9905a; --wing-time: #5aa2ff; --wing-mind: #b98cff; --wing-entropy: #ef6b4f; --wing-chance: #43c58a; --wing-bare: #e8d9b5; --wing-chord: #ff8fc7; --wing-home: #c9a27a; --wing-shelf: #8fd3e8; }
+.wing-light { --rc: var(--wing-light); } .wing-matter { --rc: var(--wing-matter); } .wing-time { --rc: var(--wing-time); } .wing-mind { --rc: var(--wing-mind); }
+.wing-entropy { --rc: var(--wing-entropy); } .wing-chance { --rc: var(--wing-chance); } .wing-bare { --rc: var(--wing-bare); } .wing-chord { --rc: var(--wing-chord); }
+.wing-home { --rc: var(--wing-home); } .wing-shelf { --rc: var(--wing-shelf); }
+.at-world { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--wing-home) 10%, transparent), transparent 60%); }
+.at-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+.at-ring { fill: none; stroke: var(--line); stroke-dasharray: 3 7; }
+.at-spoke { stroke: var(--rc); stroke-opacity: .12; stroke-width: 60; stroke-linecap: round; }
+.at-edge { stroke: var(--line); stroke-width: 2; }
+.at-edge.near { stroke: color-mix(in srgb, var(--good) 55%, var(--line)); }
+.at-edge.lit { stroke: var(--good); stroke-width: 3; }
+.at-label { fill: var(--muted); font-size: 30px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+.at-label.small { font-size: 22px; }
+.at-node { position: absolute; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--rc) 55%, var(--line)); background: var(--card2); font-size: 18px; line-height: 1; cursor: pointer; }
+.at-node.k-cap, .at-node.k-heart, .at-node.k-root { font-size: 26px; border-width: 3px; }
+.at-node.k-deep { border-style: double; border-width: 4px; }
+.at-node.k-bridge { border-color: var(--line); background: color-mix(in srgb, var(--card2) 85%, var(--rc)); }
+.at-node i { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; font: 600 10px/1 var(--mono, monospace); font-style: normal; color: var(--muted); white-space: nowrap; }
+.at-node:hover, .at-node:focus-visible { border-color: var(--rc); z-index: 2; }
+.at-node.own { background: color-mix(in srgb, var(--rc) 35%, var(--card2)); border-color: var(--rc); }
+.at-node.can { box-shadow: 0 0 0 3px var(--good), 0 0 16px color-mix(in srgb, var(--good) 45%, transparent); }
+.at-node.can i { color: var(--good); }
+.at-node.locked { opacity: .55; }
+.at-node.shut { opacity: .3; filter: grayscale(1); }
+.at-node.sel { outline: 3px solid var(--accent); outline-offset: 3px; z-index: 3; }
+.at-have { font-size: 16px; }
+.at-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; }
+.at-item .ic { font-size: 20px; text-align: center; }
+.at-wings { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.at-wing { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--rc); background: var(--card2); font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.at-wing b { flex: 1; }

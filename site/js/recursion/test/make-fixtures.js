@@ -7,6 +7,8 @@
 import * as S from '../engine/sim.js';
 import { exportBlob } from '../engine/save.js';
 import { run, REASONABLE, PRESTIGE } from './bot.js';
+import { B } from '../engine/big.js';
+import { HEIR_IDS } from '../content/attic.js';
 
 // what a loader must preserve. Extend additively when the format changes; older fixtures only
 // compare the keys they recorded.
@@ -36,6 +38,8 @@ export function summary(s) {
     ...(s.v >= 12 ? { inner: { share: s.trans.inner.share, age: s.trans.inner.age, runs: s.trans.inner.runs, crumbs: s.trans.inner.crumbs, tree: [...s.trans.inner.tree].sort(), laws: [...s.trans.inner.laws] } } : {}),
     // v13 on: after the heat death, and the Machine's Last Ages
     ...(s.v >= 13 ? { after: s.cosmos.after ? Math.round(s.cosmos.after.t) : null, lights: s.trans.lights, end: s.trans.machine.end } : {}),
+    // v14 on: Grandma's Attic
+    ...(s.v >= 14 ? { attic: { h: Number(s.trans.attic.h.toPrecision(9)), own: [...s.trans.attic.own].sort(), lv: { ...s.trans.attic.lv }, shelves: [...s.trans.attic.shelves], best: String(s.trans.attic.best) } } : {}),
   };
 }
 
@@ -167,6 +171,12 @@ function scenarios() {
   for (let i = 0; i < 400 && !S.flickering(dark); i++) S.advance(dark, 1);
   S.catchFlicker(dark); dark.trans.machine.end = 'fold'; S.advance(dark, 30);
   out.push(['dark', dark]);
+  // v14: the attic, a few weeks in: Heirlooms spent across the wings, and a run past 1e500 (a Big, saved as a string)
+  const att = structuredClone(deep), A = att.trans.attic;
+  A.h = A.hAll = 6000;
+  for (let pass = 0; pass < 8; pass++) for (const id of HEIR_IDS) if (A.h > 400) S.atticBuy(att, id);
+  A.best = B('2.5e500'); S.advance(att, 2);   // the first far shelf: found, and its lump paid
+  out.push(['attic', att]);
   // after a Great Migration: Legacy earned and the Fundamental tree started
   const mig = structuredClone(age5);
   for (const w of ['europa', 'titan']) { mig.res.materials = 1e9; S.settle(mig, w); }

@@ -11,6 +11,7 @@ import { CURS, buyable } from './treeview.js';
 import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS, HEX_CELLS, hexNeighbors, pairOf, KIN, PAIR } from '../content/multiverse.js';
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
+import { HEIR, HEIR_IDS, FIXED_IDS, WINGS, WING_IDS, SHELVES } from '../content/attic.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL, FILAMENTS, FILAMENT_NAMES, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
@@ -514,6 +515,32 @@ export function paneDistill(s) {
 // I have to scroll a lot"): the Multiverse, the Universal tree, the Ruleset, the Theorems and the Axiom tree
 export const recursionOpen = (s) => s.age >= 8 || s.multi.folds > 0 || s.trans.eras > 0;
 export const transOpen = (s) => s.multi.folds > 0 || s.trans.eras > 0;
+// ── r14.0: Grandma's Attic (content/attic.js; the map is ui/attic.js). The tab: what you have, what's within
+// reach (Keep it buttons), each wing's count, the far shelves and the deep shelf
+export const atticTabOpen = (s) => S.atticOpen(s);
+export function paneAttic(s) {
+  const A = s.trans.attic, rate = S.atticRate(s), owned = new Set(A.own);
+  const state = (id) => (S.atticNeed(s, id) === null ? 'can' : S.atticNeed(s, id) === 'Not enough Heirlooms.' ? 'open' : '');
+  const near = HEIR_IDS.filter((id) => !(owned.has(id) && !HEIR[id].repeat) && state(id)).sort((a, b) => (state(a) === 'can' ? 0 : 1) - (state(b) === 'can' ? 0 : 1) || (bLt(S.atticCost(s, a), S.atticCost(s, b)) ? -1 : bLt(S.atticCost(s, b), S.atticCost(s, a)) ? 1 : 0)).slice(0, 6);
+  const row = (id) => { const N = HEIR[id], c = S.atticCost(s, id), can = state(id) === 'can', lv = S.atticLevel(s, id);
+    return `<div class="item at-item"><span class="ic" aria-hidden="true">${N.icon}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div>`
+      + `<button type="button" class="btn btn-sm ${can ? 'primary' : ''}" data-hbuy="${id}" ${can ? '' : 'disabled'}>${can ? 'Keep it' : `in ${dur(Math.max(0, toNum(bSub(c, A.h))) / rate * 3600)}`} · <span class="mono">${num(c, 0)}</span></button></div>`; };
+  const wings = WING_IDS.map((w) => { const ids = FIXED_IDS.filter((id) => HEIR[id].wing === w && HEIR[id].kind !== 'bridge'), n = ids.filter((id) => owned.has(id)).length, seen = (s.trans.endings ?? []).includes(w);
+    return `<button type="button" class="at-wing wing-${w}" data-attic="h_${w}10" title="${esc(WINGS[w].desc)}${seen ? '' : ` Rings 3–5 open with ${esc(WINGS[w].ending)}.`}"><span aria-hidden="true">${WINGS[w].icon}</span><b>${esc(WINGS[w].short)}</b><span class="mono small">${n}/${ids.length}</span>${seen ? '' : '<span class="small muted">🔒</span>'}</button>`; }).join('');
+  const shelves = SHELVES.map((sh, k) => `<li>${sh.icon} <b>${esc(sh.name)}</b>: ${A.shelves.includes(k) ? '<span class="good">found</span>' : `one run past <span class="mono">${esc(sh.at)}</span> FLOP opens it (pays ${num(sh.pay, 0)} Heirlooms)`}</li>`).join('');
+  const deep = WING_IDS.map((w) => `h_${w}_deep`).filter((id) => owned.has(id)).map((id) => `${HEIR[id].icon} ${esc(HEIR[id].name)} <span class="mono">${S.atticLevel(s, id)}</span>`).join(' · ');
+  return `<div class="card attic-card">
+    <span class="kicker">The final tree</span><h2>Grandma’s Attic</h2>
+    <p>Everything she ever kept, from every universe you’ve run. Nothing here is ever reset.</p>
+    <p class="at-have"><b class="mono">${num(A.h, 0)}</b> Heirlooms · <span class="mono">+${num(rate, 1)}</span> an hour · <span class="mono">${ownedFixedN(s)}/${FIXED_IDS.length}</span> keepsakes found</p>
+    <p class="small muted">An hour, here or away (up to ${S.atticAway(s)} days away): 1, +0.5 for each ending you’ve seen, +0.02 for each Era, then ×${num(S.atticGain(s), 2)} from what you’ve kept. Each Transcendence adds a few more.</p>
+    <p><button type="button" class="btn primary" data-attic="">Open the attic</button></p>
+  </div>
+  <div class="card"><h3>Within reach</h3>${near.length ? near.map(row).join('') : '<p class="small muted">Nothing yet: everything left needs something else first.</p>'}</div>
+  <div class="card"><h3>The wings</h3><div class="at-wings">${wings}</div><p class="small muted">One wing for each ending, named for her recipes. Rings 1 and 2 open now; rings 3 to 5, the bridges and the capstone open once you’ve seen that ending.</p></div>
+  <div class="card"><h3>The far shelves</h3><ul class="small">${shelves}</ul><p class="small muted">Your best single run: <span class="mono">${flop(A.best)}</span>.</p>${deep ? `<h3>The deep shelf</h3><p class="small">${deep}</p>` : ''}</div>`;
+}
+const ownedFixedN = (s) => FIXED_IDS.filter((id) => s.trans.attic.own.includes(id)).length;
 // and inside each, one part at a time (a narrow pane made the Ruleset, the Theorems and the Axiom tree 4,000px long)
 const part = { fold: 'worlds', trans: 'rules' };
 export const setPart = (pane, k) => { part[pane] = k; };

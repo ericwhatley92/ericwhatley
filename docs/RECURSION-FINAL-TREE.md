@@ -6,6 +6,52 @@ tree that I never got completely upgraded."
 
 Big numbers are in (27d599c, docs/RECURSION-BIG-NUMBERS.md), so the tree can price things past 1e308.
 
+## Built (2026-12-24, save v14, content r14.0)
+
+Eric: "Build it". The open questions below were taken at the recommended answers: the names as written,
+3–4 months, opening at the first Transcendence, and away time earning up to the away cap.
+
+- **content/attic.js:** 234 fixed keepsakes, eight deep shelves and twelve far-shelf keepsakes, all named.
+- **engine/sim.js:**
+  - effects through `transMul`, so `M()`, the Axiom gain and Records' bonus book all see them;
+  - Heirlooms earned in `step`, away in `passTime`, and a lump in `transcend`;
+  - far shelves checked once a second;
+  - `atticBuy`, `atticNeed`, `atticCost`, `atticRate`, `atticAway`;
+  - Stew wing nodes in `offlineRule`, Pantry head starts in `resetRun`;
+  - the Cake wing in `innerSpeed`/`innerCrumbs`.
+- **engine/save.js:** v13 → v14 migration (an empty attic) and validation. The far shelves' `best` is a Big
+  past 1e300.
+- **The page:** an *Attic* tab (Heirlooms, rate, within reach with Keep it buttons, wings, far shelves, deep
+  shelf) and the round map (ui/attic.js: drag, zoom, wing chips, side panel).
+- **Tests:**
+  - 23 v14 fixtures, including `attic`, which stores a Big in a fixture;
+  - shape, opening, earning, the away cap, gating, the heart, the deep shelf past 1e300, effects, offline,
+    head starts, the laptop inside, the far shelves, the Transcendence lump;
+  - the 120-day pacing model.
+
+**Changes from the design:**
+- *Offline.* Simulated offline time costs about 3 ms per game-second, so 30 days of it would mean hours of
+  catching up. The Stew wing therefore gives the game's offline progress at most 100% for 48 hours (72 with
+  its capstone). Its 7 → 30-day reach (60 with the deep shelf) is the attic's own *away cap*: how long the
+  attic keeps earning Heirlooms while the page is closed. That part costs nothing to compute.
+- *Heirloom gains halved* (+5% a node in the Fortunes wing, +2.5% in the Pie wing). The first pacing run
+  finished the heart on day 83, with 78% of the keepsakes at six weeks. Halved, the model (Eric's cadence,
+  8 Eras a day, all endings) gives:
+  - ring 1 done on day 1;
+  - ring 2 by day 10;
+  - about 70% of the keepsakes at week 6;
+  - ring 5 done around day 68;
+  - the heart around day 100.
+
+  The test holds these within a factor of about 2.
+- *The heart* sits just below the shoebox in the middle of the map, not at the outer edge.
+
+**Not done yet:**
+- the far shelves' new looks and news lines;
+- art: node icons are emoji for now, and pack 27 (the attic scene and its keepsakes) is still to write;
+- a bot run of the attic inside the real game loop. The pacing model uses the game's own income and buying
+  but a modelled Era cadence.
+
 ## What it has to do
 
 - **Last for months of idle play.** Someone who leaves the game running (or closed, within the offline cap)

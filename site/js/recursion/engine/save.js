@@ -2,7 +2,7 @@
 // IndexedDB holds the game and rotating recovery points; export writes a gzipped, checksummed file;
 // import verifies, migrates and validates before loading. Saves never expire: migrations[v] upgrades
 // a save from version v to v + 1, and shipped migrations are never edited.
-import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE, sprEarned, mendNumbers } from './sim.js';
+import { VERSION, CONTENT_VERSION, MACHINE_OPTS, DAILY_RE, sprEarned, mendNumbers, newAttic } from './sim.js';
 import { isBig, gt as gtB } from './big.js';
 import { BUILDINGS } from '../content/buildings.js';
 import { VENTURES, COSMETICS } from '../content/shop.js';
@@ -16,6 +16,7 @@ import { UPGRADES } from '../content/upgrades.js';
 import { UNODES, FOCUS, MAX_WORLDS, HEX_CELLS } from '../content/multiverse.js';
 import { LAWS, HARMONIES, THEOREMS, TIERS as T_TIERS, ANODES, ENDINGS as ENDING_TEXT } from '../content/transcendence.js';
 import { SHARES, KNODES, newInner } from '../content/inner.js';
+import { HEIR, SHELVES } from '../content/attic.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
 export const FORMAT = 'recursion-save';
@@ -214,6 +215,15 @@ export const migrations = {
     if (H?.cosmos) H.cosmos.after = null;
     return s;
   },
+  // v13 → v14 (content r14.0): Grandma's Attic, empty (it opens at the first Transcendence, so a save past one
+  // starts earning Heirlooms from now)
+  13: (s) => {
+    s.v = 14; s.content = 'r14.0';
+    s.trans.attic = newAttic();
+    const H = s.trans.conj?.held;
+    if (H && 'v' in H) { H.v = 14; H.content = 'r14.0'; }
+    return s;
+  },
 };
 export function migrate(state, table = migrations, target = VERSION) {
   if (!Number.isInteger(state?.v) || state.v < 1) throw new Error('This save has no version number.');
@@ -229,7 +239,7 @@ export function migrate(state, table = migrations, target = VERSION) {
 
 // ── structural checks on anything loaded from outside
 // Transcendence; a Conjecture's held universe is checked as a whole state of its own
-const NOTE_KINDS = new Set(['proved', 'failed', 'harmony', 'dailyok', 'dailyfail']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper', 'dark']);   // the plain ones carry no id
+const NOTE_KINDS = new Set(['proved', 'failed', 'harmony', 'dailyok', 'dailyfail', 'shelf']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper', 'dark']);   // the plain ones carry no id
 const ENDINGS = new Set(Object.keys(ENDING_TEXT));
 function validateTrans(s) {
   const T = s.trans, nat = (x) => Number.isInteger(x) && x >= 0, obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
@@ -250,6 +260,12 @@ function validateTrans(s) {
     || !(fin(I.crumbs) && I.crumbs >= 0) || !(fin(I.crumbsAll) && I.crumbsAll >= I.crumbs - 1e-6) || !idsOf(I.tree, KNODES)
     || !obj(I.lv) || Object.entries(I.lv).some(([id, n]) => !KNODES[id]?.repeat || !nat(n) || !I.tree.includes(id)) || !Number.isInteger(I.best) || I.best < I.age || I.best > 10) return 'the laptop inside';
   if (!(fin(T.lights) && T.lights >= 0 && T.lights <= 1e6)) return 'Last Lights';
+  // r14.0: Grandma's Attic
+  const At = T.attic;
+  if (!obj(At) || !(fin(At.h) && At.h >= 0) || !(fin(At.hAll) && At.hAll >= At.h - 1e-6) || !idsOf(At.own, HEIR) || new Set(At.own).size !== At.own.length
+    || !obj(At.lv) || Object.entries(At.lv).some(([id, n]) => !HEIR[id]?.repeat || !nat(n) || !At.own.includes(id))
+    || !Array.isArray(At.shelves) || At.shelves.some((k) => !Number.isInteger(k) || !SHELVES[k]) || new Set(At.shelves).size !== At.shelves.length
+    || !(isBig(At.best) ? At.best.isFinite() && !At.best.lt(0) : fin(At.best) && At.best >= 0)) return 'the attic';
   const C = T.conj;
   if (C !== null) {
     if (C?.daily !== undefined && !(obj(C.daily) && DAILY_RE.test(C.daily.date) && idsOf(C.daily.laws, LAWS) && C.daily.laws.length === 3)) return 'conjecture';

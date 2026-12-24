@@ -33,6 +33,7 @@ import { seedCode, parseSeed } from '../ui/seed.js';
 import { challengeOf, readChallenge } from '../content/challenge.js';
 import { termCard, glossaryList, resources, paneLab, paneSociety, paneBuild, paneProjects, panePower, mapActions } from '../ui/render.js';
 import * as Rn from '../ui/render.js';
+import { HEIR, HEIR_IDS, FIXED_IDS, WINGS, WING_IDS, SHELVES, ATTIC } from '../content/attic.js';
 
 const BASE = new URL('./fixtures/', import.meta.url);
 const tests = [];
@@ -1504,7 +1505,7 @@ test('past 1e308: every panel and readout draws without using a Big as a plain n
     try {
       for (let i = 0; i < 20; i++) S.step(s, 1);
       const r = S.rates(s), ctx = { settings: { buyN: 1, scene: true }, snaps: [], buyN: 1, lab: { fresh: new Set(), newModels: 0 }, hist: [] };
-      const calls = { resources: () => Rn.resources(s, r), bars: () => Rn.bars(s, r), goal: () => Rn.goal(s), build: () => Rn.paneBuild(s, r, ctx), projects: () => Rn.paneProjects(s), power: () => Rn.panePower(s, r, ctx), lab: () => Rn.paneLab(s, r, ctx), society: () => Rn.paneSociety(s, r, ctx), distill: () => Rn.paneDistill(s), fold: () => Rn.paneFold(s), trans: () => Rn.paneTrans(s, r), specialize: () => Rn.paneSpecialize(s), auto: () => Rn.paneAuto(s), shop: () => Rn.paneShop(s), records: () => Rn.paneRecords(s, ctx), live: () => Rn.live(s, r, {}), scene: () => Rn.scene(s) };
+      const calls = { resources: () => Rn.resources(s, r), bars: () => Rn.bars(s, r), goal: () => Rn.goal(s), build: () => Rn.paneBuild(s, r, ctx), projects: () => Rn.paneProjects(s), power: () => Rn.panePower(s, r, ctx), lab: () => Rn.paneLab(s, r, ctx), society: () => Rn.paneSociety(s, r, ctx), distill: () => Rn.paneDistill(s), fold: () => Rn.paneFold(s), trans: () => Rn.paneTrans(s, r), specialize: () => Rn.paneSpecialize(s), auto: () => Rn.paneAuto(s), shop: () => Rn.paneShop(s), attic: () => Rn.paneAttic(s), records: () => Rn.paneRecords(s, ctx), live: () => Rn.live(s, r, {}), scene: () => Rn.scene(s) };
       for (const [k, fn] of Object.entries(calls)) {
         let err = null; try { fn(); } catch (e) { err = `${e.message} ${e.stack.split('\n')[2]?.trim()}`; }
         eq(err, null, `${name}: ${k}`);
@@ -1512,6 +1513,140 @@ test('past 1e308: every panel and readout draws without using a Big as a plain n
     } finally { Big.strict = false; }
     eq(Save.validateState(s), null, `${name}: still valid`);
   }
+});
+// r14.0: Grandma's Attic (docs/RECURSION-FINAL-TREE.md)
+const near = (x, y, msg) => ok(Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)), `${msg}: ${x} vs ${y}`);
+const ENDS8 = ['light', 'matter', 'time', 'mind', 'entropy', 'chance', 'bare', 'chord'];
+test('the attic: its shape, opening at the first Transcendence, and Heirlooms by the hour, away and per Era', () => {
+  eq(FIXED_IDS.length, 234, 'the fixed tree: 234 keepsakes');
+  for (const w of WING_IDS) eq(WINGS[w].names.length, 26, `${w}: a name for each of its 26 keepsakes`);
+  for (const id of HEIR_IDS) { const N = HEIR[id]; ok(N.name && N.icon && N.desc && N.cost > 0, `${id}: named, drawn, described and priced`); for (const q of N.needs) ok(HEIR[q], `${id} needs ${q}, which exists`); }
+  const total = FIXED_IDS.reduce((a, id) => a + HEIR[id].cost, 0);
+  ok(total > 35000 && total < 55000, `the fixed tree costs about 44,000 Heirlooms in all: ${total}`);
+  const s = S.newState(31);
+  ok(!S.atticOpen(s), 'closed before the first Transcendence');
+  S.advance(s, 3600); eq(s.trans.attic.h, 0, 'and earns nothing');
+  s.trans.eras = 1;
+  ok(S.atticOpen(s), 'open after it');
+  near(S.atticRate(s), 1.02, 'an hour: 1 + 0.02 an Era');
+  s.trans.endings = ['light', 'bare'];
+  near(S.atticRate(s), 2.02, '+0.5 for each ending seen');
+  S.advance(s, 3600);
+  near(s.trans.attic.h, 2.02, 'an hour of play pays an hour of Heirlooms');
+  S.passTime(s, 30 * 86400);
+  near(s.trans.attic.h, 2.02 + 2.02 * 24 * ATTIC.awayDays, 'thirty days away pays only up to the away cap (7 days)');
+  near(s.trans.attic.hAll, s.trans.attic.h, 'and all of it counts as earned');
+  eq(Save.validateState(s), null, 'an open attic is a valid save');
+});
+test('the attic: buying, what needs what, the endings, bridges, the heart and the deep shelf', () => {
+  const s = S.newState(32), A = s.trans.attic;
+  s.trans.eras = 1; A.h = A.hAll = 1e6;
+  ok(/first/.test(S.atticNeed(s, 'h_light10')), 'a ring-1 keepsake needs the shoebox first');
+  eq(S.atticBuy(s, 'shoebox'), null, 'the shoebox');
+  eq(A.h, 1e6 - 1, 'costs 1');
+  ok(S.atticBuy(s, 'shoebox'), 'and can only be bought once');
+  eq(S.atticBuy(s, 'h_light10'), null, 'then ring 1');
+  for (const id of ['h_light11', 'h_light12', 'h_light20', 'h_light21', 'h_light22', 'h_light23']) eq(S.atticBuy(s, id), null, `${id}: rings 1–2 need no ending`);
+  ok(/taped shut/.test(S.atticNeed(s, 'h_light30')), 'ring 3 needs the ending');
+  s.trans.endings = ['light'];
+  eq(S.atticNeed(s, 'h_light30'), null, 'and opens with it');
+  const br = 'h_br3_light_matter';
+  ok(/taped shut/.test(S.atticNeed(s, br)), 'a bridge needs both endings');
+  s.trans.endings = [...ENDS8];
+  ok(/first/.test(S.atticNeed(s, br)), 'and the facing keepsake on both sides');
+  ok(/first/.test(S.atticNeed(s, 'h_heart')), 'the heart needs all eight capstones');
+  for (let k = 0; k < 4; k++) for (const id of FIXED_IDS) if (id !== 'h_heart') S.atticBuy(s, id);   // a few passes: some wait on keepsakes later in the list   // whatever waited on something bought later in the list
+  eq(S.atticNeed(s, 'h_heart'), null, 'with every capstone, the heart');
+  eq(S.atticBuy(s, 'h_heart'), null, 'bought');
+  eq(FIXED_IDS.filter((id) => A.own.includes(id)).length, 234, 'the whole fixed tree');
+  // the deep shelf: endless, ×10 a level
+  const d = 'h_bare_deep';
+  eq(S.atticCost(s, d), 1000, 'a deep shelf starts at 1,000');
+  eq(S.atticBuy(s, d), null, 'level 1');
+  eq(S.atticCost(s, d), 10000, 'level 2 costs ×10');
+  eq(S.atticLevel(s, d), 1, 'one level');
+  A.lv[d] = 400;
+  const c = S.atticCost(s, d);
+  ok(c instanceof Big && c.isFinite() && c.e === 403, `level 401 costs 1e403, a Big: ${c}`);
+  ok(/Not enough/.test(S.atticNeed(s, d)), 'and nobody can afford it');
+  A.lv[d] = 1;
+  eq(Save.validateState(s), null, 'a full attic is a valid save');
+});
+test('the attic: its effects reach M(), the Axioms, offline, the laptop inside and every run\'s start; the far shelves', () => {
+  const s = S.newState(33), A = s.trans.attic;
+  s.trans.eras = 1; s.trans.endings = [...ENDS8]; A.h = A.hAll = 1e6;
+  const m0 = S.M(s, 'compute');
+  S.atticBuy(s, 'shoebox');
+  near(S.M(s, 'compute') / m0, 2, 'the shoebox: compute ×2, through M()');
+  near(S.atticGain(s), 1.05, 'and Heirlooms +5% an hour');
+  const book = S.bonusBook(s).find((c) => c.id === 'attic');
+  ok(book && book.core && book.items.some((i) => i.name === 'The shoebox'), 'Records lists it under Grandma’s Attic');
+  // the Stew wing's offline progress
+  eq(S.offlineRule(s), null, 'no offline progress yet');
+  S.atticBuy(s, 'h_time10');
+  eq(S.offlineRule(s), { rate: 0.25, hours: 4 }, 'An alarm clock: offline at 25% for 4 hours');
+  // the Pantry wing's head start: now, and every run after
+  for (const id of ['h_matter10', 'h_matter11', 'h_matter12']) S.atticBuy(s, id);
+  eq(s.b.oldlaptop, 10, 'The bread board: 10 old laptops at once');
+  const run = structuredClone({ ...s, trans: { ...s.trans, attic: { ...A, best: 0 } } }); run.tech.push('theproof'); S.transcend(run);
+  ok(run.b.oldlaptop >= 10 && run.t < 1, `and a new Era starts with them: ${run.b.oldlaptop}`);
+  // Axioms (transMul, which the Axiom gain reads)
+  const ax0 = S.transMul(s, 'axGain');
+  S.atticBuy(s, 'h_bare10'); S.atticBuy(s, 'h_bare11');
+  near(S.transMul(s, 'axGain') / ax0, 1.1, 'Butter paper: Axioms ×1.1');
+  // the laptop inside
+  const sp0 = S.innerSpeed(s);
+  for (const id of ['h_entropy10', 'h_entropy11', 'h_entropy12']) S.atticBuy(s, id);
+  near(S.innerSpeed(s) / sp0, 1.25, 'Birthday candles: the laptop inside thinks ×1.25');
+  // a far shelf: one run past 1e500
+  ok(/1e500/.test(S.atticNeed(s, 'h_shelf00')), 'a far shelf is taped shut until a run passes its mark');
+  const h = A.h;
+  s.stats.computeRun = B('3e500'); S.advance(s, 1.5);
+  eq(A.shelves, [0], 'one run past 1e500: the first shelf found');
+  ok(A.best instanceof Big && A.best.e === 500, `the best run kept, a Big: ${A.best}`);
+  ok(A.h > h + 499, 'its 500 Heirlooms paid');
+  eq(s.trans.note?.kind, 'shelf', 'and the page is told');
+  eq(S.atticNeed(s, 'h_shelf00'), null, 'its branch opens');
+  const back = S.mendNumbers(JSON.parse(JSON.stringify(s)));
+  ok(back.trans.attic.best instanceof Big && back.trans.attic.best.eq(A.best), 'the best run saves and loads as a Big');
+  eq(Save.validateState(back), null, 'and the save is valid');
+});
+test('the attic: a Transcendence pays a few Heirlooms, and the attic is kept through it', () => {
+  const s = S.newState(35);
+  s.tech.push('theproof'); s.trans.era.uk = 9999;
+  eq(S.transcend(s), null, 'the first Transcendence');
+  ok(S.atticOpen(s), 'opens the attic');
+  eq(s.trans.attic.h, 4, 'and pays log10(1 + 9,999) = 4 Heirlooms');
+  S.atticBuy(s, 'shoebox');
+  s.tech.push('theproof'); s.trans.era.uk = 99;
+  S.transcend(s);
+  eq(s.trans.attic.own, ['shoebox'], 'kept through the next');
+  near(s.trans.attic.h, 3 + 2 * 1.05, '+2 more, ×1.05 from the shoebox');
+});
+test('the attic paces as designed: a 120-day model at Eric\'s cadence (8 Eras a day, all endings)', () => {
+  // docs/RECURSION-FINAL-TREE.md: ring 1 on day 1, ring 2 by day 10, ~60% of the keepsakes at week 6, the heart in
+  // months 3–4. Within a factor of 2 of each. The hourly income is the game's own (atticRate, atticGain); a lump of
+  // 4 Heirlooms an Era stands in for log10(1 + UK); buying is greedy, cheapest first
+  const s = S.newState(36), A = s.trans.attic;
+  s.trans.eras = 1; s.trans.endings = [...ENDS8];
+  const ring = (r) => FIXED_IDS.filter((id) => HEIR[id].ring === r && HEIR[id].kind === 'node');
+  const all = (ids) => ids.every((id) => A.own.includes(id));
+  const marks = {};
+  let eras = 1;
+  for (let h = 1; h <= 24 * 150 && !marks.heart; h++) {
+    const x = S.atticRate(s) + (8 / 24) * 4 * S.atticGain(s);
+    A.h += x; A.hAll += x; eras += 8 / 24; s.trans.eras = Math.floor(eras);
+    for (;;) { const can = HEIR_IDS.filter((id) => S.atticNeed(s, id) === null); if (!can.length) break; S.atticBuy(s, can.reduce((a, b) => (S.atticCost(s, b) < S.atticCost(s, a) ? b : a))); }
+    const day = h / 24, own = FIXED_IDS.filter((id) => A.own.includes(id)).length;
+    if (!marks.ring1 && all(ring(1))) marks.ring1 = day;
+    if (!marks.ring2 && all(ring(2))) marks.ring2 = day;
+    if (day === 42) marks.week6 = own / FIXED_IDS.length;
+    if (!marks.heart && A.own.includes('h_heart')) marks.heart = day;
+  }
+  ok(marks.ring1 <= 2, `ring 1 within the first day or two: day ${marks.ring1}`);
+  ok(marks.ring2 >= 5 && marks.ring2 <= 20, `ring 2 by about day 10: day ${marks.ring2?.toFixed(1)}`);
+  ok(marks.week6 >= 0.4 && marks.week6 <= 0.85, `at six weeks, most but not all of the keepsakes: ${Math.round(marks.week6 * 100)}%`);
+  ok(marks.heart >= 60 && marks.heart <= 150, `the heart in months 2–5 (designed for 3–4): day ${marks.heart?.toFixed(0)}`);
 });
 test('Big: numbers past 1e308 add, multiply, compare, save and show', () => {
   const near = (x, y, msg) => ok(Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)), `${msg}: ${x} vs ${y}`);

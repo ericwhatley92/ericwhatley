@@ -25,6 +25,8 @@ import { world, setWorld } from './ui/world.js';
 import { startLife } from './ui/life.js';
 import { startMap } from './ui/map.js';
 import { startTreeView } from './ui/treeview.js';
+import { startAttic } from './ui/attic.js';
+import { SHELVES } from './content/attic.js';
 import { parseSeed } from './ui/seed.js';
 import { updateFrames, flashFrames } from './ui/frames.js';
 import { drawReport, reportCaption, chipImage, GAME_URL } from './ui/report.js';
@@ -97,6 +99,7 @@ async function boot() {
   lifeCtl = startLife($('#life'), () => ({ on: settings.bg, still: reducedMotion(), w: curWorld }), { poke: pokeLife });
   // the map: reads the state, never writes it (ui/map.js)
   treeCtl = startTreeView($('#trees'), () => s);
+  atticCtl = startAttic($('#attic'), () => s);   // r14.0: Grandma's Attic
   mapCtl = startMap($('#map'), () => s, { still: reducedMotion, actions: (st, key, lv) => R.mapActions(st, key, settings.buyN, lv), away: () => awayFor,
     // found: its scene opens (r11.1, Eric: "something should happen when you find them/click them")
     discover: (id) => { if (!S.egg(s, id)) { dirty = true; persist(); if (DISC_STORY[id]) storyBox(id); } },
@@ -107,7 +110,7 @@ async function boot() {
 }
 
 // offline progress: only with the Temporal tree, at its rate and cap, and reported exactly
-let awayFor = 0, mapCtl = null, treeCtl = null;   // how long the page was closed before this visit (the map's Observer knows)
+let awayFor = 0, mapCtl = null, treeCtl = null, atticCtl = null;   // how long the page was closed before this visit (the map's Observer knows)
 async function catchUpOffline(away) {
   awayFor = away > 0 ? away : 0;
   if (!(away > 60)) return;
@@ -348,7 +351,7 @@ function drawPanels() {
   $('#event').hidden = !ev;
   put('event', ev);
   // tabs that open as the game does
-  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: bGte(S.knowledgeTotal(s), 1) || s.prestige.distills > 0, fold: R.recursionOpen(s), trans: R.transOpen(s), shop: s.gen >= 1 || s.prestige.distills > 0 };
+  const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: bGte(S.knowledgeTotal(s), 1) || s.prestige.distills > 0, fold: R.recursionOpen(s), trans: R.transOpen(s), attic: R.atticTabOpen(s), shop: s.gen >= 1 || s.prestige.distills > 0 };
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
@@ -364,7 +367,7 @@ function drawPanels() {
   }
   const ctx = { settings, snaps, buyN: settings.buyN, lab: labInfo, hist: histInfo };
   if (tab in showTab && !showTab[tab]) tab = 'build';   // a reset closed it (Projects after a fold)
-  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, fold: R.paneFold, trans: R.paneTrans, specialize: R.paneSpecialize, auto: R.paneAuto, shop: R.paneShop, records: R.paneRecords }[tab];
+  const view = { build: R.paneBuild, projects: R.paneProjects, power: R.panePower, lab: R.paneLab, society: R.paneSociety, distill: R.paneDistill, fold: R.paneFold, trans: R.paneTrans, attic: R.paneAttic, specialize: R.paneSpecialize, auto: R.paneAuto, shop: R.paneShop, records: R.paneRecords }[tab];
   put('pane', tab === 'records' ? view(s, ctx) : view(s, r, ctx));
   drawTicker();
   // toasts for new achievements
@@ -406,6 +409,7 @@ function drawPanels() {
       if (ok) sfx.ach();
     }
     else if (note.kind === 'failed') toast(`${Th.name}, tier ${tier}: set down for now. Back in your own universe, as you left it.`, '', 6000);
+    else if (note.kind === 'shelf') { const sh = SHELVES[+note.id]; toast(`${sh.icon} A run past ${sh.at} FLOP: ${sh.name} is open in the attic. +${num(sh.pay, 0)} Heirlooms.`, 'good', 8000); sfx.ach(); }
     else if (note.kind === 'harmony') { toast(`🎶 Harmony found: ${HARMONIES[note.id].name}. ${HARMONIES[note.id].desc}`, 'good', 6000); sfx.ach(); }
     else if (note.kind === 'dailyfail') toast('Today’s Conjecture: set down for now. You can try again today. Back in your own universe, as you left it.', '', 6000);
     else if (note.kind === 'kitchen') { sfx.ach(); tab = 'build'; drawPanels(); confirmBox('Grandma’s kitchen', KITCHEN, 'Stay a while', () => {}); }
@@ -725,6 +729,8 @@ function wire() {
     else if ('icookie' in d) { const c = S.innerCrumbs(s); if (!act(S.innerCookie)) { sfx.ach(); toast(`🍪 It took the cookie: +${c} Crumbs. It starts over, a run deeper.`, 'good', 5000); persist(); } }
     else if (d.knode) { if (!act(S.buyKnode, d.knode)) sfx.upgrade(); }
     else if (d.choose) { act(S.choose, +d.choose); persist(); }
+    else if (d.hbuy) { if (!act(S.atticBuy, d.hbuy)) { sfx.upgrade(); atticCtl.refresh(); persist(); } }   // r14.0: the attic
+    else if (d.attic !== undefined) atticCtl.open(d.attic || null);
     else if (d.node) act(S.treeBuy, d.node);
     else if (d.qnode) {   // Buy on a tree card: a keystone asks first, since it locks its pair-mate
       const N = NODES[d.qnode], mate = N?.group && Object.keys(NODES).find((o) => o !== d.qnode && NODES[o].group === N.group);

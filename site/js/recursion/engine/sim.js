@@ -2,7 +2,7 @@
 // Math.random, Date or the DOM, so the same save plus the same commands gives the same future.
 // The page calls step(s, STEP) in fixed 100 ms steps, and the commands below for every player action.
 import { rand, pick } from './rng.js';
-import { add, sub, mul, div, pow, sqrt, cbrt, floor as bfloor, log10 as blog10, lt, lte, gt, gte, min as bmin, max as bmax, toNum, isBig, revive, cmp as cmpx } from './big.js';
+import { add, sub, mul, div, pow, sqrt, cbrt, floor as bfloor, log10 as blog10, lt, lte, gt, gte, min as bmin, max as bmax, toNum, isBig, revive, cmp as cmpx, B as bigOf } from './big.js';
 import { BUILDINGS, COMPUTE_IDS, POWER_IDS, GROWTH, BASE_CAPACITY, TIERS, OC_MAX, OC_FULL, POWER_EASE } from '../content/buildings.js';
 import { TECH, TECH_IDS, techNeed } from '../content/tech.js';
 import { EVENTS, EVENT_IDS } from '../content/events.js';
@@ -18,10 +18,12 @@ import { readChallenge } from '../content/challenge.js';
 import { DARK, darkStar } from '../content/dark.js';
 import { INNER, SHARES, TRAIT, KNODES, newInner } from '../content/inner.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
+import { HEIR, HEIR_IDS, ATTIC, SHELVES, WINGS as WINGS_, atticOpen } from '../content/attic.js';
+export { atticOpen };
 import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
-export const VERSION = 13;              // save format
-export const CONTENT_VERSION = 'r13.0'; // content set (buildings, tech, events, …)
+export const VERSION = 14;              // save format
+export const CONTENT_VERSION = 'r14.0'; // content set (buildings, tech, events, …)
 export const STEP = 0.1;               // seconds per tick
 const NEWS_EVERY = 11, EVENT_GAP = [240, 480], REGULATED = 30, GAS_TRUST_CAP = 15;
 // the first minutes: a new player meets a spark at 1:15 and an event card at 3:00 of their first run
@@ -57,7 +59,10 @@ export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, wo
 // Transcendence (r10.0). era: what this Era has done (folds, theorem tiers proved, UK earned) for its Axioms;
 // write: the Ruleset can be rewritten (a new Era, or a fold with Amendments) until the first distillation;
 // conj: a Conjecture under way ({ id, tier, t0, held: the universe set aside }); note: news for the UI
-export const newTrans = () => ({ axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } , inner: newInner(), lights: 0 });
+// r14.0: Grandma's Attic (content/attic.js). h: Heirlooms to spend; hAll: earned in all; own: nodes bought; lv: deep-shelf
+// levels; shelves: far shelves found; best: the most compute one run has made (a Big past 1e300), for the shelves
+export const newAttic = () => ({ h: 0, hAll: 0, own: [], lv: {}, shelves: [], best: 0 });
+export const newTrans = () => ({ attic: newAttic(), axioms: 0, axiomsAll: 0, eras: 0, tree: [], lv: {}, known: [...START_LAWS], active: [], harm: [], theorems: {}, conj: null, era: { folds: 0, proofs: 0, uk: 0 }, write: false, note: null, depth: 0, endings: [], machine: { ...MACHINE_DEFAULT }, daily: { date: '', done: false, streak: 0, best: 0, proved: 0 } , inner: newInner(), lights: 0 });
 // the Machine (r11.0): automation for the prestige layers, as presets with settings picked from lists (no rules to
 // write: Eric). preset: off | climb (Singularities and Migrations) | fold (also folds, and buys Universal nodes) |
 // every (also Transcends). singAt / migAt: when the gain is that many times what you've earned; transAt: Axioms
@@ -87,6 +92,7 @@ function resetRun(s) {
   s.events.active = null; s.events.done = []; s.events.next = FIRST_EVENT;
   // what the specialization trees start every run with
   for (const id of s.prestige.tree) applyStart(s, id);
+  for (const id of s.trans?.attic?.own ?? []) atticStart(s, id);
   unstick(s);
 }
 // a node's head start; also given at once when the node is bought mid-run, so it never waits for the next reset
@@ -113,8 +119,8 @@ function fresh(c, s) {
   const P = s.prestige, U = s.multi, T = s.trans, W = U.worlds;
   if (c.age !== s.age || c.ach !== s.ach.length || c.ring !== P.ring || c.lay !== P.layers || c.tech !== s.tech.length || c.up !== s.up.length
     || c.pol !== s.policies.length || c.tree !== P.tree.length || c.mods !== s.mods.length || c.leg !== P.legacyAll || c.reached !== P.reached.length
-    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null) || c.ends !== (T.endings?.length ?? 0) || c.lights !== (T.lights ?? 0)) return false;
-  if (c.lv !== sumOf(P.lv) || c.ven !== sumOf(s.ven ?? {}) || c.ulv !== sumOf(U.lv) || c.tlv !== sumOf(T.lv)) return false;
+    || c.utree !== U.tree.length || c.ttree !== T.tree.length || c.conj !== (T.conj?.id ?? '') || c.tier !== (T.conj?.tier ?? 0) || c.daily !== (T.conj?.daily?.laws ?? null) || c.ends !== (T.endings?.length ?? 0) || c.lights !== (T.lights ?? 0) || c.att !== (T.attic?.own.length ?? 0)) return false;
+  if (c.lv !== sumOf(P.lv) || c.ven !== sumOf(s.ven ?? {}) || c.ulv !== sumOf(U.lv) || c.tlv !== sumOf(T.lv) || c.alv !== sumOf(T.attic?.lv ?? {})) return false;
   if (!sameArr(c.active, T.active) || !sameObj(c.thm, T.theorems, c.thmN) || c.worlds.length !== W.length * 2) return false;
   for (let i = 0; i < W.length; i++) if (c.worlds[2 * i] !== W[i].focus || c.worlds[2 * i + 1] !== W[i].cell) return false;
   return true;
@@ -129,7 +135,7 @@ function memo(s) {
   if (!c || !fresh(c, s)) {
     const P = s.prestige, U = s.multi, T = s.trans;
     c = { age: s.age, ach: s.ach.length, ring: P.ring, lay: P.layers, tech: s.tech.length, up: s.up.length, pol: s.policies.length, tree: P.tree.length,
-      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0, ends: T.endings?.length ?? 0, lights: T.lights ?? 0,
+      mods: s.mods.length, leg: P.legacyAll, reached: P.reached.length, utree: U.tree.length, ttree: T.tree.length, conj: T.conj?.id ?? '', tier: T.conj?.tier ?? 0, ends: T.endings?.length ?? 0, lights: T.lights ?? 0, att: T.attic?.own.length ?? 0, alv: sumOf(T.attic?.lv ?? {}),
       daily: T.conj?.daily?.laws ?? null, lv: sumOf(P.lv), ven: sumOf(s.ven ?? {}), ulv: sumOf(U.lv), tlv: sumOf(T.lv), active: [...T.active],
       thm: { ...T.theorems }, thmN: countOf(T.theorems), worlds: U.worlds.flatMap((w) => [w.focus, w.cell]), mul: new Map(), add: new Map(), d: null,
       dyn: P.tree.filter(isDyn) };
@@ -394,6 +400,7 @@ export function step(s, dt = STEP) {
   if (s.age >= 9) universe(s, r, dt);
   if (s.prestige.ships.length) { fly(s); arrive(s); }
   if (s.multi.worlds.length) trickle(s, dt);
+  if (atticOpen(s)) atticEarn(s, dt);
   s.t += dt; s.playT += dt; s.acc += dt;
   while (s.acc >= 1) { s.acc -= 1; second(s, r); }
 }
@@ -487,6 +494,7 @@ export function transMul(s, key) {
   const ends = T.endings ?? [];   // r12.1: Grandma's recipes, one for each ending seen, and the cookbook for all eight
   for (const e of ends) { const v = RECIPES[e]?.fx.mul[key]; if (v !== undefined) m = mul(m, v); }
   if (ends.length >= 8 && COOKBOOK.fx.mul[key] !== undefined) m = mul(m, COOKBOOK.fx.mul[key]);
+  if (T.attic) for (const id of T.attic.own) { const N = HEIR[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, N.repeat ? pow(v, T.attic.lv[id] ?? 0) : v); }   // r14.0: the attic
   if (T.conj) { const v = THEOREM_FX[T.conj.id]?.[key]; if (v !== undefined) m = mul(m, v); if (key === 'wall' && T.tree.includes('a_conj')) m = mul(m, ANODES.a_conj.conjWall); if (key === 'compute' && T.conj.tier > T_TIERS) m = mul(m, pow(0.5, T.conj.tier - T_TIERS)); }   // past tier V (a Recursion deeper): harder each tier
   return m;
 }
@@ -558,6 +566,8 @@ export function bonusBook(s) {
   const rec = cat('recipes', 'Grandma’s recipes', '🍪', true, 'One for each ending you’ve seen.');
   const ends = T.endings ?? [];
   for (const e of ends) if (RECIPES[e]) item(rec, RECIPES[e].name, RECIPES[e].fx.mul);
+  const att = cat('attic', 'Grandma’s Attic', '🏠', true, 'Bought with Heirlooms; kept for good.');
+  for (const id of T.attic?.own ?? []) { const N = HEIR[id]; if (!N?.fx?.mul) continue; const lv = N.repeat ? T.attic.lv[id] ?? 0 : 1; item(att, N.repeat ? `${N.name} (level ${lv})` : N.name, Object.fromEntries(Object.entries(N.fx.mul).map(([k, v]) => [k, N.repeat ? powB(v, lv) : v]))); }
   if (ends.length >= 8) item(rec, COOKBOOK.name, COOKBOOK.fx.mul);
   const inner = cat('inner', 'The laptop inside', '💻', true);
   if (T.inner?.tree.includes('k_warm')) item(inner, KNODES.k_warm.name, { axGain: KNODES.k_warm.fx.axGain });
@@ -612,6 +622,7 @@ export function passTime(s, sec) {
   for (const sh of s.prestige.ships) sh.at -= sec;
   if (s.prestige.ships.length) arrive(s);
   trickle(s, sec);
+  if (atticOpen(s)) atticEarn(s, Math.min(sec, atticAway(s) * 86400));   // the attic keeps earning while you're away, up to its cap
 }
 // Age VIII: ships in flight speed up when travel gets faster (Yards, research, a waypoint reached), and never
 // slow down: d is the whole trip at the best speed the ship has had, and what's left of it shrinks to match
@@ -643,6 +654,7 @@ export function mendNumbers(s) {
     if (!u || typeof u !== 'object') continue;
     fix(u.res, RES_KEYS); fix(u.stats, STAT_KEYS); fix(u.prestige, PRE_KEYS);
     if (u.stats && 'knowEver' in u.stats) u.stats.knowEver = revive(u.stats.knowEver);
+    if (u.trans?.attic && typeof u.trans.attic === 'object') u.trans.attic.best = revive(u.trans.attic.best);
     if (Array.isArray(u.stats?.runs)) for (const r of u.stats.runs) if (r && typeof r === 'object') r.gain = revive(r.gain);
   }
   // the Records chart's points: a point whose rate overflowed is dropped, and the reset counters it compares mend to 0
@@ -698,6 +710,7 @@ function history(s, r) {
   }
 }
 function second(s, r) {
+  if (atticOpen(s)) atticShelves(s);
   if (s.stats.treeV !== 2) treeRefund(s);
   unstick(s);
   if (!(s.stats.maxAge >= s.age)) s.stats.maxAge = Math.max(s.age, maxAge(s));
@@ -1283,7 +1296,9 @@ export function transcend(s) {
   if (s.trans.conj) return 'Not inside a Conjecture.';
   if (!has(s, 'theproof') && !s.cosmos.ended) return 'Needs The Proof first.';
   const g = axiomGain(s), T = s.trans, U = s.multi;
+  const lump = Math.floor(Math.log10(1 + T.era.uk));   // the attic: a few Heirlooms an Era (opens at the first)
   T.axioms += g; T.axiomsAll += g; T.eras++;
+  atticPay(s, lump * atticGain(s));
   T.era = { folds: 0, proofs: 0, uk: 0 }; T.write = true;
   s.stats.maxAge = Math.max(s.stats.maxAge ?? 0, maxAge(s));
   // the Multiverse keeps its universes; Universal Knowledge and its tree start over (with the Axiom tree's head start)
@@ -1299,6 +1314,45 @@ export function transcend(s) {
   Object.assign(s.stats, { computeCycle: 0, computeRun: 0, clicksRun: 0, streak: 0 });
   s.news.cur = null; s.news.queue = [];
   resetRun(s);
+  return null;
+}
+// ── Grandma's Attic (r14.0, content/attic.js): the final tree. Never reset; opens at the first Transcendence
+const SHELF_AT = SHELVES.map((x) => bigOf(x.at));
+const heirSum = (s, f) => { const A = s.trans.attic; let a = 0; for (const id of A.own) { const N = HEIR[id], v = f(N); if (v) a += v * (N.repeat ? A.lv[id] ?? 0 : 1); } return a; };
+export const atticGain = (s) => 1 + heirSum(s, (N) => N?.fx?.add?.heir);   // Heirloom income: gains add, so they can't compound
+export const atticRate = (s) => (ATTIC.perHour + ATTIC.perEnding * (s.trans.endings?.length ?? 0) + ATTIC.perEra * s.trans.eras) * atticGain(s);   // an hour
+export const atticAway = (s) => Math.min(ATTIC.awayMax, ATTIC.awayDays + heirSum(s, (N) => N?.away));   // days away that still earn
+function atticPay(s, x) { if (!(x > 0)) return; const A = s.trans.attic; A.h += x; A.hAll += x; }
+function atticEarn(s, dt) { atticPay(s, (atticRate(s) * dt) / 3600); }
+// the far shelves: the most compute one run has made; each shelf it passes is found, pays its lump, opens its branch
+function atticShelves(s) {
+  const A = s.trans.attic;
+  A.best = bmax(A.best, s.stats.computeRun ?? 0);
+  SHELVES.forEach((sh, k) => { if (!A.shelves.includes(k) && gte(A.best, SHELF_AT[k])) { A.shelves.push(k); atticPay(s, sh.pay); s.trans.note = { kind: 'shelf', id: String(k) }; } });
+}
+export const atticLevel = (s, id) => { const A = s.trans.attic; return HEIR[id]?.repeat ? A.lv[id] ?? 0 : A.own.includes(id) ? 1 : 0; };
+export const atticCost = (s, id) => { const N = HEIR[id]; return N.repeat ? mul(N.cost, pow(N.repeat, atticLevel(s, id))) : N.cost; };
+export function atticNeed(s, id) {
+  const N = HEIR[id], A = s.trans.attic;
+  if (!N) return 'No such keepsake.';
+  if (!atticOpen(s)) return 'The attic opens at your first Transcendence.';
+  if (!N.repeat && A.own.includes(id)) return 'Already yours.';
+  if (N.kind === 'shelf' && !A.shelves.includes(N.shelf)) return `Still taped shut: one run past ${SHELVES[N.shelf].at} FLOP opens it.`;
+  for (const e of [N.ending, N.ending2]) if (e && !(s.trans.endings ?? []).includes(e)) return `Still taped shut: needs the ending ${WINGS_[e].ending}.`;
+  const miss = N.needs.filter((q) => !A.own.includes(q));
+  if (miss.length) return `Needs ${miss.map((q) => HEIR[q].name).join(', ')} first.`;
+  if (lt(A.h, atticCost(s, id))) return 'Not enough Heirlooms.';
+  return null;
+}
+function atticStart(s, id) { const st = HEIR[id]?.start; if (st) for (const [b, n] of Object.entries(st.b)) s.b[b] = Math.max(s.b[b] ?? 0, n); }
+export function atticBuy(s, id) {
+  const why = atticNeed(s, id);
+  if (why) return why;
+  const N = HEIR[id], A = s.trans.attic;
+  A.h = toNum(sub(A.h, atticCost(s, id)));
+  if (N.repeat) A.lv[id] = (A.lv[id] ?? 0) + 1;
+  if (!A.own.includes(id)) A.own.push(id);
+  atticStart(s, id);   // a head start comes at once, not at the next reset
   return null;
 }
 // ── the ending (r11.0). After The Last Proof, Grandma's kitchen: take the cookie and go a Recursion deeper
@@ -1323,12 +1377,12 @@ export function innerTraits(s) {
   for (const id of s.trans.inner.laws) { const t = TRAIT[LAWS[id]?.d]; if (t) n[t]++; }
   return n;
 }
-export const innerSpeed = (s) => INNER.trait ** innerTraits(s).speed * KNODES.k_fast.fx.speed ** kLv(s.trans.inner, 'k_fast');
+export const innerSpeed = (s) => INNER.trait ** innerTraits(s).speed * KNODES.k_fast.fx.speed ** kLv(s.trans.inner, 'k_fast') * toNum(transMul(s, 'innerSpeed'));   // × the Ember Cake wing
 export const innerEchoBase = (s) => INNER.echo + INNER.echoPerLaw * innerTraits(s).echo + KNODES.k_echo.fx.echo * kLv(s.trans.inner, 'k_echo');
 export const innerEcho = (s) => innerEchoBase(s) ** (s.trans.inner.age - 1);
 export const innerClauses = (s) => INNER.clauses + (s.trans.inner.tree.includes('k_clause3') ? 1 : 0) + (s.trans.inner.tree.includes('k_clause4') ? 1 : 0);
 export const innerNeed = (s) => { const I = s.trans.inner; return INNER.need * INNER.grow ** (I.age - 1) * INNER.deeper ** I.runs; };
-export const innerCrumbs = (s) => Math.floor(INNER.crumbs * (1 + s.trans.inner.runs) * INNER.trait ** innerTraits(s).crumbs);
+export const innerCrumbs = (s) => Math.floor(INNER.crumbs * (1 + s.trans.inner.runs) * INNER.trait ** innerTraits(s).crumbs * toNum(transMul(s, 'crumbs')));
 // running: fed, open, and not waiting out a Conjecture
 export const innerRuns = (s) => { const I = s.trans?.inner; return !!I && I.share > 0 && innerOpen(s) && (!s.trans.conj || I.tree.includes('k_key')); };
 export function innerFlow(s) { return innerRuns(s) ? (1 - s.trans.inner.share) * innerEcho(s) : 1; }
@@ -1747,6 +1801,7 @@ export function offlineRule(s) {
   if (hasNode(s, 'noOffline')) return null;
   let best = null;
   for (const id of s.prestige.tree) { const o = NODES[id]?.offline; if (o && (!best || o.rate * o.hours > best.rate * best.hours)) best = o; }
+  for (const id of s.trans.attic?.own ?? []) { const o = HEIR[id]?.offline; if (o && (!best || o.rate * o.hours > best.rate * best.hours)) best = o; }   // the Stew wing
   if (!best) return null;
   return { rate: best.rate, hours: best.hours + (NODES.t5.offlineHours ?? 0) * (s.prestige.lv.t5 ?? 0) };
 }
