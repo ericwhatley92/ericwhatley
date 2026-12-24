@@ -2,6 +2,7 @@
 // Past the named range, scientific notation. Pure functions, no DOM.
 const METRIC = ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y', 'R', 'Q'];
 const SHORT = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+import { Big } from './big.js';
 let sci = false;
 export const setScientific = (v) => { sci = !!v; };
 
@@ -10,7 +11,17 @@ function small(n, d) {
   if (n < 10 && d > 0 && n % 1) return n.toFixed(n < 1 ? Math.max(d, 2) : d).replace(/\.?0+$/, '');
   return Math.floor(n).toLocaleString('en-US');
 }
+// a Big past a plain number's range (docs/RECURSION-BIG-NUMBERS.md): 1.23e456, and past a million digits e1.23e6
+function huge(b) {
+  const neg = b.m < 0 ? '−' : '';
+  if (!b.isFinite()) return `${neg}∞`;
+  if (b.e >= 1e6) return `${neg}e${b.e.toExponential(2).replace('e+', 'e')}`;
+  let m = Math.abs(b.m), e = b.e;
+  if (m.toFixed(2) === '10.00') { m = 1; e += 1; }
+  return `${neg}${m.toFixed(2)}e${e}`;
+}
 function scaled(n, names, d) {
+  if (n instanceof Big) { if (!n.fits()) return huge(n); n = n.toNumber(); }
   const neg = n < 0; n = Math.abs(n);
   if (!Number.isFinite(n)) return '∞';
   if (n < 1e6) return (neg ? '−' : '') + small(n, d);
@@ -38,9 +49,10 @@ export function watts(mw, ofMw) {
   const f = (x) => fig(x / 10 ** (3 * e)), unit = `${METRIC[e]}W`;
   return ofMw === undefined ? `${f(w)} ${unit}` : `${f(w)} / ${f(Math.abs(ofMw) * 1e6)} ${unit}`;
 }
-export const money =(n) => (n < 0 ? '−$' : '$') + scaled(Math.abs(n), SHORT, 0);
+export const money = (n) => { if (n instanceof Big) { const neg = n.m < 0; return (neg ? '−$' : '$') + scaled(n.abs(), SHORT, 0); } return (n < 0 ? '−$' : '$') + scaled(Math.abs(n), SHORT, 0); };
 export const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
 export function dur(sec) {
+  if (sec instanceof Big) sec = sec.toNumber();
   if (!Number.isFinite(sec)) return sec < 0 ? '0s' : 'forever';
   sec = Math.max(0, Math.floor(sec));
   if (sec >= 3650 * 86400) return `${num(sec / (365.25 * 86400), 0)} years`;   // not "7.7e+34d 19h"

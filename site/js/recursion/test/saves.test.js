@@ -6,6 +6,8 @@
 import { GI } from '../ui/icons.js';
 import * as S from '../engine/sim.js';
 import * as Save from '../engine/save.js';
+import { Big, B, ZERO } from '../engine/big.js';
+import { num, flop, money } from '../engine/num.js';
 import { summary } from './make-fixtures.js';
 import { run as bot, REASONABLE, NEGLECT_POWER, PRESTIGE } from './bot.js';
 import { BUILDINGS, BUILDING_IDS } from '../content/buildings.js';
@@ -1468,6 +1470,32 @@ test('the ceiling: amounts stop at 1e300, and a save that overflowed still loads
   eq(bad.res.compute, S.HUGE, 'compute past the ceiling loads at the ceiling');
   eq(bad.stats.hist.length, 2, 'the history point whose rate overflowed is dropped');
   eq(Save.validateState(bad), null, 'the mended save passes validation');
+});
+test('Big: numbers past 1e308 add, multiply, compare, save and show', () => {
+  const near = (x, y, msg) => ok(Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)), `${msg}: ${x} vs ${y}`);
+  const a = B(1e300).mul(1e300);   // 1e600, past a double
+  eq(a.e, 600, '1e300 × 1e300 is 1e600'); near(a.m, 1, 'its mantissa');
+  near(a.add(a).m, 2, '1e600 + 1e600 = 2e600');
+  eq(a.add(1).eq(a), true, 'adding 1 to 1e600 changes nothing');
+  near(B(2).pow(2000).log10(), 2000 * Math.log10(2), '2^2000');
+  near(B(1e30).sqrt().toNumber(), 1e15, 'square root'); near(B(1e30).cbrt().toNumber(), 1e10, 'cube root');
+  near(B(5).sub(7).toNumber(), -2, 'subtraction goes negative'); eq(B(7).sub(7).isZero(), true, 'x − x = 0');
+  near(B(123.456).add(0.544).toNumber(), 124, 'small sums stay exact enough');
+  ok(a.gt(1e308) && B(1e308).lt(a) && a.gte(a) && !a.lt(a) && B(-1).lt(0) && B('-1e400').lt(B(-1e300)), 'comparisons, signs included');
+  eq(B('1e400').toNumber(), Infinity, 'too big for a double reads as Infinity'); eq(B(3).div(0).isFinite(), false, 'x/0 is not finite');
+  let s = ZERO; for (let i = 0; i < 1000; i++) s = s.add(0.1); near(s.toNumber(), 100, 'a thousand small adds');
+  // saved: a number while it fits, a string past it, read back the same
+  eq(JSON.stringify({ x: B(12345) }), '{"x":12345}', 'small ones save as plain numbers');
+  const back = B(JSON.parse(JSON.stringify({ x: a.mul(3) })).x);
+  eq(back.e, 600, 'a saved 3e600 reads back'); near(back.m, 3, 'with its mantissa');
+  eq(B('1.5e1000000').e, 1e6, 'the string form reads'); eq(B('nonsense').isFinite(), false, 'and junk does not');
+  // shown
+  eq(flop(B(2.5e9)), '2.50 GFLOP', 'a Big that fits shows as before'); eq(num(B('4.567e456')), '4.57e456', 'past a double: 4.57e456');
+  eq(num(B('2.5e1234567')), 'e1.23e6', 'past a million digits: e1.23e6'); eq(money(B('-3e500')), '−$3.00e500', 'money, negative');
+  // strict: a Big used as a plain number throws
+  Big.strict = true;
+  let threw = false; try { void (a + 1); } catch { threw = true; } finally { Big.strict = false; }
+  ok(threw, 'in strict mode a Big used as a number throws'); eq(B(5) * 2, 10, 'outside it, a Big still works as a number');
 });
 test('every readout name explains itself, in every age', () => {
   for (const age of [1, 2, 3, 4, 5, 6, 7]) {
