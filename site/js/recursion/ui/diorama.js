@@ -15,6 +15,9 @@ import { achCount } from '../content/achievements.js';
 import { HOLIDAYS, holidayAt } from '../content/holidays.js';
 import * as HA from './holiday-art.js';
 const HEIGHT = 120, FPS = 24;
+// a painted foreground for each age's skyline (art pack 24, scenes/fg-<age>.webp), for the ages painted so far: drawn
+// over the ground with the near parallax (visual pass V4). Just for looks: the pieces stay what you point at
+export const SCENE_FG = new Set([]);
 // the backdrop behind the skyline, for each age I to X. The room and the garage are indoor pictures, so the outdoor
 // the skyline of Ages I–II: the edge of town, then the works on the outskirts (art pack 17b)
 const STRIPS = ['town', 'works', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];
@@ -102,7 +105,8 @@ export function startDiorama(canvas, read, opts = {}) {
     tip.textContent = text || tip.dataset.idle || '';
     tip.classList.toggle('on', !!text);
   };
-  canvas.addEventListener('pointermove', (e) => show(find(e)));
+  let px = 0;   // the pointer across the scene, −½ to ½: the backdrop leans away from it a little (visual pass V4)
+  canvas.addEventListener('pointermove', (e) => { show(find(e)); px = e.offsetX / Math.max(1, canvas.clientWidth) - 0.5; });
   canvas.addEventListener('pointerleave', () => show(null));
   // ── pokes: what a clicked piece does for a second or two
   let cos = [];   // cosmetics owned (content/shop.js): drawn into the scene
@@ -147,11 +151,11 @@ export function startDiorama(canvas, read, opts = {}) {
   // painted props (art packs 9-11, docs/RECURSION-IMAGES-LAB.md): each stands where its drawing stood, the animation
   // stays drawn on top, and a prop keeps its drawing until its picture has loaded
   const PICS = {};
-  const pic = (n) => { let im = PICS[n]; if (!im) { im = PICS[n] = new Image(); im.onload = () => { stillKey = ''; }; im.src = `/assets/recursion/${n.startsWith('hz-') || n.startsWith('strip-') ? 'scenes' : 'room'}/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };
+  const pic = (n) => { let im = PICS[n]; if (!im) { im = PICS[n] = new Image(); im.onload = () => { stillKey = ''; }; im.src = `/assets/recursion/${n.startsWith('hz-') || n.startsWith('strip-') || n.startsWith('fg-') ? 'scenes' : 'room'}/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };
   const wid = (n, h) => { const im = pic(n); return im ? (h * im.naturalWidth) / im.naturalHeight : 0; };
   const put = (n, x, y, h) => { const im = pic(n); if (!im) return 0; const w = wid(n, h); c.drawImage(im, x, y - h, w, h); return w; };   // standing on y, left edge x
   const pin = (n, x, y, h) => { const im = pic(n); if (!im) return 0; const w = wid(n, h); c.drawImage(im, x, y, w, h); return w; };   // hung from y, left edge x
-  const tile = (n, y, h, tw = h) => { const im = pic(n); if (!im) return false; for (let x = 0; x < W; x += tw) c.drawImage(im, x, y, tw + 0.5, h); return true; };
+  const tile = (n, y, h, tw = h, ox = 0) => { const im = pic(n); if (!im) return false; for (let x = -(((ox % tw) + tw) % tw); x < W; x += tw) c.drawImage(im, x, y, tw + 0.5, h); return true; };
   // a long piece from a short picture: its two ends, and its middle repeated between them (from the source row sy down)
   const slab = (n, x, y, w, h, sy = 0, end = 0.3) => {
     const im = pic(n); if (!im) return false;
@@ -387,7 +391,7 @@ export function startDiorama(canvas, read, opts = {}) {
     const L = look(), g = c.createLinearGradient(0, 0, 0, HEIGHT);   // the sky shifts through the age with the page's colors
     g.addColorStop(0, L.top); g.addColorStop(1, L.bot);
     c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT);
-    const sn = `strip-${STRIPS[Math.max(1, Math.min(STRIPS.length, s.age)) - 1]}`, strip = tile(sn, 0, HEIGHT, wid(sn, HEIGHT) || HEIGHT * 10);   // one painted backdrop per age (art pack 14a)
+    const sn = `strip-${STRIPS[Math.max(1, Math.min(STRIPS.length, s.age)) - 1]}`, strip = tile(sn, 0, HEIGHT, wid(sn, HEIGHT) || HEIGHT * 10, t * 1.2 + px * 10);   // drifting slowly, leaning from the pointer (visual pass V4)   // one painted backdrop per age (art pack 14a)
     if (strip) { c.globalAlpha = 0.15; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }
     else if (tile(s.age >= 6 ? 'hz-stars' : s.age >= 4 ? 'hz-orbit' : 'hz-city', 0, HEIGHT, HEIGHT * 4)) { c.globalAlpha = 0.3; c.fillStyle = g; c.fillRect(0, 0, W, HEIGHT); c.globalAlpha = 1; }   // the far horizon (art pack 11), tinted toward the age's sky
     const h = c.createLinearGradient(0, HEIGHT * 0.45, 0, HEIGHT);   // a horizon glow that grows as the age goes on
@@ -502,6 +506,8 @@ export function startDiorama(canvas, read, opts = {}) {
     }
     box(0, gy, W, HEIGHT - gy, '#0b0f15');
     c.globalAlpha = 0.25; box(0, gy, W, 1, accent); c.globalAlpha = 1;
+    const fa = Math.max(1, Math.min(10, s.age));
+    if (SCENE_FG.has(fa)) tile(`fg-${fa}`, HEIGHT - 34, 34, wid(`fg-${fa}`, 34) || 340, t * 3 + px * 24);   // the near layer moves more than the far
   }
 
   function draw(s, t, still) {

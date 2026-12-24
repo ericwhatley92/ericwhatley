@@ -278,7 +278,7 @@ body.calm .spark { animation: none; }
 .diorama-wrap { position: relative; }
 .dtip { margin: 2px 2px 0; min-height: 17px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dtip.on { color: var(--fg); }
-.diorama { display: block; width: 100%; height: 122px; margin: 10px 0 4px; border-radius: 10px; border: 1px solid var(--line); }
+.diorama { display: block; width: 100%; height: 168px;   /* visual pass V4: was 122; the scene scales to its box, so everything in it is 1.4× bigger */  margin: 10px 0 4px; border-radius: 10px; border: 1px solid var(--line); }
 .srow { display: flex; align-items: center; gap: 6px; min-height: 20px; }
 /* past 12, the last few icons fade like a stack going back (visual pass V1) */
 .srow.many .sicons > :nth-last-child(3) { opacity: .7; } .srow.many .sicons > :nth-last-child(2) { opacity: .45; } .srow.many .sicons > :last-child { opacity: .22; }
