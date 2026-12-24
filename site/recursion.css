@@ -5,6 +5,11 @@
   --accent: #4fb3ff; --accent-ink: #04121f; --good: #3fcf7a; --warn: #ffb454; --bad: #ff6b78; --cell: #1e3a57;
   color-scheme: dark;
 }
+/* motion tokens (visual pass V1, docs/RECURSION-STYLE.md): every new animation takes its timing from these, so
+   everything moves like one game. pop: things arriving or answering a click; settle: things easing into place */
+:root { --ease-pop: cubic-bezier(.34, 1.56, .64, 1); --ease-settle: cubic-bezier(.22, 1, .36, 1); --ease-out: cubic-bezier(.4, 0, .2, 1);
+  --t-tap: 80ms; --t-fast: 160ms; --t-mid: 320ms; --t-slow: 700ms; --t-scene: 2400ms; }
+@media (prefers-reduced-motion: reduce) { :root { --t-tap: 0ms; --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }
 :root[data-theme="light"] {
   --bg: #f3f5f8; --card: #ffffff; --card2: #eef2f7; --line: #d5dce6; --fg: #1a2029; --muted: #5d6878;
   --accent: #1673c4; --accent-ink: #ffffff; --good: #17834a; --warn: #9a5a00; --bad: #c42b3a; --cell: #b9d4ee;
@@ -186,6 +191,21 @@ input[type="number"] { width: 64px; font: inherit; font-size: 12.5px; color: var
 /* the numbers stay pinned to the top of the screen, however far down you are */
 .hud { position: sticky; top: 0; z-index: 5; align-self: start; border-radius: 14px 14px 0 0; border-bottom: 0; padding-bottom: 10px; box-shadow: 0 6px 12px -10px rgba(0,0,0,.6); }
 .core { border-radius: 0 0 14px 14px; border-top: 0; padding-top: 4px; }
+/* the pinned HUD (visual pass V1): once stuck, only the few numbers that matter now (ui/render.js hudPick), one row,
+   and "+N more" for the rest, so it never covers the chip and the scene; at the top of the page, everything shows */
+.rs-more { display: none; align-self: stretch; border: 1px dashed var(--line); border-radius: 8px; background: none; color: var(--muted); cursor: pointer; font: inherit; font-size: 11px; padding: 4px 8px; }
+.rs-more:hover, .rs-more:focus-visible { color: var(--fg); border-color: var(--accent); }
+.rs-more-close { display: none; }
+.hud.stuck .rs-more { display: block; }
+.hud.stuck:not(.more) .rs.sec { display: none; }
+.hud.stuck.more .rs-more-open { display: none; } .hud.stuck.more .rs-more-close { display: inline; }
+@media (min-width: 861px) {
+  .hud.stuck { padding-top: 10px; padding-bottom: 8px; }
+  .hud.stuck .era { display: none; }
+  .hud.stuck .count { font-size: 24px; }
+  .hud.stuck:not(.more) .res { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .hud.stuck:not(.more) .rs.wide { grid-column: auto; }
+}
 /* on a phone, the pinned numbers tighten up so the list underneath keeps most of the screen */
 @media (max-width: 860px) {
   .hud.stuck { padding: 8px 10px 6px; border-radius: 0; }
@@ -253,6 +273,8 @@ body.calm .spark { animation: none; }
 .dtip.on { color: var(--fg); }
 .diorama { display: block; width: 100%; height: 122px; margin: 10px 0 4px; border-radius: 10px; border: 1px solid var(--line); }
 .srow { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+/* past 12, the last few icons fade like a stack going back (visual pass V1) */
+.srow.many .sicons > :nth-last-child(3) { opacity: .7; } .srow.many .sicons > :nth-last-child(2) { opacity: .45; } .srow.many .sicons > :last-child { opacity: .22; }
 .sicons { display: flex; flex-wrap: wrap; gap: 1px; color: var(--accent); }
 .sicons .ic { width: 15px; height: 15px; color: inherit; opacity: .85; }
 .genbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font: inherit; font-size: 15px; font-weight: 500; padding: 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--fg); color: var(--bg); cursor: pointer; }
@@ -938,8 +960,8 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .longdark { margin: 0 0 14px; padding: 16px 18px; border-radius: 14px; border: 1px solid #2a2f45; background: radial-gradient(120% 90% at 50% 0%, #10131f, #05060a); color: #c9cde0; }
 .longdark h2 { margin: 2px 0 8px; color: #e6e8f2; } .longdark .kicker { color: #7f86a8; }
 .longdark [data-flicker]:disabled { opacity: .5; }
-.longdark.flick [data-flicker] { box-shadow: 0 0 18px #ffe9a6aa; animation: flick 1.1s ease-in-out infinite alternate; }
-@keyframes flick { from { box-shadow: 0 0 6px #ffe9a655; } to { box-shadow: 0 0 22px #ffe9a6cc; } }
+.longdark.flick [data-flicker] { box-shadow: 0 0 18px #ffe9a6aa; animation: ld-glow 1.1s ease-in-out infinite alternate; }
+@keyframes ld-glow { from { box-shadow: 0 0 6px #ffe9a655; } to { box-shadow: 0 0 22px #ffe9a6cc; } }
 @media (prefers-reduced-motion: reduce) { .longdark.flick [data-flicker] { animation: none; } }
 /* r13: the tier is in the picture too, not just the frame (Eric: "same icon, but different in a way to indicate its level"):
    a metal outline traced round the icon's own shape, a plate of that metal behind it, gold and up glowing, diamond

@@ -34,7 +34,7 @@ const fmtCost = (cur, n) => (cur === 'capital' ? money(n) : cur === 'research' ?
 
 // ── the left column
 export function resources(s, r) {
-  const rows = [];
+  const rows = [];   // each tile: its data-term is its key; hudPick below sorts them into the pinned few and the rest
   rows.push(`<div class="rs"><button type="button" class="term" data-term="capital">Capital</button><b class="mono" data-live="capital"></b><span class="muted small mono" data-live="capitalRate"></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="research">Research</button><b class="mono" data-live="research"></b><span class="muted small mono" data-live="researchRate"></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="power">Power</button><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
@@ -52,7 +52,29 @@ export function resources(s, r) {
     rows.push(`<div class="rs"><button type="button" class="term" data-term="disp">Displacement</button><b class="mono" data-live="disp"></b><span class="bar disp" title="Share of the global workforce the machines now do"><i data-bar="disp"></i></span></div>`);
     rows.push(`<div class="rs"><button type="button" class="term" data-term="robots">Robots</button><b class="mono" data-live="robots"></b><span class="muted small mono" data-live="robotsRate"></span></div>`);
   }
-  return rows.join('');
+  // the pinned few (visual pass V1): capital and research, then what's in danger, then what this Age is about. Once
+  // the HUD sticks to the top of the screen only these show (with a toggle for the rest), so it stays short and the
+  // chip and the scene stay in sight
+  const keys = rows.map((h) => h.match(/data-term="([a-z]+)"/)[1]), pri = hudPick(s, r, keys);
+  const out = rows.map((h, i) => h.replace('<div class="rs', `<div data-k="${keys[i]}" class="rs ${pri.has(keys[i]) ? 'pri' : 'sec'}`));
+  const more = keys.length - pri.size;
+  return out.sort((x, y) => (x.includes(' pri') ? 0 : 1) - (y.includes(' pri') ? 0 : 1)).join('')
+    + (more ? `<button type="button" class="rs-more small" data-hudmore aria-label="Show the other ${more} numbers"><span class="rs-more-open">+${more} more</span><span class="rs-more-close">fewer</span></button>` : '');
+}
+// up to four: capital and research always; then a number in trouble (the data wall reached, trust or alignment under
+// 30, entropy past 70%); then the Age's own (power and trust early, alignment, materials and orbit, sunlight, galaxy
+// and the black hole, entropy at the end)
+export function hudPick(s, r, keys) {
+  const has = (k) => keys.includes(k), pick = new Set(['capital', 'research'].filter(has));
+  const add = (k) => { if (pick.size < 4 && has(k)) pick.add(k); };
+  if (s.flags.walled) add('wall');
+  if (s.trust < 30) add('trust');
+  if (s.age >= 3 && s.align < 30) add('align');
+  if ((s.cosmos?.entropy ?? 0) > 70) add('entropy');
+  const byAge = s.age >= 9 ? ['entropy', 'bh', 'galaxy'] : s.age >= 7 ? ['galaxy', 'bh'] : s.age >= 6 ? ['sun', 'materials'] : s.age >= 4 ? ['materials', 'orbit']
+    : s.age >= 3 ? ['align', 'power'] : ['power', 'trust'];
+  for (const k of byAge) add(k);
+  return pick;
 }
 // the current age's goal: [label, done, how far (0–1)]
 export function goalChecks(s) {
@@ -846,8 +868,9 @@ function transBox(s, r) {
 // ── the lab, drawn: one row per kind of infrastructure, like a shelf of machines (UI only)
 export function scene(s) {
   const rows = COMPUTE_IDS.filter((id) => s.b[id]).map((id) => {
-    const n = s.b[id], show = Math.min(n, 30);
-    return `<div class="srow" title="${esc(`${BUILDINGS[id].name}: ${n}`)}"><span class="sicons">${icon(BUILDINGS[id].icon).repeat(show)}</span><span class="mono small muted">${n > show ? `+${n - show}` : ''}</span></div>`;
+    // at most 12 of each (visual pass V1: 1,700 copies was a wall); past that, the row ends in a fading stack and the count
+    const n = s.b[id], show = Math.min(n, 12), many = n > show;
+    return `<div class="srow${many ? ' many' : ''}" title="${esc(`${BUILDINGS[id].name}: ${n.toLocaleString('en-US')}`)}"><span class="sicons">${icon(BUILDINGS[id].icon).repeat(show)}</span><span class="mono small muted">${many ? `× ${n.toLocaleString('en-US')}` : ''}</span></div>`;
   });
   return rows.length ? rows.join('') : '<p class="small muted">An empty desk, for now. Grandma’s laptop is in a box somewhere.</p>';
 }

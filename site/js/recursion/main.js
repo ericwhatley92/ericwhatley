@@ -73,7 +73,9 @@ async function boot() {
   refreshSnaps();
   wire();
   requestAnimationFrame(frame);
-  { const hud = $('.hud'); const stick = () => hud.classList.toggle('stuck', hud.getBoundingClientRect().top <= 0.5 && scrollY > 40); addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
+  { const hud = $('.hud'); const stick = () => { const on = hud.getBoundingClientRect().top <= 0.5 && scrollY > 40; if (!on) hud.classList.remove('more'); hud.classList.toggle('stuck', on); }; addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
+  // the pinned HUD shows its few; "+N more" opens the rest until you scroll back to the top (visual pass V1)
+  $('#res').addEventListener('click', (e) => { if (e.target.closest('[data-hudmore]')) $('.hud').classList.toggle('more'); });
   startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? gClock - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id.startsWith('photo:')) photoBox(+id.slice(6)); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, gClock + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
   bgCtl = startBackground($('#bg'), () => ({ on: settings.bg, still: reducedMotion(), age: s.age, depth: treeDepth(s.age, lastRate) }));
   // the world beside the game (ui/world.js): ?world=II.c, or recursion.setWorld('II.c'), pins a stage for checking

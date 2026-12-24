@@ -1442,6 +1442,17 @@ test('the sky: each age has its own, it changes through the age, and a new age f
   }
 });
 
+test('the pinned HUD: at most four, capital and research first, trouble jumps the queue', () => {
+  for (const age of [1, 2, 3, 4, 5, 6, 7, 9, 10]) {
+    const s = S.newState(age); s.age = age;
+    const html = resources(s, S.rates(s)), pri = [...html.matchAll(/class="rs pri/g)].length, all = [...html.matchAll(/class="rs /g)].length;
+    ok(pri >= 2 && pri <= 4, `age ${age}: ${pri} pinned`);
+    ok(/^<div data-k="capital" class="rs pri/.test(html), `age ${age}: capital leads`);
+    eq(all > pri, html.includes('data-hudmore'), `age ${age}: "+N more" only when there are more`);
+  }
+  const s = S.newState(5); s.age = 5; s.trust = 20;
+  ok(/data-k="trust" class="rs pri/.test(resources(s, S.rates(s))), 'low trust is pinned in the Interplanetary Age');
+});
 test('every readout name explains itself, in every age', () => {
   for (const age of [1, 2, 3, 4, 5, 6, 7]) {
     const s = S.newState(age); s.age = age;
