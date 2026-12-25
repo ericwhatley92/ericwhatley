@@ -14,6 +14,8 @@ const scaleName = (n) => level.scales[n - 1];
 const discoverable = level.rules.filter((r) => !r.silent && !r.world);
 // Ending ids with a painted card in assets/butterfly/endings/<id>.webp (art pack 01). The rest show their icon.
 const PAINTED = new Set([]);
+// True once art pack 01's backdrop is in assets/butterfly/block-day.webp: it replaces the CSS buildings.
+const BACKDROP = false;
 
 // ── save ────────────────────────────────────────────────
 const blank = () => ({ seen: {}, endings: {}, solved: {}, tries: {}, hints: {}, days: 0, goal: 0, nudges: [], hello: false });
@@ -33,6 +35,7 @@ if (shared) {
 
 // ── scene ───────────────────────────────────────────────
 $('#place').textContent = level.place;
+if (BACKDROP) $('#scene').classList.add('painted');
 $('#intro').textContent = level.intro;
 const hsBox = $('#hotspots');
 level.objects.forEach((o, i) => {

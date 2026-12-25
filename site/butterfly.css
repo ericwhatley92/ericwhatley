@@ -86,6 +86,10 @@ img { -webkit-user-drag: none; }
 .deco { width: 3.4cqi; height: 3.4cqi; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 2px 0 rgba(0,0,0,.15)); }
 .deco.you { width: 4cqi; height: 4cqi; }
 
+/* art pack 01: a painted backdrop replaces the CSS street (the banner and the icons stay) */
+.scene.painted { background: url(/assets/butterfly/block-day.webp) center / cover; }
+.scene.painted > :is(.sky, .sun, .bld, .wires, .sidewalk, .street, .pole, .shelter, .plaza) { display: none; }
+
 /* hotspots */
 #hotspots { inset: 0; }
 .hs { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; width: 5.2cqi; height: 5.2cqi; min-width: 30px; min-height: 30px; }

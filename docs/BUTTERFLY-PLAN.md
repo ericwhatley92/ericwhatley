@@ -135,6 +135,21 @@ blackout · vote the mayor out · make it rain money · elect Gus by write-in ·
   the cancelled festival... and the things that help Pell (Lena's speech, a pigeon landing on her head,
   hugging rescued Marco on camera, holding the cat). Three or more scandals and she loses.
 
+## Status (2026-12-25): v1 is playable at /butterfly
+
+- 17 objects, 30 verbs, 144 rules (128 discoverable links), 31 endings, 8 goals. 3,387 legal days.
+- Solver (every combination of up to 3 nudges): every goal and every ending is reachable, no dead rules.
+  Fewest nudges: love 1; cat, festival, cash, blackout, mayor, Gus 2; first contact 3. Solutions per goal:
+  love 474, mayor 195, Gus 160, festival 104, blackout 94, cash 81, cat 45, first contact 15.
+- Final events are spread out: the most common (Rex on the news, the decorated campaign car) are each
+  about 20% of days; the routine election result is "minor" and only headlines when nothing else happens.
+- Shared days: `/butterfly#day=rex.untie,banner.cut,sign.free` loads those nudges.
+- Run the solver in a browser console on the local server:
+  `(await import('/js/butterfly/test/solve.mjs')).solve((await import('/js/butterfly/levels/block.js')).default)`
+- Icons: OpenMoji, fetched by `tools/butterfly-icons.py`; the hydrant is hand-drawn in the same style.
+- Art: `BUTTERFLY-IMAGES-PACK01.md` (backdrop + 31 ending cards). Switch on in `main.js` (`BACKDROP`,
+  `PAINTED`) as files land.
+
 ## Roadmap
 
 1. **v1 (now)**: engine, scene, playback graph, front page, Chaos Map, endings, The Block, 8 goals.
