@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/assets/butterfly/icons/butterfly.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d1b2e">
+<title>BUTTERFLY EFFECT · do one small thing</title>
+<meta name="description" content="Three small nudges on a quiet street. Watch the day unravel into love, gridlock, blackouts, falling money and first contact. A puzzle game of chain reactions.">
+<link rel="canonical" href="https://ericwhatley.com/butterfly">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/butterfly.css">
+<script type="module" src="/js/butterfly/main.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span aria-hidden="true">/</span><a href="/games">games</a><span aria-hidden="true">/</span><span aria-current="page">butterfly</span></nav>
+  <h1 class="logo"><img src="/assets/butterfly/icons/butterfly.svg" alt="" width="34" height="34"> BUTTERFLY EFFECT</h1>
+  <div class="bar-actions">
+    <button type="button" class="pill" id="open-map"><img src="/assets/butterfly/icons/map.svg" alt=""> Chaos Map <b id="map-count" class="mono"></b></button>
+    <button type="button" class="pill" id="open-endings"><img src="/assets/butterfly/icons/star.svg" alt=""> Endings <b id="end-count" class="mono"></b></button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="place mono" id="place"></div>
+    <div class="scene-scroll"><div class="scene" id="scene" aria-label="Maple Street. Click things to choose your nudges.">
+      <div class="sky"></div><div class="sun"></div>
+      <div class="bld cafe"><span class="awning"></span><span class="bname">BEAN THERE</span><span class="win w1"></span><span class="door"></span></div>
+      <div class="bld bank"><span class="bname">FIRST MAPLE BANK</span><span class="cols"></span><span class="scaffold"></span></div>
+      <div class="bld apts"><span class="wins"></span><span class="fire-escape"></span><span class="catwin"></span></div>
+      <div class="bld bakery"><span class="awning"></span><span class="bname">CRUMB &amp; CO.</span><span class="win w1"></span></div>
+      <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 13 Q 26 17 52 13" /><path d="M29 6 Q 49 9 72 6" />
+      </svg>
+      <div class="banner" id="banner-deco"><span>MAPLE FESTIVAL TONIGHT</span></div>
+      <div class="sidewalk"></div><div class="street"><span class="lane"></span><span class="crosswalk"></span></div>
+      <div class="pole"></div>
+      <div class="shelter"></div>
+      <div class="plaza mono">PLAZA →<small>rally at noon</small></div>
+      <!-- decorative townsfolk (not clickable) -->
+      <img class="deco" src="/assets/butterfly/icons/gus.svg" alt="" style="left:13%;top:50%">
+      <img class="deco" src="/assets/butterfly/icons/worker.svg" alt="" style="left:42%;top:18.5%">
+      <img class="deco" src="/assets/butterfly/icons/barista.svg" alt="" style="left:3%;top:52%">
+      <img class="deco you" src="/assets/butterfly/icons/you.svg" alt="" style="left:61%;top:69%">
+      <div id="hotspots"></div>
+      <div class="menu" id="menu" hidden></div>
+    </div></div>
+    <p class="swipe dim">Swipe the street sideways to see all of it.</p>
+    <p class="intro" id="intro"></p>
+  </section>
+
+  <aside class="side">
+    <div class="card goal" id="goal"></div>
+    <div class="card nudges">
+      <div class="card-h"><b>Your nudges</b><span class="mono dim" id="budget"></span></div>
+      <ol id="slots" class="slots"></ol>
+      <button type="button" class="go" id="go" disabled>Let the day play ▶</button>
+      <button type="button" class="link" id="clear">Clear nudges</button>
+    </div>
+    <div class="card stats mono" id="stats"></div>
+    <p class="credit">Icons: <a href="https://openmoji.org" rel="noopener">OpenMoji</a> (CC BY-SA 4.0). Everything happens in your browser; progress saves on this device only.</p>
+  </aside>
+</main>
+
+<!-- Playback -->
+<section class="play" id="play" hidden aria-live="polite">
+  <div class="play-top">
+    <div class="clock mono" id="clock">7:00</div>
+    <ol class="ladder" id="ladder"></ol>
+    <div class="play-btns">
+      <button type="button" class="pill" id="speed">Speed: 1×</button>
+      <button type="button" class="pill" id="skip">Skip ▶▶</button>
+    </div>
+  </div>
+  <div class="graph-wrap" id="graph-wrap"><div class="graph" id="graph"><svg id="edges" class="edges"></svg></div></div>
+  <div class="caption" id="caption"></div>
+</section>
+
+<!-- Front page -->
+<div class="modal" id="paper" hidden><div class="paper" role="dialog" aria-modal="true" aria-labelledby="pp-head">
+  <div class="masthead"><span class="mono">EVENING EDITION</span><b>The Maple Leaf</b><span class="mono" id="pp-date"></span></div>
+  <div class="pp-scale mono" id="pp-scale"></div>
+  <h2 id="pp-head"></h2>
+  <div class="pp-body">
+    <figure class="pp-art" id="pp-art"></figure>
+    <div><p class="pp-blurb" id="pp-blurb"></p><p class="pp-final" id="pp-final"></p></div>
+  </div>
+  <div class="pp-goal" id="pp-goal"></div>
+  <div class="pp-also" id="pp-also"></div>
+  <div class="pp-new mono" id="pp-new"></div>
+  <div class="pp-actions">
+    <button type="button" class="go small" id="pp-tweak">Tweak these nudges</button>
+    <button type="button" class="pill dark" id="pp-chain">See the chain again</button>
+    <button type="button" class="pill dark" id="pp-share">Copy a link to this day</button>
+    <button type="button" class="pill dark" id="pp-next" hidden>Next goal →</button>
+  </div>
+</div></div>
+
+<!-- Chaos map / endings -->
+<div class="modal" id="mapm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="map-h">
+  <div class="sheet-h"><h2 id="map-h">Chaos Map</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <p class="dim">Every cause and effect you've seen on Maple Street. Each ??? is a link you haven't triggered yet.</p>
+  <div id="map-list" class="map-list"></div>
+</div></div>
+<div class="modal" id="endm" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="end-h">
+  <div class="sheet-h"><h2 id="end-h">Endings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <p class="dim">How a day on Maple Street can end, from the smallest to the biggest. Locked ones show only how big they are.</p>
+  <div id="end-list" class="end-list"></div>
+</div></div>
+<div class="modal" id="hello" hidden><div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="hello-h">
+  <h2 id="hello-h"><img src="/assets/butterfly/icons/butterfly.svg" alt="" width="40" height="40"> Butterfly Effect</h2>
+  <p>You're a regular person on a regular street with time for <b>three small things</b> before the day gets going.</p>
+  <ol>
+    <li><b>Click anything</b> in the scene and pick a nudge: untie a dog, honk a horn, cut a string.</li>
+    <li>Press <b>Let the day play</b> and watch what your nudges turn into, all the way to midnight.</li>
+    <li>Every day is the same unless you change it. Learn how the street works, then hit the <b>goal</b>.</li>
+  </ol>
+  <p class="dim">Things can get much bigger than one street.</p>
+  <button type="button" class="go" data-close>Start the day</button>
+</div></div>
+
+</body>
+</html>
