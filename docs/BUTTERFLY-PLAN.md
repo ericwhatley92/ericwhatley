@@ -135,6 +135,45 @@ blackout · vote the mayor out · make it rain money · elect Gus by write-in ·
   the cancelled festival... and the things that help Pell (Lena's speech, a pigeon landing on her head,
   hugging rescued Marco on camera, holding the cat). Three or more scandals and she loses.
 
+## Level 2: Terminal B (an airport, Friday, the busiest travel day of the year)
+
+Unlocks after 3 goals on the Block. Starts at 5:00. The new mechanic is **the watch**: some nudges are
+**timed**, and you pick when they happen (6:00, 9:00, noon or 3:00). The share key is `obj.verb@9:00`.
+Whoever is in the spot at that hour is who it hits:
+
+- the departures board swap hits whichever flight is boarding;
+- the walkway reversal hits whoever is on it;
+- the belt tags need bags to be loading.
+
+Engine additions (all data, no special code per level):
+
+- `times`: a verb's allowed hours; the nudge becomes a rule pinned to that hour.
+- `requires` + `fizzle`: a nudge only works if those facts are true then. Otherwise it shows as a
+  dashed "fizzle" card.
+- `pulse`: a nudge's facts last only N minutes. Scheduled world events use `at` + `before`, so they
+  can't fire late.
+
+The threads:
+
+- **Wendell** (gate agent, last day after 40 years): the 13:00 party, a song, karaoke, Director Wendell.
+- **Ambassadors Thorne and Kask**: miss the 9:40 Geneva flight, and both are rebooked onto the 18:30
+  together. That leads to silence, a smile, or the Napkin Accords, or to the summit collapsing.
+- **Commander Sato** (Mars launch at 23:00): a dead phone, Gerald the pigeon stowing away in her bag, a
+  rock named June.
+- **Vela** (a pop star incognito at noon): spotted, unplugged at B12, viral.
+- **June** (8, flying alone at 15:30): lost, found by Biscuit the beagle, running the gate desk.
+- A 16:00 storm grounds everything. Three ways to shut down the airport.
+
+Content (`levels/terminal.js`): 15 objects, 21 verbs (11 timed), 98 discoverable links, 31 endings,
+8 goals. 13,985 legal days.
+
+Solver: every goal and every ending is reachable, and no rule is dead. Fewest nudges: Wendell, Biscuit,
+June 1; shutdown, Vela, peace, collapse, Mars 2. Solutions per goal: Wendell 3,722, June 2,993, Biscuit
+874, peace 163, collapse 163, Vela 192, shutdown 84, Mars 43. The most common final event is June at the
+gate desk, on 18% of days.
+
+Art: `BUTTERFLY-IMAGES-PACK02.md` (backdrop + 31 ending cards).
+
 ## Status (2026-12-25): v1 is playable at /butterfly
 
 - 17 objects, 30 verbs, 144 rules (128 discoverable links), 31 endings, 8 goals. 3,387 legal days.
@@ -143,7 +182,8 @@ blackout · vote the mayor out · make it rain money · elect Gus by write-in ·
   love 474, mayor 195, Gus 160, festival 104, blackout 94, cash 81, cat 45, first contact 15.
 - Final events are spread out: the most common (Rex on the news, the decorated campaign car) are each
   about 20% of days; the routine election result is "minor" and only headlines when nothing else happens.
-- Shared days: `/butterfly#day=rex.untie,banner.cut,sign.free` loads those nudges.
+- Shared days: `/butterfly#level=block&day=rex.untie,banner.cut,sign.free` loads those nudges (old
+  `#day=` links still open the Block). Level picker in the header; the last level played is remembered.
 - Run the solver in a browser console on the local server:
   `(await import('/js/butterfly/test/solve.mjs')).solve((await import('/js/butterfly/levels/block.js')).default)`
 - Icons: OpenMoji, fetched by `tools/butterfly-icons.py`; the hydrant is hand-drawn in the same style.
@@ -157,8 +197,8 @@ blackout · vote the mayor out · make it rain money · elect Gus by write-in ·
 2. **Art pass**: paint pack 01 in (backdrop layers, portraits, 26 ending cards). Node vignettes later.
 3. **Juice**: little scene animations during playback (the dog runs, the car rolls), sound toggle,
    a share code for a day (`?day=rex.untie,hydrant.open,...`) so friends can replay your chain.
-4. **Level 2: Terminal B** (an airport): bigger stakes and **timing** (some nudges can be placed later
-   in the day: you get a watch). Rule count ~150.
+4. **Level 2: Terminal B** (done, 2026-12-25): an airport with **timed nudges** (the watch), nudges
+   that need something present, and fizzles. Art pack 02 prompts.
 5. **Level 3: The Royal Wedding**: a 5-nudge budget and **rivals** (another meddler acting too).
 6. **Level 4: Orbital** (a space station): chains that leave the planet; the Cosmos rung becomes common.
 7. **Daily Butterfly**: one seeded daily goal across levels, compare nudge counts.

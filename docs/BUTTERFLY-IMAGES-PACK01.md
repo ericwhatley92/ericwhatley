@@ -151,4 +151,4 @@ needed, then the one picture line. Save it as `<id>.png`.
 - **Pack 02: event vignettes**: about 40 small pictures for the chain's big beats (the car rolling, the
   fireworks under the truck, the cat on the wire), shown inside the chain nodes.
 - **Pack 03: the cast**: portraits for a "Who's who on Maple Street" panel with each person's schedule.
-- **Pack 04: Terminal B** (level 2's backdrop and endings).
+- **Terminal B** (level 2's backdrop and endings) is its own pack: `BUTTERFLY-IMAGES-PACK02.md`.
