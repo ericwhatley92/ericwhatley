@@ -1087,6 +1087,15 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .wing-entropy { --rc: var(--wing-entropy); } .wing-chance { --rc: var(--wing-chance); } .wing-bare { --rc: var(--wing-bare); } .wing-chord { --rc: var(--wing-chord); }
 .wing-home { --rc: var(--wing-home); } .wing-shelf { --rc: var(--wing-shelf); }
 .at-world { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--wing-home) 10%, transparent), transparent 60%); }
+/* art pack 27: the attic floor under the map, dimmed so the rings, labels and keepsakes stay readable */
+.at-world { background: linear-gradient(rgb(8 10 14 / .5), rgb(8 10 14 / .5)), url(/assets/recursion/scenes/bg-attic-map.webp) center / 100% 100% no-repeat; }
+.at-node > span { display: grid; place-items: center; width: 100%; height: 100%; pointer-events: none; }
+.at-node .at-pic { width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .5)); }
+.at-node.shut::after { content: ''; position: absolute; inset: 4%; background: url(/assets/recursion/attic/taped.webp) center / contain no-repeat; filter: grayscale(0); }
+.at-h3pic .at-pic { width: 44px; height: 44px; vertical-align: middle; object-fit: contain; }
+.tv-lane-ic .at-pic, .tv-chip .at-pic, .tv-where .at-pic { vertical-align: middle; object-fit: contain; }
+.at-item .ic .at-pic, .at-wing .at-pic, .at-li-pic .at-pic { display: inline-block; vertical-align: middle; object-fit: contain; }
+.at-banner { height: 140px; margin: 0 0 12px; border-radius: 10px; background: linear-gradient(transparent 60%, rgb(8 10 14 / .55)), url(/assets/recursion/scenes/bg-attic.webp) center 42% / cover no-repeat; }
 .at-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
 .at-ring { fill: none; stroke: var(--line); stroke-dasharray: 3 7; }
 .at-spoke { stroke: var(--rc); stroke-opacity: .12; stroke-width: 60; stroke-linecap: round; }
@@ -1105,11 +1114,11 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .at-node.can { box-shadow: 0 0 0 3px var(--good), 0 0 16px color-mix(in srgb, var(--good) 45%, transparent); }
 .at-node.can i { color: var(--good); }
 .at-node.locked { opacity: .55; }
-.at-node.shut { opacity: .3; filter: grayscale(1); }
+.at-node.shut { opacity: .55; filter: grayscale(.85) brightness(.8); }
 .at-node.sel { outline: 3px solid var(--accent); outline-offset: 3px; z-index: 3; }
 .at-have { font-size: 16px; }
 .at-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; }
 .at-item .ic { font-size: 20px; text-align: center; }
-.at-wings { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.at-wings { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .at-wing { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--rc); background: var(--card2); font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .at-wing b { flex: 1; }

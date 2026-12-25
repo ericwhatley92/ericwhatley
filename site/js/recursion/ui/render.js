@@ -12,6 +12,7 @@ import { FOLD, FOCUS, FOCUS_IDS, UNI_POWER, UNODES, UNODE_IDS, HEX_CELLS, hexNei
 import { TREES, NODES, NODE_IDS, KNOW_DIV, KNOW_BONUS, KNOW_BEND, OVERFLOW_DIV, SHARD_DIV, SHARD_COMPUTE, DISTILL_MIN } from '../content/tree.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { HEIR, HEIR_IDS, FIXED_IDS, WINGS, WING_IDS, SHELVES } from '../content/attic.js';
+import { heirIcon, wingIcon, shelfIcon } from './attic.js';
 import { AGES, POLICIES, AUTOMATION, MODEL_CAPITAL, MODEL_RESEARCH, modelName, MAX_AGE_V1, RING, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, LAYERS, SWARM_HALF, GALAXY, GAL_GOAL, BH, HIVE_PROBE, GALAXIES, GALAXY_IDS, LG_GOAL, FILAMENTS, FILAMENT_NAMES, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, DISC_IDS, achCount } from '../content/achievements.js';
 import { SCROLLS, ROMAN as SC_ROMAN } from '../content/scrolls.js';
@@ -523,13 +524,13 @@ export function paneAttic(s) {
   const state = (id) => (S.atticNeed(s, id) === null ? 'can' : S.atticNeed(s, id) === 'Not enough Heirlooms.' ? 'open' : '');
   const near = HEIR_IDS.filter((id) => !(owned.has(id) && !HEIR[id].repeat) && state(id)).sort((a, b) => (state(a) === 'can' ? 0 : 1) - (state(b) === 'can' ? 0 : 1) || (bLt(S.atticCost(s, a), S.atticCost(s, b)) ? -1 : bLt(S.atticCost(s, b), S.atticCost(s, a)) ? 1 : 0)).slice(0, 6);
   const row = (id) => { const N = HEIR[id], c = S.atticCost(s, id), can = state(id) === 'can', lv = S.atticLevel(s, id);
-    return `<div class="item at-item"><span class="ic" aria-hidden="true">${N.icon}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div>`
+    return `<div class="item at-item"><span class="ic" aria-hidden="true">${heirIcon(id, 30)}</span><div><b>${esc(N.name)}${N.repeat && lv ? ` · level ${lv}` : ''}</b><span class="small muted">${esc(N.desc)}</span></div>`
       + `<button type="button" class="btn btn-sm ${can ? 'primary' : ''}" data-hbuy="${id}" ${can ? '' : 'disabled'}>${can ? 'Keep it' : `in ${dur(Math.max(0, toNum(bSub(c, A.h))) / rate * 3600)}`} · <span class="mono">${num(c, 0)}</span></button></div>`; };
   const wings = WING_IDS.map((w) => { const ids = FIXED_IDS.filter((id) => HEIR[id].wing === w && HEIR[id].kind !== 'bridge'), n = ids.filter((id) => owned.has(id)).length, seen = (s.trans.endings ?? []).includes(w);
-    return `<button type="button" class="at-wing wing-${w}" data-attic="h_${w}10" title="${esc(WINGS[w].desc)}${seen ? '' : ` Rings 3–5 open with ${esc(WINGS[w].ending)}.`}"><span aria-hidden="true">${WINGS[w].icon}</span><b>${esc(WINGS[w].short)}</b><span class="mono small">${n}/${ids.length}</span>${seen ? '' : '<span class="small muted">🔒</span>'}</button>`; }).join('');
-  const shelves = SHELVES.map((sh, k) => `<li>${sh.icon} <b>${esc(sh.name)}</b>: ${A.shelves.includes(k) ? '<span class="good">found</span>' : `one run past <span class="mono">${esc(sh.at)}</span> FLOP opens it (pays ${num(sh.pay, 0)} Heirlooms)`}</li>`).join('');
-  const deep = WING_IDS.map((w) => `h_${w}_deep`).filter((id) => owned.has(id)).map((id) => `${HEIR[id].icon} ${esc(HEIR[id].name)} <span class="mono">${S.atticLevel(s, id)}</span>`).join(' · ');
-  return `<div class="card attic-card">
+    return `<button type="button" class="at-wing wing-${w}" data-attic="h_${w}10" title="${esc(WINGS[w].desc)}${seen ? '' : ` Rings 3–5 open with ${esc(WINGS[w].ending)}.`}"><span aria-hidden="true">${wingIcon(w, 28)}</span><b>${esc(WINGS[w].short)}</b><span class="mono small">${n}/${ids.length}</span>${seen ? '' : '<span class="small muted">🔒</span>'}</button>`; }).join('');
+  const shelves = SHELVES.map((sh, k) => `<li><span class="at-li-pic" aria-hidden="true">${shelfIcon(k, 22)}</span> <b>${esc(sh.name)}</b>: ${A.shelves.includes(k) ? '<span class="good">found</span>' : `one run past <span class="mono">${esc(sh.at)}</span> FLOP opens it (pays ${num(sh.pay, 0)} Heirlooms)`}</li>`).join('');
+  const deep = WING_IDS.map((w) => `h_${w}_deep`).filter((id) => owned.has(id)).map((id) => `<span class="at-li-pic" aria-hidden="true">${heirIcon(id, 22)}</span> ${esc(HEIR[id].name)} <span class="mono">${S.atticLevel(s, id)}</span>`).join(' · ');
+  return `<div class="card attic-card"><div class="at-banner" aria-hidden="true"></div>
     <span class="kicker">The final tree</span><h2>Grandma’s Attic</h2>
     <p>Everything she ever kept, from every universe you’ve run. Nothing here is ever reset.</p>
     <p class="at-have"><b class="mono">${num(A.h, 0)}</b> Heirlooms · <span class="mono">+${num(rate, 1)}</span> an hour · <span class="mono">${ownedFixedN(s)}/${FIXED_IDS.length}</span> keepsakes found</p>

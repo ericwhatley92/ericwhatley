@@ -7,6 +7,24 @@ import * as S from '../engine/sim.js';
 import { HEIR, HEIR_IDS, FIXED_IDS, WINGS, WING_IDS, SHELVES, RINGS } from '../content/attic.js';
 import { num, dur } from '../engine/num.js';
 
+// art pack 27 (docs/RECURSION-IMAGES-PACK27.md): painted keepsakes in /assets/recursion/attic/<name>.webp. The
+// shoebox, heart, capstones, deep shelves, bridges, far shelves, the special kinds and each wing's recipe are
+// painted; ordinary ring keepsakes keep their effect glyph in a ring of their wing's color. Emoji if a picture is missing
+const WS_ = ['light', 'matter', 'time', 'mind', 'entropy', 'chance', 'bare', 'chord'];
+const SHELF_ART = ['shelf-box', 'shelf-trunk', 'shelf-crate', 'shelf-chest'];
+const KIND_ART = { '🌙': 'k-offline', '🧳': 'k-away', '🏁': 'k-start', '🎁': 'k-heir' };
+export const ATTIC_ART = new Set(['shoebox', 'heart', 'bridge', 'taped', ...SHELF_ART, ...Object.values(KIND_ART), ...WS_.flatMap((w) => [`wing-${w}`, `cap-${w}`, `deep-${w}`])]);
+export function heirArt(id) {
+  const N = HEIR[id];
+  if (!N) return null;
+  return id === 'shoebox' ? 'shoebox' : N.kind === 'heart' ? 'heart' : N.kind === 'bridge' ? 'bridge' : N.kind === 'cap' ? `cap-${N.wing}` : N.kind === 'deep' ? `deep-${N.wing}`
+    : N.kind === 'shelf' ? SHELF_ART[N.shelf] : N.kind === 'node' ? KIND_ART[N.icon] ?? null : null;
+}
+export const atticImg = (name, glyph, px) => (name && ATTIC_ART.has(name) ? `<img class="at-pic" src="/assets/recursion/attic/${name}.webp" alt="" width="${px}" height="${px}" decoding="async">` : glyph);
+export const heirIcon = (id, px) => atticImg(heirArt(id), HEIR[id].icon, px);
+export const wingIcon = (w, px) => atticImg(`wing-${w}`, WINGS[w].icon, px);
+export const shelfIcon = (k, px) => atticImg(SHELF_ART[k], SHELVES[k].icon, px);
+const svgPic = (name, x, y, d) => (ATTIC_ART.has(name) ? `<image href="/assets/recursion/attic/${name}.webp" x="${x - d / 2}" y="${y - d / 2}" width="${d}" height="${d}"/>` : '');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ND = 40;                                              // a node's diameter
 const R = [0, 220, 360, 510, 680, 860, 1020, 1140];         // ring radii: the shoebox, rings 1–5, capstones, the deep shelf
@@ -72,15 +90,15 @@ export function startAttic(dlg, getState) {
     const rings = R.slice(1, 6).map((r) => `<circle cx="${HALF}" cy="${HALF}" r="${r}" class="at-ring"/>`).join('');
     const spokes = WING_IDS.map((w) => { const a = at(wingAngle(w), 160), b = at(wingAngle(w), R[7]); return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="at-spoke wing-${w}"/>`; }).join('');
     const edges = HEIR_IDS.filter((id) => id !== 'h_heart').flatMap((id) => HEIR[id].needs.map((q) => `<line data-e="${q}>${id}" x1="${pos[q].x}" y1="${pos[q].y}" x2="${pos[id].x}" y2="${pos[id].y}" class="at-edge"/>`)).join('');
-    const labels = WING_IDS.map((w) => { const p = at(wingAngle(w), R[7] + 95); return `<text x="${p.x}" y="${p.y}" class="at-label">${esc(WINGS[w].icon)} ${esc(WINGS[w].name)}</text>`; }).join('')
-      + SHELVES.map((sh, k) => { const p = at(-67.5 + 90 * k, 1150); return `<text x="${p.x}" y="${p.y}" class="at-label small">${esc(sh.icon)} ${esc(sh.name)}</text>`; }).join('');
+    const labels = WING_IDS.map((w) => { const p = at(wingAngle(w), R[7] + 95), q = at(wingAngle(w), R[7] + 150), a = ATTIC_ART.has(`wing-${w}`); return `${svgPic(`wing-${w}`, q.x, q.y, 72)}<text x="${p.x}" y="${p.y}" class="at-label">${a ? '' : `${esc(WINGS[w].icon)} `}${esc(WINGS[w].name)}</text>`; }).join('')
+      + SHELVES.map((sh, k) => { const p = at(-67.5 + 90 * k, 1150), a = ATTIC_ART.has(SHELF_ART[k]); return `${svgPic(SHELF_ART[k], p.x, p.y - 46, 56)}<text x="${p.x}" y="${p.y}" class="at-label small">${a ? '' : `${esc(sh.icon)} `}${esc(sh.name)}</text>`; }).join('');
     const nodes = HEIR_IDS.map((id) => {
       const N = HEIR[id], p = pos[id], big = N.kind === 'cap' || N.kind === 'heart' || N.kind === 'root', d = big ? ND + 16 : ND;
-      return `<button type="button" class="at-node wing-${wingOf(N)} k-${N.kind}" data-at="${id}" style="left:${p.x - d / 2}px;top:${p.y - d / 2}px;width:${d}px;height:${d}px"><span aria-hidden="true">${N.icon}</span><i data-at-cost></i></button>`;
+      return `<button type="button" class="at-node wing-${wingOf(N)} k-${N.kind}" data-at="${id}" style="left:${p.x - d / 2}px;top:${p.y - d / 2}px;width:${d}px;height:${d}px"><span aria-hidden="true">${heirIcon(id, d)}</span><i data-at-cost></i></button>`;
     }).join('');
     world.style.width = `${SIZE}px`; world.style.height = `${SIZE}px`;
     world.innerHTML = `<svg class="at-svg" width="${SIZE}" height="${SIZE}" aria-hidden="true">${rings}${spokes}${edges}${labels}</svg>${nodes}`;
-    chips.innerHTML = WING_IDS.map((w) => `<button type="button" class="tv-chip wing-${w}" data-at-wing="${w}" title="Go to ${esc(WINGS[w].name)}"><span aria-hidden="true">${WINGS[w].icon}</span> ${esc(WINGS[w].short)}</button>`).join('');
+    chips.innerHTML = WING_IDS.map((w) => `<button type="button" class="tv-chip wing-${w}" data-at-wing="${w}" title="Go to ${esc(WINGS[w].name)}"><span aria-hidden="true">${wingIcon(w, 20)}</span> ${esc(WINGS[w].short)}</button>`).join('');
     sig = ''; sideSig = '';
     refresh();
   }
@@ -109,18 +127,18 @@ export function startAttic(dlg, getState) {
     const head = `<p class="tv-have"><b>${num(A.h, 0)}</b> Heirlooms <span class="muted">· +${num(rate, 1)} an hour · ${ownedFixed(s)}/${FIXED_IDS.length} found</span></p>`;
     if (!sel) {
       const wings = WING_IDS.map((w) => { const ids = FIXED_IDS.filter((id) => HEIR[id].wing === w && HEIR[id].kind !== 'bridge'), own = ids.filter((id) => A.own.includes(id)).length, seen = (s.trans.endings ?? []).includes(w);
-        return `<button type="button" class="tv-laneitem wing-${w}" data-at-wing="${w}"><span class="tv-lane-ic" aria-hidden="true">${WINGS[w].icon}</span><span><b>${esc(WINGS[w].name)}</b><span class="small muted">${esc(WINGS[w].desc)}${seen ? '' : ` Rings 3–5 open with ${esc(WINGS[w].ending)}.`}</span></span><span class="tv-lane-n">${own}/${ids.length}</span></button>`; }).join('');
+        return `<button type="button" class="tv-laneitem wing-${w}" data-at-wing="${w}"><span class="tv-lane-ic" aria-hidden="true">${wingIcon(w, 30)}</span><span><b>${esc(WINGS[w].name)}</b><span class="small muted">${esc(WINGS[w].desc)}${seen ? '' : ` Rings 3–5 open with ${esc(WINGS[w].ending)}.`}</span></span><span class="tv-lane-n">${own}/${ids.length}</span></button>`; }).join('');
       return `${head}<p class="small muted">Everything Grandma kept, from every universe you’ve run. Heirlooms come by the hour, here or away (up to ${S.atticAway(s)} days away), and a few with each Transcendence. Click a keepsake for the details; drag to move, scroll or pinch to zoom.</p>
         <div class="tv-lanelist">${wings}</div>${legend()}`;
     }
     const N = HEIR[sel], st = nodeState(s, sel), why = S.atticNeed(s, sel), cost = S.atticCost(s, sel), lv = S.atticLevel(s, sel);
-    const where = N.kind === 'bridge' ? `${WINGS[N.wing].icon} ${esc(WINGS[N.wing].name)} + ${WINGS[N.wing2].icon} ${esc(WINGS[N.wing2].name)}` : N.wing ? `${WINGS[N.wing].icon} ${esc(WINGS[N.wing].name)}${N.ring <= RINGS ? ` · ring ${N.ring}` : ''}`
-      : N.kind === 'shelf' ? `${SHELVES[N.shelf].icon} ${esc(SHELVES[N.shelf].name)}` : 'The middle of the attic';
+    const where = N.kind === 'bridge' ? `${wingIcon(N.wing, 18)} ${esc(WINGS[N.wing].name)} + ${wingIcon(N.wing2, 18)} ${esc(WINGS[N.wing2].name)}` : N.wing ? `${wingIcon(N.wing, 18)} ${esc(WINGS[N.wing].name)}${N.ring <= RINGS ? ` · ring ${N.ring}` : ''}`
+      : N.kind === 'shelf' ? `${shelfIcon(N.shelf, 18)} ${esc(SHELVES[N.shelf].name)}` : 'The middle of the attic';
     const kind = { cap: 'Capstone: needs the whole outer ring of its wing', deep: `↻ The deep shelf · level ${lv} · each level costs ×${N.repeat} the last`, bridge: 'Bridge: needs the facing keepsake on both sides', heart: 'The heart: needs all eight capstones', shelf: `A far shelf: opened by one run past ${SHELVES[N.shelf]?.at} FLOP` }[N.kind] ?? '';
     const needs = N.needs.length ? `<p class="small muted">Needs${N.needs.length > 1 ? ' all of' : ''}</p><ul class="tv-needs">${N.needs.map((q) => `<li class="${A.own.includes(q) ? 'good' : ''}">${A.own.includes(q) ? '✓' : '○'} <button type="button" class="linkish" data-at-go="${q}">${esc(HEIR[q].name)}</button></li>`).join('')}</ul>` : '';
     return `${head}<div class="tv-detail wing-${wingOf(N)}">
       <p class="tv-where">${where}</p>
-      <h3><span aria-hidden="true">${N.icon}</span> ${esc(N.name)}</h3>
+      <h3><span class="at-h3pic" aria-hidden="true">${heirIcon(sel, 44)}</span> ${esc(N.name)}</h3>
       ${kind ? `<p class="small muted">${kind}</p>` : ''}
       <p class="tv-glance">${esc(N.desc)}</p>
       ${needs}
