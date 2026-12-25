@@ -702,9 +702,13 @@ test('Theorems: a Conjecture holds your universe, enforces its rule, proves at i
 test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps what was proved; a prize on every tier; mastery', async () => {
   const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
   for (const id of THEOREM_IDS) for (let k = 1; k <= 5; k++) { const r = THEOREMS[id].rewards[k]; ok(r && (r.law || (r.mul && r.desc)), `${id} tier ${k} has a prize`); }
-  // austerity's goals are II, III, III, IV, IV: a run proves I and II, then stops (tier III's goal is no further on)
+  // austerity's goals are II, III, III, IV, IV: tier III's Age is reached already, so it needs ×10 the compute of tier II's proof
   S.startConj(s, 'austerity'); s.age = 2; S.step(s, 1); eq(s.trans.conj?.tier, 2); s.age = 3; S.step(s, 1);
-  eq(s.trans.conj, null); eq(s.trans.theorems.austerity, 2); eq(s.trans.note.tiers.map((g) => g.tier), [1, 2]); ok(!s.trans.note.why); eq(s.trans.note.stop, 'same', 'and says why it stopped');
+  eq(s.trans.theorems.austerity, 2); eq(s.trans.conj?.tier, 3); ok(S.conjTenfold(s.trans.conj), 'a repeated Age: ×10 the compute');
+  ok(!Save.validateState(s), Save.validateState(s));
+  s.trans.conj.flop = S.conjFlopNeed(s.trans.conj) * 0.5; S.step(s, 1); eq(s.trans.theorems.austerity, 2, 'not yet at ×5');
+  s.trans.conj.flop = S.conjFlopNeed(s.trans.conj); S.step(s, 1); eq(s.trans.theorems.austerity, 3); eq(s.trans.conj?.tier, 4); ok(!S.conjTenfold(s.trans.conj), 'tier IV: a new Age');
+  S.abandonConj(s); eq(s.trans.note.tiers.map((g) => g.tier), [1, 2, 3]);
   // a jump proves every tier on the way in one go
   S.startConj(s, 'grandma'); s.age = 4; S.step(s, 1); eq(s.trans.theorems.grandma, 3); eq(s.trans.conj?.tier, 4); eq(s.trans.note.tiers.length, 3);
   S.abandonConj(s);
@@ -712,12 +716,12 @@ test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps wha
   S.startConj(s, 'alignment'); s.age = 3; S.step(s, 1); eq(s.trans.theorems.alignment, 1); s.align = 49; S.step(s, 1);
   eq(s.trans.conj, null); eq(s.trans.note.kind, 'proved'); ok(/below 50/.test(s.trans.note.why)); eq(s.trans.theorems.alignment, 1);
   // the Axioms were paid, not counted again at Transcendence
-  eq(s.trans.era.proofs, 6); eq(s.trans.era.paid, 6);
-  const bad = structuredClone(s); bad.trans.era.paid = 7; eq(Save.validateState(bad), 'transcendence');
+  eq(s.trans.era.proofs, 7); eq(s.trans.era.paid, 7);
+  const bad = structuredClone(s); bad.trans.era.paid = 8; eq(Save.validateState(bad), 'transcendence');
   // mastery: compute +10% a tier, all Theorems together; the sets when every Theorem reaches a tier
-  eq(S.masteryTiers(s), 6);
+  eq(S.masteryTiers(s), 7);
   const c6 = S.transMul(s, 'compute'), k0 = S.transMul(s, 'know');
-  s.trans.theorems.dark = 1; closeTo(S.transMul(s, 'compute') / c6, 1.7 / 1.6, 1e-9, 'one more tier: compute ×1.7 ÷ ×1.6');
+  s.trans.theorems.dark = 1; closeTo(S.transMul(s, 'compute') / c6, 1.8 / 1.7, 1e-9, 'one more tier: compute ×1.8 ÷ ×1.7');
   for (const id of THEOREM_IDS) s.trans.theorems[id] = Math.max(1, s.trans.theorems[id] ?? 0);
   ok(S.masterySet(s, 1) && !S.masterySet(s, 3)); closeTo(S.transMul(s, 'know') / k0, 2, 1e-9, 'every Theorem begun: Knowledge ×2');
   ok(!Save.validateState(s), Save.validateState(s));

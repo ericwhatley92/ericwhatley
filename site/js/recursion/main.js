@@ -397,7 +397,7 @@ function drawPanels() {
     if (note.kind === 'qed') {
       const ts = note.tiers ?? [], ax = ts.reduce((a, g) => a + g.ax, 0), laws = ts.filter((g) => g.law).map((g) => LAWS[g.law].name), C = s.trans.conj;
       qedStamp(`${Th.name}, ${tierWord(ts)}`, `+${ax} Axiom${ax === 1 ? '' : 's'}`);
-      toast(`∎ Proved: ${Th.name}, ${tierWord(ts)}. +${ax} Axiom${ax === 1 ? '' : 's'}${laws.length ? `, and a new Law: ${laws.join(', ')}` : ''}.${C ? ` On to tier ${R.roman(C.tier)}: reach Age ${R.roman(S.conjGoal(C.id, C.tier))}. Leave whenever you like; it’s kept.` : ''}`, 'good', 9000);
+      toast(`∎ Proved: ${Th.name}, ${tierWord(ts)}. +${ax} Axiom${ax === 1 ? '' : 's'}${laws.length ? `, and a new Law: ${laws.join(', ')}` : ''}.${C ? ` On to tier ${R.roman(C.tier)}: ${S.conjTenfold(C) ? `make ×10 the compute (${flop(S.conjFlopNeed(C))} this run), still at Age ${R.roman(S.conjGoal(C.id, C.tier))}` : `reach Age ${R.roman(S.conjGoal(C.id, C.tier))}`}. Leave whenever you like; it’s kept.` : ''}`, 'good', 9000);
       sfx.proof();
     }
     else if ((note.kind === 'proved' || ['failed', 'dailyok', 'dailyfail'].includes(note.kind)) && (note.kind === 'proved' || note.why !== 'abandoned')) {
@@ -405,10 +405,9 @@ function drawPanels() {
       const ts = note.tiers ?? [{ tier: note.tier ?? 1, ax: 0, law: note.law }], last = ts.at(-1)?.tier ?? 1;
       const goal = THEOREMS[note.id].fold ? 'You folded inside it, under its rule.' : `You reached Age ${R.roman(S.conjGoal(note.id, last))}, ${R.esc(AGES[S.conjGoal(note.id, last)].name)}, under its rule: ${R.esc(Th.rule)}`;
       if (ok) body.push(goal);
-      if (note.stop === 'same') body.push(`<b>The climb stops here:</b> tier ${R.roman(last + 1)}’s goal is Age ${R.roman(S.conjGoal(note.id, last + 1))} too, so it needs a fresh run.`);
       if (note.stop === 'top') body.push('<b>Every tier proved.</b>');
       if (note.kind === 'proved' && note.why) body.push(`Then it ended: ${R.esc(note.why === 'abandoned' ? 'you came back' : note.why)}. Every tier you proved on the way is kept.`);
-      else body.push(`${R.esc(note.why)}${daily ? ' You can try again today.' : ' You can try this tier again any time.'}`);
+      else if (!ok) body.push(`${R.esc(note.why)}${daily ? ' You can try again today.' : ' You can try this tier again any time.'}`);
       if (note.kind === 'proved') {
         const laws = ts.filter((g) => g.law).map((g) => `<b>${R.esc(LAWS[g.law].name)}</b>`), keep = ts.map((g) => Th.rewards[g.tier]?.desc).filter(Boolean), ax = ts.reduce((a, g) => a + g.ax, 0);
         if (laws.length) body.push(`You know ${laws.length === 1 ? 'a new Law' : 'new Laws'}: ${laws.join(', ')}. Put ${laws.length === 1 ? 'it' : 'them'} in your Ruleset at your next Transcendence.`);

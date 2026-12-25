@@ -269,7 +269,7 @@ function validateTrans(s) {
   const C = T.conj;
   if (C !== null) {
     if (C?.daily !== undefined && !(obj(C.daily) && DAILY_RE.test(C.daily.date) && idsOf(C.daily.laws, LAWS) && C.daily.laws.length === 3)) return 'conjecture';
-    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > top || !fin(C.t0) || !obj(C.held) || (C.got !== undefined && !(Array.isArray(C.got) && C.got.every((g) => obj(g) && Number.isInteger(g.tier) && g.tier >= 1 && g.tier <= C.tier && fin(g.ax) && g.ax >= 0))) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
+    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > top || !fin(C.t0) || !obj(C.held) || (C.flop !== undefined && !(fin(C.flop) && C.flop >= 0)) || (C.lf !== undefined && !fin(C.lf)) || (C.lg !== undefined && !(Number.isInteger(C.lg) && C.lg >= 1 && C.lg <= 10)) || (C.got !== undefined && !(Array.isArray(C.got) && C.got.every((g) => obj(g) && Number.isInteger(g.tier) && g.tier >= 1 && g.tier <= C.tier && fin(g.ax) && g.ax >= 0))) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
     const back = validateState({ ...s, ...C.held, trans: { ...T, conj: null } });
     if (back) return `conjecture (the universe set aside: ${back})`;
   }

@@ -654,7 +654,7 @@ function arrive(s) {
 }
 // compute made: the amount and its three counters. Past 1e300 they're Bigs (engine/big.js); before that (2026-12-24)
 // research overflowed to Infinity, then NaN, on Eric's overnight save
-function addCompute(s, x) { s.res.compute = add(s.res.compute, x); s.stats.computeRun = add(s.stats.computeRun, x); s.stats.computeAll = add(s.stats.computeAll, x); s.stats.computeCycle = add(s.stats.computeCycle, x); }
+function addCompute(s, x) { s.res.compute = add(s.res.compute, x); s.stats.computeRun = add(s.stats.computeRun, x); s.stats.computeAll = add(s.stats.computeAll, x); s.stats.computeCycle = add(s.stats.computeCycle, x); if (s.trans.conj) s.trans.conj.flop = Math.min(1e300, (s.trans.conj.flop ?? 0) + toNum(x)); }   // r14.1: a Conjecture's compute, for a repeated goal
 // a save written in the days of the 1e300 cap may hold Infinity or NaN (both stored as null by JSON). Loading mends
 // it: a resource or counter that isn't a number becomes 0
 // It also brings back the Bigs a save holds as strings (engine/big.js: a value past 1e300 is saved as "1.23e456"):
@@ -1546,6 +1546,10 @@ function proveTier(s, C) {
   (C.got ??= []).push({ tier: C.tier, ax, ...(law ? { law } : {}) });
 }
 export const conjGoal = (id, tier) => THEOREMS[id].goals[Math.min(tier, T_TIERS) - 1];
+// r14.1: a repeated goal (the Age a tier already proved this run reached) also needs ×10 that proof's compute
+export const conjTenfold = (C) => C.lg !== undefined && conjGoal(C.id, C.tier) <= C.lg;
+export const conjFlopNeed = (C) => 10 ** ((C.lf ?? 0) + 1);
+const conjReached = (C, s) => s.age >= conjGoal(C.id, C.tier) && (!conjTenfold(C) || (C.flop ?? 0) >= conjFlopNeed(C) * (1 - 1e-9));
 export const maxTier = (s) => T_TIERS + (s.trans.depth ?? 0);   // each Recursion deeper opens one more tier
 export function theoremNeed(s, id) {
   const T = s.trans;
@@ -1634,18 +1638,18 @@ function conjCheck(s) {
   const C = s.trans.conj, Th = THEOREMS[C.id];
   if (C.id === 'alignment' && s.align < 50 - 1e-6) return !endConj(s, false, 'Alignment fell below 50.');
   if (Th.clock && s.playT - C.t0 > Th.clock) return !endConj(s, false, 'Out of time.');
-  if (!Th.fold && s.age >= conjGoal(C.id, C.tier)) {
+  if (!Th.fold && conjReached(C, s)) {
     if (C.daily) return !endConj(s, true);
     // r14.1, climbing (Eric: "easier in terms of doing multiple"): the tier is proved, and the same universe goes on
-    // toward the next one while its goal is further on. One tier per goal: equal goals, and the deeper tiers (tier
-    // V's goal again), still take a run each
+    // toward the next one, every tier to the last. A tier whose goal is the Age already reached this run (equal
+    // goals, and the deeper tiers: tier V's goal again) needs ×10 the compute this run had made at the last proof
     const from = C.got?.length ?? 0;
     for (;;) {
-      proveTier(s, C);
+      proveTier(s, C); C.lf = Math.log10(Math.max(1, C.flop ?? 0)); C.lg = conjGoal(C.id, C.tier);
       const nx = C.tier + 1;
-      if (nx > maxTier(s) || conjGoal(C.id, nx) <= conjGoal(C.id, C.tier)) { endConj(s, true); s.trans.note.stop = nx > maxTier(s) ? 'top' : 'same'; return true; }
+      if (nx > maxTier(s)) { endConj(s, true); s.trans.note.stop = 'top'; return true; }
       C.tier = nx;
-      if (s.age < conjGoal(C.id, nx)) break;
+      if (!conjReached(C, s)) break;
     }
     s.trans.note = { kind: 'qed', id: C.id, tiers: C.got.slice(from) };
     return false;

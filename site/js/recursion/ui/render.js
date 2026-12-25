@@ -722,7 +722,7 @@ const AGE_NAME = (n) => `Age ${ROMAN[n]}`;
 export function conjBanner(s) {
   const C = s.trans.conj;
   if (!C) return '';
-  const Th = THEOREMS[C.id], goal = Th.fold ? 'fold once (The Local Mind, Age VIII)' : `reach ${AGE_NAME(S.conjGoal(C.id, C.tier))}`;
+  const Th = THEOREMS[C.id], goal = Th.fold ? 'fold once (The Local Mind, Age VIII)' : S.conjTenfold(C) ? `${AGE_NAME(S.conjGoal(C.id, C.tier))} again, with ×10 the compute: <b>${flop(C.flop ?? 0)}</b> of ${flop(S.conjFlopNeed(C))} this run` : `reach ${AGE_NAME(S.conjGoal(C.id, C.tier))}`;
   const left = Th.clock ? ` · ${dur(Math.max(0, Th.clock - (s.playT - C.t0)))} left` : '';
   return `<div class="conj-banner" role="status"><b>${C.daily ? `Today’s Conjecture (${esc(C.daily.date)})` : 'Conjecture'}: ${esc(Th.name)}, tier ${roman(C.tier)}.</b>${C.daily ? ` <span class="small">Laws: ${C.daily.laws.map((l) => esc(LAWS[l].name)).join(', ')}.</span>` : ''} <span class="small"><span class="th-lab">The catch</span> ${esc(Th.rule)} <span class="th-lab">Goal</span> ${goal}${left}. <span class="th-lab">Pays</span> ${C.daily ? '+1 Axiom and a day on your streak' : (() => { const P = tierPrize(Th.rewards[C.tier]); return `${P ? `${esc(P.text)}${P.kind === 'Law' ? ' (a Law)' : ''} + ` : ''}${S.proofAxioms(s)} Axioms, paid at once; then it climbs on${C.got?.length ? `. <b>Proved so far:</b> tier${C.got.length === 1 ? '' : 's'} ${C.got.map((g) => roman(g.tier)).join(', ')}, kept whatever happens` : ''}`; })()}. Your own universe is set aside, untouched.</span>
     <button type="button" class="btn btn-sm" data-abandon>Abandon, go back</button></div>`;
@@ -814,7 +814,7 @@ function tierGoal(id, n) {
 // r14.1: how far one run climbs from tier `from`: on while each goal is further on than the last
 function climbTo(s, id, from) {
   let k = from;
-  if (!THEOREMS[id].fold) while (k + 1 <= S.maxTier(s) && S.conjGoal(id, k + 1) > S.conjGoal(id, k)) k++;
+  if (!THEOREMS[id].fold) k = S.maxTier(s);   // every tier: a repeated Age needs ×10 the compute
   return k;
 }
 // r14.1, the Theorem board: every Theorem's tiers at a glance, the mastery bonus, and the three sets
@@ -844,7 +844,7 @@ function theoremCard(s, id) {
     <div class="th-head"><b>${esc(Th.name)}</b> <span class="tiers mono" aria-label="${tier} of ${top} tiers proved">${'■'.repeat(tier)}${'□'.repeat(top - tier)} ${tier}/${top}</span>
       ${cur ? '<span class="small"><b>Under way</b></span>' : `<button type="button" class="btn btn-sm" data-theorem="${id}" ${why ? 'disabled' : ''} title="${esc(why ?? 'Set your universe aside and try it.')}">${done ? '✓ Proved' : `Attempt from tier ${roman(next)}`}</button>`}</div>
     <dl class="th-rows"><dt>The catch</dt><dd>${esc(Th.rule)}</dd>
-      <dt>Next</dt><dd>${done ? 'Proved, every tier.' : `<b>Tier ${roman(next)}: ${esc(tierGoal(id, next))}</b> → ${pays}${up > next ? ` <span class="muted">· one run climbs on to tier ${roman(up)} (${esc(tierGoal(id, up))})</span>` : ''}`}</dd></dl>
+      <dt>Next</dt><dd>${done ? 'Proved, every tier.' : `<b>Tier ${roman(next)}: ${esc(tierGoal(id, next))}</b> → ${pays}${up > next ? ` <span class="muted">· one run can climb on to tier ${roman(up)}</span>` : ''}`}</dd></dl>
     <ol class="th-ladder" aria-label="Every tier">${cells}</ol></div>`;
 }
 // r12.2, layer 6: the laptop inside the cookie (content/inner.js)
@@ -908,7 +908,7 @@ function transBox(s, r) {
       ${endingAhead(s)}<div class="domains">${domains}</div>${harm}
       <p class="small muted">The Machine, which runs the resets for you, is on the Automation tab.</p>` : ''}
       ${part.trans === 'theorems' ? `${dailyCard(s)}
-      <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Every card reads the same way: <b>the catch</b> (the rule you play under), <b>next</b> (the goal for the next tier, and what it pays), then <b>the ladder</b> of every tier. <b>One run climbs:</b> reach a tier’s goal and it’s proved on the spot, and the same universe goes on toward the next tier while its goal is further on. Each tier pays its Axioms at once (${S.proofAxioms(s)} now), a Law joins the ones you can write, and the other prizes stay for good, in every universe. Come back whenever you like: every tier you proved is kept.</p>
+      <h3>Theorems</h3><p class="small">A Theorem is a challenge: your universe is set aside, untouched, and a fresh one starts under the Theorem’s rule (and your Ruleset). Every card reads the same way: <b>the catch</b> (the rule you play under), <b>next</b> (the goal for the next tier, and what it pays), then <b>the ladder</b> of every tier. <b>One run climbs:</b> reach a tier’s goal and it’s proved on the spot, and the same universe goes on toward the next tier, all the way up. A tier whose Age you’ve already reached in that run needs ×10 the compute the run had at the last proof. Each tier pays its Axioms at once (${S.proofAxioms(s)} now), a Law joins the ones you can write, and the other prizes stay for good, in every universe. Come back whenever you like: every tier you proved is kept.</p>
       ${theoremBoard(s)}
       <div class="theorems">${theorems}</div>` : ''}
       ${part.trans === 'axioms' ? `<h3>The Axiom tree</h3><div class="list">${nodes}</div>` : ''}
