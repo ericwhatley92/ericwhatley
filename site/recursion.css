@@ -201,6 +201,9 @@ input[type="number"] { width: 64px; font: inherit; font-size: 12.5px; color: var
 @media (max-width: 860px) { .game { grid-template-columns: 1fr; grid-template-areas: "hud" "core" "side"; grid-template-rows: auto; row-gap: 12px; padding: 12px; } .core { margin-top: -12px; } }
 .core, .side, .hud { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 /* the numbers stay pinned to the top of the screen, however far down you are */
+/* no scroll anchoring here: when the pinned HUD grows back near the top, the browser scrolled the page down to make up
+   for it, the HUD pinned and shrank, it scrolled back, and the scroll caught (Eric: "if I scroll to the top it gets stuck") */
+html:has(.hud) { overflow-anchor: none; }
 .hud { position: sticky; top: 0; z-index: 5; align-self: start; border-radius: 14px 14px 0 0; border-bottom: 0; padding-bottom: 10px; box-shadow: 0 6px 12px -10px rgba(0,0,0,.6); }
 .core { border-radius: 0 0 14px 14px; border-top: 0; padding-top: 4px; }
 /* the pinned HUD (visual pass V1): once stuck, only the few numbers that matter now (ui/render.js hudPick), one row,
