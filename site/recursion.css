@@ -912,6 +912,7 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .scroll.unnumbered { grid-column: 1 / -1; }
 /* r11.0: Ages IX–X. Entropy runs from blue to red; the kitchen at the end */
 .bar.entropy i { background: linear-gradient(90deg, #7fd1ff, #ffb347 70%, var(--bad)); }
+.rs[data-k="theorem"] [data-live="thmSub"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-width: 0; }   /* one line: a wrap that came and went with the number made the pinned HUD's height jump and fight the scroll */
 .bar.thm i { background: linear-gradient(90deg, color-mix(in srgb, var(--good) 55%, transparent), var(--good)); }   /* r14.1: the Theorem row */
 .ringcard .bar.entropy { display: block; width: 100%; margin: 4px 0; }
 .ringcard.entropy.warn { border-color: #ffb347; } .ringcard.entropy.bad { border-color: var(--bad); }

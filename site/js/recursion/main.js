@@ -86,7 +86,9 @@ async function boot() {
   { const stick = () => { const on = hud.getBoundingClientRect().top <= 0.5 && scrollY > 40; if (on === hud.classList.contains('stuck')) return;
       if (on) hudFull = hud.offsetHeight; else hud.classList.remove('more');
       hud.classList.toggle('stuck', on); hudFill(); };
-    addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick); }
+    addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick);
+    // and whenever the stuck HUD's own height changes (a live number wrapping), so the page below never jumps
+    if (window.ResizeObserver) new ResizeObserver(() => { if (hud.classList.contains('stuck')) hudFill(); }).observe(hud); }
   // the pinned HUD shows its few; "+N more" opens the rest until you scroll back to the top (visual pass V1)
   $('#res').addEventListener('click', (e) => { if (e.target.closest('[data-hudmore]')) { hud.classList.toggle('more'); hudFill(); } });
   startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? gClock - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id.startsWith('photo:')) photoBox(+id.slice(6)); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, gClock + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });

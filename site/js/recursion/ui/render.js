@@ -113,7 +113,7 @@ export function thmProgress(s) {
   if (!C) return null;
   const Th = THEOREMS[C.id], G = S.conjGoal(C.id, C.tier), head = `${Th.name}, tier ${roman(C.tier)}`;
   if (S.conjTenfold(C)) { const f = C.flop ?? 0, need = S.conjFlopNeed(C), lf = C.lf ?? 0;
-    return { head, frac: Math.max(0, Math.min(1, Math.log10(Math.max(1, f)) - lf)), sub: `${flop(f)} of ${flop(need)} (×10 compute at Age ${ROMAN[G]})` }; }
+    return { head, frac: Math.max(0, Math.min(1, Math.log10(Math.max(1, f)) - lf)), sub: `${flop(f)} / ${flop(need)} · ×10 at ${ROMAN[G]}` }; }
   if (Th.fold) return { head, frac: Math.min(1, (s.age - 1 + (s.age < 8 ? ageProgress(s) : 0)) / 7), sub: s.tech.includes('localmind') ? 'fold once now' : 'fold once (The Local Mind, Age VIII)' };
   const base = Math.min(C.lg ?? 1, G - 1), done = s.age >= G ? 1 : Math.max(0, Math.min(1, (s.age - base + ageProgress(s)) / (G - base)));
   return { head, frac: done, sub: `Age ${ROMAN[s.age]} → ${ROMAN[G]} · ${Math.floor(done * 100)}%` };
