@@ -405,6 +405,8 @@ function drawPanels() {
       const ts = note.tiers ?? [{ tier: note.tier ?? 1, ax: 0, law: note.law }], last = ts.at(-1)?.tier ?? 1;
       const goal = THEOREMS[note.id].fold ? 'You folded inside it, under its rule.' : `You reached Age ${R.roman(S.conjGoal(note.id, last))}, ${R.esc(AGES[S.conjGoal(note.id, last)].name)}, under its rule: ${R.esc(Th.rule)}`;
       if (ok) body.push(goal);
+      if (note.stop === 'same') body.push(`<b>The climb stops here:</b> tier ${R.roman(last + 1)}’s goal is Age ${R.roman(S.conjGoal(note.id, last + 1))} too, so it needs a fresh run.`);
+      if (note.stop === 'top') body.push('<b>Every tier proved.</b>');
       if (note.kind === 'proved' && note.why) body.push(`Then it ended: ${R.esc(note.why === 'abandoned' ? 'you came back' : note.why)}. Every tier you proved on the way is kept.`);
       else body.push(`${R.esc(note.why)}${daily ? ' You can try again today.' : ' You can try this tier again any time.'}`);
       if (note.kind === 'proved') {

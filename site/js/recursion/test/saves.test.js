@@ -704,7 +704,7 @@ test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps wha
   for (const id of THEOREM_IDS) for (let k = 1; k <= 5; k++) { const r = THEOREMS[id].rewards[k]; ok(r && (r.law || (r.mul && r.desc)), `${id} tier ${k} has a prize`); }
   // austerity's goals are II, III, III, IV, IV: a run proves I and II, then stops (tier III's goal is no further on)
   S.startConj(s, 'austerity'); s.age = 2; S.step(s, 1); eq(s.trans.conj?.tier, 2); s.age = 3; S.step(s, 1);
-  eq(s.trans.conj, null); eq(s.trans.theorems.austerity, 2); eq(s.trans.note.tiers.map((g) => g.tier), [1, 2]); ok(!s.trans.note.why);
+  eq(s.trans.conj, null); eq(s.trans.theorems.austerity, 2); eq(s.trans.note.tiers.map((g) => g.tier), [1, 2]); ok(!s.trans.note.why); eq(s.trans.note.stop, 'same', 'and says why it stopped');
   // a jump proves every tier on the way in one go
   S.startConj(s, 'grandma'); s.age = 4; S.step(s, 1); eq(s.trans.theorems.grandma, 3); eq(s.trans.conj?.tier, 4); eq(s.trans.note.tiers.length, 3);
   S.abandonConj(s);

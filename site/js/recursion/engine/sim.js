@@ -1643,7 +1643,7 @@ function conjCheck(s) {
     for (;;) {
       proveTier(s, C);
       const nx = C.tier + 1;
-      if (nx > maxTier(s) || conjGoal(C.id, nx) <= conjGoal(C.id, C.tier)) return !endConj(s, true);
+      if (nx > maxTier(s) || conjGoal(C.id, nx) <= conjGoal(C.id, C.tier)) { endConj(s, true); s.trans.note.stop = nx > maxTier(s) ? 'top' : 'same'; return true; }
       C.tier = nx;
       if (s.age < conjGoal(C.id, nx)) break;
     }
