@@ -20,6 +20,7 @@ export const sfx = {
   spark() { tone(1200, 0.25, 'sine', 0.04, 1.6); },
   catch() { [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'sine', 0.05), i * 60)); },
   ach() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.045), i * 80)); },
+  proof() { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.05), i * 70)); setTimeout(() => [523, 659, 784].forEach((f) => tone(f, 0.6, 'sine', 0.035)), 420); },   // r14.1: a Theorem tier proved
   reset() { tone(880, 0.9, 'sine', 0.06, 0.25); },
   bad() { tone(180, 0.12, 'sawtooth', 0.025); },
 };

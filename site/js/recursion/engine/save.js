@@ -239,7 +239,7 @@ export function migrate(state, table = migrations, target = VERSION) {
 
 // ── structural checks on anything loaded from outside
 // Transcendence; a Conjecture's held universe is checked as a whole state of its own
-const NOTE_KINDS = new Set(['proved', 'failed', 'harmony', 'dailyok', 'dailyfail', 'shelf']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper', 'dark']);   // the plain ones carry no id
+const NOTE_KINDS = new Set(['proved', 'qed', 'failed', 'harmony', 'dailyok', 'dailyfail', 'shelf']), NOTE_PLAIN = new Set(['kitchen', 'heat', 'deeper', 'dark']);   // the plain ones carry no id
 const ENDINGS = new Set(Object.keys(ENDING_TEXT));
 function validateTrans(s) {
   const T = s.trans, nat = (x) => Number.isInteger(x) && x >= 0, obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
@@ -251,7 +251,7 @@ function validateTrans(s) {
   if (!obj(MC) || Object.keys(MC).length !== Object.keys(MACHINE_OPTS).length || Object.entries(MC).some(([k, v]) => !MACHINE_OPTS[k]?.includes(v))) return 'the Machine';
   if (!obj(D) || !(D.date === '' || DAILY_RE.test(D.date)) || typeof D.done !== 'boolean' || !nat(D.streak) || !nat(D.best) || !nat(D.proved) || D.streak > D.best || D.best > D.proved) return 'daily';
   if (!obj(T.theorems) || Object.entries(T.theorems).some(([id, n]) => !THEOREMS[id] || !Number.isInteger(n) || n < 1 || n > top)) return 'theorems';
-  if (!obj(T.era) || !nat(T.era.folds) || !nat(T.era.proofs) || !fin(T.era.uk) || T.era.uk < 0 || typeof T.write !== 'boolean') return 'transcendence';
+  if (!obj(T.era) || !nat(T.era.folds) || !nat(T.era.proofs) || (T.era.paid !== undefined && !(nat(T.era.paid) && T.era.paid <= T.era.proofs)) || !fin(T.era.uk) || T.era.uk < 0 || typeof T.write !== 'boolean') return 'transcendence';
   if (T.note !== null && !(obj(T.note) && ((NOTE_KINDS.has(T.note.kind) && typeof T.note.id === 'string') || NOTE_PLAIN.has(T.note.kind)))) return 'transcendence';
   // layer 6 (r12.2): the laptop inside
   const I = T.inner;
@@ -269,7 +269,7 @@ function validateTrans(s) {
   const C = T.conj;
   if (C !== null) {
     if (C?.daily !== undefined && !(obj(C.daily) && DAILY_RE.test(C.daily.date) && idsOf(C.daily.laws, LAWS) && C.daily.laws.length === 3)) return 'conjecture';
-    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > top || !fin(C.t0) || !obj(C.held) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
+    if (!obj(C) || !THEOREMS[C.id] || !Number.isInteger(C.tier) || C.tier < 1 || C.tier > top || !fin(C.t0) || !obj(C.held) || (C.got !== undefined && !(Array.isArray(C.got) && C.got.every((g) => obj(g) && Number.isInteger(g.tier) && g.tier >= 1 && g.tier <= C.tier && fin(g.ax) && g.ax >= 0))) || 'trans' in C.held || 'ach' in C.held) return 'conjecture';
     const back = validateState({ ...s, ...C.held, trans: { ...T, conj: null } });
     if (back) return `conjecture (the universe set aside: ${back})`;
   }

@@ -7,7 +7,7 @@ import { KNOW_DIV, KNOW_BONUS, KNOW_BEND, WALL_BASE, WALL_K, WALL_EXP, SHARD_DIV
 import { AGES, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, SHIP, LG_EXP, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACH_BONUS } from '../content/achievements.js';
 import { FOLD, UNI_POWER, FOCUS, KIN, PAIR } from '../content/multiverse.js';
-import { AXIOMS } from '../content/transcendence.js';
+import { AXIOMS, MASTERY } from '../content/transcendence.js';
 
 const f = (s) => `<div class="mp-f mono">${s}</div>`;
 const ex = (s) => `<p class="mp-ex"><b>Example.</b> ${s}</p>`;
@@ -124,10 +124,10 @@ const SECTIONS = [
     ${ex(`${gal} galaxies and ${num(leg, 0)} Legacy: ${FOLD.base} + ${FOLD.perGalaxy * gal} + ${FOLD.perLegacyDecade} × 3 = <b>${g}</b> UK. That universe, with one kin neighbor and two pairings, has power ${n2(1 + UNI_POWER * gal)} × ${KIN} × ${PAIR}<sup>2</sup> = <b>${n2(p)}</b>: ${n2(FOCUS.uk.rate * p)} UK an hour.`)}`;
   } },
   { age: 8, id: 'transcend', title: 'Axioms (Transcendence)', body: () => {
-    const pr = 2, fo = 8, uk = 5000, raw = AXIOMS.perProof * pr + AXIOMS.perFold * fo + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + uk)) + AXIOMS.first;
-    return `<p>Transcending ends the Era for Axioms. They count what the Era did: Theorems proved, folds, and the decades of Universal Knowledge.</p>
-    ${f(`Axioms = ⌊(${AXIOMS.perProof} × proofs + ${AXIOMS.perFold} × folds + ${AXIOMS.perUkDecade} × ⌊log<sub>10</sub>(1 + UK)⌋ + ${AXIOMS.first} the first time) × Axiom tree × 1.5 with Plain Butter Cookies × (1 + Recursion depth ÷ 2) × 2 after the ending⌋, at least 1`)}
-    ${ex(`A first Era with ${pr} proofs, ${fo} folds and ${num(uk, 0)} UK: ${AXIOMS.perProof * pr} + ${fo} + ${Math.floor(Math.log10(1 + uk))} + ${AXIOMS.first} = <b>${raw}</b> Axioms. One Recursion deeper, the same Era pays <b>${Math.floor(raw * 1.5)}</b>.`)}`;
+    const fo = 8, uk = 5000, raw = AXIOMS.perFold * fo + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + uk)) + AXIOMS.first;
+    return `<p>Transcending ends the Era for Axioms. They count what the Era did: folds, and the decades of Universal Knowledge. Each Theorem tier pays its own the moment it’s proved: ⌊${AXIOMS.perProof} × the same multipliers (but not the ending’s ×2)⌋, at least 1. Every tier proved, all Theorems together, is also compute +${Math.round(MASTERY.perTier * 100)}% (Theorem mastery).</p>
+    ${f(`Axioms = ⌊(${AXIOMS.perFold} × folds + ${AXIOMS.perUkDecade} × ⌊log<sub>10</sub>(1 + UK)⌋ + ${AXIOMS.first} the first time) × Axiom tree × 1.5 with Plain Butter Cookies × (1 + Recursion depth ÷ 2) × 2 after the ending⌋, at least 1`)}
+    ${ex(`A first Era with ${fo} folds and ${num(uk, 0)} UK: ${fo} + ${Math.floor(Math.log10(1 + uk))} + ${AXIOMS.first} = <b>${raw}</b> Axioms. One Recursion deeper, the same Era pays <b>${Math.floor(raw * 1.5)}</b>.`)}`;
   } },
   { age: 9, id: 'web', title: 'The cosmic web and entropy', body: () => {
     const fil = 6, taps = 40, bek = 2, web = FILAMENTS.ceil ** fil * (1 + FILAMENTS.tap * taps * fil) * BEK.ceil ** bek;

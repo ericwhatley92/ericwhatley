@@ -20,7 +20,7 @@ import { INNER, SHARES, TRAIT, KNODES, newInner } from '../content/inner.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { HEIR, HEIR_IDS, ATTIC, SHELVES, WINGS as WINGS_, atticOpen } from '../content/attic.js';
 export { atticOpen };
-import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, THEOREM_FX, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
+import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, THEOREM_FX, MASTERY, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
 export const VERSION = 14;              // save format
 export const CONTENT_VERSION = 'r14.0'; // content set (buildings, tech, events, …)
@@ -500,6 +500,8 @@ export function transMul(s, key) {
   if (key === 'axGain' && T.inner?.share > 0 && (T.depth ?? 0) >= 1) m = mul(m, 1 - T.inner.share * INNER.axCost);
   for (const id of T.tree) { const N = ANODES[id], v = N?.fx?.mul?.[key]; if (v !== undefined) m = mul(m, N.repeat ? pow(v, T.lv[id] ?? 0) : v); }
   for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const v = THEOREMS[id]?.rewards[k]?.mul?.[key]; if (v !== undefined) m = mul(m, v); }
+  if (key === 'compute') { const n = thmTiers(T); if (n) m = mul(m, 1 + MASTERY.perTier * n); }   // r14.1: Theorem mastery
+  for (const X of MASTERY.sets) if (X.mul[key] !== undefined && thmSet(T, X.at)) m = mul(m, X.mul[key]);
   const ends = T.endings ?? [];   // r12.1: Grandma's recipes, one for each ending seen, and the cookbook for all eight
   for (const e of ends) { const v = RECIPES[e]?.fx.mul[key]; if (v !== undefined) m = mul(m, v); }
   if (ends.length >= 8 && COOKBOOK.fx.mul[key] !== undefined) m = mul(m, COOKBOOK.fx.mul[key]);
@@ -572,6 +574,8 @@ export function bonusBook(s) {
   for (const id of T.tree) { const N = ANODES[id]; if (N?.fx?.mul) item(ax, `${N.name}${N.repeat ? ` · level ${T.lv[id] ?? 0}` : ''}`, N.repeat ? pow(N.fx.mul, T.lv[id] ?? 0) : N.fx.mul); }
   const th = cat('theorems', 'Theorems proved', '📐', true, 'Prizes kept in every universe.');
   for (const id in T.theorems) for (let k = 1; k <= T.theorems[id]; k++) { const r = THEOREMS[id]?.rewards[k]; if (r?.mul) item(th, `${THEOREMS[id].name}, tier ${ROMAN_[k]}`, r.mul); }
+  { const n = thmTiers(T); if (n) item(th, `Mastery: ${n} tier${n === 1 ? '' : 's'} proved`, { compute: 1 + MASTERY.perTier * n }); }
+  for (const X of MASTERY.sets) if (thmSet(T, X.at)) item(th, X.name, X.mul);
   const rec = cat('recipes', 'Grandma’s recipes', '🍪', true, 'One for each ending you’ve seen.');
   const ends = T.endings ?? [];
   for (const e of ends) if (RECIPES[e]) item(rec, RECIPES[e].name, RECIPES[e].fx.mul);
@@ -1298,7 +1302,8 @@ const aHas = (s, prop) => s.trans.tree.filter((id) => ANODES[id][prop]).map((id)
 export function axiomGain(s) {
   if ((!has(s, 'theproof') && !s.cosmos?.ended) || s.trans.conj) return 0;
   const E = s.trans.era, proofMul = aHas(s, 'proofMul').reduce((a, v) => a * v, 1), axMul = aHas(s, 'axMul').reduce((a, v) => a * v, 1);
-  const raw = AXIOMS.perProof * E.proofs * proofMul + AXIOMS.perFold * E.folds + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + E.uk)) + (s.trans.eras ? 0 : AXIOMS.first);
+  const raw = AXIOMS.perProof * (E.proofs - (E.paid ?? 0)) * proofMul +   // r14.1: tiers pay at once (era.paid); older saves' unpaid ones here
+    AXIOMS.perFold * E.folds + AXIOMS.perUkDecade * Math.floor(Math.log10(1 + E.uk)) + (s.trans.eras ? 0 : AXIOMS.first);
   return Math.max(1, Math.floor(raw * axMul * transMul(s, 'axGain') * (1 + (s.trans.depth ?? 0) / 2) * (s.cosmos?.ended ? 2 : 1)));   // axGain: Plain Butter Cookies (r12.1)
 }
 export function transcend(s) {
@@ -1525,6 +1530,21 @@ export function aBuy(s, id) {
 // Theorem's rule. Reach the tier's goal to prove it; abandon (or break the rule) to go back as you were.
 const CONJ_KEEP = new Set(['ach', 'stats', 'news', 'auto', 'multi', 'playT', 'trans']);
 export const theoremTier = (s, id) => s.trans.theorems[id] ?? 0;
+// r14.1, mastery: tiers proved, all Theorems together; a set: every Theorem at tier `at` or past it
+const thmTiers = (T) => Object.values(T.theorems).reduce((a, v) => a + v, 0);
+const thmSet = (T, at) => THEOREM_IDS.every((id) => (T.theorems[id] ?? 0) >= at);
+export const masteryTiers = (s) => thmTiers(s.trans);
+export const masterySet = (s, at) => thmSet(s.trans, at);
+// r14.1: a tier's Axioms, paid the moment it's proved (Eric: "more rewarding"), with the same multipliers a
+// Transcendence gives them
+export const proofAxioms = (s) => Math.max(1, Math.floor(AXIOMS.perProof * aHas(s, 'proofMul').reduce((a, v) => a * v, 1) * aHas(s, 'axMul').reduce((a, v) => a * v, 1) * transMul(s, 'axGain') * (1 + (s.trans.depth ?? 0) / 2)));
+function proveTier(s, C) {
+  const T = s.trans, ax = proofAxioms(s), law = THEOREMS[C.id].rewards[C.tier]?.law ?? null;
+  T.theorems[C.id] = C.tier; T.era.proofs++; T.era.paid = (T.era.paid ?? 0) + 1;
+  T.axioms += ax; T.axiomsAll += ax;
+  if (law && !T.known.includes(law)) T.known.push(law);
+  (C.got ??= []).push({ tier: C.tier, ax, ...(law ? { law } : {}) });
+}
 export const conjGoal = (id, tier) => THEOREMS[id].goals[Math.min(tier, T_TIERS) - 1];
 export const maxTier = (s) => T_TIERS + (s.trans.depth ?? 0);   // each Recursion deeper opens one more tier
 export function theoremNeed(s, id) {
@@ -1590,6 +1610,7 @@ export function startConj(s, id, daily = null) {
 export function endConj(s, proved, why = '') {
   const T = s.trans, C = T.conj;
   if (!C) return 'No Conjecture under way.';
+  if (proved && !C.daily && !C.got?.some((g) => g.tier === C.tier)) proveTier(s, C);   // the fold inside The Proof by Recursion, or the last tier of a climb
   for (const k in C.held) s[k] = C.held[k];
   T.conj = null;
   if (C.daily) {
@@ -1602,12 +1623,10 @@ export function endConj(s, proved, why = '') {
     T.note = { kind: proved ? 'dailyok' : 'dailyfail', id: C.id, tier: C.tier, why };
     return null;
   }
-  if (proved) {
-    T.theorems[C.id] = C.tier; T.era.proofs++;
-    const law = THEOREMS[C.id].rewards[C.tier]?.law;
-    if (law && !T.known.includes(law)) T.known.push(law);
-    T.note = { kind: 'proved', id: C.id, tier: C.tier, law: law ?? null };
-  } else T.note = { kind: 'failed', id: C.id, tier: C.tier, why };
+  // every tier proved on the way stays, however it ends (a rule broken, abandoned, the last tier reached)
+  const got = C.got ?? [];
+  if (got.length) T.note = { kind: 'proved', id: C.id, tier: got.at(-1).tier, tiers: got, law: got.at(-1).law ?? null, ...(proved ? {} : { why }) };
+  else T.note = { kind: 'failed', id: C.id, tier: C.tier, why };
   return null;
 }
 export const abandonConj = (s) => endConj(s, false, 'abandoned');
@@ -1615,7 +1634,22 @@ function conjCheck(s) {
   const C = s.trans.conj, Th = THEOREMS[C.id];
   if (C.id === 'alignment' && s.align < 50 - 1e-6) return !endConj(s, false, 'Alignment fell below 50.');
   if (Th.clock && s.playT - C.t0 > Th.clock) return !endConj(s, false, 'Out of time.');
-  if (!Th.fold && s.age >= conjGoal(C.id, C.tier)) return !endConj(s, true);
+  if (!Th.fold && s.age >= conjGoal(C.id, C.tier)) {
+    if (C.daily) return !endConj(s, true);
+    // r14.1, climbing (Eric: "easier in terms of doing multiple"): the tier is proved, and the same universe goes on
+    // toward the next one while its goal is further on. One tier per goal: equal goals, and the deeper tiers (tier
+    // V's goal again), still take a run each
+    const from = C.got?.length ?? 0;
+    for (;;) {
+      proveTier(s, C);
+      const nx = C.tier + 1;
+      if (nx > maxTier(s) || conjGoal(C.id, nx) <= conjGoal(C.id, C.tier)) return !endConj(s, true);
+      C.tier = nx;
+      if (s.age < conjGoal(C.id, nx)) break;
+    }
+    s.trans.note = { kind: 'qed', id: C.id, tiers: C.got.slice(from) };
+    return false;
+  }
   return false;
 }
 // a universe's name: the one you gave it, or its number. i = -1 is the universe you're in now: its name is

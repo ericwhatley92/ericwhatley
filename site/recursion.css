@@ -884,6 +884,27 @@ dialog.mapdlg[open] { display: flex; flex-direction: column; }
 .th-ladder li.got b { color: var(--good); }
 .th-ladder li.next { border-color: var(--accent); color: var(--fg); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .th-ladder .th-r { color: var(--fg); }
+/* r14.1: the Theorem board, and the Q.E.D. stamp when a tier is proved */
+.qed-board { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0 14px; background: color-mix(in srgb, var(--good) 5%, transparent); }
+.qed-board h3 { margin-top: 0; }
+.qb-sets { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 3px; color: var(--muted); }
+.qb-sets li b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.qb-sets li.done, .qb-sets li.done b { color: var(--good); }
+.qb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 3px 14px; }
+.qb-grid li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.qb-grid li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qb-grid li.full span:first-child { color: var(--good); }
+.qb-pips { display: inline-flex; gap: 3px; align-items: center; flex: none; }
+.qb-pips i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent); }
+.qb-pips i.got { background: var(--good); border-color: var(--good); }
+.qb-pips em { font-style: normal; font-size: 10px; color: var(--good); }
+.qed-stamp { position: fixed; left: 50%; top: 38%; z-index: 9999; pointer-events: none; display: grid; justify-items: center; gap: 4px; padding: 16px 28px 14px; border: 4px double var(--good); border-radius: 12px; background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--good); box-shadow: 0 10px 40px #0008; transform: translate(-50%, -50%) rotate(-6deg); animation: qed-in 2.8s ease-out forwards; text-align: center; }
+.qed-stamp b { font-size: 38px; letter-spacing: .06em; font-family: Georgia, 'Times New Roman', serif; }
+.qed-stamp span { color: var(--fg); font-size: 14px; font-weight: 600; }
+.qed-stamp i { font-style: normal; font-size: 13px; color: var(--accent); }
+@keyframes qed-in { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); } 12% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(.94); } 18% { transform: translate(-50%, -50%) rotate(-6deg) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-6deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .qed-stamp { animation: qed-fade 2.8s linear forwards; } }
+@keyframes qed-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 520px) { .th-rows { grid-template-columns: 1fr; } .th-rows dt { padding-top: 4px; } }
 .update-bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; padding: 8px 12px; margin: 0 auto 8px; max-width: 1200px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 18%, var(--card)); font-size: 13.5px; }
 .update-bar[hidden] { display: none; }

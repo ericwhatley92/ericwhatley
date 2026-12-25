@@ -13,7 +13,7 @@ import { ACHIEVEMENTS } from './content/achievements.js';
 import { DISC_STORY } from './content/discoveries.js';
 import { NEWS, SIM_RECURSION } from './content/news.js';
 import { FOCUS } from './content/multiverse.js';
-import { THEOREMS, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from './content/transcendence.js';
+import { THEOREMS, MASTERY, LAWS, HARMONIES, SCENE, KITCHEN, ENDINGS, DEEPER, RECIPES, COOKBOOK } from './content/transcendence.js';
 import { NODES } from './content/tree.js';
 import * as R from './ui/render.js';
 import { chipSVG, auraFor, icon } from './ui/art.js';
@@ -393,20 +393,31 @@ function drawPanels() {
     const Th = THEOREMS[note.id], tier = R.roman(note.tier ?? 1);
     // a Conjecture that ended by itself (proved, or a rule broken) drops you back mid-game: a toast was gone in
     // seconds, then a bar was easy to miss (Eric), so it's a pop-up like the Ring's, kept until you close it
-    if (['proved', 'failed', 'dailyok', 'dailyfail'].includes(note.kind) && note.why !== 'abandoned') {
+    // r14.1: a tier proved mid-climb: the stamp, a toast, and the Conjecture goes on
+    if (note.kind === 'qed') {
+      const ts = note.tiers ?? [], ax = ts.reduce((a, g) => a + g.ax, 0), laws = ts.filter((g) => g.law).map((g) => LAWS[g.law].name), C = s.trans.conj;
+      qedStamp(`${Th.name}, ${tierWord(ts)}`, `+${ax} Axiom${ax === 1 ? '' : 's'}`);
+      toast(`∎ Proved: ${Th.name}, ${tierWord(ts)}. +${ax} Axiom${ax === 1 ? '' : 's'}${laws.length ? `, and a new Law: ${laws.join(', ')}` : ''}.${C ? ` On to tier ${R.roman(C.tier)}: reach Age ${R.roman(S.conjGoal(C.id, C.tier))}. Leave whenever you like; it’s kept.` : ''}`, 'good', 9000);
+      sfx.proof();
+    }
+    else if ((note.kind === 'proved' || ['failed', 'dailyok', 'dailyfail'].includes(note.kind)) && (note.kind === 'proved' || note.why !== 'abandoned')) {
       const ok = note.kind === 'proved' || note.kind === 'dailyok', daily = note.kind.startsWith('daily'), body = [];
-      const goal = THEOREMS[note.id].fold ? 'You folded inside it, under its rule.' : `You reached Age ${R.roman(S.conjGoal(note.id, note.tier ?? 1))}, ${R.esc(AGES[S.conjGoal(note.id, note.tier ?? 1)].name)}, under its rule: ${R.esc(Th.rule)}`;
+      const ts = note.tiers ?? [{ tier: note.tier ?? 1, ax: 0, law: note.law }], last = ts.at(-1)?.tier ?? 1;
+      const goal = THEOREMS[note.id].fold ? 'You folded inside it, under its rule.' : `You reached Age ${R.roman(S.conjGoal(note.id, last))}, ${R.esc(AGES[S.conjGoal(note.id, last)].name)}, under its rule: ${R.esc(Th.rule)}`;
       if (ok) body.push(goal);
+      if (note.kind === 'proved' && note.why) body.push(`Then it ended: ${R.esc(note.why === 'abandoned' ? 'you came back' : note.why)}. Every tier you proved on the way is kept.`);
       else body.push(`${R.esc(note.why)}${daily ? ' You can try again today.' : ' You can try this tier again any time.'}`);
       if (note.kind === 'proved') {
-        if (note.law) body.push(`You know a new Law: <b>${R.esc(LAWS[note.law].name)}</b>. Put it in your Ruleset at your next Transcendence.`);
-        const rw = Th.rewards[note.tier]; if (rw?.desc) body.push(`Its reward stays, in every universe: <b>${R.esc(rw.desc)}</b>.`);
-        body.push('Its Axioms come at your next Transcendence.');
+        const laws = ts.filter((g) => g.law).map((g) => `<b>${R.esc(LAWS[g.law].name)}</b>`), keep = ts.map((g) => Th.rewards[g.tier]?.desc).filter(Boolean), ax = ts.reduce((a, g) => a + g.ax, 0);
+        if (laws.length) body.push(`You know ${laws.length === 1 ? 'a new Law' : 'new Laws'}: ${laws.join(', ')}. Put ${laws.length === 1 ? 'it' : 'them'} in your Ruleset at your next Transcendence.`);
+        if (keep.length) body.push(`${keep.length === 1 ? 'Its reward stays' : 'Their rewards stay'}, in every universe: <b>${keep.map(R.esc).join('; ')}</b>.`);
+        if (ax) body.push(`<b>+${ax} Axiom${ax === 1 ? '' : 's'}</b>, yours now.`);
+        body.push(`Theorem mastery: <b>${S.masteryTiers(s)} tiers</b> proved in all, compute ×${num(1 + MASTERY.perTier * S.masteryTiers(s), 1)}.`);
       }
       if (note.kind === 'dailyok') body.push(`<b>+1 Axiom.</b> Streak: ${s.trans.daily.streak} day${s.trans.daily.streak === 1 ? '' : 's'}.`);
       body.push('You’re back in your own universe, exactly as you left it.');
-      conjDone({ kicker: daily ? 'Today’s Conjecture' : 'Conjecture', title: `${ok ? '∎ Proved' : 'Not proved'}: ${Th.name}, tier ${tier}`, body });
-      if (ok) sfx.ach();
+      conjDone({ kicker: daily ? 'Today’s Conjecture' : 'Conjecture', title: `${ok ? '∎ Proved' : 'Not proved'}: ${Th.name}, ${note.kind === 'proved' ? tierWord(ts) : `tier ${tier}`}`, body });
+      if (ok) { qedStamp(`${Th.name}, ${note.kind === 'proved' ? tierWord(ts) : `tier ${tier}`}`, daily ? '+1 Axiom' : `+${ts.reduce((a, g) => a + g.ax, 0)} Axioms`); sfx.proof(); }
     }
     else if (note.kind === 'failed') toast(`${Th.name}, tier ${tier}: set down for now. Back in your own universe, as you left it.`, '', 6000);
     else if (note.kind === 'shelf') { const sh = SHELVES[+note.id]; toast(`${sh.icon} A run past ${sh.at} FLOP: ${sh.name} is open in the attic. +${num(sh.pay, 0)} Heirlooms.`, 'good', 8000); sfx.ach(); }
@@ -777,8 +788,8 @@ function wire() {
       const first = !s.trans.eras;
       if (!act(S.transcend)) { sfx.ach(); persist(); tab = 'trans'; R.setPart('trans', 'rules'); drawPanels(); showTabs(); if (first) confirmBox('Outside', SCENE, 'Write the laws', toRuleset); else { toRuleset(); toast('✨ A new Era. Write its laws: pick Laws for the Ruleset, until your first distillation.', 'good', 6000); } }
     });
-    else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, tier ${R.roman(tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Prove it to come back with the reward; abandon whenever you like, and you come back with nothing lost.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
-    else if ('abandon' in d) confirmBox('Abandon the Conjecture?', 'You go back to your own universe, exactly as you left it. You can try this tier again any time.', 'Go back', () => { act(S.abandonConj); persist(); });
+    else if (d.theorem) { const Th = THEOREMS[d.theorem], tier = S.theoremTier(s, d.theorem) + 1; confirmBox(`Attempt ${Th.name}, from tier ${R.roman(tier)}?`, `Your universe is set aside, exactly as it is, and a fresh one starts in 2027 under the rule: ${Th.rule} Each tier you reach is proved on the spot, paid and kept, and the same universe climbs on to the next. Come back whenever you like, with everything you proved; your own universe is as you left it.`, 'Attempt it', () => { if (!act(S.startConj, d.theorem)) { persist(); lastReached = 0; drawPanels(); } }); }
+    else if ('abandon' in d) confirmBox('Abandon the Conjecture?', 'You go back to your own universe, exactly as you left it. You keep every tier you’ve proved in it so far.', 'Go back', () => { act(S.abandonConj); persist(); });
     else if ('migrate' in d) confirmBox('Begin The Great Migration?', `You’ll gain ${num(S.legacyGain(s), 0)} Legacy and start a new era in 2027 with no Knowledge, no Shards, no Ring and no worlds. Temporal and Fundamental trees, automation and achievements stay.`, 'Begin it', () => { if (!act(S.greatMigration)) { sfx.reset(); toTop(); toast('The Great Migration. A new era begins on Earth.', 'good', 6000); } persist(); });
     else if (d.snap) Save.loadSnapshot(+d.snap).then((st) => confirmBox('Load this recovery point?', `Age ${st.age}, model generation ${st.gen}, ${st.prestige.distills} distillations.`, 'Load it', () => { s = st; lastAch = s.ach.length; dirty = true; persist(); })).catch((er) => toast(er.message, 'bad'));
     else if (d.act === 'export') doExport();
@@ -917,6 +928,14 @@ function openArchive(age = archAge) {
   $('#archive-list').innerHTML = (archAge === 'all' ? ages : [archAge]).map((a) => `<li class="arch-age"><h3>${name(a)}${a ? ` · ${R.esc(AGES[a]?.name ?? '')}` : ' <span class="small muted">(seen before the archive kept ages)</span>'}</h3><ol>${ids.filter((id) => ageOf(id) === a).map(li).join('')}</ol></li>`).join('') || '<li>Nothing yet.</li>';
   if (!$('#archive').open) $('#archive').showModal();
   $('#archive-list').lastElementChild?.scrollIntoView({ block: 'end' });   // the latest headline, at the bottom: why you'd open it
+}
+// r14.1: tiers in words ("tier II", "tiers I–III"), and the proof stamp, over everything for a moment
+const tierWord = (ts) => (ts.length > 1 ? `tiers ${R.roman(ts[0].tier)}–${R.roman(ts.at(-1).tier)}` : `tier ${R.roman(ts[0]?.tier ?? 1)}`);
+function qedStamp(title, sub) {
+  const el = document.createElement('div');
+  el.className = 'qed-stamp'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<b>∎ Q.E.D.</b><span>${R.esc(title)}</span><i>${R.esc(sub)}</i>`;
+  document.body.append(el); setTimeout(() => el.remove(), 2800);
 }
 // a Conjecture's result: a pop-up kept (in this browser) until you close it, so it's waiting if you weren't here
 const CONJ_KEY = 'recursion:conjdone';
