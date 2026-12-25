@@ -88,7 +88,11 @@ async function boot() {
       hud.classList.toggle('stuck', on); hudFill(); };
     addEventListener('scroll', stick, { passive: true }); addEventListener('resize', stick);
     // and whenever the stuck HUD's own height changes (a live number wrapping), so the page below never jumps
-    if (window.ResizeObserver) new ResizeObserver(() => { if (hud.classList.contains('stuck')) hudFill(); }).observe(hud); }
+    if (window.ResizeObserver) new ResizeObserver(() => { if (hud.classList.contains('stuck')) hudFill(); }).observe(hud);
+    // and when its tiles change while it's stuck (a Conjecture's Theorem tile, an Age's new numbers): its full height,
+    // measured again, or un-sticking near the top grew it past the space kept, the page shifted back down, it stuck
+    // again, and the scroll was caught there (Eric: "if I scroll to the top it gets stuck")
+    new MutationObserver(() => { if (!hud.classList.contains('stuck')) return; hud.classList.remove('stuck'); hudFull = hud.offsetHeight; hud.classList.add('stuck'); hudFill(); }).observe($('#res'), { childList: true }); }
   // the pinned HUD shows its few; "+N more" opens the rest until you scroll back to the top (visual pass V1)
   $('#res').addEventListener('click', (e) => { if (e.target.closest('[data-hudmore]')) { hud.classList.toggle('more'); hudFill(); } });
   startDiorama($('#diorama'), () => ({ on: settings.scene, still: reducedMotion(), s, home: atHome, visit: visitAt != null ? gClock - visitAt : null, top: S.maxAge(s) }), { tip: $('#dtip'), label: sceneLabel, radio: radioLine, poke: (id, n, popped) => { if (popped && id === 'bulb') egg('bulb'); if (popped && id === 'oven') egg('tray'); if (popped && id === 'clock') egg('cuckoo'); if (id === 'grandma') takeCookie(); if (id.startsWith('photo:')) photoBox(+id.slice(6)); if (id === 'granny' && n % 7 === 0 && visitAt == null) visitNext = Math.min(visitNext ?? Infinity, gClock + 5); if (id === 'house' && n >= 10) egg('recipe'); if (id === 'oldlaptop' && n >= 3) egg('bsod'); if (/^(moon|lunarfab)$/.test(id) && n >= 5) egg('liftoff'); }, say: (t) => siify(t, siFrac(s)) });
