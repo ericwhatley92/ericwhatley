@@ -22,8 +22,15 @@ ICONS = {
     'scientist': '1F469-200D-1F52C', 'scissors': '2702', 'siren': '1F6A8', 'soap': '1F9FC',
     'splash': '1F4A6', 'sun': '2600', 'telescope': '1F52D', 'tow': '1F6FB', 'traffic': '1F6A6',
     'trophy': '1F3C6', 'tv': '1F4FA', 'wave': '1F30A', 'worker': '1F477', 'zap': '26A1',
+    # Terminal B
+    'board': '1F6EB', 'luggage': '1F9F3', 'beagle': '1F415-200D-1F9BA', 'walkway': '1F6B6', 'perfume': '1F9F4',
+    'thermo': '1F321', 'agent': '1F468-200D-1F4BC', 'girl': '1F467', 'hoodie': '1F576', 'pilot': '1F469-200D-2708-FE0F',
+    'plane': '2708', 'diplomat': '1F935-200D-2640-FE0F', 'diplomat2': '1F935-200D-2642-FE0F', 'astronaut': '1F469-200D-1F680',
+    'sleep': '1F634', 'cheese': '1F9C0', 'rocket': '1F680', 'guitar': '1F3B8', 'storm': '26C8',
+    'cards': '1F0CF', 'bunny': '1F430', 'closed': '1F6AB', 'napkin': '1F4DC', 'shirt': '1F33A', 'chair': '1FA91',
+    'cart': '1F6D2', 'watch': '231A',
     # UI
-    'butterfly': '1F98B', 'clock': '1F570', 'map': '1F5FA', 'star': '2B50', 'lock': '1F512',
+    'butterfly': '1F98B', 'clock': '1F570', 'map': '1F5FA', 'star': '2B50', 'sparkle': '1F31F', 'lock': '1F512',
     'bulbhint': '1F4A1', 'play': '25B6', 'question': '2753', 'you': '1F9D1',
 }
 URL = 'https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/color/svg/{}.svg'

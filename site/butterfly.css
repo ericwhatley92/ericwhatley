@@ -87,8 +87,8 @@ img { -webkit-user-drag: none; }
 .deco.you { width: 4cqi; height: 4cqi; }
 
 /* art pack 01: a painted backdrop replaces the CSS street (the banner and the icons stay) */
-.scene.painted { background: url(/assets/butterfly/block-day.webp) center / cover; }
-.scene.painted > :is(.sky, .sun, .bld, .wires, .sidewalk, .street, .pole, .shelter, .plaza) { display: none; }
+.scene.painted { background-position: center; background-size: cover; }
+.scene.painted > :not(#hotspots, #menu, .deco, .banner) { display: none; }
 
 /* hotspots */
 #hotspots { inset: 0; }
@@ -226,3 +226,51 @@ img { -webkit-user-drag: none; }
 .pp-also b { color: var(--ink); }
 .pp-new { margin: 8px 0 0; font-size: 12px; color: #7a6f63; }
 .pp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+/* ── level picker ──────────────────────────────────────── */
+.levels { display: flex; gap: 6px; }
+.lvl { background: transparent; color: var(--dim); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.lvl img { width: 16px; height: 16px; }
+.lvl.on { background: var(--accent); color: #1d1b2e; border-color: var(--accent); font-weight: 700; }
+.lvl:hover:not(:disabled):not(.on) { color: var(--fg); border-color: var(--accent); }
+
+/* ── timed nudges ──────────────────────────────────────── */
+.menu .verb.timed { display: block; background: #fff; border: 1.5px solid #e2d6bd; border-radius: 8px; padding: 7px 9px; margin-top: 6px; font-size: 14.5px; }
+.menu .verb.timed > img { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.menu .verb.timed.on { border-color: var(--accent); background: #ffe3cc; }
+.menu .verb.timed.dis { opacity: .45; }
+.menu .verb.timed small { display: block; color: #8a7f73; font-size: 12px; }
+.menu .times { display: flex; gap: 5px; margin-top: 6px; }
+.menu .tbtn { flex: 1; border: 1.5px solid #e2d6bd; background: #fffaf0; border-radius: 6px; padding: 4px 0; font: 600 12px/1 'JetBrains Mono', monospace; color: var(--ink); }
+.menu .tbtn:hover:not(:disabled) { border-color: var(--accent); }
+.menu .tbtn.on { background: var(--accent); border-color: var(--accent); color: #1d1b2e; }
+.hs .badge-t { position: absolute; left: 50%; bottom: -22%; transform: translateX(-50%); background: #1d1b2e; color: var(--accent); border-radius: 4px; padding: 1px 4px; font-size: max(9px, .9cqi); white-space: nowrap; }
+.slots li .t small b { color: var(--accent); font-weight: 600; }
+.node.fizzle { background: #eee6d8; border-style: dashed; opacity: .85; }
+
+/* ── Terminal B diorama ────────────────────────────────── */
+.lv-terminal .t-sky { inset: 0; background: linear-gradient(#d9dee6, #c9ced8 60%, #b9bfca); }
+.lv-terminal .t-window { left: 0; right: 0; top: 4%; height: 40%; background: linear-gradient(#7cc4f2, #bfe3f6 70%, #ffe6c2); border-top: 6px solid #59606e; border-bottom: 8px solid #59606e;
+  background-image: repeating-linear-gradient(90deg, transparent 0 12.2%, #59606e 12.2% 12.6%), linear-gradient(#7cc4f2, #bfe3f6 70%, #ffe6c2); }
+.lv-terminal .t-tarmac { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #6f7380; }
+.lv-terminal .t-plane { position: absolute; left: 58%; bottom: 14%; width: 26%; height: 22%; background: #f4f6f8; border: 2px solid #2b2420; border-radius: 40% 60% 30% 30% / 50% 60% 40% 50%; }
+.lv-terminal .t-plane::before { content: ''; position: absolute; left: 30%; top: 45%; width: 30%; height: 70%; background: #e3e7ec; border: 2px solid #2b2420; transform: skewX(-30deg); }
+.lv-terminal .t-plane::after { content: ''; position: absolute; right: 2%; bottom: 80%; width: 12%; height: 80%; background: #2a9d8f; border: 2px solid #2b2420; transform: skewX(-20deg); }
+.lv-terminal .t-tower { position: absolute; left: 88%; bottom: 22%; width: 4%; height: 55%; background: #e2d8c6; border: 2px solid #2b2420; }
+.lv-terminal .t-tower::before { content: ''; position: absolute; left: -60%; top: -14%; width: 220%; height: 22%; background: #5fa8d3; border: 2px solid #2b2420; }
+.lv-terminal .t-rafters { left: 0; right: 0; top: 0; height: 4%; background: repeating-linear-gradient(90deg, #4a505c 0 2%, #6b7280 2% 6%); }
+.lv-terminal .t-board { left: 7%; width: 18%; top: 9%; height: 15%; background: #1b1f2a; border: 3px solid #2b2420; border-radius: 4px; padding: .5cqi .7cqi; display: grid; gap: .35cqi; align-content: start; }
+.lv-terminal .t-board span { font: 700 1cqi/1 'JetBrains Mono', monospace; color: #ffcf56; letter-spacing: .12em; }
+.lv-terminal .t-board i { display: block; height: .7cqi; background: repeating-linear-gradient(90deg, #ffcf56 0 6%, transparent 6% 8%); opacity: .6; }
+.lv-terminal .t-floor { left: 0; right: 0; top: 70%; bottom: 0; background: linear-gradient(#cfc8ba, #b9b0a0); border-top: 3px solid #2b2420; }
+.lv-terminal .t-walkway { left: 22%; right: 22%; top: 87%; height: 8%; background: repeating-linear-gradient(90deg, #3c414c 0 1.2%, #555b68 1.2% 2.4%); border: 2px solid #2b2420; border-radius: 1cqi; }
+.lv-terminal .t-lounge { left: 1%; width: 17%; top: 46%; height: 26%; background: rgba(170, 215, 235, .45); border: 3px solid #59606e; border-bottom: 0; }
+.lv-terminal .t-lounge span, .lv-terminal .t-kiosk span, .lv-terminal .t-dutyfree span { position: absolute; left: 0; right: 0; top: 6%; text-align: center; font: 700 1cqi/1 'JetBrains Mono', monospace; letter-spacing: .1em; color: #2b2420; }
+.lv-terminal .t-kiosk { left: 22%; width: 10%; top: 50%; height: 21%; background: #c9694a; border: 2px solid #2b2420; border-radius: 6px 6px 0 0; }
+.lv-terminal .t-kiosk span { color: #fff8ea; }
+.lv-terminal .t-dutyfree { left: 35%; width: 12%; top: 48%; height: 23%; background: #b58fd6; border: 2px solid #2b2420; }
+.lv-terminal .t-pillar { left: 51.5%; width: 3%; top: 4%; height: 67%; background: linear-gradient(90deg, #d7dbe2, #eef0f4, #c9ced8); border-left: 2px solid #2b2420; border-right: 2px solid #2b2420; }
+.lv-terminal .t-hatch { left: 57%; width: 8%; top: 54%; height: 16%; background: repeating-linear-gradient(0deg, #3c414c 0 12%, #555b68 12% 24%); border: 3px solid #2b2420; }
+.lv-terminal .t-desk { left: 70%; width: 13%; top: 60%; height: 11%; background: #2a9d8f; border: 2px solid #2b2420; border-radius: 6px 6px 0 0; }
+.lv-terminal .t-desk span { position: absolute; right: 6%; top: 10%; font: 700 1.3cqi/1 'JetBrains Mono', monospace; color: #fff; }
+.lv-terminal .t-gatesign { top: 47%; transform: translateX(-50%); background: #ffcf56; color: #1d1b2e; border: 2px solid #2b2420; border-radius: 4px; padding: .2cqi .6cqi; font: 700 1.2cqi/1 'JetBrains Mono', monospace; }

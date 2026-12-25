@@ -24,6 +24,7 @@
 <header class="bar">
   <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span aria-hidden="true">/</span><a href="/games">games</a><span aria-hidden="true">/</span><span aria-current="page">butterfly</span></nav>
   <h1 class="logo"><img src="/assets/butterfly/icons/butterfly.svg" alt="" width="34" height="34"> BUTTERFLY EFFECT</h1>
+  <div class="levels" id="levels" role="tablist" aria-label="Levels"></div>
   <div class="bar-actions">
     <button type="button" class="pill" id="open-map"><img src="/assets/butterfly/icons/map.svg" alt=""> Chaos Map <b id="map-count" class="mono"></b></button>
     <button type="button" class="pill" id="open-endings"><img src="/assets/butterfly/icons/star.svg" alt=""> Endings <b id="end-count" class="mono"></b></button>
@@ -33,29 +34,11 @@
 <main class="layout">
   <section class="stage">
     <div class="place mono" id="place"></div>
-    <div class="scene-scroll"><div class="scene" id="scene" aria-label="Maple Street. Click things to choose your nudges.">
-      <div class="sky"></div><div class="sun"></div>
-      <div class="bld cafe"><span class="awning"></span><span class="bname">BEAN THERE</span><span class="win w1"></span><span class="door"></span></div>
-      <div class="bld bank"><span class="bname">FIRST MAPLE BANK</span><span class="cols"></span><span class="scaffold"></span></div>
-      <div class="bld apts"><span class="wins"></span><span class="fire-escape"></span><span class="catwin"></span></div>
-      <div class="bld bakery"><span class="awning"></span><span class="bname">CRUMB &amp; CO.</span><span class="win w1"></span></div>
-      <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 13 Q 26 17 52 13" /><path d="M29 6 Q 49 9 72 6" />
-      </svg>
-      <div class="banner" id="banner-deco"><span>MAPLE FESTIVAL TONIGHT</span></div>
-      <div class="sidewalk"></div><div class="street"><span class="lane"></span><span class="crosswalk"></span></div>
-      <div class="pole"></div>
-      <div class="shelter"></div>
-      <div class="plaza mono">PLAZA →<small>rally at noon</small></div>
-      <!-- decorative townsfolk (not clickable) -->
-      <img class="deco" src="/assets/butterfly/icons/gus.svg" alt="" style="left:13%;top:50%">
-      <img class="deco" src="/assets/butterfly/icons/worker.svg" alt="" style="left:42%;top:18.5%">
-      <img class="deco" src="/assets/butterfly/icons/barista.svg" alt="" style="left:3%;top:52%">
-      <img class="deco you" src="/assets/butterfly/icons/you.svg" alt="" style="left:61%;top:69%">
+    <div class="scene-scroll"><div class="scene" id="scene" aria-label="The scene. Click things to choose your nudges.">
       <div id="hotspots"></div>
       <div class="menu" id="menu" hidden></div>
     </div></div>
-    <p class="swipe dim">Swipe the street sideways to see all of it.</p>
+    <p class="swipe dim">Swipe the scene sideways to see all of it.</p>
     <p class="intro" id="intro"></p>
   </section>
 
@@ -88,7 +71,7 @@
 
 <!-- Front page -->
 <div class="modal" id="paper" hidden><div class="paper" role="dialog" aria-modal="true" aria-labelledby="pp-head">
-  <div class="masthead"><span class="mono">EVENING EDITION</span><b>The Maple Leaf</b><span class="mono" id="pp-date"></span></div>
+  <div class="masthead"><span class="mono">EVENING EDITION</span><b id="pp-mast"></b><span class="mono" id="pp-date"></span></div>
   <div class="pp-scale mono" id="pp-scale"></div>
   <h2 id="pp-head"></h2>
   <div class="pp-body">

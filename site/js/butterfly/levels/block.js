@@ -310,6 +310,26 @@ const goals = [
     hints: ['Dr. Ruiz is quitting the observatory today. Her letter goes in the postbox at 7:50.', 'Keep Ruiz on the job, and give her a truly dark sky tonight.', 'Stop the resignation letter (jam the box or scatter the mail) and black out the city.'] },
 ];
 
+const scene = `
+  <div class="sky"></div><div class="sun"></div>
+  <div class="bld cafe"><span class="awning"></span><span class="bname">BEAN THERE</span><span class="win w1"></span><span class="door"></span></div>
+  <div class="bld bank"><span class="bname">FIRST MAPLE BANK</span><span class="cols"></span><span class="scaffold"></span></div>
+  <div class="bld apts"><span class="wins"></span><span class="fire-escape"></span><span class="catwin"></span></div>
+  <div class="bld bakery"><span class="awning"></span><span class="bname">CRUMB &amp; CO.</span><span class="win w1"></span></div>
+  <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 13 Q 26 17 52 13" /><path d="M29 6 Q 49 9 72 6" />
+  </svg>
+  <div class="banner" id="banner-deco"><span>MAPLE FESTIVAL TONIGHT</span></div>
+  <div class="sidewalk"></div><div class="street"><span class="lane"></span><span class="crosswalk"></span></div>
+  <div class="pole"></div>
+  <div class="shelter"></div>
+  <div class="plaza mono">PLAZA →<small>rally at noon</small></div>
+  <!-- decorative townsfolk (not clickable) -->
+  <img class="deco" src="/assets/butterfly/icons/gus.svg" alt="" style="left:13%;top:50%">
+  <img class="deco" src="/assets/butterfly/icons/worker.svg" alt="" style="left:42%;top:18.5%">
+  <img class="deco" src="/assets/butterfly/icons/barista.svg" alt="" style="left:3%;top:52%">
+  <img class="deco you" src="/assets/butterfly/icons/you.svg" alt="" style="left:61%;top:69%">`;
+
 export default {
   id: 'block',
   title: 'The Block',
@@ -322,5 +342,10 @@ export default {
   counters: { scandal: 0 },
   quietEnding: 'quiet',
   scales: ['You', 'Street', 'Neighborhood', 'City', 'World', 'Cosmos'],
+  paper: 'The Maple Leaf',
+  date: 'Tuesday · Election Day',
+  scene, sceneClass: 'lv-block',
+  // Show a nudge in the scene before you play it.
+  previews: [{ key: 'banner.cut', sel: '#banner-deco', cls: 'hanging' }],
   objects, rules, endings, goals,
 };

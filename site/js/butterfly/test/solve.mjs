@@ -1,10 +1,10 @@
 // solve.mjs: brute-force every set of up to `budget` nudges for a level and report balance.
 // Run: node site/js/butterfly/test/solve.mjs   (also imported by solver.html in the browser)
-import { run, verbIndex } from '../engine.js';
+import { run, nudgeOptions } from '../engine.js';
 import block from '../levels/block.js';
 
 export function solve(level) {
-  const keys = [...verbIndex(level).values()];
+  const keys = nudgeOptions(level);
   const combos = [];
   const pick = (start, cur, groups) => {
     if (cur.length) combos.push(cur.map((v) => v.key));

@@ -1,41 +1,68 @@
 // main.js: BUTTERFLY EFFECT's UI. Scene and nudges → run the day (engine.js) → animate the chain →
 // front page. Progress lives in localStorage under one key per level.
-import { run, chainNodes, verbIndex, clock } from './engine.js';
+import { run, chainNodes, verbIndex, parseNudge, nudgeOptions, clock } from './engine.js';
 import block from './levels/block.js';
+import terminal from './levels/terminal.js';
 
-const level = block;
+const LEVELS = [block, terminal];
+const $ = (s) => document.querySelector(s);
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
+const solvedIn = (id) => Object.keys(load(`bfx:${id}:v1`).solved || {}).length;
+const unlocked = (lv) => !lv.unlock || solvedIn(lv.unlock.level) >= lv.unlock.goals;
+const params = new URLSearchParams(location.hash.slice(1));
+// A shared link may open a level you haven't unlocked yet; otherwise you get the last level you played.
+const level = LEVELS.find((l) => l.id === params.get('level'))
+  || LEVELS.find((l) => l.id === localStorage.getItem('bfx:level') && unlocked(l)) || block;
 const VERBS = verbIndex(level);
 const KEY = `bfx:${level.id}:v1`;
-const $ = (s) => document.querySelector(s);
+const valid = (k) => !!parseNudge(level, k, VERBS);
+const groupOf = (k) => parseNudge(level, k, VERBS).group;
+const baseOf = (k) => k.split('@')[0];
 const icon = (k) => `/assets/butterfly/icons/${k}.svg`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SC = ['', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
 const scaleName = (n) => level.scales[n - 1];
 const discoverable = level.rules.filter((r) => !r.silent && !r.world);
 // Ending ids with a painted card in assets/butterfly/endings/<id>.webp (art pack 01). The rest show their icon.
-const PAINTED = new Set([]);
-// True once art pack 01's backdrop is in assets/butterfly/block-day.webp: it replaces the CSS buildings.
-const BACKDROP = false;
+const PAINTED = { block: new Set([]), terminal: new Set([]) }[level.id];
+// True once a level's painted backdrop is in assets/butterfly/<level>-day.webp: it replaces the CSS scene.
+const BACKDROP = { block: false, terminal: false }[level.id];
 
 // ── save ────────────────────────────────────────────────
 const blank = () => ({ seen: {}, endings: {}, solved: {}, tries: {}, hints: {}, days: 0, goal: 0, nudges: [], hello: false });
 let S;
 try { S = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode */ } };
-S.nudges = S.nudges.filter((k) => VERBS.has(k));
+S.nudges = S.nudges.filter(valid);
+localStorage.setItem('bfx:level', level.id);
 
-// A shared day: #day=rex.untie,hydrant.open
-const shared = new URLSearchParams(location.hash.slice(1)).get('day');
+// A shared day: #level=terminal&day=board.swap@9:00,kask.note
+const shared = params.get('day');
 if (shared) {
-  const keys = shared.split(',').filter((k) => VERBS.has(k));
+  const keys = shared.split(',').filter(valid);
   const groups = new Set();
-  S.nudges = keys.filter((k) => { const g = VERBS.get(k).group; if (groups.has(g)) return false; groups.add(g); return true; }).slice(0, level.budget);
-  history.replaceState(null, '', location.pathname);
+  S.nudges = keys.filter((k) => { const g = groupOf(k); if (groups.has(g)) return false; groups.add(g); return true; }).slice(0, level.budget);
 }
+if (location.hash) history.replaceState(null, '', location.pathname);
+
+// ── levels ──────────────────────────────────────────────
+$('#levels').innerHTML = LEVELS.map((l, i) => {
+  const ok = unlocked(l) || l === level;
+  const need = l.unlock && `Solve ${l.unlock.goals} goals on ${LEVELS.find((x) => x.id === l.unlock.level).title} to unlock`;
+  return `<button type="button" role="tab" class="lvl${l === level ? ' on' : ''}" aria-selected="${l === level}" data-id="${l.id}" ${ok ? '' : `disabled title="${esc(need)}"`}>${ok ? '' : `<img src="${icon('lock')}" alt="Locked: ">`}${i + 1} · ${esc(l.title)}</button>`;
+}).join('');
+$('#levels').addEventListener('click', (e) => {
+  const btn = e.target.closest('.lvl');
+  if (!btn || btn.disabled || btn.dataset.id === level.id) return;
+  localStorage.setItem('bfx:level', btn.dataset.id);
+  location.reload();
+});
 
 // ── scene ───────────────────────────────────────────────
 $('#place').textContent = level.place;
-if (BACKDROP) $('#scene').classList.add('painted');
+$('#scene').insertAdjacentHTML('afterbegin', level.scene);
+$('#scene').classList.add(level.sceneClass);
+if (BACKDROP) { $('#scene').classList.add('painted'); $('#scene').style.backgroundImage = `url(/assets/butterfly/${level.id}-day.webp)`; }
 $('#intro').textContent = level.intro;
 const hsBox = $('#hotspots');
 level.objects.forEach((o, i) => {
@@ -54,17 +81,23 @@ function openMenu(o, btn) {
   if (menuFor === o.id) return closeMenu();
   closeMenu();
   menuFor = o.id; btn.classList.add('open');
-  const used = new Set(S.nudges.map((k) => VERBS.get(k).group));
+  const used = new Set(S.nudges.map(groupOf));
   const full = S.nudges.length >= level.budget;
+  const chosen = (base) => S.nudges.find((k) => baseOf(k) === base);
   let html = `<button type="button" class="close" aria-label="Close">✕</button><h3>${esc(o.name)}</h3><p class="sub">${esc(o.sub)}</p>`;
   for (const v of o.verbs) {
-    const key = `${o.id}.${v.id}`, on = S.nudges.includes(key);
+    const base = `${o.id}.${v.id}`, cur = chosen(base), on = !!cur;
     const g = v.group || o.id;
     const dis = !on && (full || used.has(g));
-    html += `<button type="button" class="verb${on ? ' on' : ''}" data-key="${key}" ${dis ? 'disabled' : ''}>${on ? '✓ ' : ''}${esc(v.label)}<small>${on ? 'Chosen: click to take it back' : esc(v.hint)}</small></button>`;
+    if (v.times) {
+      html += `<div class="verb timed${on ? ' on' : ''}${dis ? ' dis' : ''}"><img src="${icon('watch')}" alt="">${esc(v.label)}<small>${on ? `Chosen for ${cur.split('@')[1]}. Pick another time, or the same one to take it back.` : esc(v.hint)}</small>
+        <span class="times">${v.times.map((w) => `<button type="button" class="tbtn${cur === `${base}@${w}` ? ' on' : ''}" data-key="${base}@${w}" ${dis ? 'disabled' : ''}>${w}</button>`).join('')}</span></div>`;
+    } else {
+      html += `<button type="button" class="verb${on ? ' on' : ''}" data-key="${base}" ${dis ? 'disabled' : ''}>${on ? '✓ ' : ''}${esc(v.label)}<small>${on ? 'Chosen: click to take it back' : esc(v.hint)}</small></button>`;
+    }
   }
-  if (full && !o.verbs.some((v) => S.nudges.includes(`${o.id}.${v.id}`))) html += `<p class="full">You have time for only ${level.budget} things. Take one back first.</p>`;
-  else if (o.verbs.some((v) => used.has(v.group || o.id) && !S.nudges.includes(`${o.id}.${v.id}`))) html += `<p class="full">You've already used this one.</p>`;
+  if (full && !o.verbs.some((v) => chosen(`${o.id}.${v.id}`))) html += `<p class="full">You have time for only ${level.budget} things. Take one back first.</p>`;
+  else if (o.verbs.some((v) => used.has(v.group || o.id) && !chosen(`${o.id}.${v.id}`))) html += `<p class="full">You've already used this one.</p>`;
   menu.innerHTML = html;
   menu.hidden = false;
   // Place it beside the hotspot, inside the scene.
@@ -76,7 +109,7 @@ function openMenu(o, btn) {
   y = Math.max(6, Math.min(sc.height - mh - 6, y));
   menu.style.left = `${x}px`; menu.style.top = `${y}px`;
   menu.querySelector('.close').onclick = closeMenu;
-  menu.querySelectorAll('.verb').forEach((el) => el.addEventListener('click', () => { toggleNudge(el.dataset.key); closeMenu(); }));
+  menu.querySelectorAll('[data-key]').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); toggleNudge(el.dataset.key); closeMenu(); }));
 }
 function closeMenu() {
   menu.hidden = true; menuFor = null;
@@ -90,11 +123,30 @@ document.addEventListener('keydown', (e) => {
 });
 
 function toggleNudge(key) {
-  const i = S.nudges.indexOf(key);
-  if (i >= 0) S.nudges.splice(i, 1);
-  else if (S.nudges.length < level.budget) S.nudges.push(key);
+  const i = S.nudges.findIndex((k) => baseOf(k) === baseOf(key));
+  if (i >= 0) {
+    const same = S.nudges[i] === key;
+    S.nudges.splice(i, 1);
+    if (!same) S.nudges.splice(i, 0, key); // same verb, new time
+  } else if (S.nudges.length < level.budget) S.nudges.push(key);
   save(); renderSide();
 }
+
+/** How many distinct days the level allows (every legal set of up to `budget` nudges). */
+function countDays() {
+  const opts = nudgeOptions(level);
+  let n = 0;
+  const go = (start, depth, groups) => {
+    for (let i = start; i < opts.length; i++) {
+      if (groups.has(opts[i].group)) continue;
+      n++;
+      if (depth + 1 < level.budget) { groups.add(opts[i].group); go(i + 1, depth + 1, groups); groups.delete(opts[i].group); }
+    }
+  };
+  go(0, 0, new Set());
+  return n;
+}
+const DAYS = countDays();
 
 // ── side panel ──────────────────────────────────────────
 function renderSide() {
@@ -103,10 +155,10 @@ function renderSide() {
     b.querySelector('.badge')?.remove();
     const n = S.nudges.findIndex((k) => k.startsWith(`${b.dataset.id}.`));
     b.classList.toggle('chosen', n >= 0);
-    if (n >= 0) b.insertAdjacentHTML('beforeend', `<span class="badge">${n + 1}</span>`);
+    if (n >= 0) b.insertAdjacentHTML('beforeend', `<span class="badge">${n + 1}</span>${S.nudges[n].includes('@') ? `<span class="badge-t mono">${S.nudges[n].split('@')[1]}</span>` : ''}`);
   });
-  // A cut banner hangs in the scene, as a preview of what you did.
-  $('#banner-deco').classList.toggle('hanging', S.nudges.includes('banner.cut'));
+  // Some nudges show in the scene before you play them (the Block's cut banner).
+  for (const p of level.previews || []) document.querySelector(p.sel)?.classList.toggle(p.cls, S.nudges.includes(p.key));
 
   const slots = $('#slots');
   slots.innerHTML = '';
@@ -114,11 +166,11 @@ function renderSide() {
     const k = S.nudges[i];
     const li = document.createElement('li');
     if (k) {
-      const { obj, verb } = VERBS.get(k);
+      const { obj, verb, when } = parseNudge(level, k, VERBS);
       li.className = 'full';
-      li.innerHTML = `<span class="n">${i + 1}</span><img src="${icon(obj.icon)}" alt=""><span class="t">${esc(verb.label)}<small>${esc(obj.name)}</small></span><button type="button" class="rm" aria-label="Take back">✕</button>`;
+      li.innerHTML = `<span class="n">${i + 1}</span><img src="${icon(obj.icon)}" alt=""><span class="t">${esc(verb.label)}<small>${esc(obj.name)}${when ? ` · <b class="mono">at ${when}</b>` : ''}</small></span><button type="button" class="rm" aria-label="Take back">✕</button>`;
       li.querySelector('.rm').onclick = () => toggleNudge(k);
-    } else li.innerHTML = `<span class="n">${i + 1}</span><span class="t">Click something on the street…</span>`;
+    } else li.innerHTML = `<span class="n">${i + 1}</span><span class="t">Click something in the scene…</span>`;
     slots.appendChild(li);
   }
   $('#budget').textContent = `${S.nudges.length}/${level.budget}`;
@@ -132,7 +184,7 @@ function renderSide() {
   const solved = level.goals.filter((g) => S.solved[g.id]).length;
   $('#stats').innerHTML = `<span>Days played <b>${S.days}</b></span><span>Goals solved <b>${solved}/${level.goals.length}</b></span>
     <span>Endings found <b>${found}/${total}</b></span><span>Links discovered <b>${links}/${discoverable.length}</b></span>
-    <span>Possible days <b>about ${level.objects.reduce((n, o) => n + o.verbs.length, 0) ** 3 / 6 | 0}</b></span>`;
+    <span>Possible days <b>${DAYS.toLocaleString()}</b></span>`;
 }
 
 function renderGoal() {
@@ -157,6 +209,7 @@ $('#clear').onclick = () => { S.nudges = []; save(); renderSide(); };
 $('#go').onclick = () => startDay();
 
 // ── the day ─────────────────────────────────────────────
+let R0unlocked = new Set();
 let R = null, timer = null, speed = 1, revealIdx = 0, order = [], layout = null, isContext = null, paperDone = false;
 const SPEEDS = [1, 2, 4];
 
@@ -164,6 +217,7 @@ function startDay() {
   closeMenu();
   R = run(level, S.nudges);
   const goal = level.goals[S.goal];
+  R0unlocked = new Set(LEVELS.filter(unlocked).map((l) => l.id));
   const before = { links: discoverable.filter((r) => S.seen[r.id]).length, ends: Object.keys(S.endings).length };
   // record discoveries
   R.events.forEach((ev, i) => { if (ev.rule && R.touched.has(i)) S.seen[ev.rule.id] = 1; });
@@ -175,6 +229,7 @@ function startDay() {
   R.newLinks = discoverable.filter((r) => S.seen[r.id]).length - before.links;
   R.newEnds = Object.keys(S.endings).length - before.ends;
   R.goal = goal;
+  R.unlockedBefore = R0unlocked;
   save();
 
   const cn = chainNodes(R);
@@ -187,7 +242,7 @@ function startDay() {
   document.body.style.overflow = 'hidden';
   $('#clock').textContent = clock(level.start);
   $('#ladder').innerHTML = level.scales.map((s, i) => `<li class="s${i + 1}">${s}</li>`).join('');
-  $('#caption').innerHTML = '<span class="dim">7:00. The day begins…</span>';
+  $('#caption').innerHTML = `<span class="dim">${clock(level.start)}. The day begins…</span>`;
   $('#skip').textContent = 'Skip ▶▶';
   tick();
 }
@@ -243,7 +298,7 @@ function nodeEl(i) {
   const el = document.createElement('button');
   el.type = 'button';
   const end = ev.ending && R.touched.has(i) ? level.endings[ev.ending] : null;
-  el.className = `node${ev.nudge ? ' nudge' : ''}${isContext.has(i) ? ' ctx' : ''}${end ? ' end' : ''}${i === R.final ? ' final' : ''}`;
+  el.className = `node${ev.nudge ? ' nudge' : ''}${ev.fizzle ? ' fizzle' : ''}${isContext.has(i) ? ' ctx' : ''}${end ? ' end' : ''}${i === R.final ? ' final' : ''}`;
   if (end) el.style.setProperty('--sc', SC[end.scale]);
   const p = pos(i); el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
   el.innerHTML = `<span class="nt"><img src="${icon(ev.icon || 'question')}" alt="">${clock(ev.time)}${meanwhile(i)}</span><p>${esc(ev.text)}</p>${end ? `<span class="et">★ ${esc(end.title)} · ${scaleName(end.scale)}</span>` : ''}`;
@@ -321,7 +376,8 @@ function showPaper() {
   const id = R.finalEnding, e = level.endings[id];
   const paper = $('#paper');
   paper.style.setProperty('--sc', SC[e.scale]);
-  $('#pp-date').textContent = 'Tuesday · Election Day';
+  $('#pp-mast').textContent = level.paper;
+  $('#pp-date').textContent = level.date;
   $('#pp-scale').textContent = `Scale ${e.scale}: ${scaleName(e.scale)}`;
   $('#pp-scale').style.setProperty('--sc', SC[e.scale]);
   $('#pp-head').textContent = e.title;
@@ -347,6 +403,7 @@ function showPaper() {
   const bits = [];
   if (R.newEnds) bits.push(`+${R.newEnds} new ending${R.newEnds > 1 ? 's' : ''}`);
   if (R.newLinks) bits.push(`+${R.newLinks} new link${R.newLinks > 1 ? 's' : ''} on the Chaos Map`);
+  for (const l of LEVELS) if (l.unlock?.level === level.id && !R.unlockedBefore.has(l.id) && unlocked(l)) bits.push(`★ New level unlocked: ${l.title}`);
   $('#pp-new').textContent = bits.join(' · ') || 'Nothing new on the Chaos Map this time.';
   const next = level.goals.findIndex((x, i) => i > S.goal && !S.solved[x.id]);
   $('#pp-next').hidden = !(met && next > -1);
@@ -363,7 +420,7 @@ function backToStreet() {
 $('#pp-tweak').onclick = backToStreet;
 $('#pp-chain').onclick = () => { $('#paper').hidden = true; };
 $('#pp-share').onclick = async () => {
-  const url = `${location.origin}${location.pathname}#day=${S.nudges.join(',')}`;
+  const url = `${location.origin}${location.pathname}#level=${level.id}&day=${S.nudges.join(',')}`;
   try { await navigator.clipboard.writeText(url); $('#pp-share').textContent = 'Link copied ✓'; } catch { prompt('Copy this link:', url); }
   setTimeout(() => { $('#pp-share').textContent = 'Copy a link to this day'; }, 2000);
 };
