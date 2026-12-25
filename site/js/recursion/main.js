@@ -768,7 +768,7 @@ function wire() {
     else if ('filament' in d) { if (!act(S.wireFilament)) { sfx.upgrade(); toast(`Filament wired. Ceiling ×1.5.`, 'good', 3500); } }
     else if ('bek' in d) { if (!act(S.buildBek)) { sfx.upgrade(); toast(`The Bekenstein Engine: a stage closes. Ceiling ×4.`, 'good', 3500); } }
     else if ('flicker' in d) { if (!act(S.catchFlicker)) { sfx.upgrade(); toast('✨ A Last Light, kept for good.', 'good', 2500); persist(); } }
-    else if ('darkfold' in d) confirmBox('Let it fold?', 'The dark ends and the universe folds, as heat death always did (focus Universal Knowledge). The Last Lights you caught stay.', 'Let it fold', () => { if (!act(S.letFold)) { sfx.reset(); toTop(); persist(); } });
+    else if ('darkfold' in d) confirmBox('Let it fold?', `The dark ends and the universe folds, as heat death always did (focus ${FOCUS[S.nextFocus(s)].name}). The Last Lights you caught stay.`, 'Let it fold', () => { if (!act(S.letFold)) { sfx.reset(); toTop(); persist(); } });
     else if ('rundown' in d) confirmBox('Let it run down?', 'The universe goes dark: no stars, nothing computes, only a flicker now and then to catch for Last Lights (starlight +1% each, kept for good). The kitchen stays, and the cookie waits for you; take it whenever you like.', 'Let it run down', () => { if (!act(S.runDown)) persist(); });
     else if ('cookie' in d) confirmBox('Take the cookie?', `This ends the Era, a Transcendence for ${S.axiomGain(s)} Axiom${S.axiomGain(s) === 1 ? '' : 's'}, and goes one Recursion deeper: every Axiom gain after it ×${1 + (s.trans.depth + 1) / 2}, and one more Theorem tier. Your folded universes, Laws, Theorems, the Axiom tree and achievements stay, as they always do.`, 'Take it', () => {
       if (!act(S.takeCookie)) { sfx.ach(); persist(); tab = 'trans'; drawPanels(); }
@@ -808,6 +808,7 @@ function wire() {
     const t = e.target, d = t.dataset;
     if (d.auto) act(S.setAuto, d.auto, t.checked);
     else if (d.ufocus) act(S.setFocus, +d.ufocus, t.value);
+    else if (d.nextfocus !== undefined) act(S.setNextFocus, t.value);
     else if (d.uname !== undefined) { if (!act(S.nameUniverse, +d.uname, t.value)) { t.value = S.ownName(s, +d.uname); persist(); } }
     else if (d.machine) act(S.setMachine, d.machine, t.type === 'checkbox' ? (t.checked ? d.on : d.off) : t.value);
     else if (d.keepkey) { if (t.checked) R.foldDrop.delete(d.keepkey); else R.foldDrop.add(d.keepkey); }

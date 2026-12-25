@@ -307,6 +307,7 @@ export function validateState(s) {
     || !Array.isArray(U.worlds) || U.worlds.length > MAX_WORLDS || U.worlds.length > U.folds
     || U.worlds.some((w) => !w || !Number.isInteger(w.seed) || w.seed < 0 || !Number.isInteger(w.age) || w.age < 1 || w.age > 10 || !Number.isInteger(w.gal) || w.gal < 0 || w.gal > GALAXY_IDS.length || !FOCUS[w.focus] || (w.laws !== undefined && !idsOf(w.laws, LAWS)) || (w.name !== undefined && !okName(w.name)) || !(Number.isInteger(w.cell) && w.cell >= 0 && w.cell < HEX_CELLS.length))
     || new Set(U.worlds.map((w) => w.cell)).size !== U.worlds.length
+    || (U.next !== undefined && !FOCUS[U.next])
     || (U.here !== undefined && !(U.here && typeof U.here === 'object' && Number.isInteger(U.here.seed) && okName(U.here.name)))
     || !idsOf(U.keys, NODES) || U.keys.some((id) => !NODES[id].group || NODES[id].cur || !s.prestige.tree.includes(id))) return 'multiverse';
   const why = validateTrans(s);

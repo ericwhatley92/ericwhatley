@@ -55,6 +55,15 @@ export function newState(seed) {
   resetRun(s);
   return s;
 }
+// r14.1: which focus a fold gives the universe you leave, when nothing picks one (heat death, the long dark,
+// the Machine, and the button marked first). Set any time, even before The Local Mind (Eric: "I'd have to
+// time it right to change the focus"). multi.next; older saves fall back to the Machine's old setting.
+export const nextFocus = (s) => (FOCUS[s.multi.next] ? s.multi.next : FOCUS[s.trans?.machine?.focus] ? s.trans.machine.focus : 'uk');
+export function setNextFocus(s, focus) {
+  if (!FOCUS[focus]) return 'Unknown focus.';
+  s.multi.next = focus;
+  return null;
+}
 export const newMulti = () => ({ folds: 0, uk: 0, ukAll: 0, tree: [], lv: {}, worlds: [], keys: [] });
 // Transcendence (r10.0). era: what this Era has done (folds, theorem tiers proved, UK earned) for its Axioms;
 // write: the Ruleset can be rewritten (a new Era, or a fold with Amendments) until the first distillation;
@@ -435,7 +444,7 @@ function heatDeath(s) {
   // r13: in the Last Age it goes dark first (not with the Machine folding: it keeps the old way, straight to the fold)
   if (s.age >= 10 && MACHINE_OPTS.preset.indexOf(s.trans.machine.preset) < 2) { goDark(s); return; }
   const before = s.multi.folds;
-  if (fold(s, 'uk') || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return; }   // can't fold (no gain): it lingers at the edge
+  if (fold(s, nextFocus(s)) || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return; }   // can't fold (no gain): it lingers at the edge
   s.trans.note = { kind: 'heat' };
 }
 // ── r13: after the heat death, the long dark (content/dark.js)
@@ -472,7 +481,7 @@ export function letFold(s) {
   if (s.cosmos.ended) return 'Take the cookie: the kitchen is the way out.';
   const before = s.multi.folds;
   s.cosmos.after = null;
-  if (fold(s, 'uk') || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return 'It can’t fold yet: no Universal Knowledge in it.'; }   // lingers at the edge, as before
+  if (fold(s, nextFocus(s)) || s.multi.folds === before) { s.cosmos.entropy = ENT.hold; return 'It can’t fold yet: no Universal Knowledge in it.'; }   // lingers at the edge, as before
   s.trans.note = { kind: 'heat' };
   return null;
 }
@@ -1303,7 +1312,7 @@ export function transcend(s) {
   s.stats.maxAge = Math.max(s.stats.maxAge ?? 0, maxAge(s));
   // the Multiverse keeps its universes; Universal Knowledge and its tree start over (with the Axiom tree's head start)
   const startUk = aHas(s, 'startUk').reduce((a, v) => a + v, 0);
-  s.multi = { ...newMulti(), folds: U.folds, worlds: U.worlds, uk: startUk, ukAll: startUk };
+  s.multi = { ...newMulti(), folds: U.folds, worlds: U.worlds, uk: startUk, ukAll: startUk, ...(U.next ? { next: U.next } : {}) };
   remember(s.prestige, () => false);
   const { memory, memLv } = s.prestige;
   const fresh = newState(((s.seed ^ Math.imul(U.folds + 7919 * T.eras, 0x9e3779b1)) >>> 0) || 1), evLast = s.events.last;
@@ -2100,7 +2109,7 @@ function machine(s) {
   if (lvl >= 3 && has(s, 'theproof') && axiomGain(s) >= MC.transAt && !transcend(s)) return true;
   if (lvl >= 2) {
     for (let more = true; more;) { more = false; const id = UNODE_IDS_.filter((u) => !uNeed(s, u)).sort((a, b) => uCost(s, a) - uCost(s, b))[0]; if (id && !uBuy(s, id)) more = true; }
-    if (has(s, 'localmind') && foldGain(s) >= 1 && (foldOut || (!nextGalaxy(s) && !P.ships.length)) && !fold(s, MC.focus)) return true;
+    if (has(s, 'localmind') && foldGain(s) >= 1 && (foldOut || (!nextGalaxy(s) && !P.ships.length)) && !fold(s, nextFocus(s))) return true;
   }
   return false;
 }
