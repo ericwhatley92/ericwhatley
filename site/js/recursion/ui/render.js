@@ -44,6 +44,8 @@ export function resources(s, r) {
   rows.push(`<div class="rs"><button type="button" class="term" data-term="power">Power</button><b class="mono" data-live="power"></b><span class="bar" title="Draw against capacity. Spare capacity overclocks powered hardware: up to +25% compute with 50% headroom."><i data-bar="power"></i></span><span class="muted small mono" data-live="oc"></span></div>`);
   if (s.flags.walled || bGt(r.raw, bMul(0.3, r.wall))) rows.push(`<div class="rs wide" title="Compute per second past the data wall counts for less and less. Distilling earns Knowledge, which moves the wall out."><button type="button" class="term" data-term="wall">Data wall</button><b class="mono" data-live="wall"></b><span class="bar wallbar"><i data-bar="wall"></i></span></div>`);
   rows.push(`<div class="rs"><button type="button" class="term" data-term="trust">Public trust</button><b class="mono" data-live="trust"></b><span class="bar trust" title="Above 60: more capital. Below 30: regulation (compute −25%)."><i data-bar="trust"></i><em style="left:30%"></em><em style="left:60%"></em></span></div>`);
+  // r14.1: the Theorem you're proving, as you go (Eric: "show your progress on your theorem too")
+  if (s.trans.conj) rows.push(`<div class="rs wide"><button type="button" class="term" data-term="theorem">Theorem</button><b class="mono" data-live="thm"></b><span class="bar thm" title="How far to the next tier’s goal"><i data-bar="thm"></i></span><span class="muted small mono" data-live="thmSub"></span></div>`);
   if (s.age >= 9) rows.push(`<div class="rs"><button type="button" class="term" data-term="entropy">Entropy</button><b class="mono" data-live="entropy"></b><span class="bar entropy" title="At 100%, heat death: the universe folds by itself."><i data-bar="entropy"></i></span><span class="muted small mono" data-live="entRate"></span></div>`);
   if (s.age >= 3) rows.push(`<div class="rs"><button type="button" class="term" data-term="align">Alignment</button><b class="mono" data-live="align"></b><span class="bar align" title="Oversight Labs raise it; self-improving machines lower it. 70+: research ×1.5. Under 30: compute ×0.6 and trust falls."><i data-bar="align"></i><em style="left:30%"></em><em style="left:70%"></em></span></div>`);
   if (s.age >= 4) {
@@ -71,6 +73,7 @@ export function resources(s, r) {
 export function hudPick(s, r, keys) {
   const has = (k) => keys.includes(k), pick = new Set(['capital', 'research'].filter(has));
   const add = (k) => { if (pick.size < 4 && has(k)) pick.add(k); };
+  add('theorem');   // in a Conjecture, its progress is always pinned
   if (s.flags.walled) add('wall');
   if (s.trust < 30) add('trust');
   if (s.age >= 3 && s.align < 30) add('align');
@@ -102,6 +105,18 @@ export function goalChecks(s) {
             : s.age === 8
               ? [[`Reach ten galaxies (${s.prestige.reached.length}/${LG_GOAL})`, s.prestige.reached.length >= LG_GOAL, part(s.prestige.reached.length, LG_GOAL)], [`20 Galactic Relays (${s.b.relay ?? 0}/20)`, (s.b.relay ?? 0) >= 20, part(s.b.relay ?? 0, 20)], ['The Local Mind', s.tech.includes('localmind')]]
             : [[`Half the Sun’s light (${Math.round(S.sunlight(s) * 100)}%)`, s.prestige.swarm >= SWARM_HALF, part(s.prestige.swarm, SWARM_HALF)], [`Matrioshka layers (${s.prestige.layers}/${LAYERS.length})`, s.prestige.layers >= LAYERS.length, part(s.prestige.layers, LAYERS.length)], ['The Stellar Mind', s.tech.includes('stellarmind')], ['Interstellar probes', s.tech.includes('probes')]];
+}
+// r14.1: the Conjecture's next tier, as a fraction and in words: ×10 the compute (a repeated Age, on a log scale),
+// or the Ages from the last proof (or 2027) to the goal, this Age's goal counted in
+export function thmProgress(s) {
+  const C = s.trans.conj;
+  if (!C) return null;
+  const Th = THEOREMS[C.id], G = S.conjGoal(C.id, C.tier), head = `${Th.name}, tier ${roman(C.tier)}`;
+  if (S.conjTenfold(C)) { const f = C.flop ?? 0, need = S.conjFlopNeed(C), lf = C.lf ?? 0;
+    return { head, frac: Math.max(0, Math.min(1, Math.log10(Math.max(1, f)) - lf)), sub: `${flop(f)} of ${flop(need)} (×10 compute at Age ${ROMAN[G]})` }; }
+  if (Th.fold) return { head, frac: Math.min(1, (s.age - 1 + (s.age < 8 ? ageProgress(s) : 0)) / 7), sub: s.tech.includes('localmind') ? 'fold once now' : 'fold once (The Local Mind, Age VIII)' };
+  const base = Math.min(C.lg ?? 1, G - 1), done = s.age >= G ? 1 : Math.max(0, Math.min(1, (s.age - base + ageProgress(s)) / (G - base)));
+  return { head, frac: done, sub: `Age ${ROMAN[s.age]} → ${ROMAN[G]} · ${Math.floor(done * 100)}%` };
 }
 export const ageProgress = (s) => { const c = goalChecks(s); return c.reduce((a, [, ok, f]) => a + (ok ? 1 : f ?? 0), 0) / c.length; };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -1171,9 +1186,10 @@ export function live(s, r, extra) {
   const per = {};
   // what each building makes, updated in place (a rebuilt row under the pointer eats clicks)
   for (const id in r.per) per['per:' + id] = r.per[id] ? `making ${flop(r.per[id])}/s (${shareOf(r.per[id], r.compute)} of your compute)` : 'idle';
-  const k = S.knowledgePending(s), g = bAdd(S.shardGain(s), S.overflowShards(s));
+  const k = S.knowledgePending(s), g = bAdd(S.shardGain(s), S.overflowShards(s)), tp = thmProgress(s);
   return {
     ...per,
+    ...(tp ? { thm: `Tier ${roman(s.trans.conj.tier)}`, thmSub: tp.sub } : {}),
     ...(S.autoOpen(s, 'shop') ? shopLines(s, r) : {}),
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
@@ -1201,7 +1217,7 @@ export function live(s, r, extra) {
   };
 }
 const KNOW_FAST = 0.5;   // points per second past which a bar would just flicker: show the rate instead
-export const bars = (s, r) => ({ entropy: s.cosmos.entropy / 100, know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, toNum(bDiv(r.raw, r.wall))), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
+export const bars = (s, r) => ({ thm: thmProgress(s)?.frac ?? 0, entropy: s.cosmos.entropy / 100, know: knowBar(s, r), align: s.align / 100, wall: Math.min(1, toNum(bDiv(r.raw, r.wall))), power: r.cap ? Math.min(1, r.draw / r.cap) : 0, trust: s.trust / 100, disp: r.disp / 100, over: r.draw > r.cap });
 
 // ── what a word means: the card a readout's name opens, with what it's doing right now
 function termNow(s, r, id) {
@@ -1210,6 +1226,7 @@ function termNow(s, r, id) {
     case 'capital': return [`Earning ${money(r.capital)}/s.`, s.trust >= 60 ? `Trust ${Math.floor(s.trust)}: capital ${x(1 + (s.trust - 60) / 100)}.` : `Trust ${Math.floor(s.trust)}: no trust bonus (it starts at 60).`, r.unrest ? 'Unrest: capital ×0.7.' : ''];
     case 'entropy': { const e = S.entropyRate(s, r); return [`Entropy ${num(s.cosmos.entropy, 1)}%${e > 0 ? `, rising ${num(e * 3600, 2)}% an hour: heat death in ${dur((100 - s.cosmos.entropy) / e)}` : ', not rising (it only does in the Universal and Last Ages)'}.`, s.b.maxwell ? `${s.b.maxwell} Maxwell’s Demon${s.b.maxwell === 1 ? '' : 's'}: ×${num(ENT.demon ** s.b.maxwell, 3)} as fast.` : '', s.b.revcomp ? `Reversible Computers: ${pct(S.revShare(s))} of your compute adds none.` : '']; }
     case 'research': return [`Making ${num(r.research)} research/s.`, r.aligned ? 'Aligned: research ×1.5.' : ''];
+    case 'theorem': { const p = thmProgress(s), C = s.trans.conj; return p ? [`${p.head}: ${p.sub}.`, `The catch: ${THEOREMS[C.id].rule}`, C.got?.length ? `Proved in this run: tier${C.got.length === 1 ? '' : 's'} ${C.got.map((g) => roman(g.tier)).join(', ')}.` : ''] : []; }
     case 'power': return [`Drawing ${watts(r.draw)} of ${watts(r.cap)}.`, r.draw > r.cap ? `Short: powered hardware runs ${Math.round(100 * (1 - r.eff))}% slower. Build plants (Power tab).` : r.oc > 1.0005 ? `Headroom: overclock +${(100 * (r.oc - 1)).toFixed(1)}%.` : ''];
     case 'wall': return [bGt(r.raw, r.wall) ? `You’re ${x(bDiv(r.raw, r.wall))} past the wall (${flop(r.wall)}/s). Distilling will move it out.` : `The wall is at ${flop(r.wall)}/s; you’re at ${pct(toNum(bDiv(r.raw, r.wall)))} of it.`];
     case 'trust': return [`Trust ${Math.floor(s.trust)}, heading for ${Math.round(r.trustTarget)}.`, r.regulated ? 'Regulated: compute ×0.75.' : '', r.disp > 0 ? `Displacement is costing ${num(r.disp * 0.5 * S.M(s, 'dispTrust'), 0)} trust.` : '', r.gasPenalty > 0 ? `Gas turbines are costing ${num(r.gasPenalty, 0)} trust.` : ''];
