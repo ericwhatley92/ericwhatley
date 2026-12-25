@@ -1,0 +1,22 @@
+<svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fire hydrant, drawn for BUTTERFLY EFFECT in the OpenMoji style (72 × 72, 2 px black line). CC BY-SA 4.0. -->
+  <g id="color">
+    <path fill="#d22f27" d="M26 25h20v35H26z"/>
+    <path fill="#ea5a47" d="M24 21c0-6 5-11 12-11s12 5 12 11z"/>
+    <rect x="22" y="21" width="28" height="5" fill="#d22f27"/>
+    <rect x="17" y="33" width="9" height="9" fill="#ea5a47"/>
+    <rect x="46" y="33" width="9" height="9" fill="#ea5a47"/>
+    <circle cx="36" cy="38" r="5" fill="#f1b31c"/>
+    <rect x="22" y="58" width="28" height="5" fill="#d22f27"/>
+  </g>
+  <g id="line" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path d="M24 21c0-6 5-11 12-11s12 5 12 11"/>
+    <rect x="22" y="21" width="28" height="5"/>
+    <path d="M26 26v32M46 26v32"/>
+    <rect x="17" y="33" width="9" height="9"/>
+    <rect x="46" y="33" width="9" height="9"/>
+    <circle cx="36" cy="38" r="5"/>
+    <rect x="22" y="58" width="28" height="5"/>
+    <path d="M34 10V7h4v3"/>
+  </g>
+</svg>
