@@ -506,7 +506,7 @@ function bought(id) {
 }
 // the world behind the whole page (visual pass V5): a painted backdrop per Age (art pack 25, scenes/world-<age>.webp)
 // for the Ages painted so far, else a slow glow in the Age's color; seen in the margins and gaps, never under text
-const WORLD_ART = new Set([]);
+const WORLD_ART = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);   // art pack 25
 let worldAge = 0;
 function idleCells() {
   if (!settings.calm) for (const c of $$('#chip .cell')) c.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);

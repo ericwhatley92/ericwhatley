@@ -17,7 +17,7 @@ import * as HA from './holiday-art.js';
 const HEIGHT = 120, FPS = 24;
 // a painted foreground for each age's skyline (art pack 24, scenes/fg-<age>.webp), for the ages painted so far: drawn
 // over the ground with the near parallax (visual pass V4). Just for looks: the pieces stay what you point at
-export const SCENE_FG = new Set([]);
+export const SCENE_FG = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);   // all 10 (art pack 24), cropped to their painted band
 // the backdrop behind the skyline, for each age I to X. The room and the garage are indoor pictures, so the outdoor
 // the skyline of Ages I–II: the edge of town, then the works on the outskirts (art pack 17b)
 const STRIPS = ['town', 'works', 'city', 'orbit', 'planets', 'sun', 'galaxy', 'deep', 'deep', 'end'];
@@ -480,7 +480,7 @@ export function startDiorama(canvas, read, opts = {}) {
     nuclear: (x, w, y, n, t, i) => { c.fillStyle = '#4a5260'; c.beginPath(); c.moveTo(x + 2, y); c.quadraticCurveTo(x + w * 0.32, y - 18, x + 6, y - 34); c.lineTo(x + w - 10, y - 34); c.quadraticCurveTo(x + w * 0.6, y - 18, x + w - 4, y); c.fill();
       for (let k = 0; k < 5; k++) { const p = (t * 0.2 + k / 5 + hash('n' + i)) % 1; dot(x + w / 2 - 3 + Math.sin(p * 5 + k) * 4, y - 36 - p * 30, 4 + p * 6, '#c9d1d9', 0.22 * (1 - p)); } },
     fusion: (x, w, y, n, t, i) => { box(x + 2, y - 14, w - 6, 14, '#232b36'); c.save(); c.globalAlpha = 0.5 + 0.3 * Math.sin(t * 3 + i); c.strokeStyle = accent; c.lineWidth = 2; c.beginPath(); c.ellipse(x + w / 2 - 1, y - 20, w * 0.3, 4, 0, 0, 7); c.stroke(); c.restore(); },
-    lab: (x, w, y, n, t, i) => { c.fillStyle = '#1f2a33'; c.beginPath(); c.arc(x + w / 2, y, w / 2 - 3, Math.PI, 0); c.fill(); dot(x + w / 2, y - w / 4, w / 6, accent, 0.25 + 0.2 * Math.sin(t * 2 + i)); },
+    lab: (x, w, y, n, t, i) => { c.fillStyle = '#1f2a33'; c.beginPath(); c.arc(x + w / 2, y, Math.max(0.5, w / 2 - 3), Math.PI, 0); c.fill(); dot(x + w / 2, y - w / 4, w / 6, accent, 0.25 + 0.2 * Math.sin(t * 2 + i)); },
     factory: (x, w, y, n, t, i) => { const ww = w - 4; box(x, y - 16, ww, 16, '#262c34'); c.fillStyle = '#262c34'; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(x + k * ww / 3, y - 16); c.lineTo(x + k * ww / 3, y - 24); c.lineTo(x + (k + 1) * ww / 3, y - 16); c.fill(); }
       box(x + ww - 7, y - 34, 5, 18, '#30363f'); for (let k = 0; k < 3; k++) { const p = (t * 0.35 + k / 3) % 1; dot(x + ww - 4 + p * 6, y - 36 - p * 18, 2 + p * 3, '#8b949e', 0.22 * (1 - p)); }
       const a = -1.1 + Math.sin(t * 1.6 + i) * 0.6, ax = x + 8, ay = y - 16; c.strokeStyle = '#ffb547'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay); const ex = ax + Math.cos(a) * 10, ey = ay + Math.sin(a) * 10; c.lineTo(ex, ey); c.lineTo(ex + Math.cos(a + 1.2) * 7, ey + Math.sin(a + 1.2) * 7); c.stroke(); },

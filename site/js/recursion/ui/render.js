@@ -921,7 +921,12 @@ const sprAmt = (n) => `<span class="mono">${num(n, 0)}</span>${sprGlyph}`;
 const RARITY_IDS_SHOWN = ['rare', 'epic', 'legendary'];
 // a look's picture (art pack 22, assets/recursion/looks/<id>.webp) in a frame of its rarity's color; till it's
 // painted, its color (a skin) or a glyph. LOOK_ART lists the pictures that exist, so nothing asks for a missing one
-export const LOOK_ART = new Set([]);
+export const LOOK_ART = new Set([   // art pack 22: all 45
+  'sticker', 'googly', 'jar', 'terminal', 'pins', 'rgb', 'shades', 'cat', 'beige', 'crown', 'chocdie', 'halo', 'partyhat', 'flames', 'vapor',
+  'neon', 'diamonds', 'bowtie', 'cookie', 'heirloom', 'mustache', 'beanie', 'ringlet', 'gold', 'moonlet', 'cape', 'monocle', 'aurora', 'wings',
+  'laurel', 'starcrown', 'pocketbh', 'cookieorbit', 'infinity', 'santahat', 'dreidel', 'nyglasses', 'lantern', 'arrowheart', 'shamrock',
+  'bunnyears', 'sparkler', 'jackolantern', 'diya', 'leafwreath',
+]);
 function lookPic(id, glyph) {
   const k = COSMETICS[id], cls = `look rf-${k.season ? 'season' : k.rarity ?? 'common'}`;
   if (LOOK_ART.has(id)) return `<i class="${cls}"><img src="/assets/recursion/looks/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async"></i>`;

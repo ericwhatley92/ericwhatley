@@ -201,7 +201,9 @@ export const ACH_ART = new Set([
   'stellarmind', 'style', 'sudo', 'sunday', 'swarm', 'throttle', 'ticker', 'transcend', 'tray', 'tree',
   'trust', 'universal', 'upgrade', 'venture', 'villain', 'wall', 'web', 'won', 'worlds',
   // art pack 21, sheet 10 (r13.2)
-  'machine', 'manifold', 'naming', 'daily', 'axiomtree', 'utree', 'bekenstein', 'charms', 'legend'
+  'machine', 'manifold', 'naming', 'daily', 'axiomtree', 'utree', 'bekenstein', 'charms', 'legend',
+  // art pack 20, sheet 9 (the last four)
+  'innerverse', 'crumbs', 'longdark', 'lastlight',
 ]);
 export const TIER_NAME = ['', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'cosmic'];
 // every picture to paint, once each, in the order first used

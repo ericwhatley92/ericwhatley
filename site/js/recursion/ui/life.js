@@ -48,7 +48,7 @@ const planetAt = (i, sd) => ({ x: inX(sd, 0.22 + 0.56 * hash(i, 7)), y: sd.top +
 // click gives (see main.js pokeLife).
 // painted creatures (art pack 26, assets/recursion/life/<species>.webp), for the ones painted so far: drawn in place of
 // the line drawing, same size, place and fade; the code still moves them and they're still what you click (visual pass V5)
-export const LIFE_ART = new Set([]);
+export const LIFE_ART = new Set(['cursor', 'packet', 'agent', 'drone', 'eye', 'glitch', 'sat', 'debris', 'ship', 'flare', 'probe', 'node', 'cloud', 'panel', 'launch', 'star']);   // art pack 26
 const LIFE_PICS = {};
 const lifePic = (sp) => { if (!LIFE_ART.has(sp)) return null; let im = LIFE_PICS[sp]; if (!im) { im = LIFE_PICS[sp] = new Image(); im.src = `/assets/recursion/life/${sp}.webp`; } return im.complete && im.naturalWidth ? im : null; };
 export const SPECIES = {
@@ -345,7 +345,8 @@ export function startLife(canvas, read, opts = {}) {
   const g = canvas.getContext('2d');
   const game = document.querySelector('.game');
   const tip = document.createElement('div'); tip.className = 'lifetip'; tip.setAttribute('aria-hidden', 'true'); tip.hidden = true; document.body.append(tip);
-  let W = 0, H = 0, dpr = 1, box = null, sides = [], col = { fg: '#fff', bg: '#000', dust: '#fff', accent: '#58a6ff', light: false };
+  let W = 0, H = 0, dpr = 1, box = null, sides = [], col = { fg: '#fff', bg: '#000', dust: '#e8dcc6', accent: '#58a6ff', light: false,   // the dark theme's colors until the first style read
+    warn: '#ffb454', bad: '#ff6b78', calm: '#7fb8ff', shard: '#b9a3ff', metal: '#9aa4b2', panel: '#3b6fd8', sun: '#ffc83d', sunCore: '#fff8e0' };
   let life = [], pops = [], born = { seeds: null, shards: null }, seedT = {}, shardT = {}, moment = null, lastStyle = 0, w = null, drawnStill = '';
   const measure = () => {
     const r = game?.getBoundingClientRect();

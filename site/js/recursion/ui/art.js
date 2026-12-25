@@ -10,7 +10,7 @@ export const STAGES = [
 ];
 // the die's surface (art pack 15b) is the deepest layer reached: die-1 distilled … die-5 Transcended
 // before any reset, the stage's own painted surface (art pack 23, core/chip-<stage>.webp), for the stages painted so far
-export const CHIP_ART = new Set([]);
+export const CHIP_ART = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);   // all 12 (art pack 23)
 // prestige marks: what every reset you have ever done leaves on the chip, for good (they never reset, and they
 // stack), so a glance tells how far someone has come. m: { d: distills, s: singularities, m: migrations,
 // f: folds, e: Transcendences (eras) }; each layer adds its own piece, and a readout along the top of the die
