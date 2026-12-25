@@ -9,17 +9,22 @@ import { num, dur } from '../engine/num.js';
 
 // art pack 27 (docs/RECURSION-IMAGES-PACK27.md): painted keepsakes in /assets/recursion/attic/<name>.webp. The
 // shoebox, heart, capstones, deep shelves, bridges, far shelves, the special kinds and each wing's recipe are
-// painted; ordinary ring keepsakes keep their effect glyph in a ring of their wing's color. Emoji if a picture is missing
+// painted; and (pack 28, RECURSION-IMAGES-PACK28.md) every ordinary ring keepsake as its own object, h_light10 →
+// light10.webp, with its effect glyph (or the special kind's picture) as a corner badge. Emoji if a picture is missing
 const WS_ = ['light', 'matter', 'time', 'mind', 'entropy', 'chance', 'bare', 'chord'];
 const SHELF_ART = ['shelf-box', 'shelf-trunk', 'shelf-crate', 'shelf-chest'];
 const KIND_ART = { '🌙': 'k-offline', '🧳': 'k-away', '🏁': 'k-start', '🎁': 'k-heir' };
-export const ATTIC_ART = new Set(['shoebox', 'heart', 'bridge', 'taped', ...SHELF_ART, ...Object.values(KIND_ART), ...WS_.flatMap((w) => [`wing-${w}`, `cap-${w}`, `deep-${w}`])]);
+const RING_ART = HEIR_IDS.filter((id) => HEIR[id].kind === 'node').map((id) => id.slice(2));   // pack 28: all 208
+export const ATTIC_ART = new Set(['shoebox', 'heart', 'bridge', 'taped', ...SHELF_ART, ...Object.values(KIND_ART), ...RING_ART, ...WS_.flatMap((w) => [`wing-${w}`, `cap-${w}`, `deep-${w}`])]);
 export function heirArt(id) {
   const N = HEIR[id];
   if (!N) return null;
   return id === 'shoebox' ? 'shoebox' : N.kind === 'heart' ? 'heart' : N.kind === 'bridge' ? 'bridge' : N.kind === 'cap' ? `cap-${N.wing}` : N.kind === 'deep' ? `deep-${N.wing}`
-    : N.kind === 'shelf' ? SHELF_ART[N.shelf] : N.kind === 'node' ? KIND_ART[N.icon] ?? null : null;
+    : N.kind === 'shelf' ? SHELF_ART[N.shelf] : N.kind === 'node' ? (ATTIC_ART.has(id.slice(2)) ? id.slice(2) : KIND_ART[N.icon] ?? null) : null;
 }
+// a ring keepsake's effect, in the corner of its picture: the special kind's picture, or the effect glyph
+export const heirBadge = (id) => { const N = HEIR[id]; if (N?.kind !== 'node' || !ATTIC_ART.has(id.slice(2))) return '';
+  const k = KIND_ART[N.icon]; return `<b class="at-badge" aria-hidden="true">${k && ATTIC_ART.has(k) ? `<img src="/assets/recursion/attic/${k}.webp" alt="" width="16" height="16">` : esc(N.icon)}</b>`; };
 export const atticImg = (name, glyph, px) => (name && ATTIC_ART.has(name) ? `<img class="at-pic" src="/assets/recursion/attic/${name}.webp" alt="" width="${px}" height="${px}" decoding="async">` : glyph);
 export const heirIcon = (id, px) => atticImg(heirArt(id), HEIR[id].icon, px);
 export const wingIcon = (w, px) => atticImg(`wing-${w}`, WINGS[w].icon, px);
@@ -94,7 +99,7 @@ export function startAttic(dlg, getState) {
       + SHELVES.map((sh, k) => { const p = at(-67.5 + 90 * k, 1150), a = ATTIC_ART.has(SHELF_ART[k]); return `${svgPic(SHELF_ART[k], p.x, p.y - 46, 56)}<text x="${p.x}" y="${p.y}" class="at-label small">${a ? '' : `${esc(sh.icon)} `}${esc(sh.name)}</text>`; }).join('');
     const nodes = HEIR_IDS.map((id) => {
       const N = HEIR[id], p = pos[id], big = N.kind === 'cap' || N.kind === 'heart' || N.kind === 'root', d = big ? ND + 16 : ND;
-      return `<button type="button" class="at-node wing-${wingOf(N)} k-${N.kind}" data-at="${id}" style="left:${p.x - d / 2}px;top:${p.y - d / 2}px;width:${d}px;height:${d}px"><span aria-hidden="true">${heirIcon(id, d)}</span><i data-at-cost></i></button>`;
+      return `<button type="button" class="at-node wing-${wingOf(N)} k-${N.kind}" data-at="${id}" style="left:${p.x - d / 2}px;top:${p.y - d / 2}px;width:${d}px;height:${d}px"><span aria-hidden="true">${heirIcon(id, d)}</span>${heirBadge(id)}<i data-at-cost></i></button>`;
     }).join('');
     world.style.width = `${SIZE}px`; world.style.height = `${SIZE}px`;
     world.innerHTML = `<svg class="at-svg" width="${SIZE}" height="${SIZE}" aria-hidden="true">${rings}${spokes}${edges}${labels}</svg>${nodes}`;
@@ -138,7 +143,7 @@ export function startAttic(dlg, getState) {
     const needs = N.needs.length ? `<p class="small muted">Needs${N.needs.length > 1 ? ' all of' : ''}</p><ul class="tv-needs">${N.needs.map((q) => `<li class="${A.own.includes(q) ? 'good' : ''}">${A.own.includes(q) ? '✓' : '○'} <button type="button" class="linkish" data-at-go="${q}">${esc(HEIR[q].name)}</button></li>`).join('')}</ul>` : '';
     return `${head}<div class="tv-detail wing-${wingOf(N)}">
       <p class="tv-where">${where}</p>
-      <h3><span class="at-h3pic" aria-hidden="true">${heirIcon(sel, 44)}</span> ${esc(N.name)}</h3>
+      <h3><span class="at-h3pic" aria-hidden="true">${heirIcon(sel, 44)}${heirBadge(sel)}</span> ${esc(N.name)}</h3>
       ${kind ? `<p class="small muted">${kind}</p>` : ''}
       <p class="tv-glance">${esc(N.desc)}</p>
       ${needs}

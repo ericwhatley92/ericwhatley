@@ -1114,6 +1114,10 @@ body.calm .chip :is(.w-sun, .w-moons, .w-glyph, .w-glyph2, .w-flower, .w-ghost, 
 .at-node .at-pic { width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .5)); }
 .at-node.shut::after { content: ''; position: absolute; inset: 4%; background: url(/assets/recursion/attic/taped.webp) center / contain no-repeat; filter: grayscale(0); }
 .at-h3pic .at-pic { width: 44px; height: 44px; vertical-align: middle; object-fit: contain; }
+/* pack 28: a ring keepsake's effect, as a small badge on its picture */
+.at-badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 1px solid color-mix(in srgb, var(--rc, var(--accent)) 70%, var(--line)); font: 11px/1 system-ui, sans-serif; pointer-events: none; z-index: 1; }
+.at-badge img { width: 14px; height: 14px; object-fit: contain; }
+.at-h3pic { position: relative; display: inline-block; }
 .tv-lane-ic .at-pic, .tv-chip .at-pic, .tv-where .at-pic { vertical-align: middle; object-fit: contain; }
 .at-item .ic .at-pic, .at-wing .at-pic, .at-li-pic .at-pic { display: inline-block; vertical-align: middle; object-fit: contain; }
 .at-banner { height: 140px; margin: 0 0 12px; border-radius: 10px; background: linear-gradient(transparent 60%, rgb(8 10 14 / .55)), url(/assets/recursion/scenes/bg-attic.webp) center 42% / cover no-repeat; }
