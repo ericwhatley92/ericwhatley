@@ -164,7 +164,7 @@ The threads:
 - **June** (8, flying alone at 15:30): lost, found by Biscuit the beagle, running the gate desk.
 - A 16:00 storm grounds everything. Three ways to shut down the airport.
 
-Content (`levels/terminal.js`): 15 objects, 21 verbs (11 timed), 98 discoverable links, 31 endings,
+Content (`levels/terminal.js`): 15 objects, 23 verbs (8 timed), 98 discoverable links, 31 endings,
 8 goals. 13,985 legal days.
 
 Solver: every goal and every ending is reachable, and no rule is dead. Fewest nudges: Wendell, Biscuit,
