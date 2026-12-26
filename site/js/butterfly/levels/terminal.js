@@ -4,60 +4,62 @@
 //   6:00 the Honolulu flight · 9:00 Ambassador Thorne and Commander Sato · 12:00 Vela · 15:00 June.
 // Data only (see levels/block.js for the rule fields).
 import { t } from '../engine.js';
+import * as world from './terminal-world.js';
+import beats from './terminal-beats.js';
 
 const T4 = ['6:00', '9:00', '12:00', '15:00'];
 
 const objects = [
-  { id: 'board', name: 'Departures board', sub: 'The maintenance panel is hanging open', icon: 'board', x: 16, y: 17, verbs: [
+  { id: 'board', name: 'Departures board', sub: 'The maintenance panel is hanging open', icon: 'board', x: 17, y: 22, verbs: [
     { id: 'swap', label: 'Swap the next departure\'s gate', hint: 'Whoever flies next goes the wrong way', times: T4, pulse: 10, adds: ['gate_swap'], text: 'You swap the gate numbers for the next departure on the big board.' },
   ] },
-  { id: 'pa', name: 'Gate B7 microphone', sub: 'Wendell stepped away from the desk', icon: 'mic', x: 73, y: 56, verbs: [
+  { id: 'pa', name: 'Gate B7 microphone', sub: 'Wendell stepped away from the desk', icon: 'mic', x: 73, y: 52, verbs: [
     { id: 'upgrades', label: 'Announce free upgrades at the next gate', hint: 'Watch them run', times: T4, pulse: 10, adds: ['upgrade_call'], text: '"Attention passengers: free first-class upgrades at the next departing gate!"' },
     { id: 'karaoke', label: 'Announce a retirement karaoke for Wendell, 7 p.m.', hint: 'Gate B7, everyone welcome', adds: ['karaoke_on'], text: '"Tonight at seven, Gate B7: karaoke for Wendell\'s retirement! Everyone welcome!"' },
   ] },
-  { id: 'kiosk', name: 'Coffee kiosk', sub: 'Terminal B runs on this', icon: 'coffee', x: 27, y: 60, verbs: [
+  { id: 'kiosk', name: 'Coffee kiosk', sub: 'Terminal B runs on this', icon: 'coffee', x: 27.5, y: 60, verbs: [
     { id: 'decaf', label: 'Swap the regular beans for decaf', hint: 'Nobody will notice', adds: ['decaf'], text: 'You swap every bag of regular beans at the kiosk for decaf.' },
     { id: 'espresso', label: 'Buy forty espressos for the baggage crew', hint: 'Turbo mode', times: T4, pulse: 10, adds: ['crew_wired'], text: 'You carry forty espressos down to the baggage crew.' },
   ] },
-  { id: 'belt', name: 'Baggage belt hatch', sub: 'Bags for the next flight roll past', icon: 'luggage', x: 61, y: 61, verbs: [
+  { id: 'belt', name: 'Baggage belt hatch', sub: 'Bags for the next flight roll past', icon: 'luggage', x: 61.7, y: 66, verbs: [
     { id: 'tags', label: 'Swap two bag tags', hint: 'Only works while bags are loading', times: T4, pulse: 10, requires: ['belt_loading'], adds: ['tags_swapped'], text: 'You reach through the hatch and swap the tags on two suitcases.', fizzle: 'The belt is empty. No bags to swap right now.' },
     { id: 'jam', label: 'Jam the belt with your umbrella', hint: 'Delays the next flight an hour', times: T4, pulse: 10, adds: ['belt_jammed'], text: 'You jam your umbrella into the belt. It grinds to a halt.' },
   ] },
-  { id: 'biscuit', name: 'Biscuit', sub: 'The customs beagle. Very good nose.', icon: 'beagle', x: 36, y: 83, verbs: [
+  { id: 'biscuit', name: 'Biscuit', sub: 'The customs beagle. Very good nose.', icon: 'beagle', x: 30.5, y: 88, verbs: [
     { id: 'cheese', label: 'Let him sniff your carry-on', hint: 'It is full of smuggled cheese', adds: ['cheese_bag'], text: 'You let Biscuit sniff your carry-on. It contains two pounds of smuggled cheese.' },
     { id: 'salami', label: 'Slip him your salami sandwich', hint: 'He looks hungry', adds: ['biscuit_fed'], text: 'You slip Biscuit your entire salami sandwich when his handler isn\'t looking.' },
   ] },
-  { id: 'walkway', name: 'Moving walkway', sub: 'The reverse switch is right there', icon: 'walkway', x: 50, y: 91, verbs: [
+  { id: 'walkway', name: 'Moving walkway', sub: 'The reverse switch is right there', icon: 'walkway', x: 52, y: 97, verbs: [
     { id: 'reverse', label: 'Flip it into reverse', hint: 'Whoever is on it goes backward', times: T4, pulse: 10, adds: ['walkway_reversed'], text: 'You flip the moving walkway into reverse.' },
   ] },
-  { id: 'gerald', name: 'Gerald', sub: 'A pigeon who lives in the rafters', icon: 'pigeon', x: 46, y: 7, verbs: [
+  { id: 'gerald', name: 'Gerald', sub: 'A pigeon who lives in the rafters', icon: 'pigeon', x: 46, y: 8, verbs: [
     { id: 'crumbs', label: 'Lay a crumb trail to Gate B5', hint: 'Lead him somewhere', adds: ['gerald_b5'], removes: ['gerald_rafters'], text: 'You lay a trail of muffin crumbs from the rafters to Gate B5. Gerald follows it.' },
     { id: 'shoo', label: 'Shoo him into the duty-free shop', hint: 'Shoo!', adds: ['gerald_dutyfree'], removes: ['gerald_rafters'], text: 'You flap your jacket at Gerald until he flutters into the duty-free shop.' },
   ] },
-  { id: 'dutyfree', name: 'Duty-free perfume cart', sub: 'Forty testers', icon: 'perfume', x: 41, y: 60, verbs: [
+  { id: 'dutyfree', name: 'Duty-free perfume cart', sub: 'Forty testers', icon: 'perfume', x: 41.2, y: 66, verbs: [
     { id: 'spray', label: 'Spray every tester', hint: 'The cloud lasts a couple of hours', times: T4, adds: ['perfume_cloud'], text: 'You spray all forty perfume testers. A shimmering cloud fills the concourse.' },
   ] },
-  { id: 'thermostat', name: 'Thermostat', sub: 'On a pillar, unlocked', icon: 'thermo', x: 53, y: 48, verbs: [
+  { id: 'thermostat', name: 'Thermostat', sub: 'On a pillar, unlocked', icon: 'thermo', x: 55.1, y: 55, verbs: [
     { id: 'heat', label: 'Crank Terminal B to 88°F', hint: 'Maintenance takes two hours to notice', times: T4, adds: ['terminal_hot'], text: 'You crank the thermostat to 88°F.' },
   ] },
-  { id: 'lounge', name: 'VIP lounge', sub: 'Ambassador Thorne arrives at 8:30', icon: 'briefcase', x: 9, y: 64, verbs: [
+  { id: 'lounge', name: 'VIP lounge', sub: 'Ambassador Thorne arrives at 8:30', icon: 'briefcase', x: 9, y: 62, verbs: [
     { id: 'hide', label: 'Hide her briefcase under a chair', hint: 'When she steps away', adds: ['case_hidden'], text: 'You wait for Ambassador Thorne to step away, then slide her briefcase under a lounge chair.' },
     { id: 'brie', label: 'Recommend the brie omelette', hint: 'It is famous', adds: ['thorne_brie'], text: 'You tell the ambassador the lounge\'s brie omelette is life-changing. She orders one.' },
   ] },
-  { id: 'kask', name: 'Gate B3 seat', sub: 'Ambassador Kask connects here at 1:00', icon: 'memo', x: 66, y: 81, verbs: [
+  { id: 'kask', name: 'Gate B3 seat', sub: 'Ambassador Kask connects here at 1:00', icon: 'memo', x: 75.6, y: 86, verbs: [
     { id: 'note', label: 'Leave a kind note signed "Thorne"', hint: 'A little diplomacy', adds: ['kind_note'], text: 'You leave a note on the seat: "Whatever happens tomorrow, I respect you. Thorne."' },
   ] },
-  { id: 'charging', name: 'Charging station', sub: 'Thirty phones plugged in', icon: 'plug', x: 87, y: 61, verbs: [
+  { id: 'charging', name: 'Charging station', sub: 'Thirty phones plugged in', icon: 'plug', x: 87.2, y: 62, verbs: [
     { id: 'unplug', label: 'Unplug the whole thing', hint: 'Every phone in Terminal B dies by noon', adds: ['phones_dead'], text: 'You pull the plug on the charging station. By noon every phone in Terminal B is dead.' },
   ] },
-  { id: 'wendell', name: 'Wendell', sub: 'Gate agent. Last day after 40 years.', icon: 'agent', x: 79, y: 58, verbs: [
+  { id: 'wendell', name: 'Wendell', sub: 'Gate agent. Last day after 40 years.', icon: 'agent', x: 77, y: 58, verbs: [
     { id: 'dream', label: 'Ask what he\'d do if he weren\'t a gate agent', hint: 'He has a secret', adds: ['wendell_dream'], text: 'You ask Wendell what he would have done instead. "Sing," he says. "Lounge singer. Never had the nerve."' },
   ] },
-  { id: 'june', name: 'June\'s seat at B9', sub: 'June, 8, flying alone at 3:30. Arrives at noon.', icon: 'girl', x: 93, y: 79, verbs: [
+  { id: 'june', name: 'June\'s seat at B9', sub: 'June, 8, flying alone at 3:30. Arrives at noon.', icon: 'girl', x: 93.2, y: 83, verbs: [
     { id: 'trick', label: 'Teach her a card trick', hint: 'Pick a card, any card', adds: ['june_trick'], text: 'At noon you teach June a card trick. She practices it forty times.' },
     { id: 'space', label: 'Lend her your phone\'s Mars game', hint: 'She loves space', adds: ['june_space'], text: 'At noon you lend June your Mars game. She is instantly obsessed with space.' },
   ] },
-  { id: 'vela', name: 'Gate B12 corner seat', sub: 'A woman in a hoodie arrives at noon', icon: 'hoodie', x: 20, y: 85, verbs: [
+  { id: 'vela', name: 'Gate B12 corner seat', sub: 'A woman in a hoodie arrives at noon', icon: 'hoodie', x: 11, y: 85, verbs: [
     { id: 'autograph', label: 'Loudly ask her for an autograph', hint: '"Aren\'t you Vela?!"', adds: ['asked_autograph'], text: 'At noon, you recognize the hooded woman and loudly ask for her autograph.' },
     { id: 'uke', label: 'Leave your ukulele on the seat beside her', hint: 'You won\'t need it', adds: ['vela_uke'], text: 'At noon you "forget" your ukulele on the seat next to the woman in the hoodie.' },
   ] },
@@ -302,5 +304,7 @@ export default {
   quietEnding: 'quiet',
   scales: ['You', 'Gate', 'Terminal', 'City', 'World', 'Cosmos'],
   scene, sceneClass: 'lv-terminal',
+  // The living world: an SVG concourse with a cast, planes, weather, sound, and a beat for every nudge and rule.
+  living: { ...world, beats, where: 'In Terminal B' },
   objects, rules, endings, goals,
 };

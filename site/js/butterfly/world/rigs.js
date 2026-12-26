@@ -86,12 +86,12 @@ export class Person extends Thing {
     const head = (this.gHead = el('g', {}, body));
     el('rect', { x: -4, y: 8, width: 8, height: 8, fill: o.skin }, head);
     const H = HAIR[o.hair] || HAIR.short;
-    if (H.back) el('path', { d: H.back, fill: H.bc || o.hairColor }, head);
+    this.gHairB = el('path', { d: H.back || '', fill: H.bc || o.hairColor }, head);
     el('circle', { cx: 0, cy: 0, r: 15, fill: o.skin }, head);
     el('circle', { cx: 3, cy: 5, r: 3, fill: '#e8806a', opacity: 0.25 }, head);
     if (o.beard) el('path', { d: 'M-6,4 Q-2,18 8,15 Q15,12 14,4 Q8,10 -6,4 Z', fill: o.beard }, head);
-    el('path', { d: H.front, fill: H.fc || o.hairColor }, head);
-    if (H.extra) el('path', { d: H.extra, fill: H.ec || o.hairColor }, head);
+    this.gHairF = el('path', { d: H.front, fill: H.fc || o.hairColor }, head);
+    this.gHairE = el('path', { d: H.extra || '', fill: H.ec || o.hairColor }, head);
     this.gEyes = el('g', {}, head);
     if (o.glasses) el('path', { d: 'M2,-6 h10 v7 h-10 Z M-6,-3 L2,-3', stroke: '#222', 'stroke-width': 1.6, fill: 'none' }, head);
     this.gMouth = el('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', stroke: '#4a2a20', 'stroke-width': 2.2 }, head);
@@ -118,6 +118,22 @@ export class Person extends Thing {
     if (what === 'wrench') el('path', { d: 'M-2,-24 L2,-24 L2,4 L-2,4 Z M-6,-30 L6,-30 L6,-22 L-6,-22 Z', fill: '#9aa' }, g);
     if (what === 'sign') { el('rect', { x: -2, y: -60, width: 4, height: 62, fill: '#8a6a4a' }, g); el('rect', { x: -26, y: -84, width: 52, height: 30, rx: 3, fill: '#fff', stroke: '#2f5fd0', 'stroke-width': 3 }, g); }
     if (what === 'money') el('rect', { x: -6, y: -6, width: 18, height: 10, rx: 1, fill: '#7cc47c', stroke: '#3a7a3a' }, g);
+    if (what === 'briefcase') { el('rect', { x: -14, y: 2, width: 28, height: 20, rx: 3, fill: '#4a3226', stroke: '#2a1a12' }, g); el('path', { d: 'M-5,2 v-4 h10 v4', stroke: '#2a1a12', 'stroke-width': 2, fill: 'none' }, g); }
+    if (what === 'ukulele') { el('rect', { x: -2, y: -34, width: 4, height: 26, fill: '#6b4a2f' }, g); el('ellipse', { cx: 0, cy: -2, rx: 9, ry: 11, fill: '#d99a4e', stroke: '#8a5a2b' }, g); el('circle', { cx: 0, cy: -4, r: 3, fill: '#5a3a1a' }, g); }
+    if (what === 'cards') for (let i = 0; i < 3; i++) el('rect', { x: -6 + i * 4, y: -10 - i, width: 9, height: 13, rx: 1.5, fill: '#fff', stroke: '#c33', transform: `rotate(${(i - 1) * 14})` }, g);
+    if (what === 'clipboard') { el('rect', { x: -2, y: -16, width: 18, height: 24, rx: 2, fill: '#b5895a' }, g); el('rect', { x: 1, y: -12, width: 12, height: 16, fill: '#fff' }, g); }
+    if (what === 'tray') { el('rect', { x: -6, y: -4, width: 44, height: 4, fill: '#888' }, g); for (let i = 0; i < 5; i++) el('rect', { x: -4 + i * 8, y: -12, width: 6, height: 8, rx: 1, fill: '#fff', stroke: '#7a4a2a' }, g); }
+    if (what === 'umbrella') { el('rect', { x: -1.5, y: -40, width: 3, height: 44, fill: '#333' }, g); el('path', { d: 'M-1,4 q0,6 6,6', stroke: '#333', 'stroke-width': 3, fill: 'none' }, g); el('path', { d: 'M-5,-40 L0,-12 L5,-40 Z', fill: '#2f5fd0' }, g); }
+    if (what === 'sandwich') el('rect', { x: -2, y: -6, width: 20, height: 9, rx: 3, fill: '#e8b04a', stroke: '#a33' }, g);
+    if (what === 'badge') el('rect', { x: -4, y: -6, width: 10, height: 13, rx: 2, fill: '#f5d061', stroke: '#8a6a1a' }, g);
+  }
+  /** Restyle the hair (a hood coming off, a cap going on). */
+  setHair(kind, color = this.o.hairColor) {
+    const H = HAIR[kind] || HAIR.short;
+    this.o.hair = kind; this.o.hairColor = color;
+    this.gHairB.setAttribute('d', H.back || ''); this.gHairB.setAttribute('fill', H.bc || color);
+    this.gHairF.setAttribute('d', H.front); this.gHairF.setAttribute('fill', H.fc || color);
+    this.gHairE.setAttribute('d', H.extra || ''); this.gHairE.setAttribute('fill', H.ec || color);
   }
   top() { return { x: this.x + this.face * 3 * this.s, y: this.y - (138 - this.crouch) * this.s }; }
   mouthAt() { return { x: this.x + this.face * 11 * this.s, y: this.y - (103 - this.crouch) * this.s }; }
@@ -418,6 +434,28 @@ export class Vehicle extends Thing {
       el('path', { d: `M${x},${y} q4,-6 8,0 q3,6 -2,7 q-7,2 -6,-7 Z`, fill: '#f4f4ee', stroke: '#ccc', 'stroke-width': 0.8 }, this.gDirt);
     }
   }
+}
+
+// ── aircraft ─────────────────────────────────────────────────────────
+/** An airliner seen side-on, nose to the left. s scales it (far planes are small). */
+export class Plane extends Thing {
+  constructor(parent, o = {}) {
+    super(el('g', {}, parent));
+    const c = o.color || '#f7f7f2', tail = o.tail || '#2f5fd0';
+    const g = this.g;
+    el('path', { d: 'M150,-30 L196,-96 L222,-96 L206,-28 Z', fill: tail }, g);
+    el('path', { d: 'M-210,-20 Q-238,-22 -238,-36 Q-236,-56 -200,-60 L190,-62 Q214,-60 214,-40 L200,-18 Z', fill: c, stroke: shade(c, 0.7), 'stroke-width': 2 }, g);
+    el('path', { d: 'M-226,-46 Q-224,-54 -206,-56 L-200,-46 Z', fill: '#2a3a4a' }, g);
+    for (let x = -180; x < 160; x += 22) el('circle', { cx: x, cy: -46, r: 4, fill: '#5b7aa0' }, g);
+    el('rect', { x: -238, y: -30, width: 452, height: 6, fill: tail, opacity: 0.85 }, g);
+    el('path', { d: 'M-40,-30 L60,-30 L120,6 L90,6 Z', fill: shade(c, 0.85), stroke: shade(c, 0.6) }, g);
+    el('ellipse', { cx: 40, cy: -8, rx: 34, ry: 12, fill: '#c9ccd2', stroke: '#888' }, g);
+    this.gGear = el('g', {}, g);
+    for (const x of [-170, 40, 70]) { el('rect', { x: x - 2, y: -20, width: 4, height: 18, fill: '#555' }, this.gGear); el('circle', { cx: x, cy: 2, r: 7, fill: '#222' }, this.gGear); }
+    if (o.label) { const t = el('text', { x: -60, y: -66, 'font-size': 18, 'font-weight': 800, fill: tail, 'font-family': 'Space Grotesk, sans-serif' }, g); t.textContent = o.label; }
+    this.gear = 1;
+  }
+  render() { if (!this.base()) return; this.gGear.style.opacity = this.gear; }
 }
 
 /** A prop drawn by a function into its own group. */

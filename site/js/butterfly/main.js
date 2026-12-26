@@ -304,7 +304,7 @@ async function watchLiving() {
     const end = ev.ending && touched ? level.endings[ev.ending] : null;
     if (!ev.silent) {
       $('#st-clock').textContent = clock(ev.time);
-      $('#st-cap').innerHTML = `<b class="mono">${clock(ev.time)}</b> ${ev.nudge ? '<span class="you">Your nudge</span> ' : !touched ? '<span class="dim">On Maple Street:</span> ' : ''}${touched ? esc(ev.text) : `<span class="dim">${esc(ev.text)}</span>`}`;
+      $('#st-cap').innerHTML = `<b class="mono">${clock(ev.time)}</b> ${ev.nudge ? '<span class="you">Your nudge</span> ' : !touched ? `<span class="dim">${level.living.where || 'Meanwhile'}:</span> ` : ''}${touched ? esc(ev.text) : `<span class="dim">${esc(ev.text)}</span>`}`;
     }
     await living.play(i, { touched, ending: end && { title: end.title, scale: scaleName(end.scale), color: getComputedStyle(document.documentElement).getPropertyValue(`--s${end.scale}`).trim() || '#ff8a3d' } });
   }

@@ -135,6 +135,17 @@ const SFX = {
   tvjingle: () => [784, 988, 1175, 1568].forEach((f, i) => tone({ type: 'square', f, t: i * 0.12, d: 0.15, vol: 0.05, filter: { type: 'lowpass', f: 2500 } })),
   alien: () => { for (let i = 0; i < 8; i++) tone({ type: 'sine', f: [440, 494, 392, 196, 294][i % 5] * 2, t: i * 0.22, a: 0.05, d: 0.2, vol: 0.08 }); },
   rumble: (o) => tone({ type: 'sine', f: 50, f2: 35, a: 0.2, d: 1.5, vol: 0.25, pan: o.pan }),
+  // airport
+  chime: () => [659, 523, 392].forEach((f, i) => { tone({ type: 'sine', f, t: i * 0.32, d: 0.7, vol: 0.12 }); tone({ type: 'sine', f: f * 2, t: i * 0.32, d: 0.4, vol: 0.03 }); }),
+  jet: (o) => { noise({ type: 'bandpass', f: 300, f2: 1400, q: 0.7, a: 0.8, d: 3, vol: 0.22, pan: o.pan }); tone({ type: 'sawtooth', f: 60, f2: 120, a: 0.8, d: 3, vol: 0.06, pan: o.pan, filter: { type: 'lowpass', f: 300 } }); },
+  thunder: () => { noise({ type: 'lowpass', f: 400, f2: 80, a: 0.02, d: 2.4, vol: 0.5 }); tone({ type: 'sine', f: 45, f2: 28, a: 0.05, d: 2, vol: 0.35 }); },
+  strum: (o) => { const root = o.f || 262; [1, 1.26, 1.5, 2].forEach((k, i) => tone({ type: 'triangle', f: root * k, t: i * 0.025, d: 0.6, vol: 0.06, pan: o.pan })); },
+  sing: (o) => { const notes = o.notes || [392, 440, 494, 523, 494, 440]; notes.forEach((f, i) => tone({ type: 'triangle', f: f * (o.k || 1), f2: f * (o.k || 1) * (o.sour ? 0.94 : 1.005), t: i * 0.22, a: 0.04, d: 0.24, vol: o.sour ? 0.05 : 0.07, pan: o.pan, filter: { type: 'lowpass', f: 2400 } })); },
+  tada: () => [523, 659, 784, 1046].forEach((f, i) => tone({ type: 'triangle', f, t: i * 0.07, d: i === 3 ? 0.6 : 0.12, vol: 0.09 })),
+  snore: (o) => noise({ type: 'lowpass', f: 300, f2: 500, a: 0.4, d: 0.8, vol: 0.12, pan: o.pan }),
+  buzz: (o) => { for (let i = 0; i < 3; i++) tone({ type: 'square', f: 180, t: i * 0.14, d: 0.08, vol: 0.05, pan: o.pan, filter: { type: 'lowpass', f: 900 } }); },
+  grind: (o) => { tone({ type: 'sawtooth', f: 140, f2: 30, a: 0.02, d: 0.9, vol: 0.14, pan: o.pan, filter: { type: 'lowpass', f: 700 } }); noise({ type: 'bandpass', f: 900, q: 4, d: 0.6, vol: 0.12, pan: o.pan }); },
+  type: (o) => { for (let i = 0; i < 6; i++) noise({ type: 'highpass', f: 3000, t: i * 0.07 + R(0, 0.03), d: 0.015, vol: 0.05, pan: o.pan }); },
 };
 export function sfx(name, o = {}) {
   if (!ok() || !SFX[name]) return;
@@ -149,6 +160,10 @@ const LOOPS = {
   crowd: (pan) => { const iv = () => { if (ok()) { noise({ type: 'bandpass', f: R(500, 900), q: 0.7, a: 0.4, d: 1, vol: 0.06, pan }); tone({ type: 'sawtooth', f: R(150, 260), a: 0.1, d: 0.3, vol: 0.012, pan, filter: { type: 'bandpass', f: 600 } }); } }; iv(); return setInterval(iv, 700 / rate); },
   traffic: (pan) => { const iv = () => { if (ok()) { tone({ type: 'sawtooth', f: R(45, 70), a: 0.5, d: 1.2, vol: 0.025, pan: R(-0.6, 0.6), filter: { type: 'lowpass', f: 300 } }); if (Math.random() < 0.35) SFX.honk({ pan: R(-0.7, 0.7) }); } }; iv(); return setInterval(iv, 1300 / rate); },
   sparks: (pan) => setInterval(() => { if (ok() && Math.random() < 0.6) noise({ type: 'highpass', f: 4000, d: 0.05, vol: 0.08, pan }); }, 180),
+  rain: () => { const iv = () => { if (ok()) noise({ type: 'highpass', f: 1800, a: 0.4, d: 1.2, vol: 0.06, pan: R(-0.5, 0.5) }); }; iv(); return setInterval(iv, 600 / rate); },
+  evac: (pan) => { let i = 0; return setInterval(() => { if (!ok()) return; tone({ type: 'square', f: i++ % 2 ? 880 : 660, d: 0.45, a: 0.01, vol: 0.05, pan, filter: { type: 'lowpass', f: 2200 } }); }, 500 / rate); },
+  uke: (pan) => { const ch = [262, 220, 175, 196]; let i = 0; const iv = () => { if (ok()) { SFX.strum({ f: ch[i % 4], pan }); setTimeout(() => ok() && SFX.strum({ f: ch[i % 4], pan }), 260 / rate); i++; } }; iv(); return setInterval(iv, 560 / rate); },
+  disco: (pan) => { let i = 0; return setInterval(() => { if (!ok()) return; tone({ type: 'sine', f: 55, f2: 40, d: 0.12, vol: 0.18, pan }); if (i++ % 2) noise({ type: 'highpass', f: 6000, d: 0.04, vol: 0.06, pan }); }, 300 / rate); },
 };
 /** Start a loop; returns a stop function. */
 export function loop(name, x = 800) {
@@ -188,6 +203,10 @@ export function ambience(mode) {
       if (Math.random() < 0.08) SFX.coo({ pan: -0.6 });
     } else if (ambMode === 'night') {
       for (let i = 0; i < 3; i++) tone({ type: 'sine', f: 4200, t: i * 0.07, d: 0.04, vol: 0.012, pan: R(-0.8, 0.8), bus: ambBus });
+    } else if (ambMode === 'terminal') {
+      noise({ type: 'lowpass', f: 220, a: 0.8, d: 1.6, vol: 0.03, bus: ambBus });
+      if (Math.random() < 0.25) for (let i = 0; i < 3; i++) noise({ type: 'bandpass', f: R(400, 900), q: 3, t: i * 0.12, d: 0.1, vol: 0.012, pan: R(-0.8, 0.8), bus: ambBus });
+      if (Math.random() < 0.05) tone({ type: 'sine', f: R(70, 110), a: 0.6, d: 2.5, vol: 0.03, bus: ambBus });
     }
   }, 1100);
 }

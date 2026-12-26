@@ -349,7 +349,7 @@ export default {
   date: 'Tuesday · Election Day',
   scene, sceneClass: 'lv-block',
   // The living world: an SVG street with a cast, routines, sound, and a beat for every nudge and rule.
-  living: { ...world, beats },
+  living: { ...world, beats, where: 'On Maple Street' },
   // Show a nudge in the scene before you play it.
   objects, rules, endings, goals,
 };

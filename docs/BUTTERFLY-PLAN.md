@@ -212,11 +212,27 @@ happens, and the world only shows it.
   A rule with no beat still plays as a "Meanwhile" cutaway.
 - Tested: 18 nudge combinations that between them fire nearly every rule run to the newspaper with no
   errors.
-- Terminal B still uses the older emoji playback (`stage.js`) until it gets its own world.
+- Terminal B has its own world now (below). `stage.js` stays as a fallback for a level with `beats`
+  and no `living`.
 - Art: the puppets are code, so complexity is cheap. To look better, the same skeletons can later wear
   drawn parts (SVG or PNG per limb) without changing any beat.
 
-## Roadmap
+### Terminal B (2026-12-26)
+
+- `levels/terminal-world.js`: the concourse in SVG. Windows onto the tarmac with real planes at their
+  gates (they push back, take off and a new one taxis in), sky from 5 a.m. dark through dawn, dusk and
+  night, the 4 p.m. storm (rain, lightning, thunder), a departures board that repaints from flight state
+  (gate swaps, DELAYED, GROUND STOP, CANCELLED), the VIP lounge, BEANS, duty free, the baggage hatch and
+  belt, the moving walkway, the charging station, Gate B7's desk, Gerald in the rafters.
+- `levels/terminal-beats.js`: a beat for every nudge and rule. Nudges planned for later (the lounge,
+  June, Vela) are a thought bubble at 5:00; you then show up and do it inside the rule's beat.
+- `living.js` is now level-agnostic: a level can add `between(b, t0, t1)` (background events as the
+  clock passes, here the departures), `director(d)` (extra director verbs: `takeoff`, `flight`),
+  `LANE`, `SPOTY`, `LOOK_Y`, and a `where` label for the caption ("In Terminal B:").
+- New rig bits: hair you can change mid-scene (Vela's hood), more held props, a `Plane`. New sounds:
+  PA chime, jet, thunder, ukulele, singing, snoring; loops for rain, evacuation alarm, disco.
+- Tested: 22 nudge combinations that between them fire all 112 rules, run to the newspaper with no
+  errors.
 
 1. **v1 (now)**: engine, scene, playback graph, front page, Chaos Map, endings, The Block, 8 goals.
    OpenMoji icons. Art pack 01 prompts.

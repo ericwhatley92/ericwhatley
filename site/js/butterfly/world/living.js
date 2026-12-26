@@ -36,11 +36,12 @@ export function createLiving({ scene, level }) {
       has: (f) => d.facts.has(f),
       vehicle: (kind, o = {}, lane = 'a') => {
         const v = new Vehicle(W.L[{ a: 'laneA', b: 'laneB', park: 'park' }[lane]], kind, o);
-        v.y = L.LANE[lane]; v.x = o.from ?? -320; v.face = v.x < 800 ? -1 : 1;
+        v.y = L.LANE?.[lane] ?? 800; v.x = o.from ?? -320; v.face = v.x < 800 ? -1 : 1;
         return v;
       },
       kill,
     };
+    L.director?.(d);
     return d;
   }
 
@@ -60,7 +61,7 @@ export function createLiving({ scene, level }) {
   /** Start a day: index facts before each event so beats can check the state of the street. */
   function begin(R) {
     reset([]);
-    b.mode = 'watch'; b.R = R;
+    b.mode = 'watch'; b.R = R; b.lastT = level.start;
     const facts = new Set(level.initial || []);
     b.factsAt = R.events.map((ev) => {
       const snap = new Set(facts);
@@ -79,13 +80,15 @@ export function createLiving({ scene, level }) {
     const t0 = W.T;
     const run = (async () => {
       const done = L.setTime(b, ev.time);
+      if (L.between && ev.time > b.lastT) L.between(b, b.lastT, ev.time);
+      b.lastT = Math.max(b.lastT, ev.time);
       if (b.quiet && W.cam.z > 1.01) camTo(W.w / 2, W.h / 2, 1, 0.8);
       const key = ev.nudge ? ev.key.split('@')[0] : ev.rule?.id;
       const beat = L.beats[key];
       if (ev.nudge) {
         sfx('nudge');
         const obj = key.split('.')[0];
-        if (!beat?.noWalk && L.SPOT[obj] != null) { b.look(L.SPOT[obj], 560, 1.45, 1); await b.walk(b.A.you, L.SPOT[obj], 170); b.A.you.face = 1; }
+        if (!beat?.noWalk && L.SPOT[obj] != null) { b.look(L.SPOT[obj], L.SPOTY?.[obj] ?? L.LOOK_Y ?? 560, 1.45, 1); await b.walk(b.A.you, L.SPOT[obj], 170); b.A.you.face = 1; }
       }
       if (ev.fizzle) { await say(b.A.you, 'Huh. Nothing happened.'); }
       else if (beat) await beat(b, ev);
