@@ -22,7 +22,7 @@ export const LAYERS = ['far', 'bld', 'cafeIn', 'cafeFront', 'aptIn', 'aptFront',
 
 export function person(parent, kind, extra = {}) {
   const P = {
-    you: { shirt: '#ff8a3d', pants: '#3a4f7a', skin: '#e8b88f', hair: 'hood', hairColor: '#5a3a24', voice: 1.15 },
+    you: { shirt: '#ff8a3d', pants: '#3a4f7a', skin: '#e8b88f', hair: 'messy', hairColor: '#5a3a24', voice: 1.15 },
     gus: { shirt: '#4f7b5a', pants: '#5b5048', skin: '#f0c9a6', hair: 'cap', hairColor: '#d7d2c8', cup: true, voice: 0.7 },
     priya: { shirt: '#c0392b', pants: '#333', skin: '#b07a52', hair: 'bun', hairColor: '#1d1410', apron: '#2e8f6e', voice: 1.45 },
     sal: { shirt: '#24314f', pants: '#1d2433', skin: '#c98b5e', hair: 'chauffeur', hairColor: '#222', tie: '#b33', cup: true, voice: 0.85 },

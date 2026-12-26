@@ -18,7 +18,7 @@ export const LAYERS = ['sky', 'outside', 'plane', 'glass', 'rafters', 'wall', 's
 
 export function person(parent, kind, extra = {}) {
   const P = {
-    you: { shirt: '#ff8a3d', pants: '#3a4f7a', skin: '#e8b88f', hair: 'hood', hairColor: '#5a3a24', voice: 1.15 },
+    you: { shirt: '#ff8a3d', pants: '#3a4f7a', skin: '#e8b88f', hair: 'messy', hairColor: '#5a3a24', voice: 1.15 },
     wendell: { shirt: '#f4f4f4', pants: '#1d3b6e', skin: '#d9a273', hair: 'short', hairColor: '#e2e2e2', coat: '#1d3b6e', tie: '#c0392b', glasses: true, badge: '#f5d061', voice: 0.8 },
     okafor: { shirt: '#f4f4f4', pants: '#1d2433', skin: '#6b4430', hair: 'chauffeur', hairColor: '#111', coat: '#1d2433', tie: '#1d2433', badge: '#f5d061', voice: 1.25 },
     thorne: { shirt: '#f0ece4', pants: '#3a2030', skin: '#f0c9a6', hair: 'bob', hairColor: '#b9b9c2', coat: '#7a2c3e', voice: 1.2 },
