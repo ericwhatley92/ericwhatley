@@ -34,10 +34,17 @@
 <main class="layout">
   <section class="stage">
     <div class="place mono" id="place"></div>
-    <div class="scene-scroll"><div class="scene" id="scene" aria-label="The scene. Click things to choose your nudges.">
-      <div id="hotspots"></div>
-      <div class="menu" id="menu" hidden></div>
-    </div></div>
+    <div class="scene-wrap">
+      <div class="scene-scroll"><div class="scene" id="scene" aria-label="The scene. Click things to choose your nudges.">
+        <div id="hotspots"></div>
+        <div class="menu" id="menu" hidden></div>
+      </div></div>
+      <div class="st-ui" id="st-ui" hidden aria-live="polite">
+        <div class="st-top"><span class="st-clock mono" id="st-clock">7:00</span>
+          <span class="st-btns"><button type="button" class="pill" id="st-speed">Speed: 1×</button><button type="button" class="pill" id="st-skip">Skip ▶▶</button></span></div>
+      </div>
+      <div class="st-cap" id="st-cap" aria-live="polite"></div>
+    </div>
     <p class="swipe dim">Swipe the scene sideways to see all of it.</p>
     <p class="intro" id="intro"></p>
   </section>
@@ -83,6 +90,7 @@
   <div class="pp-new mono" id="pp-new"></div>
   <div class="pp-actions">
     <button type="button" class="go small" id="pp-tweak">Tweak these nudges</button>
+    <button type="button" class="pill dark" id="pp-replay" hidden>Watch it again</button>
     <button type="button" class="pill dark" id="pp-chain">See the chain again</button>
     <button type="button" class="pill dark" id="pp-share">Copy a link to this day</button>
     <button type="button" class="pill dark" id="pp-next" hidden>Next goal →</button>

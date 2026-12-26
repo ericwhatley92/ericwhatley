@@ -330,6 +330,8 @@ const scene = `
   <img class="deco" src="/assets/butterfly/icons/barista.svg" alt="" style="left:3%;top:52%">
   <img class="deco you" src="/assets/butterfly/icons/you.svg" alt="" style="left:61%;top:69%">`;
 
+import beats from './block-beats.js';
+
 export default {
   id: 'block',
   title: 'The Block',
@@ -344,7 +346,7 @@ export default {
   scales: ['You', 'Street', 'Neighborhood', 'City', 'World', 'Cosmos'],
   paper: 'The Maple Leaf',
   date: 'Tuesday · Election Day',
-  scene, sceneClass: 'lv-block',
+  scene, sceneClass: 'lv-block', beats,
   // Show a nudge in the scene before you play it.
   previews: [{ key: 'banner.cut', sel: '#banner-deco', cls: 'hanging' }],
   objects, rules, endings, goals,

@@ -29,6 +29,8 @@ ICONS = {
     'sleep': '1F634', 'cheese': '1F9C0', 'rocket': '1F680', 'guitar': '1F3B8', 'storm': '26C8',
     'cards': '1F0CF', 'bunny': '1F430', 'closed': '1F6AB', 'napkin': '1F4DC', 'shirt': '1F33A', 'chair': '1FA91',
     'cart': '1F6D2', 'watch': '231A',
+    # watch mode
+    'truck': '1F69A', 'lorry': '1F69B', 'kid': '1F9D2', 'tree': '1F333',
     # UI
     'butterfly': '1F98B', 'clock': '1F570', 'map': '1F5FA', 'star': '2B50', 'sparkle': '1F31F', 'lock': '1F512',
     'bulbhint': '1F4A1', 'play': '25B6', 'question': '2753', 'you': '1F9D1',

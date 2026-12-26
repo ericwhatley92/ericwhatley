@@ -190,6 +190,23 @@ Art: `BUTTERFLY-IMAGES-PACK02.md` (backdrop + 31 ending cards).
 - Art: `BUTTERFLY-IMAGES-PACK01.md` (backdrop + 31 ending cards). Switch on in `main.js` (`BACKDROP`,
   `PAINTED`) as files land.
 
+## Watch mode (prototype, 2026-12-25, the Block only)
+
+The day now plays out *in the scene* before the chain map: people walk and run, things fall, the street
+floods, money rains, the city goes dark. The chain map becomes the recap afterwards. There are no
+libraries: the browser's own Web Animations API plus CSS, in `js/butterfly/stage.js`.
+
+- Each rule gets a one-line script in `levels/block-beats.js`, built from about 25 reusable moves (walk,
+  run, drive, fly, fall, say, emote, burst, drop, crowd, fx flood/dark/lights, cut...). The language is
+  documented at the top of `stage.js`.
+- Anything that happens off the street (the rally, the observatory, the news) shows as a cutaway card.
+- A rule with no script still plays: your nudges walk you over to the thing, and other events become a
+  "Meanwhile" cutaway. A new level can therefore turn on watch mode before every rule is scripted.
+- On desktop the camera zooms in on the action; on phones it scrolls the scene there. Dusk and night come
+  from the clock. Endings drop in as a stamp. Speed 1/2/4×, Skip, and "Watch it again" on the front page.
+- Terminal B has no beats yet, so it keeps the card-by-card chain playback.
+- Next: sprite art (characters in a few poses) to replace the emoji actors; script Terminal B; sound.
+
 ## Roadmap
 
 1. **v1 (now)**: engine, scene, playback graph, front page, Chaos Map, endings, The Block, 8 goals.

@@ -1,6 +1,7 @@
 // main.js: BUTTERFLY EFFECT's UI. Scene and nudges → run the day (engine.js) → animate the chain →
 // front page. Progress lives in localStorage under one key per level.
 import { run, chainNodes, verbIndex, parseNudge, nudgeOptions, clock } from './engine.js';
+import { createStage } from './stage.js';
 import block from './levels/block.js';
 import terminal from './levels/terminal.js';
 
@@ -64,6 +65,8 @@ $('#scene').insertAdjacentHTML('afterbegin', level.scene);
 $('#scene').classList.add(level.sceneClass);
 if (BACKDROP) { $('#scene').classList.add('painted'); $('#scene').style.backgroundImage = `url(/assets/butterfly/${level.id}-day.webp)`; }
 $('#intro').textContent = level.intro;
+// Watch mode: levels with beats play the day as animation in the scene before the chain map.
+const stage = level.beats ? createStage({ scene: $('#scene'), ui: $('#st-ui'), level }) : null;
 const hsBox = $('#hotspots');
 level.objects.forEach((o, i) => {
   const b = document.createElement('button');
@@ -236,6 +239,45 @@ function startDay() {
   order = cn.order.filter((i) => !R.events[i].rule?.silent);
   isContext = cn.context;
   layout = layoutGraph(order);
+  if (stage) watch(); else openChain(true);
+}
+
+let watchRun = 0;
+async function watch() {
+  const me = ++watchRun;
+  stage.abort();
+  await new Promise((r) => setTimeout(r, 0));
+  closeMenu();
+  $('#paper').hidden = true; $('#play').hidden = true;
+  document.body.classList.add('watching');
+  $('#scene').classList.add('watching');
+  stage.reset(); stage.setSpeed(speed); stage.setZoom(matchMedia('(min-width: 721px)').matches);
+  $('#st-speed').textContent = `Speed: ${speed}×`;
+  $('#st-ui').hidden = false;
+  $('#st-cap').innerHTML = `<span class="dim">${clock(level.start)}. The day begins…</span>`;
+  $('#st-ui').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  // Silent bookkeeping events with a script (the flood draining) play too, without a caption.
+  const quiet = [...R.touched].filter((i) => R.events[i].silent && level.beats.steps[R.events[i].rule?.id]);
+  for (const i of [...order, ...quiet].sort((a, b) => a - b)) {
+    if (me !== watchRun) return;
+    if (stage.aborted) break;
+    const ev = R.events[i];
+    if (ev.silent) { await stage.play(ev, {}); continue; }
+    const end = ev.ending && R.touched.has(i) ? level.endings[ev.ending] : null;
+    $('#st-clock').textContent = clock(ev.time);
+    $('#st-cap').innerHTML = `<b class="mono">${clock(ev.time)}</b> ${ev.nudge ? '<span class="you">Your nudge</span> ' : isContext.has(i) ? '<span class="dim">Meanwhile:</span> ' : ''}${esc(ev.text)}`;
+    await stage.play(ev, { context: isContext.has(i), ending: end && { title: end.title, scale: scaleName(end.scale), color: SC[end.scale] } });
+  }
+  if (me !== watchRun) return;
+  stage.end();
+  $('#st-ui').hidden = true;
+  openChain(false);
+}
+$('#st-speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; stage.setSpeed(speed); $('#st-speed').textContent = `Speed: ${speed}×`; $('#speed').textContent = `Speed: ${speed}×`; };
+$('#st-skip').onclick = () => stage.abort();
+
+// The chain map: animated card by card (no watch mode), or all at once after watching.
+function openChain(animate) {
   buildGraph();
   revealIdx = 0; paperDone = false;
   $('#play').hidden = false;
@@ -244,7 +286,7 @@ function startDay() {
   $('#ladder').innerHTML = level.scales.map((s, i) => `<li class="s${i + 1}">${s}</li>`).join('');
   $('#caption').innerHTML = `<span class="dim">${clock(level.start)}. The day begins…</span>`;
   $('#skip').textContent = 'Skip ▶▶';
-  tick();
+  if (animate) tick(); else { maxScale = 0; finish(); }
 }
 
 // Columns follow causality (an effect sits right of every cause); rows stay near the cause's row.
@@ -413,12 +455,20 @@ function showPaper() {
 }
 function backToStreet() {
   clearTimeout(timer);
+  watchRun++;
+  stage?.abort();
+  stage?.clearScene();
+  document.body.classList.remove('watching');
+  $('#scene').classList.remove('watching');
+  $('#st-ui').hidden = true;
   $('#paper').hidden = true; $('#play').hidden = true;
   document.body.style.overflow = '';
   renderSide();
 }
 $('#pp-tweak').onclick = backToStreet;
 $('#pp-chain').onclick = () => { $('#paper').hidden = true; };
+$('#pp-replay').hidden = !stage;
+$('#pp-replay').onclick = () => watch();
 $('#pp-share').onclick = async () => {
   const url = `${location.origin}${location.pathname}#level=${level.id}&day=${S.nudges.join(',')}`;
   try { await navigator.clipboard.writeText(url); $('#pp-share').textContent = 'Link copied ✓'; } catch { prompt('Copy this link:', url); }
