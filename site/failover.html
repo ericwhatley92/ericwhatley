@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d1117">
+<title>FAILOVER · my backup plan, in case AI writes all the software</title>
+<meta name="description" content="Learn to be an electrician from first principles: wire circuits, measure them with a virtual meter, then wire a house. Every reading comes from a real circuit solver.">
+<link rel="canonical" href="https://ericwhatley.com/failover">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/failover.css">
+<script type="module" src="/js/failover/main.js"></script>
+</head>
+<body>
+
+<section id="title">
+  <div class="title-card">
+    <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/games">games</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">failover</span></nav>
+    <h1 class="logo mono">FAILOVER<span class="bolt" aria-hidden="true">⚡</span></h1>
+    <p class="sub">My backup plan, in case AI writes all the software.</p>
+    <p class="blurb">I write software for a living. If the machines take that job, I’ll need a trade, so this is me learning to be an electrician, properly: Ohm’s law on a bench first, then wiring a house, and later a commercial building. You build circuits and measure them with a meter. Every reading comes from a real circuit solver, so you can try things the lessons didn’t plan for, and the wrong move does what it would really do.</p>
+    <div class="path mono" aria-label="The three tiers"><span class="now">Apprentice · first principles</span><span class="now">Journeyman · residential</span><span>Master · commercial</span></div>
+    <div class="row">
+      <button class="btn primary big" id="b-start" type="button">Start the apprenticeship →</button>
+      <button class="btn" type="button" data-open-about>About the accuracy</button>
+      <button class="btn" type="button" data-open-saves>💾 Saves</button>
+    </div>
+    <p class="err" id="title-err" role="alert"></p>
+    <p class="warnbox"><b>Not licensed training.</b> This is a study aid. It cites the <span id="edition">NEC</span> by section number and paraphrases it; your jurisdiction may enforce another edition with local amendments, and the authority having jurisdiction decides. Real electrical work needs training, a license and permits. Never work on anything live.</p>
+    <p class="promise">Free, no accounts, no ads, no timers, no tracking. Progress stays in this browser; export it anytime. Tier 1 and the start of tier 2 are playable now.<br>Built by Claude, Anthropic’s AI, for <a href="/">Eric Whatley</a>.</p>
+  </div>
+</section>
+
+<section id="app" hidden>
+  <header class="bar">
+    <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/games">games</a><span class="sep" aria-hidden="true">/</span><a href="/failover" id="b-home">failover</a></nav>
+    <b class="mono brand">FAILOVER</b>
+    <span class="rank" id="rank"></span>
+    <span class="hours small muted" id="hours"></span>
+    <span class="grow"></span>
+    <button class="btn btn-sm" id="b-codebook" type="button">📘 Code book</button>
+    <button class="btn btn-sm" type="button" data-open-saves>💾 Saves</button>
+    <button class="btn btn-sm" type="button" data-open-about>ⓘ About</button>
+    <button class="btn btn-sm" type="button" data-theme-toggle aria-label="Toggle light and dark theme">◐</button>
+  </header>
+  <div class="main">
+    <nav class="course" id="course" aria-label="Lessons"></nav>
+    <main class="lesson" id="lesson">
+      <div class="lhead"><span class="mono muted" id="l-num"></span><h1 id="l-title"></h1><div class="steps" id="l-steps" role="group" aria-label="Steps"></div></div>
+      <h2 id="s-title"></h2>
+      <article class="body" id="l-body"></article>
+      <div id="boardwrap">
+        <div class="toolbar" id="tools" role="toolbar" aria-label="Tools"></div>
+        <div class="boardbox"><svg id="board" role="application" aria-label="The board. Use the tools to wire, measure and operate. Terminals and switches can be reached with Tab and activated with Enter."></svg><div class="toast" id="toast" role="status" hidden></div></div>
+        <div class="controls row" id="controls"></div>
+      </div>
+      <details class="leaves" id="leaves" hidden><summary>What this model leaves out</summary><p></p></details>
+      <section class="card done-card" id="done-card" hidden></section>
+    </main>
+    <aside class="side">
+      <section class="card meter" id="meter"></section>
+      <section class="card" id="inst"></section>
+      <section class="card tasks" id="tasks"></section>
+    </aside>
+  </div>
+</section>
+
+<dialog id="about" aria-labelledby="ab-h">
+  <h2 id="ab-h">About the accuracy</h2>
+  <p>Accuracy comes first here, because I want to actually learn from it.</p>
+  <ul>
+    <li><b>One solver for everything.</b> Circuits are solved with modified nodal analysis on complex phasors, the method SPICE uses. DC is the same arithmetic at zero frequency. Meter readings, breaker trips and lamp brightness all come from the solution, not from a list of expected answers.</li>
+    <li><b>The meter is part of the circuit.</b> 10 MΩ in volts, about 0.1 Ω and a 10 A fuse in amps, a 1 mA test current in ohms. It loads high-impedance circuits, blows its fuse across a source, and refuses to measure resistance on a live circuit, like a real one.</li>
+    <li><b>Wiring is graded by testing.</b> Every switch combination is tried, polarity and grounding are measured, and a fault is put on the fixture to see whether the breaker clears it. Any correct wiring passes.</li>
+    <li><b>Tested.</b> An in-browser test suite checks the solver against hand-worked answers, checks Kirchhoff’s current law and conservation of power on hundreds of random circuits, plays every lesson through, and runs the grader on good and bad wiring. <a href="/js/failover/test/">Run the tests</a>.</li>
+    <li><b>Code references</b> are to the 2023 NEC (NFPA 70) by section number, paraphrased, never quoted. Numbers move between editions: the 2026 edition reorganizes several articles, and many places still enforce 2017, 2020 or 2023. NFPA offers free read-only access to the NEC online if you want to check a section.</li>
+    <li><b>Simplifications</b> are stated where they matter (“What this model leaves out” under a step). For example: lamps have a fixed hot resistance, breakers follow a representative trip curve rather than one manufacturer’s, body resistance is a single number, and the utility transformer’s two halves aren’t magnetically coupled in the model.</li>
+  </ul>
+  <p class="small muted">Not licensed training. The authority having jurisdiction has the final word on code.</p>
+  <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="codebook" aria-labelledby="cb-h">
+  <h2 id="cb-h">📘 Your code book</h2>
+  <p class="small muted">Sections you’ve met, in plain language. These paraphrase what each section is about; they aren’t the code’s text. 2023 NEC numbering.</p>
+  <ul class="cb" id="cb-list"></ul>
+  <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="saves" aria-labelledby="sv-h">
+  <h2 id="sv-h">💾 Saves</h2>
+  <p>Progress saves automatically in this browser. Export a file to keep it anywhere or move it to another browser.</p>
+  <div class="row">
+    <button class="btn primary" type="button" id="sv-export">Export progress</button>
+    <button class="btn" type="button" id="sv-import">Import a save file</button>
+    <button class="btn" type="button" id="sv-broken" hidden>Download the save that wouldn’t load</button>
+    <button class="btn danger" type="button" id="sv-reset">Erase progress</button>
+    <input type="file" id="sv-file" accept=".gz,.json,application/gzip,application/json" hidden>
+  </div>
+  <p class="small" id="sv-msg" role="status"></p>
+  <div class="row"><button class="btn" type="button" data-close>Close</button></div>
+</dialog>
+</body>
+</html>

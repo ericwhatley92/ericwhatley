@@ -1,0 +1,216 @@
+// parts.js: every kind of part on the bench or in the house: its terminals (and where they sit on the board)
+// and the circuit elements it adds to the netlist. No DOM here; ui/board.js draws them.
+//
+// A part is plain data: { id, kind, x, y, rot, label, ...params }. Two-terminal parts run 80 px from terminal
+// `a` at (x, y) to terminal `b` at (x+80, y), or straight down when rot is 90.
+//
+// build(p, ctx, add, T, N): T(name) is the node of one of the part's terminals, N(k) an internal node.
+// ctx.omega is the angular frequency (0 for DC), ctx.ohm is true while an ohmmeter is measuring (sources are
+// treated as their internal resistance and lamps are cold), and ctx.protect(...) registers a protective device.
+import { polar } from './complex.js';
+import { CU_OHMS_PER_KFT, TUNGSTEN_HOT_COLD_RATIO } from '../content/reference.js';
+
+export const CONTACT = 0.005; // a closed switch contact, a wire nut or a screw terminal: about 5 mΩ
+export const SPAN = 80;
+
+const two = (names) => (p) => {
+  const [a, b] = names;
+  return p.rot === 90
+    ? [{ t: a, x: p.x, y: p.y }, { t: b, x: p.x, y: p.y + SPAN }]
+    : [{ t: a, x: p.x, y: p.y }, { t: b, x: p.x + SPAN, y: p.y }];
+};
+const wireR = (gauge, feet) => (CU_OHMS_PER_KFT[gauge] * feet) / 1000;
+export const lampHotR = (p) => (p.vr ?? 120) ** 2 / p.w;
+
+export const KINDS = {
+  battery: {
+    terms: two(['+', '-']), name: 'Battery',
+    build(p, ctx, add, T) { add(ctx.ohm ? { type: 'R', a: T('+'), b: T('-'), r: p.rs } : { type: 'V', a: T('+'), b: T('-'), v: p.v, z: p.rs, id: p.id }); },
+  },
+  acsource: {
+    terms: two(['L', 'N']), name: 'AC source',
+    build(p, ctx, add, T) { add(ctx.ohm ? { type: 'R', a: T('L'), b: T('N'), r: p.rs } : { type: 'V', a: T('L'), b: T('N'), v: polar(p.vrms, p.phase ?? 0), z: p.rs, id: p.id }); },
+  },
+  resistor: {
+    terms: two(['a', 'b']), name: 'Resistor',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('a'), b: T('b'), r: p.r, id: p.id }); },
+  },
+  lamp: {
+    terms: two(['a', 'b']), name: 'Lamp',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('a'), b: T('b'), r: ctx.ohm ? lampHotR(p) / TUNGSTEN_HOT_COLD_RATIO : lampHotR(p), id: p.id }); },
+  },
+  heater: {
+    terms: two(['a', 'b']), name: 'Heater',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('a'), b: T('b'), r: lampHotR(p), id: p.id }); },
+  },
+  switch: {
+    terms: two(['a', 'b']), name: 'Switch', toggle: 'closed',
+    build(p, ctx, add, T) { if (p.closed) add({ type: 'R', a: T('a'), b: T('b'), r: CONTACT, id: p.id }); },
+  },
+  breaker: {
+    terms: two(['line', 'load']), name: 'Breaker', toggle: 'on',
+    build(p, ctx, add, T) {
+      if (p.on && !p.tripped) { add({ type: 'R', a: T('line'), b: T('load'), r: 0.003, id: p.id }); ctx.protect?.({ id: p.id, part: p, rating: p.rating }); }
+    },
+  },
+  inductor: {
+    terms: two(['a', 'b']), name: 'Inductor',
+    build(p, ctx, add, T, N) {
+      add({ type: 'R', a: T('a'), b: N('m'), r: p.r ?? 0.01, id: p.id + ':r' });
+      if (ctx.ohm) add({ type: 'R', a: N('m'), b: T('b'), r: 1e-6, id: p.id });
+      else add({ type: 'L', a: N('m'), b: T('b'), l: p.l, id: p.id });
+    },
+  },
+  capacitor: {
+    terms: two(['a', 'b']), name: 'Capacitor',
+    build(p, ctx, add, T) { if (p.c > 0) add({ type: 'C', a: T('a'), b: T('b'), c: p.c, id: p.id }); },
+  },
+  // A running induction motor, modeled at its operating point as R + jX (R carries the real power, X the
+  // magnetizing reactive power). An ohmmeter sees only the winding resistance rw.
+  motor: {
+    terms: two(['a', 'b']), name: 'Motor',
+    build(p, ctx, add, T, N) {
+      if (ctx.ohm) { add({ type: 'R', a: T('a'), b: T('b'), r: p.rw, id: p.id }); return; }
+      add({ type: 'R', a: T('a'), b: N('m'), r: p.r, id: p.id + ':r' });
+      add({ type: 'L', a: N('m'), b: T('b'), l: p.l, id: p.id });
+    },
+  },
+  // One load whose type you choose: a resistor, inductor or capacitor with the same |Z| at 60 Hz.
+  zload: {
+    terms: two(['a', 'b']), name: 'Load',
+    build(p, ctx, add, T) {
+      const w = 2 * Math.PI * 60;
+      if (p.which === 'R') add({ type: 'R', a: T('a'), b: T('b'), r: p.ohms, id: p.id });
+      else if (p.which === 'L') add(ctx.ohm ? { type: 'R', a: T('a'), b: T('b'), r: 0.5, id: p.id } : { type: 'L', a: T('a'), b: T('b'), l: p.ohms / w, id: p.id });
+      else add({ type: 'C', a: T('a'), b: T('b'), c: 1 / (w * p.ohms), id: p.id });
+    },
+  },
+  // A length of copper conductor (one wire, not a round trip). broken: an open splice or a lifted wire.
+  run: {
+    terms: two(['a', 'b']), name: 'Wire run', toggle: 'intact',
+    build(p, ctx, add, T) { if (p.intact !== false) add({ type: 'R', a: T('a'), b: T('b'), r: Math.max(wireR(p.gauge, p.len), CONTACT), id: p.id }); },
+  },
+  junction: { terms: (p) => [{ t: 'a', x: p.x, y: p.y }], name: 'Junction', build() {} },
+  // A connection to earth that's good enough to measure against (a metal water pipe in the ground).
+  earth: {
+    terms: (p) => [{ t: 'e', x: p.x, y: p.y }], name: 'Earth',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('e'), b: '0', r: p.r ?? 0.5, id: p.id }); },
+  },
+  // A ground rod: its resistance to the earth around it. 25 Ω is the NEC 250.53(A)(2) benchmark for one rod.
+  rod: {
+    terms: (p) => [{ t: 'a', x: p.x, y: p.y }], name: 'Ground rod',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('a'), b: '0', r: p.r ?? 25, id: p.id }); },
+  },
+  // A person touching a terminal with one hand and standing on the earth.
+  person: {
+    terms: (p) => [{ t: 'hand', x: p.x, y: p.y }], name: 'Person', toggle: 'touching',
+    build(p, ctx, add, T) { if (p.touching) add({ type: 'R', a: T('hand'), b: '0', r: p.body, id: p.id }); },
+  },
+  // Ideal transformer plus winding resistance. At DC a transformer couples nothing: an ohmmeter sees two
+  // separate low-resistance windings with no connection between them.
+  xfmr: {
+    terms: (p) => [{ t: 'p1', x: p.x, y: p.y }, { t: 'p2', x: p.x, y: p.y + SPAN }, { t: 's1', x: p.x + SPAN, y: p.y }, { t: 's2', x: p.x + SPAN, y: p.y + SPAN }],
+    name: 'Transformer',
+    build(p, ctx, add, T, N) {
+      if (ctx.ohm || ctx.omega === 0) {
+        add({ type: 'R', a: T('p1'), b: T('p2'), r: p.r1, id: p.id + ':p' });
+        add({ type: 'R', a: T('s1'), b: T('s2'), r: p.r2, id: p.id + ':s' });
+        return;
+      }
+      add({ type: 'R', a: T('p1'), b: N('p'), r: p.r1, id: p.id + ':p' });
+      add({ type: 'X', a: N('p'), b: T('p2'), c: N('s'), d: T('s2'), n: p.n, id: p.id });
+      add({ type: 'R', a: N('s'), b: T('s1'), r: p.r2, id: p.id + ':s' });
+    },
+  },
+  // The utility's pole transformer: a 240 V secondary with a center tap (X0) that becomes the neutral.
+  // Each half is modeled as a 120 V source with its share of the transformer's impedance; the two halves are
+  // 180° apart because they are opposite ends of one winding. X0 is grounded at the pole (NEC 250.24 at the
+  // service, the utility's own rules at the pole). Simplified: the halves' mutual coupling is ignored.
+  utility: {
+    terms: (p) => [{ t: 'X1', x: p.x + SPAN, y: p.y }, { t: 'X0', x: p.x + SPAN, y: p.y + 40 }, { t: 'X2', x: p.x + SPAN, y: p.y + SPAN }],
+    name: 'Utility transformer',
+    build(p, ctx, add, T) {
+      const z = { re: p.zr ?? 0.02, im: p.zx ?? 0.03 }; // ohms per half winding, plus the service drop
+      if (ctx.ohm) {
+        add({ type: 'R', a: T('X1'), b: T('X0'), r: z.re, id: p.id + ':1' });
+        add({ type: 'R', a: T('X2'), b: T('X0'), r: z.re, id: p.id + ':2' });
+      } else {
+        add({ type: 'V', a: T('X1'), b: T('X0'), v: polar(p.vleg ?? 120, 0), z, id: p.id + ':1' });
+        add({ type: 'V', a: T('X2'), b: T('X0'), v: polar(p.vleg ?? 120, 180), z, id: p.id + ':2' });
+      }
+      if (p.poleGround !== false) add({ type: 'R', a: T('X0'), b: '0', r: p.rg ?? 25, id: p.id + ':g' });
+    },
+  },
+  // A single-pole double-throw switch (a 3-way switch, or a choice of which leg a breaker lands on).
+  spdt: {
+    terms: (p) => (p.flip
+      ? [{ t: 'c', x: p.x + SPAN, y: p.y }, { t: 't1', x: p.x, y: p.y - 20 }, { t: 't2', x: p.x, y: p.y + 20 }]
+      : [{ t: 'c', x: p.x, y: p.y }, { t: 't1', x: p.x + SPAN, y: p.y - 20 }, { t: 't2', x: p.x + SPAN, y: p.y + 20 }]),
+    name: 'Selector', toggle: 'pos',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('c'), b: T(p.pos === 2 ? 't2' : 't1'), r: CONTACT, id: p.id }); },
+  },
+  // A toaster: a heating element between hot and neutral, and a metal case. fault: the hot has rubbed
+  // through its insulation and touches the case.
+  toaster: {
+    terms: (p) => [{ t: 'h', x: p.x, y: p.y }, { t: 'n', x: p.x, y: p.y + 40 }, { t: 'g', x: p.x + SPAN, y: p.y + 20 }],
+    name: 'Toaster', toggle: 'fault',
+    build(p, ctx, add, T) {
+      add({ type: 'R', a: T('h'), b: T('n'), r: lampHotR(p), id: p.id });
+      if (p.fault) add({ type: 'R', a: T('h'), b: T('g'), r: 0.05, id: p.id + ':fault' });
+    },
+  },
+  // A bus bar: every terminal is the same piece of copper.
+  bus: {
+    terms: (p) => Array.from({ length: p.n }, (_, i) => (p.rot === 90 ? { t: 't' + (i + 1), x: p.x, y: p.y + 20 * i } : { t: 't' + (i + 1), x: p.x + 20 * i, y: p.y })),
+    name: 'Bus bar',
+    build(p, ctx, add, T) { for (let i = 2; i <= p.n; i++) add({ type: 'R', a: T('t1'), b: T('t' + i), r: 0.0002, id: `${p.id}:${i}` }); },
+  },
+
+  // ---- the box view (residential wiring) ----
+  // The panel, reduced to one branch circuit: a breaker's load terminal, the neutral bar and the ground bar.
+  // Inside: the utility's 120 V leg and its impedance, the service conductors, the main bonding jumper
+  // (NEC 250.28) joining neutral bar to ground bar, and the grounding electrode conductor to a rod.
+  panel: {
+    terms: (p) => [{ t: 'L', x: p.x + 120, y: p.y + 40 }, { t: 'N', x: p.x + 120, y: p.y + 90 }, { t: 'G', x: p.x + 120, y: p.y + 140 }],
+    name: 'Panel',
+    build(p, ctx, add, T, N) {
+      if (!ctx.ohm) add({ type: 'V', a: N('src'), b: N('x0'), v: polar(120, 0), z: { re: 0.02, im: 0.03 }, id: p.id + ':src' });
+      else add({ type: 'R', a: N('src'), b: N('x0'), r: 0.02, id: p.id + ':src' });
+      add({ type: 'R', a: N('x0'), b: '0', r: 25, id: p.id + ':pole' });
+      add({ type: 'R', a: N('src'), b: N('line'), r: 0.02, id: p.id + ':svc' });
+      add({ type: 'R', a: N('x0'), b: T('N'), r: 0.02, id: p.id + ':svcn' });
+      if (p.on !== false && !p.tripped) { add({ type: 'R', a: N('line'), b: T('L'), r: 0.003, id: p.id }); ctx.protect?.({ id: p.id, part: p, rating: p.rating }); }
+      if (p.bonded !== false) add({ type: 'R', a: T('N'), b: T('G'), r: 0.0005, id: p.id + ':mbj' });
+      add({ type: 'R', a: T('G'), b: '0', r: 25, id: p.id + ':gec' });
+    },
+  },
+  // A cable between two boxes: every conductor is a run of the same gauge and length.
+  // A and B are { x, y, dx, dy }: where the first conductor's end sits in each box and the step to the next.
+  cable: {
+    terms: (p) => {
+      const out = [];
+      for (const end of ['A', 'B']) {
+        const e = p[end];
+        p.cond.forEach((c, i) => out.push({ t: `${end}.${c}`, x: e.x + i * (e.dx ?? 0), y: e.y + i * (e.dy ?? 22), color: c }));
+      }
+      return out;
+    },
+    name: 'Cable',
+    build(p, ctx, add, T) { for (const c of p.cond) add({ type: 'R', a: T('A.' + c), b: T('B.' + c), r: wireR(p.gauge, p.len), id: `${p.id}:${c}` }); },
+  },
+  // A single-pole switch device: two brass screws and a green grounding screw on its yoke.
+  sw1p: {
+    terms: (p) => [{ t: 'T1', x: p.x + 50, y: p.y + 20, color: 'brass' }, { t: 'T2', x: p.x + 50, y: p.y + 80, color: 'brass' }, { t: 'G', x: p.x + 10, y: p.y + 100, color: 'green' }],
+    name: 'Switch', toggle: 'closed',
+    build(p, ctx, add, T) { if (p.closed) add({ type: 'R', a: T('T1'), b: T('T2'), r: CONTACT, id: p.id }); },
+  },
+  // A lamp holder: the center contact (brass screw / black lead), the screw shell (silver screw / white lead)
+  // and the fixture's metal (green). The shell is the part a finger can touch while changing a bulb.
+  lampholder: {
+    terms: (p) => [{ t: 'hot', x: p.x, y: p.y + 70, color: 'brass' }, { t: 'neu', x: p.x + 40, y: p.y + 70, color: 'silver' }, { t: 'G', x: p.x + 80, y: p.y + 70, color: 'green' }],
+    name: 'Lamp holder',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('hot'), b: T('neu'), r: ctx.ohm ? lampHotR(p) / TUNGSTEN_HOT_COLD_RATIO : lampHotR(p), id: p.id }); },
+  },
+};
+
+export const termsOf = (p) => KINDS[p.kind].terms(p);

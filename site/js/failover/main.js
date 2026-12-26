@@ -1,0 +1,326 @@
+// main.js: FAILOVER's page. Title screen, the course list, one lesson step at a time (board, meter,
+// instruments, tasks), the code book, and saves. The physics lives in engine/; this file is glue.
+import { Lab } from './engine/lab.js';
+import { METER, fmt } from './engine/board.js';
+import { describeTime } from './engine/protect.js';
+import * as Save from './engine/save.js';
+import { TIER1 } from './content/tier1.js';
+import { TIER2 } from './content/tier2.js';
+import { CODEBOOK } from './content/codebook.js';
+import { EDITION } from './content/reference.js';
+import { render } from './ui/board.js';
+import * as Inst from './ui/instruments.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const TIERS = [
+  { n: 1, name: 'Apprentice · first principles', lessons: TIER1 },
+  { n: 2, name: 'Journeyman · residential', lessons: TIER2 },
+  { n: 3, name: 'Master · commercial and industrial', lessons: [], soon: 'Three-phase, feeders, motors, conduit, emergency systems, fault current and arc flash. Coming later.' },
+];
+const ALL = [...TIER1, ...TIER2];
+const lessonById = (id) => ALL.find((l) => l.id === id);
+
+let { profile, broken, error: brokenWhy } = Save.load();
+let lesson = null, stepIdx = 0, lab = null, stats = { wrong: 0, nearMisses: 0 };
+const ui = { tool: 'operate', selected: null, get clamp() { return lab?.board.meter.mode === 'CLAMP' ? lab.board.meter.clamp : null; }, clampable: (p) => lab?.board.meter.mode === 'CLAMP' && ['run', 'cable', 'heater', 'lamp', 'resistor'].includes(p.kind) };
+window.failover = { get lab() { return lab; }, get profile() { return profile; } };
+
+// ---------------------------------------------------------------- title screen
+function title() {
+  const any = Object.keys(profile.lessons).length > 0;
+  $('#b-start').textContent = any ? 'Continue →' : 'Start the apprenticeship →';
+  $('#title-err').textContent = broken ? `Your saved progress couldn’t be loaded (${brokenWhy}). It’s been set aside, not deleted: open Saves to download it.` : '';
+}
+$('#b-start').addEventListener('click', () => {
+  $('#title').hidden = true; $('#app').hidden = false;
+  const cur = profile.current && lessonById(profile.current.lesson) ? profile.current : { lesson: firstUnfinished(), step: 0 };
+  openLesson(cur.lesson, cur.step);
+});
+const firstUnfinished = () => (ALL.find((l) => !profile.lessons[l.id]?.done) ?? ALL[0]).id;
+
+// ---------------------------------------------------------------- header and course
+function rank() {
+  const t1 = TIER1.every((l) => profile.lessons[l.id]?.done), t2 = TIER2.filter((l) => profile.lessons[l.id]?.done).length;
+  if (t1 && t2 === TIER2.length) return 'Apprentice, wiring houses';
+  if (t1) return 'Second-year apprentice';
+  return 'First-year apprentice';
+}
+function header() {
+  let cls = 0, ojt = 0;
+  for (const l of ALL) if (profile.lessons[l.id]?.done) { cls += l.hours.class; ojt += l.hours.ojt; }
+  $('#rank').textContent = rank();
+  $('#hours').textContent = `${cls} classroom h · ${ojt} on-the-job h`;
+}
+function course() {
+  const nav = $('#course');
+  nav.innerHTML = TIERS.map((t) => `<div class="tier"><h3>Tier ${t.n} · ${esc(t.name)}</h3>${t.lessons.length ? `<ol>${t.lessons.map((l) => {
+    const p = profile.lessons[l.id], on = lesson?.id === l.id;
+    return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span>' : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : ''}</button></li>`;
+  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with receptacles, 3-way and 4-way switches, GFCI and AFCI, conductor sizing, voltage drop, box fill and load calculations.</p>';
+}
+$('#course').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
+
+// ---------------------------------------------------------------- lessons
+function openLesson(id, step = 0) {
+  lesson = lessonById(id);
+  stats = { wrong: 0, nearMisses: 0 };
+  openStep(Math.min(step, lesson.steps.length - 1));
+}
+function openStep(i) {
+  stepIdx = i;
+  const step = lesson.steps[i];
+  lab = new Lab(step);
+  ui.tool = 'operate'; ui.selected = null;
+  profile.current = { lesson: lesson.id, step: i };
+  const rec = (profile.lessons[lesson.id] ??= { step: 0, done: false });
+  rec.step = Math.max(rec.step, i);
+  persist();
+  $('#l-num').textContent = `Lesson ${lesson.id}`;
+  $('#l-title').textContent = lesson.title;
+  $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}">${k + 1}</button>`).join('');
+  $('#s-title').textContent = step.title;
+  $('#l-body').innerHTML = step.body;
+  const lo = $('#leaves');
+  lo.hidden = !step.leavesOut;
+  lo.querySelector('p').textContent = step.leavesOut ?? '';
+  $('#boardwrap').hidden = !step.board.parts.length;
+  $('#app').classList.toggle('boxview', step.view === 'box');
+  $('#done-card').hidden = true;
+  course(); header(); tools(); controls(); meterPanel(true); refresh();
+  $('#lesson').scrollTop = 0;
+}
+$('#l-steps').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(+b.dataset.step); });
+
+function persist() { try { Save.save(profile); } catch { /* storage full or blocked: progress just isn't kept */ } }
+
+// After any action: draw, report trips, track safety notes, update tasks.
+let seenTrips = 0, seenNotes = 0;
+function refresh(note) {
+  render($('#board'), lab, ui);
+  meterPanel();
+  instruments();
+  tasks();
+  const msgs = [];
+  if (note) msgs.push(note);
+  for (const t of lab.trips.slice(seenTrips)) {
+    if (t.kind === 'breaker') msgs.push(`⚡ Breaker ${lab.part(t.id)?.label ?? t.id} tripped: ${fmt(t.amps, 'A')} on a ${t.rating} A breaker, cleared in ${describeTime(t.t)} (${t.why === 'magnetic' ? 'magnetic, instantaneous' : 'thermal, overload'}). Click it to reset.`);
+    if (t.kind === 'meterFuse') msgs.push(`💥 The meter’s 10 A fuse blew: ${fmt(t.amps, 'A')} through it.`);
+  }
+  seenTrips = lab.trips.length;
+  for (const n of lab.notes.slice(seenNotes)) { msgs.push('⚠ ' + n); stats.nearMisses++; }
+  seenNotes = lab.notes.length;
+  toast(msgs.join('<br>'));
+}
+let toastTimer = 0;
+function toast(html) {
+  const t = $('#toast');
+  if (!html) return;
+  t.innerHTML = html; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 7000);
+}
+
+// ---------------------------------------------------------------- toolbar and board clicks
+function tools() {
+  const step = lab.step, list = [['operate', '✋ Operate', 'Flip switches and breakers, touch, create faults']];
+  if (step.board.removable || step.view === 'box') list.push(['wire', '〰 Wire', step.view === 'box' ? 'Click two ends to splice or land them; click a wire you added to remove it' : 'Click a wire to lift it; click two terminals to add one']);
+  if (step.meter?.length) list.push(['red', '🔴 Red probe', 'Click a terminal for the red (+) probe'], ['black', '⚫ Black probe', 'Click a terminal for the black (COM) probe']);
+  if (step.tools?.includes('tape')) list.push(['tape', '🏷 Tape', 'Click a white conductor’s end to re-identify it as a hot']);
+  if (!list.some(([k]) => k === ui.tool)) ui.tool = 'operate';
+  $('#tools').innerHTML = list.map(([k, txt, tip]) => `<button type="button" class="btn tool ${ui.tool === k ? 'on' : ''}" data-tool="${k}" title="${esc(tip)}" aria-pressed="${ui.tool === k}">${txt}</button>`).join('') + `<span class="hint small muted" id="tool-hint">${esc(list.find(([k]) => k === ui.tool)?.[2] ?? '')}</span>`;
+}
+$('#tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (!b) return; ui.tool = b.dataset.tool; ui.selected = null; tools(); render($('#board'), lab, ui); });
+
+function boardClick(target) {
+  const term = target.closest('[data-term]')?.dataset.term, link = target.closest('[data-link]')?.dataset.link, partId = target.closest('[data-part]')?.dataset.part;
+  const m = lab.board.meter;
+  if (m.mode === 'CLAMP' && (link || partId) && !term) {
+    const id = link ?? partId, p = lab.part(id);
+    if (link || ui.clampable(p)) { lab.clamp(id); refresh(); return; }
+  }
+  if (term && (ui.tool === 'red' || ui.tool === 'black')) {
+    if (m.mode === 'CLAMP') { toast('The clamp meter doesn’t use probes: click a wire run or cable.'); return; }
+    lab.probe(ui.tool, term);
+    if (ui.tool === 'red' && m.mode !== 'NCV' && !m.black) { ui.tool = 'black'; tools(); }
+    refresh(); return;
+  }
+  if (term && ui.tool === 'wire') {
+    if (!ui.selected) { ui.selected = term; render($('#board'), lab, ui); return; }
+    const r = lab.addLink(ui.selected, term);
+    ui.selected = null; refresh(r.note ?? (r.msg ? r.msg : '')); return;
+  }
+  if (term && ui.tool === 'tape') {
+    if (!/\.wht$/.test(term)) { toast('Only a white conductor needs re-identifying.'); return; }
+    lab.tape(term); refresh(); return;
+  }
+  if (link && ui.tool === 'wire') {
+    if (!lab.removeLink(link)) toast('That connection is part of the setup and stays.');
+    refresh(); return;
+  }
+  if (partId && (lab.step.toggles ?? []).includes(partId)) { lab.toggle(partId); refresh(); return; }
+  if (term && ui.tool === 'operate') toast('Pick a tool first: a probe to measure, or Wire to connect.');
+}
+$('#board').addEventListener('click', (e) => boardClick(e.target));
+$('#board').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); boardClick(e.target); } });
+
+function controls() {
+  const el = $('#controls'), list = lab.step.controls ?? [];
+  el.innerHTML = list.map((c, i) => {
+    const first = lab.part([].concat(c.parts)[0]);
+    return `<label>${esc(c.label)} <select data-ctl="${i}">${c.options.map(([v, t]) => `<option value="${i}:${esc(JSON.stringify(v))}" ${first[c.param] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  }).join('');
+  el.hidden = !list.length;
+}
+$('#controls').addEventListener('change', (e) => {
+  const s = e.target.closest('[data-ctl]'); if (!s) return;
+  const c = lab.step.controls[+s.dataset.ctl], v = JSON.parse(s.value.slice(s.value.indexOf(':') + 1));
+  lab.set(c.parts, c.param, v); refresh();
+});
+
+// ---------------------------------------------------------------- meter
+function meterPanel(rebuild = false) {
+  const el = $('#meter'), modes = lab.step.meter ?? [];
+  el.hidden = !modes.length;
+  if (!modes.length) return;
+  if (rebuild || !el.querySelector('.dial')) {
+    el.innerHTML = `<h3>Meter</h3><div class="dial" role="group" aria-label="Meter mode">${modes.map((k) => `<button type="button" class="btn mode" data-mode="${k}" title="${esc(METER[k].name)}">${esc(METER[k].label)}</button>`).join('')}</div>
+      <div class="lcd mono" aria-live="polite"><span id="m-val">—</span></div><p class="small muted" id="m-note"></p>
+      <div class="row"><button type="button" class="btn btn-sm" id="m-lift">Lift probes</button><button type="button" class="btn btn-sm" id="m-fuse" hidden>Replace fuse</button></div>`;
+  }
+  const m = lab.board.meter, r = lab.reading;
+  for (const b of el.querySelectorAll('[data-mode]')) { b.classList.toggle('on', b.dataset.mode === m.mode); b.setAttribute('aria-pressed', b.dataset.mode === m.mode); }
+  $('#m-val').textContent = r.text || '—';
+  $('#m-val').className = r.live ? 'bad' : r.beep ? 'good' : '';
+  $('#m-note').textContent = r.note || `${METER[m.mode].name}${m.mode !== 'CLAMP' && m.mode !== 'NCV' ? ' · red on + · black on COM' : ''}`;
+  $('#m-fuse').hidden = m.fuseOk;
+}
+$('#meter').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode]');
+  if (b) { lab.mode(b.dataset.mode); if (b.dataset.mode === 'CLAMP') toast('Clamp mode: click a wire run or cable to put the jaws around it.'); else if (ui.tool === 'operate') { ui.tool = 'red'; tools(); } refresh(); return; }
+  if (e.target.id === 'm-lift') { lab.probe('red', null); lab.probe('black', null); refresh(); }
+  if (e.target.id === 'm-fuse') { lab.replaceFuse(); refresh(); }
+});
+
+function instruments() {
+  const el = $('#inst'), list = lab.step.instruments ?? [];
+  el.hidden = !list.length;
+  if (!list.length) return;
+  // Predict first: the instruments would show the answer, so they wait until you've committed to a number.
+  if (lab.tasks[lab.task]?.type === 'predict') {
+    el.dataset.for = '';
+    el.innerHTML = '<h3>Instruments</h3><p class="muted small">Hidden while you make a prediction, so they can’t give the answer away. They come back as soon as you answer.</p>';
+    return;
+  }
+  if (el.dataset.for !== list.join() + stepIdx + lesson.id) {
+    el.dataset.for = list.join() + stepIdx + lesson.id;
+    el.innerHTML = list.map((k) => ({
+      scope: '<h3>Oscilloscope</h3><canvas id="i-scope" class="scope" aria-label="Oscilloscope traces"></canvas><p class="small" id="i-scope-t"></p>',
+      phasor: '<h3>Phasors</h3><canvas id="i-phasor" class="phasor" aria-label="Phasor diagram"></canvas><p class="small" id="i-phasor-t"></p>',
+      power: '<h3>Power analyzer</h3><div id="i-power"></div>',
+      shock: '<h3>Through your body</h3><div id="i-shock"></div>',
+    })[k]).join('');
+  }
+  if (list.includes('scope')) Inst.scope($('#i-scope'), $('#i-scope-t'), lab);
+  if (list.includes('phasor')) Inst.phasor($('#i-phasor'), $('#i-phasor-t'), lab);
+  if (list.includes('power')) Inst.power($('#i-power'), lab);
+  if (list.includes('shock')) Inst.shock($('#i-shock'), lab);
+}
+
+// ---------------------------------------------------------------- tasks
+const shuffled = (n, seed) => { const a = [...Array(n).keys()]; let s = seed; for (let i = n - 1; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function tasks() {
+  const el = $('#tasks'), list = lab.tasks;
+  const items = list.map((t, i) => {
+    if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${t.text}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${t.explain}</div>` : ''}</li>`;
+    if (i > lab.task) return `<li class="todo">${t.text}</li>`;
+    let body = '';
+    if (t.type === 'predict') body = `<form class="ans" data-predict><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(t.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>`;
+    if (t.type === 'choice') body = `<div class="choices">${t.options.map((o, k) => `<button type="button" class="btn choice" data-choice="${k}">${esc(o)}</button>`).join('')}</div>`;
+    if (t.type === 'order') {
+      const order = shuffled(t.items.length, lesson.id.length * 31 + stepIdx * 7 + 3);
+      body = `<ol class="ordered">${t.items.slice(0, lab.orderPos).map((it) => `<li>${esc(it.text)}</li>`).join('')}</ol><div class="choices">${order.filter((k) => k >= lab.orderPos).map((k) => `<button type="button" class="btn choice" data-order="${k}">${esc(t.items[k].text)}</button>`).join('')}</div>`;
+    }
+    if (t.type === 'grade') body = `<div class="row"><button type="button" class="btn primary" data-grade>✔ Test it</button></div>${lab.lastGrade ? gradeReport(lab.lastGrade) : ''}`;
+    if (t.type === 'check' && t.hint) body = `<details class="hint"><summary>Hint</summary>${esc(t.hint)}</details>`;
+    return `<li class="now"><span class="arrow">▶</span> ${t.text}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
+  });
+  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? 'Next step →' : 'Finish the lesson →'}</button></div>` : ''}`;
+  el.querySelector('input')?.focus({ preventScroll: true });
+}
+function gradeReport(g) {
+  return `<ul class="grade">${g.results.map((r) => `<li class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✗'} ${esc(r.label)}${r.ref ? ` <span class="ref mono">NEC ${esc(r.ref)}</span>` : ''}${r.detail ? `<div class="small muted">${esc(r.detail)}</div>` : ''}</li>`).join('')}</ul>`;
+}
+$('#tasks').addEventListener('submit', (e) => {
+  if (!e.target.matches('[data-predict]')) return;
+  e.preventDefault();
+  const v = parseFloat(e.target.querySelector('input').value.replace(',', '.'));
+  if (!Number.isFinite(v)) return;
+  const r = lab.answerValue(v);
+  if (!r.ok) stats.wrong++;
+  refresh();
+});
+$('#tasks').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-choice]'), o = e.target.closest('[data-order]');
+  if (c) { if (!lab.answerChoice(+c.dataset.choice).ok) stats.wrong++; refresh(); }
+  if (o) { if (!lab.answerOrder(+o.dataset.order).ok) stats.wrong++; refresh(); }
+  if (e.target.closest('[data-grade]')) { lab.grade(); refresh(); }
+  if (e.target.id === 'b-next') next();
+});
+function next() {
+  if (stepIdx + 1 < lesson.steps.length) { openStep(stepIdx + 1); return; }
+  const rec = profile.lessons[lesson.id];
+  const firstTime = !rec.done;
+  rec.done = true; rec.step = lesson.steps.length; rec.wrong = stats.wrong; rec.nearMisses = stats.nearMisses;
+  persist(); course(); header();
+  const nxt = ALL[ALL.indexOf(lesson) + 1];
+  const codes = (lesson.code ?? []).filter((c) => CODEBOOK[c]);
+  $('#done-card').hidden = false;
+  $('#done-card').innerHTML = `<h3>Lesson ${lesson.id} complete</h3>
+    <p class="stars">★ finished · ${stats.wrong === 0 ? '★' : '☆'} every answer right the first time · ${stats.nearMisses === 0 ? '★' : '☆'} no near misses</p>
+    <p class="small">Logged ${lesson.hours.class} classroom hours and ${lesson.hours.ojt} on-the-job hours${firstTime ? '' : ' (already counted)'}.</p>
+    ${codes.length ? `<p class="small">Added to your code book: ${codes.map((c) => `<span class="ref mono">${esc(c)}</span>`).join(' ')}</p>` : ''}
+    <div class="row">${nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : '<p>That’s everything built so far. More is coming: receptacles, 3-ways, GFCIs and a whole house.</p>'}</div>`;
+  $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('#done-card').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
+
+// ---------------------------------------------------------------- dialogs
+function codebook() {
+  const got = new Set(ALL.filter((l) => profile.lessons[l.id]?.done).flatMap((l) => l.code ?? []));
+  const rows = Object.entries(CODEBOOK).filter(([k]) => got.has(k));
+  $('#cb-list').innerHTML = rows.length ? rows.map(([k, v]) => `<li><span class="ref mono">${esc(k)}</span> <b>${esc(v.title)}</b><div class="small">${esc(v.gist)}</div></li>`).join('') : '<li class="muted">Empty so far. Finish residential lessons to collect the sections they use.</li>';
+  $('#codebook').showModal();
+}
+$('#b-codebook').addEventListener('click', codebook);
+for (const b of document.querySelectorAll('[data-open-about]')) b.addEventListener('click', () => $('#about').showModal());
+for (const b of document.querySelectorAll('[data-open-saves]')) b.addEventListener('click', () => { $('#sv-broken').hidden = !localStorage.getItem(Save.BROKEN_KEY); $('#saves').showModal(); });
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target.matches('[data-close]') || e.target === d) d.close(); });
+$('#sv-export').addEventListener('click', async () => {
+  const blob = await Save.exportBlob(profile);
+  download(blob, `failover-${new Date().toISOString().slice(0, 10)}.failover.gz`);
+});
+$('#sv-import').addEventListener('click', () => $('#sv-file').click());
+$('#sv-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { profile = await Save.importBlob(f); persist(); $('#sv-msg').textContent = 'Imported.'; if (lesson) openLesson(profile.current?.lesson ?? lesson.id, profile.current?.step ?? 0); else title(); }
+  catch (err) { $('#sv-msg').textContent = err.message; }
+});
+$('#sv-broken').addEventListener('click', () => download(new Blob([localStorage.getItem(Save.BROKEN_KEY) ?? '']), 'failover-unloadable-save.json'));
+$('#sv-reset').addEventListener('click', () => {
+  if (!confirm('Erase all your FAILOVER progress in this browser? Export first if you want to keep it.')) return;
+  profile = Save.fresh(); persist(); $('#sv-msg').textContent = 'Progress erased.'; if (lesson) openLesson(ALL[0].id, 0); else title();
+});
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+for (const b of document.querySelectorAll('[data-theme-toggle]')) b.addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('ew:theme', JSON.stringify(t)); } catch { /* fine */ }
+  if (lab) refresh();
+});
+$('#edition').textContent = EDITION;
+$('#b-home').addEventListener('click', (e) => { e.preventDefault(); $('#app').hidden = true; $('#title').hidden = false; title(); });
+window.addEventListener('resize', () => { if (lab) instruments(); });
+title();

@@ -1,0 +1,126 @@
+// lessons.test.js: plays every step of every lesson through with a short script of actions, answering
+// predictions with their worked answers, and checks the step finishes. This proves each task is reachable and
+// that the numbers a task expects agree with what the circuit actually does. Then the wiring grader is
+// checked against known-good and known-bad wiring.
+import { Lab } from '../engine/lab.js';
+import { TIER1 } from '../content/tier1.js';
+import { TIER2 } from '../content/tier2.js';
+import { gradeBox } from '../engine/grade.js';
+
+function links(list) { return list.map(([a, b]) => ({ link: [a, b] })); }
+// Job 1, power at the switch.
+const GOOD1 = [['C1.B.blk', 'S.T1'], ['C2.A.blk', 'S.T2'], ['C1.B.wht', 'C2.A.wht'], ['C1.B.gnd', 'C2.A.gnd'], ['C2.A.gnd', 'S.G'], ['C2.B.blk', 'LH.hot'], ['C2.B.wht', 'LH.neu'], ['C2.B.gnd', 'LH.G']];
+// Job 2, power at the light with a 14/3 switch loop.
+const GOOD2 = [['C1.B.blk', 'C2.A.blk'], ['C2.A.red', 'LH.hot'], ['C1.B.wht', 'C2.A.wht'], ['C1.B.wht', 'LH.neu'], ['C1.B.gnd', 'C2.A.gnd'], ['C1.B.gnd', 'LH.G'], ['C2.B.blk', 'S.T1'], ['C2.B.red', 'S.T2'], ['C2.B.gnd', 'S.G']];
+// Job 3, the old 14/2 switch loop: white is the supply to the switch, black the switched return.
+const GOOD3 = [['C1.B.blk', 'C2.A.wht'], ['C2.A.blk', 'LH.hot'], ['C1.B.wht', 'LH.neu'], ['C1.B.gnd', 'C2.A.gnd'], ['C1.B.gnd', 'LH.G'], ['C2.B.wht', 'S.T1'], ['C2.B.blk', 'S.T2'], ['C2.B.gnd', 'S.G']];
+
+const P = (r, b) => ({ probe: [r, b] });
+const SCRIPTS = {
+  '1.1#0': [{ toggle: 'S' }],
+  '1.1#1': [{ mode: 'VDC' }, { toggle: 'S' }, P('LP.a', 'LP.b'), { toggle: 'S' }, P('S.a', 'S.b')],
+  '1.1#2': [{ toggle: 'S' }, { mode: 'A' }, { rm: ['S.b', 'LP.a'] }, P('S.b', 'LP.a'), { link: ['S.b', 'LP.a'] }, { rm: ['LP.b', 'B.-'] }, P('LP.b', 'B.-')],
+  '1.2#0': [{ mode: 'VDC' }, P('R2.a', 'R2.b'), { set: [['R1', 'R2'], 'r', 1000] }],
+  '1.2#1': [{ toggle: 'S' }, { mode: 'OHM' }, P('R.a', 'R.b'), P('LP.a', 'LP.b')],
+  '1.2#2': [P('B.+', 'B.-'), { fuse: true }],
+  '1.3#0': [{ mode: 'A' }, { rm: ['B.+', 'R.a'] }, P('B.+', 'R.a'), { set: ['R', 'r', 1000] }],
+  '1.3#1': [],
+  '1.3#2': [{ mode: 'OHM' }, P('WR.a', 'WR.b'), { set: ['WR', 'gauge', '12'] }],
+  '1.4#0': [{ mode: 'A' }, { rm: ['B.+', 'LP.a'] }, P('B.+', 'LP.a')],
+  '1.4#1': [P('LA.a', 'LA.b')],
+  '1.4#2': [P('HT.a', 'HT.b')],
+  '1.5#0': [P('R1.a', 'R1.b'), P('R2.a', 'R2.b'), P('R3.a', 'R3.b')],
+  '1.5#1': [{ mode: 'A' }, { rm: ['B.+', 'T1.a'] }, P('B.+', 'T1.a')],
+  '1.5#2': [{ toggle: 'SA' }],
+  '1.6#0': [{ mode: 'VDC' }, P('X.a', 'Y.a'), { mode: 'A' }, { rm: ['R2.b', 'B2.+'] }, P('R2.b', 'B2.+')],
+  '1.7#0': [{ mode: 'VAC' }, P('V.L', 'V.N')],
+  '1.7#1': [{ set: ['Z', 'which', 'L'] }, { set: ['Z', 'which', 'C'] }],
+  '1.8#0': [{ mode: 'VAC' }, P('R.a', 'R.b'), P('LX.a', 'LX.b')],
+  '1.8#1': [{ set: ['CP', 'c', 150e-6] }],
+  '1.9#0': [{ mode: 'VAC' }, P('T.s1', 'T.s2'), { mode: 'A' }, { rm: ['V.L', 'T.p1'] }, P('V.L', 'T.p1')],
+  '1.9#1': [{ mode: 'OHM' }, P('T.p1', 'T.p2'), P('T.p1', 'T.s1')],
+  '1.9#2': [{ mode: 'VAC' }, P('L1.a', 'N.a'), P('L2.a', 'N.a'), P('L1.a', 'L2.a')],
+  '2.1#0': [{ toggle: 'P' }, { set: ['P', 'body', 100000] }],
+  '2.1#1': [],
+  '2.1#2': [{ mode: 'VAC' }, P('PU.L', 'PU.N'), P('KH.a', 'KN.a'), { toggle: 'CB14' }, P('PU.L', 'PU.N'), P('KH.a', 'KN.a'), P('KH.a', 'KG.a'), P('PU.L', 'PU.N')],
+  '2.2#0': [{ mode: 'VAC' }, P('L1B.t2', 'NB.t2'), P('L2B.t2', 'NB.t2'), P('L1B.t2', 'L2B.t2'), { mode: 'CLAMP' }, { clamp: 'SN' }],
+  '2.3#0': [{ toggle: 'TO' }],
+  '2.3#1': [{ toggle: 'TO' }, { mode: 'VAC' }, P('CASE.a', 'E.e'), { toggle: 'P' }],
+  '2.3#2': [{ toggle: 'TO' }, { mode: 'VAC' }, P('CASE.a', 'E.e')],
+  '2.3#3': [{ toggle: 'TO' }, { mode: 'VAC' }, P('CASE.a', 'E.e'), { toggle: 'MBJ' }],
+  '2.3#4': [{ mode: 'CLAMP' }, { clamp: 'BG' }, { toggle: 'BN' }, { toggle: 'BG' }, { mode: 'VAC' }, P('CASE.a', 'E.e')],
+  '2.4#0': [{ toggle: 'RN' }, { mode: 'VAC' }, P('LA.a', 'LA.b')],
+  '2.4#1': [{ mode: 'CLAMP' }, { clamp: 'RN' }, { toggle: 'SEL' }],
+  '2.5#0': [...links(GOOD1), { grade: true }, { toggle: 'S' }],
+  '2.5#1': [...links(GOOD2), { grade: true }, { toggle: 'S' }],
+  '2.5#2': [...links(GOOD3), { tape: 'C2.A.wht' }, { tape: 'C2.B.wht' }, { grade: true }, { toggle: 'S' }],
+};
+function autoAnswer(lab) {
+  for (let guard = 0; guard < 50 && !lab.done; guard++) {
+    const t = lab.tasks[lab.task];
+    if (t.type === 'predict') lab.answerValue(typeof t.answer === 'function' ? t.answer(lab.ctx()) : t.answer);
+    else if (t.type === 'choice') lab.answerChoice(t.correct);
+    else if (t.type === 'order') t.items.forEach((_, i) => lab.answerOrder(i));
+    else return;
+  }
+}
+function act(lab, a) {
+  if (a.toggle) lab.toggle(a.toggle);
+  if (a.mode) lab.mode(a.mode);
+  if (a.probe) { lab.probe('red', a.probe[0]); lab.probe('black', a.probe[1]); }
+  if (a.set) lab.set(a.set[0], a.set[1], a.set[2]);
+  if (a.rm) { const l = lab.board.links.find((x) => (x.a === a.rm[0] && x.b === a.rm[1]) || (x.a === a.rm[1] && x.b === a.rm[0])); if (!l) throw new Error('no link ' + a.rm); if (!lab.removeLink(l.id)) throw new Error('link is fixed ' + a.rm); }
+  if (a.link) lab.addLink(a.link[0], a.link[1]);
+  if (a.clamp) lab.clamp(a.clamp);
+  if (a.fuse) lab.replaceFuse();
+  if (a.tape) lab.tape(a.tape);
+  if (a.grade) { const g = lab.grade(); if (!g.pass) throw new Error('grader failed: ' + g.results.filter((r) => !r.ok).map((r) => r.label + ': ' + r.detail).join(' | ')); }
+}
+
+export function register(T, { ok, setGroup }) {
+  setGroup('Lessons played through');
+  for (const lesson of [...TIER1, ...TIER2]) {
+    lesson.steps.forEach((step, i) => {
+      const key = `${lesson.id}#${i}`;
+      T(`${lesson.id} ${lesson.title} · step ${i + 1}: ${step.title}`, () => {
+        const script = SCRIPTS[key];
+        ok(script, 'no script for ' + key);
+        const lab = new Lab(step);
+        autoAnswer(lab);
+        for (const a of script) { act(lab, a); autoAnswer(lab); }
+        ok(lab.done, `stuck on task ${lab.task + 1}: “${lab.tasks[lab.task]?.text}” (reading ${lab.reading.text}; ${lab.feedback ?? ''})`);
+        ok(lab.wrong === 0, 'a worked answer was marked wrong');
+      });
+    });
+  }
+
+  setGroup('Wiring grader');
+  const job = (n) => TIER2.find((l) => l.id === '2.5').steps[n];
+  const wire = (n, list, taped = []) => { const lab = new Lab(job(n)); for (const [a, b] of list) lab.addLink(a, b); lab.board.taped = taped; return gradeBox(lab.board, job(n).grade); };
+  const fails = (g, label) => { ok(!g.pass, 'should fail'); ok(g.results.some((r) => !r.ok && r.label.includes(label)), `expected a failure mentioning “${label}”, got: ${g.results.filter((r) => !r.ok).map((r) => r.label).join(' | ')}`); };
+  T('known-good wiring passes all three jobs', () => {
+    ok(wire(0, GOOD1).pass, 'job 1'); ok(wire(1, GOOD2).pass, 'job 2'); ok(wire(2, GOOD3, ['C2.A.wht', 'C2.B.wht']).pass, 'job 3');
+  });
+  T('another correct arrangement passes too (grounds daisy-chained differently)', () => {
+    const alt = GOOD1.filter(([a, b]) => !(a === 'C2.A.gnd' && b === 'S.G')).concat([['C1.B.gnd', 'S.G']]);
+    ok(wire(0, alt).pass, 'alternate grounding');
+  });
+  T('switching the neutral fails', () => fails(wire(0, [['C1.B.wht', 'S.T1'], ['C2.A.wht', 'S.T2'], ['C1.B.blk', 'C2.A.blk'], ['C1.B.gnd', 'C2.A.gnd'], ['C2.A.gnd', 'S.G'], ['C2.B.blk', 'LH.hot'], ['C2.B.wht', 'LH.neu'], ['C2.B.gnd', 'LH.G']]), 'neutral'));
+  T('reversed polarity at the lamp fails (live shell)', () => fails(wire(0, GOOD1.map(([a, b]) => (a === 'C2.B.blk' ? [a, 'LH.neu'] : a === 'C2.B.wht' ? [a, 'LH.hot'] : [a, b]))), 'shell'));
+  T('an ungrounded switch fails', () => fails(wire(0, GOOD1.filter(([, b]) => b !== 'S.G')), 'S is grounded'));
+  T('a hot-to-neutral short trips the breaker and fails', () => fails(wire(0, [...GOOD1, ['C1.B.blk', 'C1.B.wht']]), 'trips'));
+  T('a neutral tied to ground downstream fails (current on the EGC)', () => fails(wire(0, [...GOOD1, ['C2.B.wht', 'C2.B.gnd']]), 'grounding conductor'));
+  T('the old switch loop without tape fails 200.7(C)', () => fails(wire(2, GOOD3), 're-identified'));
+  T('using the white as the switched return fails 200.7(C)(1)', () => {
+    const bad = [['C1.B.blk', 'C2.A.blk'], ['C2.A.wht', 'LH.hot'], ['C1.B.wht', 'LH.neu'], ['C1.B.gnd', 'C2.A.gnd'], ['C1.B.gnd', 'LH.G'], ['C2.B.blk', 'S.T1'], ['C2.B.wht', 'S.T2'], ['C2.B.gnd', 'S.G']];
+    fails(wire(2, bad, ['C2.A.wht', 'C2.B.wht']), 'switched return');
+  });
+  T('the 14/3 job without the neutral reaching the switch box fails 404.2(C)', () => fails(wire(1, GOOD2.filter(([a, b]) => !(a === 'C1.B.wht' && b === 'C2.A.wht'))), 'neutral is available'));
+  T('a second conductor on a screw is spliced with a pigtail instead', () => {
+    const lab = new Lab(job(0));
+    lab.addLink('C1.B.blk', 'S.T1');
+    const r = lab.addLink('C2.A.blk', 'S.T1');
+    ok(r.note?.includes('pigtail'), 'pigtail note');
+    ok(lab.board.links.filter((l) => l.a === 'S.T1' || l.b === 'S.T1').length === 1, 'still one conductor on the screw');
+  });
+}

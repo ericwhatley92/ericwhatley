@@ -1,0 +1,28 @@
+{
+ "format": "failover-profile",
+ "version": 1,
+ "createdAt": "2026-12-26T12:00:00.000Z",
+ "lessons": {
+  "1.1": {
+   "step": 3,
+   "done": true,
+   "wrong": 0,
+   "nearMisses": 0
+  },
+  "1.2": {
+   "step": 3,
+   "done": true,
+   "wrong": 2,
+   "nearMisses": 1
+  },
+  "1.3": {
+   "step": 1,
+   "done": false
+  }
+ },
+ "current": {
+  "lesson": "1.3",
+  "step": 1
+ },
+ "settings": {}
+}

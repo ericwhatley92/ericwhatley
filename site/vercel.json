@@ -37,6 +37,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/failover",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/recursion",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },

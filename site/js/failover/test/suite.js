@@ -1,0 +1,269 @@
+// suite.js: the test suites. Each test throws on failure. Expected values are worked by hand in the comments.
+import { solve } from '../engine/mna.js';
+import { C, abs, argDeg, polar, add, sub } from '../engine/complex.js';
+import { simulate, read, ohms } from '../engine/board.js';
+import { breakerTrip } from '../engine/protect.js';
+import { CU_OHMS_PER_KFT, CU_AMPACITY } from '../content/reference.js';
+import { register as lessonTests } from './lessons.test.js';
+import * as Save from '../engine/save.js';
+
+const tests = [];
+let group = 'Solver';
+const T = (name, fn) => tests.push({ group, name, fn });
+const near = (got, want, tol, what = '') => {
+  const ok = Math.abs(want) < 1e-12 ? Math.abs(got) <= tol : Math.abs(got - want) <= tol * Math.max(1, Math.abs(want));
+  if (!ok) throw new Error(`${what} expected ${want}, got ${got} (tol ${tol})`);
+};
+const nearRel = (got, want, rel, what = '') => { if (Math.abs(got - want) > rel * Math.abs(want)) throw new Error(`${what} expected ${want}, got ${got} (±${rel * 100}%)`); };
+const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
+const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const W60 = 2 * Math.PI * 60;
+
+// ---------------------------------------------------------------- solver
+T('voltage divider: 12 V across 1 kΩ + 1 kΩ gives 6 V', () => {
+  const s = solve([{ type: 'V', a: 'p', b: '0', v: 12 }, { type: 'R', a: 'p', b: 'm', r: 1000 }, { type: 'R', a: 'm', b: '0', r: 1000 }]);
+  near(s.v('m').re, 6, 1e-8);
+});
+T('a battery’s internal resistance: 12 V, 0.5 Ω, 5.5 Ω load gives 11 V and 2 A', () => {
+  const s = solve([{ type: 'V', a: 'p', b: '0', v: 12, z: 0.5, id: 'B' }, { type: 'R', a: 'p', b: '0', r: 5.5, id: 'L' }]);
+  near(s.v('p').re, 11, 1e-8); near(s.current('L').re, 2, 1e-8); near(s.current('B').re, -2, 1e-8, 'source current a→b is negative (it delivers)');
+});
+T('Norton and ideal sources agree', () => {
+  const a = solve([{ type: 'V', a: 'p', b: '0', v: 9, z: 2 }, { type: 'R', a: 'p', b: '0', r: 7 }]);
+  const b = solve([{ type: 'V', a: 'q', b: '0', v: 9 }, { type: 'R', a: 'q', b: 'p', r: 2 }, { type: 'R', a: 'p', b: '0', r: 7 }]);
+  near(a.v('p').re, b.v('p').re, 1e-8); near(a.v('p').re, 7, 1e-8);
+});
+T('Wheatstone bridge balanced (100/200 = 150/300) reads 0 V', () => {
+  const s = solve([{ type: 'V', a: 't', b: '0', v: 10 }, { type: 'R', a: 't', b: 'l', r: 100 }, { type: 'R', a: 'l', b: '0', r: 200 }, { type: 'R', a: 't', b: 'r', r: 150 }, { type: 'R', a: 'r', b: '0', r: 300 }, { type: 'R', a: 'l', b: 'r', r: 50 }]);
+  near(abs(s.vab('l', 'r')), 0, 1e-8);
+});
+T('Kirchhoff lesson network: Vx = 972/116 = 8.379 V', () => {
+  // (12 − Vx)/100 + (6 − Vx)/220 = Vx/330  →  ×6600: 66(12 − Vx) + 30(6 − Vx) = 20 Vx  →  Vx = 972/116
+  const s = solve([{ type: 'V', a: 'a', b: '0', v: 12 }, { type: 'V', a: 'b', b: '0', v: 6 }, { type: 'R', a: 'a', b: 'x', r: 100 }, { type: 'R', a: 'b', b: 'x', r: 220 }, { type: 'R', a: 'x', b: '0', r: 330 }]);
+  near(s.v('x').re, 972 / 116, 1e-8);
+});
+T('current source: 2 mA into 4.7 kΩ gives 9.4 V', () => {
+  const s = solve([{ type: 'I', a: '0', b: 'n', i: 0.002 }, { type: 'R', a: 'n', b: '0', r: 4700 }]);
+  near(s.v('n').re, 9.4, 1e-8);
+});
+T('Thevenin: open-circuit voltage ÷ short-circuit current = R_th', () => {
+  // 10 V, 1 kΩ to node, 1 kΩ node to ground: Vth = 5 V, Rth = 500 Ω, Isc = 10 mA
+  const base = [{ type: 'V', a: 's', b: '0', v: 10 }, { type: 'R', a: 's', b: 'n', r: 1000 }, { type: 'R', a: 'n', b: '0', r: 1000 }];
+  const voc = solve(base).v('n').re, isc = solve([...base, { type: 'R', a: 'n', b: '0', r: 1e-9, id: 'sc' }]).current('sc').re;
+  near(voc / isc, 500, 1e-6);
+});
+T('series RLC at resonance: |Z| = R and current is in phase', () => {
+  const L = 0.1, Cap = 1 / (W60 * W60 * L);
+  const s = solve([{ type: 'V', a: 'a', b: '0', v: 120, id: 'V' }, { type: 'R', a: 'a', b: 'b', r: 50, id: 'R' }, { type: 'L', a: 'b', b: 'c', l: L }, { type: 'C', a: 'c', b: '0', c: Cap }], { omega: W60 });
+  const i = s.current('R'); near(abs(i), 120 / 50, 1e-8); near(argDeg(i), 0, 1e-6);
+});
+T('inductor: X_L = 2πfL and current lags voltage by 90°', () => {
+  const L = 0.3183; // X_L = 377·0.3183 = 120.0 Ω
+  const s = solve([{ type: 'V', a: 'a', b: '0', v: 120 }, { type: 'L', a: 'a', b: '0', l: L, id: 'L' }], { omega: W60 });
+  near(abs(s.current('L')), 120 / (W60 * L), 1e-8); near(argDeg(s.current('L')), -90, 1e-8);
+});
+T('capacitor: current leads voltage by 90°; open at DC', () => {
+  const s = solve([{ type: 'V', a: 'a', b: '0', v: 120 }, { type: 'C', a: 'a', b: '0', c: 22e-6, id: 'C' }], { omega: W60 });
+  near(abs(s.current('C')), 120 * W60 * 22e-6, 1e-8); near(argDeg(s.current('C')), 90, 1e-8);
+  const d = solve([{ type: 'V', a: 'a', b: '0', v: 12, z: 1 }, { type: 'C', a: 'a', b: '0', c: 22e-6, id: 'C' }]);
+  near(abs(d.current('C')), 0, 1e-15); near(d.v('a').re, 12, 1e-8);
+});
+T('series RL lesson: 100 Ω + 0.2 H at 60 Hz, |Z| = 125.2 Ω, angle 37.0°', () => {
+  const s = solve([{ type: 'V', a: 'a', b: '0', v: 120, id: 'V' }, { type: 'R', a: 'a', b: 'm', r: 100, id: 'R' }, { type: 'L', a: 'm', b: '0', l: 0.2, id: 'L' }], { omega: W60 });
+  const z = Math.hypot(100, W60 * 0.2); near(z, 125.18, 1e-3);
+  near(abs(s.current('R')), 120 / z, 1e-8);
+  near(abs(s.vab('a', 'm')) ** 2 + abs(s.v('m')) ** 2, 120 * 120, 1e-8, 'V_R and V_L add as phasors');
+});
+T('ideal transformer 10:1: 120 V → 12 V; 1 A secondary is 0.1 A primary', () => {
+  const s = solve([{ type: 'V', a: 'p', b: '0', v: 120, id: 'V' }, { type: 'X', a: 'p', b: '0', c: 's', d: 'sr', n: 10, id: 'X' }, { type: 'R', a: 's', b: 'sr', r: 12, id: 'R' }], { omega: W60 });
+  near(abs(s.vab('s', 'sr')), 12, 1e-8); near(abs(s.current('R')), 1, 1e-8); near(abs(s.current('X')), 0.1, 1e-8);
+});
+T('three-phase wye: 120 V phases at 0°, −120°, +120° give 207.8 V line to line', () => {
+  const s = solve([{ type: 'V', a: 'A', b: '0', v: polar(120, 0) }, { type: 'V', a: 'B', b: '0', v: polar(120, -120) }, { type: 'V', a: 'C', b: '0', v: polar(120, 120) }]);
+  near(abs(s.vab('A', 'B')), 120 * Math.sqrt(3), 1e-8); near(abs(s.vab('B', 'C')), 120 * Math.sqrt(3), 1e-8);
+});
+T('balanced wye load: neutral current is zero', () => {
+  const els = [];
+  [0, -120, 120].forEach((d, i) => { els.push({ type: 'V', a: 'P' + i, b: '0', v: polar(120, d) }, { type: 'R', a: 'P' + i, b: 'n', r: 12 }); });
+  els.push({ type: 'R', a: 'n', b: '0', r: 0.01, id: 'N' });
+  near(abs(solve(els).current('N')), 0, 1e-8);
+});
+T('a floating island (battery with no path to earth) still solves', () => {
+  const s = solve([{ type: 'V', a: 'p', b: 'q', v: 9, z: 1 }, { type: 'R', a: 'p', b: 'q', r: 8 }]);
+  ok(s.ok, 'solved'); near(s.vab('p', 'q').re, 8, 1e-8);
+});
+T('a node connected to nothing reads 0 V and does not break the solve', () => {
+  const s = solve([{ type: 'V', a: 'p', b: '0', v: 9 }, { type: 'R', a: 'p', b: '0', r: 8 }, { type: 'R', a: 'x', b: 'y', r: 100 }]);
+  ok(s.ok, 'solved'); near(abs(s.v('x')), 0, 1e-8);
+});
+T('random circuits: KCL holds at every node (100 circuits)', () => {
+  for (let k = 0; k < 100; k++) {
+    const r = rng(1000 + k), els = randomCircuit(r), omega = r() < 0.5 ? 0 : W60, s = solve(els, { omega });
+    const sum = new Map(); let maxI = 0;
+    for (const e of s.elements) {
+      if (e.type === 'X') {
+        const ip = s.currentOf(e), is = { re: -e.n * ip.re, im: -e.n * ip.im };
+        for (const [n, i, sg] of [[e.a, ip, 1], [e.b, ip, -1], [e.c, is, 1], [e.d, is, -1]]) { const c = sum.get(n) ?? C(0); sum.set(n, add(c, { re: sg * i.re, im: sg * i.im })); }
+        continue;
+      }
+      const i = s.currentOf(e); maxI = Math.max(maxI, abs(i));
+      sum.set(e.a, add(sum.get(e.a) ?? C(0), i)); sum.set(e.b, sub(sum.get(e.b) ?? C(0), i));
+    }
+    for (const [n, i] of sum) if (n !== '0') ok(abs(i) <= 1e-7 * Math.max(1, maxI) + 1e-9, `circuit ${k}, node ${n}: currents sum to ${abs(i)}`);
+  }
+});
+T('random circuits: complex power is conserved (Tellegen’s theorem, 100 circuits)', () => {
+  for (let k = 0; k < 100; k++) {
+    const r = rng(5000 + k), els = randomCircuit(r), omega = r() < 0.5 ? 0 : W60, s = solve(els, { omega });
+    let tot = C(0), scale = 0;
+    for (const e of s.elements) { const p = s.powerOf(e); tot = add(tot, p); scale = Math.max(scale, abs(p)); }
+    ok(abs(tot) <= 1e-7 * Math.max(1, scale), `circuit ${k}: net power ${abs(tot)} of ${scale}`);
+  }
+});
+function randomCircuit(r) {
+  const n = 3 + Math.floor(r() * 5), nodes = ['0', ...Array.from({ length: n }, (_, i) => 'n' + i)], els = [];
+  const pick = () => nodes[Math.floor(r() * nodes.length)];
+  for (let i = 1; i < nodes.length; i++) els.push({ type: 'R', a: nodes[i], b: nodes[Math.floor(r() * i)], r: 1 + r() * 1000 });
+  for (let i = 0; i < n + 2; i++) {
+    let a = pick(), b = pick(); if (a === b) continue;
+    const t = r();
+    if (t < 0.4) els.push({ type: 'R', a, b, r: 0.5 + r() * 2000 });
+    else if (t < 0.55) els.push({ type: 'L', a, b, l: 0.001 + r() * 0.5 });
+    else if (t < 0.7) els.push({ type: 'C', a, b, c: 1e-6 + r() * 1e-4 });
+    else if (t < 0.85) els.push({ type: 'V', a, b, v: polar(1 + r() * 200, r() * 360), z: 0.1 + r() * 5 });
+    else els.push({ type: 'I', a, b, i: polar(r() * 0.5, r() * 360) });
+  }
+  if (r() < 0.3) els.push({ type: 'X', a: 'n0', b: '0', c: 'x1', d: 'x2', n: 0.5 + r() * 10 }, { type: 'R', a: 'x1', b: 'x2', r: 1 + r() * 100 }, { type: 'R', a: 'x2', b: '0', r: 1e3 });
+  els.push({ type: 'V', a: 'n0', b: '0', v: polar(120, 0), z: 0.5 });
+  return els;
+}
+
+// ---------------------------------------------------------------- meter and protection
+group = 'Meter and protection';
+const bench = (parts, links, meter = {}, omega = 0) => ({ omega, parts, links: links.map(([a, b], i) => ({ id: 'w' + i, a, b })), meter: { mode: 'VDC', red: null, black: null, fuseOk: true, ...meter } });
+const divider = (r, meter) => bench([
+  { id: 'B', kind: 'battery', v: 12, rs: 0.02 }, { id: 'R1', kind: 'resistor', r }, { id: 'R2', kind: 'resistor', r },
+], [['B.+', 'R1.a'], ['R1.b', 'R2.a'], ['R2.b', 'B.-']], meter);
+T('a 10 MΩ voltmeter loads a 1 MΩ divider: reads 5.71 V, not 6 V', () => {
+  // 1 MΩ ∥ 10 MΩ = 0.9091 MΩ; 12 · 0.9091/1.9091 = 5.714 V
+  const b = divider(1e6, { red: 'R2.a', black: 'R2.b' }); const r = read(b, simulate(b).sol);
+  near(r.value, 12 * (1e6 * 1e7 / 1.1e7) / (1e6 + 1e6 * 1e7 / 1.1e7), 1e-5); // the battery and contacts add a few µV
+});
+T('the same meter barely loads a 1 kΩ divider: reads 6.00 V', () => {
+  const b = divider(1000, { red: 'R2.a', black: 'R2.b' }); near(read(b, simulate(b).sol).value, 6, 1e-3);
+});
+T('ohmmeter on a dead resistor reads its value; on a live one it refuses', () => {
+  const parts = [{ id: 'B', kind: 'battery', v: 12, rs: 0.02 }, { id: 'S', kind: 'switch', closed: false }, { id: 'R', kind: 'resistor', r: 100 }];
+  const links = [['B.+', 'S.a'], ['S.b', 'R.a'], ['R.b', 'B.-']];
+  const dead = bench(parts, links, { mode: 'OHM', red: 'R.a', black: 'R.b' });
+  near(read(dead, simulate(dead).sol).value, 100, 1e-6);
+  const live = bench(parts.map((p) => (p.id === 'S' ? { ...p, closed: true } : p)), links, { mode: 'OHM', red: 'R.a', black: 'R.b' });
+  ok(read(live, simulate(live).sol).live, 'flags a live circuit');
+});
+T('ohmmeter across an open switch reads OL', () => {
+  const b = bench([{ id: 'S', kind: 'switch', closed: false }], [], { mode: 'OHM', red: 'S.a', black: 'S.b' });
+  ok(read(b, simulate(b).sol).ol, 'OL');
+});
+T('a 60 W lamp measures about 18 Ω cold, 240 Ω hot', () => {
+  const b = bench([{ id: 'L', kind: 'lamp', w: 60, vr: 120 }], [], { mode: 'OHM', red: 'L.a', black: 'L.b' });
+  near(read(b, simulate(b).sol).value, 240 / 13, 1e-6);
+});
+T('amps mode across a 12 V battery blows the meter fuse (≈100 A)', () => {
+  const b = bench([{ id: 'B', kind: 'battery', v: 12, rs: 0.02 }], [], { mode: 'A', red: 'B.+', black: 'B.-' });
+  const { trips } = simulate(b);
+  ok(trips[0]?.kind === 'meterFuse', 'fuse blew'); near(trips[0].amps, 12 / 0.12, 1e-6); ok(!b.meter.fuseOk, 'fuse state');
+});
+T('amps mode in series reads the loop current', () => {
+  const b = bench([{ id: 'B', kind: 'battery', v: 12, rs: 0.02 }, { id: 'L', kind: 'lamp', w: 6, vr: 12 }], [['B.+', 'L.a']], { mode: 'A', red: 'L.b', black: 'B.-' });
+  near(read(b, simulate(b).sol).value, 12 / (24 + 0.02 + 0.1 + 0.005), 1e-8);
+});
+T('voltage across an open switch is the full source voltage', () => {
+  const b = bench([{ id: 'B', kind: 'battery', v: 12, rs: 0.02 }, { id: 'S', kind: 'switch', closed: false }, { id: 'L', kind: 'lamp', w: 6, vr: 12 }],
+    [['B.+', 'S.a'], ['S.b', 'L.a'], ['L.b', 'B.-']], { red: 'S.a', black: 'S.b' });
+  near(read(b, simulate(b).sol).value, 12, 1e-4);
+});
+T('breaker curve: no trip at 100%, about 3.7 min at 135%, 60 s at 200%, one cycle at 10×', () => {
+  ok(breakerTrip(20, 20) === null, '100%'); near(breakerTrip(27, 20).t, 180 / (1.35 ** 2 - 1), 1e-8);
+  ok(breakerTrip(27, 20).t < 3600, 'UL 489: within an hour at 135%'); ok(breakerTrip(40, 20).t <= 120, 'UL 489: within 2 min at 200%');
+  ok(breakerTrip(200, 20).why === 'magnetic', 'magnetic');
+});
+T('clamp around both conductors of a cable reads the net (≈0) current', () => {
+  const b = { omega: W60, parts: [
+    { id: 'P', kind: 'panel', rating: 15, x: 0, y: 0 },
+    { id: 'C', kind: 'cable', gauge: '14', len: 50, cond: ['blk', 'wht', 'gnd'], A: { x: 0, y: 0 }, B: { x: 0, y: 0 } },
+    { id: 'H', kind: 'heater', w: 1200, vr: 120 },
+  ], links: [{ id: 'a', a: 'P.L', b: 'C.A.blk' }, { id: 'b', a: 'P.N', b: 'C.A.wht' }, { id: 'c', a: 'C.B.blk', b: 'H.a' }, { id: 'd', a: 'C.B.wht', b: 'H.b' }],
+  meter: { mode: 'CLAMP', clamp: 'C', fuseOk: true } };
+  const s = simulate(b).sol; ok(read(b, s).value < 1e-6, 'net current ≈ 0'); ok(abs(s.current('C:blk')) > 9, 'but 10 A flows');
+});
+
+// ---------------------------------------------------------------- reference tables
+group = 'Reference tables';
+T('copper resistance falls by about half every 3 gauges (area doubles)', () => {
+  near(CU_OHMS_PER_KFT['14'] / CU_OHMS_PER_KFT['8'], 4, 0.03); near(CU_OHMS_PER_KFT['12'] / CU_OHMS_PER_KFT['6'], 4, 0.03);
+});
+T('Chapter 9 Table 8 resistances match a second, hand-typed copy', () => {
+  const second = { '14': 3.07, '12': 1.93, '10': 1.21, '8': 0.778, '6': 0.491, '4': 0.308, '3': 0.245, '2': 0.194, '1': 0.154, '1/0': 0.122, '2/0': 0.0967, '3/0': 0.0766, '4/0': 0.0608 };
+  for (const k in second) near(CU_OHMS_PER_KFT[k], second[k], 0, k);
+});
+T('Table 310.16 copper ampacities match a second, hand-typed copy and rise with temperature rating', () => {
+  const second = { '14': [15, 20, 25], '12': [20, 25, 30], '10': [30, 35, 40], '8': [40, 50, 55], '6': [55, 65, 75], '4': [70, 85, 95], '3': [85, 100, 115], '2': [95, 115, 130], '1': [110, 130, 145], '1/0': [125, 150, 170], '2/0': [145, 175, 195], '3/0': [165, 200, 225], '4/0': [195, 230, 260] };
+  for (const k in second) { ok(JSON.stringify(CU_AMPACITY[k]) === JSON.stringify(second[k]), k); ok(second[k][0] < second[k][1] && second[k][1] < second[k][2], k + ' order'); }
+});
+T('Table 8 copper agrees with resistivity: 12 AWG (6530 cmil) at 75 °C ≈ 1.98 Ω/kft stranded, 1.93 solid', () => {
+  // ρ(20 °C) = 10.37 Ω·cmil/ft; at 75 °C × (1 + 0.00393·55) = 12.61 Ω·cmil/ft; 12.61 / 6530 cmil × 1000 = 1.93 Ω/kft
+  near((10.37 * (1 + 0.00393 * 55)) / 6530 * 1000, CU_OHMS_PER_KFT['12'], 0.01);
+});
+
+lessonTests(T, { ok, setGroup: (g) => { group = g; } });
+
+// ---------------------------------------------------------------- saves
+group = 'Saves';
+const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+T('a fresh profile validates and round-trips through storage', () => {
+  const st = memStore(), p = Save.fresh('2026-12-26T00:00:00.000Z');
+  p.lessons['1.1'] = { step: 3, done: true, wrong: 0, nearMisses: 0 };
+  Save.save(p, st); const { profile, broken } = Save.load(st);
+  ok(!broken, 'loads'); ok(profile.lessons['1.1'].done, 'progress kept');
+});
+T('every recorded fixture (v1) still loads', async () => {
+  for (const f of ['profile-v1.json']) {
+    const raw = await (await fetch(new URL('./fixtures/' + f, import.meta.url), { cache: 'no-store' })).text();
+    const st = memStore(); st.setItem(Save.KEY, raw);
+    const { profile, broken, error } = Save.load(st);
+    ok(!broken, f + ': ' + error); ok(profile.version === Save.VERSION, 'migrated to current');
+  }
+});
+T('export then import gives back the same profile (gzip + SHA-256)', async () => {
+  const p = Save.fresh('2026-12-26T00:00:00.000Z'); p.lessons['2.3'] = { step: 2, done: false };
+  const back = await Save.importBlob(await Save.exportBlob(p));
+  ok(JSON.stringify(back) === JSON.stringify(p), 'identical');
+});
+T('a tampered export is refused by its checksum', async () => {
+  const p = Save.fresh('2026-12-26T00:00:00.000Z');
+  const env = JSON.parse(await new Response((await Save.exportBlob(p)).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  env.profile = env.profile.replace('"lessons":{}', '"lessons":{"1.1":{"step":3,"done":true}}');
+  let msg = ''; try { await Save.importBlob(new Blob([JSON.stringify(env)])); } catch (e) { msg = e.message; }
+  ok(/checksum/.test(msg), 'refused: ' + msg);
+});
+T('a profile that won’t load is set aside, never deleted', () => {
+  const st = memStore(); st.setItem(Save.KEY, '{"format":"failover-profile","version":1,"lessons":{"x":1}}');
+  const r = Save.load(st); ok(r.broken, 'flagged'); ok(st.getItem(Save.BROKEN_KEY).includes('"x"'), 'kept aside');
+});
+T('a profile from a newer version is refused, not mangled', () => {
+  let msg = ''; try { Save.validate({ ...Save.fresh(), version: Save.VERSION + 1 }); } catch (e) { msg = e.message; }
+  ok(/newer/.test(msg), msg);
+});
+
+export const extraSuites = [];
+export async function run(report) {
+  for (const s of extraSuites) await s(T, { near, nearRel, ok, bench, setGroup: (g) => { group = g; } });
+  let passed = 0, failed = 0;
+  for (const t of tests) {
+    let error = null;
+    try { await t.fn(); passed++; } catch (e) { failed++; error = e?.stack || String(e); }
+    report({ group: t.group, name: t.name, ok: !error, error });
+  }
+  return { passed, failed, total: tests.length };
+}
+export { near, nearRel, ok, bench, ohms };
