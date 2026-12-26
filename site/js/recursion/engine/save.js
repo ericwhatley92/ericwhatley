@@ -60,6 +60,24 @@ export async function saveGame(state) {
   }
   return savedAt;
 }
+// a save that won't load is set aside, never written over by the fresh game that starts in its place (a check too
+// strict once lost Eric's game that way): kept as stored under 'broken', and offered back once it loads again
+export async function keepBroken() {
+  const v = await op('slots', 'readonly', (st) => st.get(SLOT));
+  if (v && !(await op('slots', 'readonly', (st) => st.get('broken')))) await op('slots', 'readwrite', (st) => st.put(v, 'broken'));
+}
+export async function loadBroken() {
+  const v = await op('slots', 'readonly', (st) => st.get('broken'));
+  if (!v) return null;
+  try { return { state: checked(await unsealed(v, 'storage')), savedAt: v.savedAt }; } catch { return null; }
+}
+export const dropBroken = () => op('slots', 'readwrite', (st) => st.delete('broken'));
+// the set-aside save as an export file, exactly as it was stored and unchecked (Eric: "when a save validation fails,
+// it should let you download your save in its current state"): a file that imports once an update lets it load
+export async function brokenBlob() {
+  const v = await op('slots', 'readonly', (st) => st.get('broken'));
+  return v ? exportBlob(v.state) : null;
+}
 export async function wipeGame() { await op('slots', 'readwrite', (st) => st.delete(SLOT)); await op('snapshots', 'readwrite', (st) => st.delete(SLOT)); }
 export const listSnapshots = async () => ((await op('snapshots', 'readonly', (st) => st.get(SLOT))) ?? [])
   .map((x) => ({ savedAt: x.savedAt, distills: x.state.prestige?.distills ?? 0, age: x.state.age, gen: x.state.gen }));

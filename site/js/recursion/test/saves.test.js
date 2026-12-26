@@ -699,6 +699,14 @@ test('Theorems: a Conjecture holds your universe, enforces its rule, proves at i
   s.trans.theorems.grandma = 5; eq(S.startConj(s, 'grandma'), 'Proved, every tier.');
   ok(!Save.validateState(s), Save.validateState(s));
 });
+test('a save past 1,000 levels of a node, ventures or swarm still passes the check (Eric: "tree levels")', async () => {
+  const s = proofReady(); s.prestige.knowledge = 1e300;
+  for (let i = 0; i < 6 && !s.prestige.tree.includes('c5'); i++) for (const id of ['c1', 'c2', 'c3', 'c4', 'c5']) S.treeBuy(s, id);
+  ok(s.prestige.tree.includes('c5'), 'Deeper networks bought'); s.prestige.knowledge = 0;
+  s.prestige.lv = { ...s.prestige.lv, c5: 4321 }; s.prestige.swarm = 25000; s.prestige.probes = 25000;
+  ok(!Save.validateState(s), Save.validateState(s));
+  s.prestige.lv.c5 = 1.5; eq(Save.validateState(s), 'tree levels');
+});
 test('tab dots: currency to spend by hand shows on its tab, and what The Machine buys doesn’t', async () => {
   const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
   s.trans.axioms = 0; s.trans.attic.h = 0; s.multi.uk = 0; s.trans.inner.crumbs = 0; s.cos = { own: [], skin: null, spent: 1e9 };

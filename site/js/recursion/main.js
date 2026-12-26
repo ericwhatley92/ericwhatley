@@ -60,9 +60,13 @@ async function boot() {
   for (const el of document.querySelectorAll('[data-gi]')) el.outerHTML = icon(el.dataset.gi);   // the page's glyphs (visual pass V2)
   applySettings();
   themeToggle($('#theme'));
-  let loaded = null;
+  let loaded = null, failedLoad = null;
   try { loaded = await Save.loadGame(); }
-  catch (e) { toast(`Your save couldn’t be loaded (${e.message}). Starting fresh; recovery points are in Records.`, 'bad', 9000); }
+  catch (e) {
+    await Save.keepBroken().catch(() => {});   // set aside, so the fresh game can't write over it
+    toast(`Your save couldn’t be loaded (${e.message}). It’s been set aside, not lost: when an update lets it load, you’ll be offered it back. Starting fresh for now; recovery points are in Records.`, 'bad', 12000);
+    failedLoad = e.message;   // and a copy to download, offered once the page is up
+  }
   if (loaded) {
     s = loaded.state; savedAt = loaded.savedAt;
     await catchUpOffline((Date.now() - savedAt) / 1000);
@@ -78,6 +82,14 @@ async function boot() {
   $('#game').removeAttribute('aria-busy');
   refreshSnaps();
   wire();
+  // a save that just failed to load: download it as it is, a file to keep (or send) until an update lets it load
+  if (failedLoad) confirmBox('Your save couldn’t be loaded', `The check said: ${failedLoad}. Your save is set aside, not lost, and this game won’t write over it. Download it as a file, exactly as it is, to keep it safe? It imports again once an update fixes the check.`, 'Download my save', () => downloadBroken());
+  // a save set aside because it wouldn't load (Save.keepBroken): if it loads now, offer it back
+  else Save.loadBroken().then((old) => {
+    if (!old) return;
+    const when = new Date(old.savedAt).toLocaleString();
+    confirmBox('Your set-aside save loads again', `The save from ${when} (Age ${old.state.age}, ${old.state.prestige.distills} distillations) couldn’t be loaded before; an update fixed that. Bring it back? It replaces the game you’re playing now. Close this to keep the current game; it’ll ask again next time.`, 'Bring it back', () => { s = old.state; lastAch = s.ach.length; dirty = true; persist(); Save.dropBroken().catch(() => {}); toast('Your save is back.', 'good'); });
+  }).catch(() => {});
   requestAnimationFrame(frame);
   // the HUD shrinks when it pins; a bottom margin keeps the space it filled, or the page below jumps up by that much,
   // the HUD un-pins and grows back, and the two fight so the page won't scroll
@@ -663,6 +675,16 @@ function confirmBox(title, body, yes, fn) {
   $('#cf-h').textContent = title; $('#cf-body').textContent = body; $('#cf-yes').textContent = yes;
   $('#cf-yes').onclick = () => { $('#confirm').close(); fn(); };
   $('#confirm').showModal();
+}
+// the set-aside save (Save.keepBroken), downloaded unchecked, exactly as it was stored
+async function downloadBroken() {
+  const blob = await Save.brokenBlob().catch((e) => { toast(`Couldn’t make the file: ${e.message}`, 'bad'); return null; });
+  if (!blob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `recursion-${new Date().toISOString().slice(0, 10)}-set-aside.recursion.json.gz`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 async function doExport() {
   const blob = await Save.exportBlob(s, settings);
