@@ -148,7 +148,7 @@ export function startDiorama(canvas, read, opts = {}) {
   const blink = (key, t, rate = 1.5) => hash(key + Math.floor(t * rate)) > 0.35;
   // a world in the sky: a small turning globe, painted (art pack 5) once its texture has loaded
   const globe = (s, id, x, y, r, t, a = 0.95) => { c.globalAlpha = a; c.drawImage(globeImage(`dio:${id}`, 48, t * 0.04 + hash(id) * 6, { tex: makeTex(lookOf(s.seed ?? 1, id)), tilt: 0.25 }), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
-  // painted props (art packs 9-11, docs/RECURSION-IMAGES-LAB.md): each stands where its drawing stood, the animation
+  // painted props (art packs 9-11, docs/recursion/done/RECURSION-IMAGES-LAB.md): each stands where its drawing stood, the animation
   // stays drawn on top, and a prop keeps its drawing until its picture has loaded
   const PICS = {};
   const pic = (n) => { let im = PICS[n]; if (!im) { im = PICS[n] = new Image(); im.onload = () => { stillKey = ''; }; im.src = `/assets/recursion/${n.startsWith('hz-') || n.startsWith('strip-') || n.startsWith('fg-') ? 'scenes' : 'room'}/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };

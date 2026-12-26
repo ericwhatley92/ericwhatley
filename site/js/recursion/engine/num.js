@@ -11,7 +11,7 @@ function small(n, d) {
   if (n < 10 && d > 0 && n % 1) return n.toFixed(n < 1 ? Math.max(d, 2) : d).replace(/\.?0+$/, '');
   return Math.floor(n).toLocaleString('en-US');
 }
-// a Big past a plain number's range (docs/RECURSION-BIG-NUMBERS.md): 1.23e456, and past a million digits e1.23e6
+// a Big past a plain number's range (docs/recursion/done/RECURSION-BIG-NUMBERS.md): 1.23e456, and past a million digits e1.23e6
 function huge(b) {
   const neg = b.m < 0 ? '−' : '';
   if (!b.isFinite()) return `${neg}∞`;

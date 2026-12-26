@@ -1,6 +1,6 @@
 // ach-icons.js (r12): achievements as an icon grid (Eric: "laid out in the icon way that cookie clicker is … a
 // hover over them tells you what they are"). For each achievement: its picture (one picture per family, at
-// /assets/recursion/ach/<art>.webp once painted, docs/RECURSION-IMAGES-PACK19.md), its tier (0 none, 1 bronze …
+// /assets/recursion/ach/<art>.webp once painted, docs/recursion/done/RECURSION-IMAGES-PACK19.md), its tier (0 none, 1 bronze …
 // 6 cosmic, drawn as the frame, so one picture serves every step of a ladder), and an emoji until the picture
 // comes. ART lists the pictures that exist, so nothing asks the server for one that doesn't.
 export const ACH_ICON = {

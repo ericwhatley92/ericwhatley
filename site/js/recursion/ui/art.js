@@ -171,7 +171,7 @@ const BLING = {
   leafwreath: '<g>' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<ellipse cx="${100 + i * 20}" cy="${278 + (i % 2) * 4}" rx="11" ry="6" fill="${['#c8602a', '#e8a33a', '#b33a2a'][i % 3]}" transform="rotate(${(i % 2 ? 1 : -1) * 25} ${100 + i * 20} ${278 + (i % 2) * 4})"/>`).join('') + '</g>',
 };
 export const BLING_IDS = Object.keys(BLING).concat('pins');
-// the chip's surroundings in the later ages, drawn behind it (the world plan, docs/RECURSION-LOOK-PLAN.md):
+// the chip's surroundings in the later ages, drawn behind it (the world plan, docs/recursion/RECURSION-LOOK-PLAN.md):
 // an antenna and a satellite on its orbit (IV), a light-lag echo of the die (V), a corona (VI), galaxy arms (VII)
 const AURA = {
   orbit: '<g class="aura-orbit"><path d="M180 32V12M166 8q14 10 28 0" fill="none"/><circle cx="180" cy="8" r="3"/><g class="sat-orbit"><ellipse cx="180" cy="150" rx="176" ry="40" fill="none" transform="rotate(-12 180 150)"/><circle class="sat" cx="356" cy="113" r="5"/></g></g>',
@@ -249,7 +249,7 @@ const P = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 // a building's painted sprite, small (the Build tab's rows; the same pictures as the map's plots)
-// kinds whose painting hasn't been made yet keep their icon (docs/RECURSION-ART-RUN.md has the prompts)
+// kinds whose painting hasn't been made yet keep their icon (docs/recursion/done/RECURSION-ART-RUN.md has the prompts)
 export const UNPAINTED = new Set([]);   // buildings shown as icons until their paintings come (Ages IX–X came in pack 13; the wind farm, pack 16)
 export const sprite = (id, ic) => UNPAINTED.has(id) ? icon(ic).replace('class="ic', 'class="ic spr unp') :`<img class="ic spr" src="/assets/recursion/sprites/${id}.webp" alt="" width="44" height="44" loading="lazy" decoding="async">`;
 // game-icons.net silhouettes where there is one; the older line drawings otherwise

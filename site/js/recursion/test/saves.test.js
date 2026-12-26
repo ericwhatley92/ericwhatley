@@ -582,7 +582,7 @@ test('Universal Recursion: a fold starts a new universe, keeps the right things,
   s.age = 8; s.tech.push('localmind'); s.prestige.tree.push('x_mat'); s.prestige.shards = 5; s.prestige.shardsAll = 50;
   eq(S.fold(s, 'research'), null); ok(s.prestige.tree.includes('x_mat') && s.prestige.shardsAll === 50, 'Kept charts keeps the Expansionist tree and Shards');
 });
-// ── Transcendence (r10.0, docs/RECURSION-TRANSCENDENCE-PLAN.md)
+// ── Transcendence (r10.0, docs/recursion/RECURSION-TRANSCENDENCE-PLAN.md)
 // the universe itself, without what a Conjecture carries along (Transcendence, achievements, stats, play time, news, automation, the Multiverse)
 const uniPrint = (s) => S.fingerprint(Object.fromEntries(Object.entries(s).filter(([k]) => !['trans', 'ach', 'stats', 'playT', 'news', 'auto', 'multi'].includes(k))));
 const proofReady = (seed = 31) => {
@@ -1568,7 +1568,7 @@ test('past 1e308: every panel and readout draws without using a Big as a plain n
     eq(Save.validateState(s), null, `${name}: still valid`);
   }
 });
-// r14.0: Grandma's Attic (docs/RECURSION-FINAL-TREE.md)
+// r14.0: Grandma's Attic (docs/recursion/RECURSION-FINAL-TREE.md)
 const near = (x, y, msg) => ok(Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y)), `${msg}: ${x} vs ${y}`);
 const ENDS8 = ['light', 'matter', 'time', 'mind', 'entropy', 'chance', 'bare', 'chord'];
 test('the attic: its shape, opening at the first Transcendence, and Heirlooms by the hour, away and per Era', () => {
@@ -1678,7 +1678,7 @@ test('the attic: a Transcendence pays a few Heirlooms, and the attic is kept thr
   near(s.trans.attic.h, 3 + 2 * 1.05, '+2 more, ×1.05 from the shoebox');
 });
 test('the attic paces as designed: a 120-day model at Eric\'s cadence (8 Eras a day, all endings)', () => {
-  // docs/RECURSION-FINAL-TREE.md: ring 1 on day 1, ring 2 by day 10, ~60% of the keepsakes at week 6, the heart in
+  // docs/recursion/RECURSION-FINAL-TREE.md: ring 1 on day 1, ring 2 by day 10, ~60% of the keepsakes at week 6, the heart in
   // months 3–4. Within a factor of 2 of each. The hourly income is the game's own (atticRate, atticGain); a lump of
   // 4 Heirlooms an Era stands in for log10(1 + UK); buying is greedy, cheapest first
   const s = S.newState(36), A = s.trans.attic;

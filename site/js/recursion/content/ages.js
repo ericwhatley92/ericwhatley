@@ -10,7 +10,7 @@ export const AGES = [
   { n: 6, name: 'The Stellar Age', year: 2200, goal: 'Capture half the Sun’s light with the Dyson swarm, complete all four Matrioshka layers, and research The Stellar Mind.' },
   { n: 7, name: 'The Cosmic Age', year: 3000, goal: 'Spread to a billion star systems, run a black hole at Hawking ×10, and research The Galactic Mind.' },
   { n: 8, name: 'The Intergalactic Age', year: 100000, goal: 'Reach ten galaxies with seed ships, run 20 Galactic Relays, and research The Local Mind.' },
-  // r11.0, after a Transcendence (docs/RECURSION-TRANSCENDENCE-PLAN.md, Build 2)
+  // r11.0, after a Transcendence (docs/recursion/RECURSION-TRANSCENDENCE-PLAN.md, Build 2)
   { n: 9, name: 'The Universal Age', year: 1000000000, goal: 'Wire all twelve filaments of the cosmic web, complete the Bekenstein Engine, and research The Universal Mind.' },
   { n: 10, name: 'The Last Age', year: 100000000000000, goal: 'Hold entropy under 99% for an hour as the stars go out, and research The Last Proof.' },
 ];

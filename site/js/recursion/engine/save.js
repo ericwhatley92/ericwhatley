@@ -179,7 +179,7 @@ export const migrations = {
     return s;
   },
   // v6 → v7 (content r7.0): Age VIII. Seed ships in flight ({ g, at }: a galaxy and the play time it
-  // arrives) and the galaxies reached. Also the late-game balance (docs/RECURSION-BALANCE2-PLAN.md).
+  // arrives) and the galaxies reached. Also the late-game balance (docs/recursion/RECURSION-BALANCE2-PLAN.md).
   6: (s) => {
     s.v = 7; s.content = 'r7.0';
     Object.assign(s.prestige, { ships: [], reached: [] });

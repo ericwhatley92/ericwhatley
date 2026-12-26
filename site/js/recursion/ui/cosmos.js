@@ -1,4 +1,4 @@
-// cosmos.js: the universe the map draws, made from addresses (docs/RECURSION-MAP2-PLAN.md, MV1). Every place
+// cosmos.js: the universe the map draws, made from addresses (docs/recursion/RECURSION-MAP2-PLAN.md, MV1). Every place
 // is a path from the top, and its look and contents come from hash(seed, path) alone: made when asked for,
 // cached a little, never stored. So a galaxy can hold millions of systems at no cost: only the ones you open
 // are ever made. A few places are yours (Sol, Earth, your settled worlds, the systems your probes hold); the

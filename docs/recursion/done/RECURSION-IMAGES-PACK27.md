@@ -1,6 +1,6 @@
 # RECURSION art pack 27: Grandma's Attic (2026-12-24)
 
-Eric: "Write pack 27". The attic (docs/RECURSION-FINAL-TREE.md, built in bfe9830) draws its keepsakes as
+Eric: "Write pack 27". The attic (docs/recursion/RECURSION-FINAL-TREE.md, built in bfe9830) draws its keepsakes as
 emoji. This pack paints them, plus two backdrops: the attic floor behind the round map, and a wide attic
 room for the top of the Attic tab.
 

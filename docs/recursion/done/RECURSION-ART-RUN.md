@@ -1,6 +1,6 @@
 # RECURSION: where painted art would help (art run, 2026-12-10)
 
-The 36 building sprites (docs/RECURSION-SPRITES.md) worked: one style block plus a line per image gave a
+The 36 building sprites (docs/recursion/done/RECURSION-SPRITES.md) worked: one style block plus a line per image gave a
 consistent set. This is a pass over every visual in the game, ranked by how much painted art would add.
 Drop a finished set in a zip with the file names below; Claude shrinks them (WebP, about 15–20 KB each),
 self-hosts them and wires them in. Everything keeps a drawn fallback, so any set can come in any order.
@@ -22,7 +22,7 @@ self-hosts them and wires them in. Everything keeps a drawn fallback, so any set
 
 ## Pack 1: the plot pieces (2 images, transparent) (done, 2026-12-10)
 
-Paste the style block from docs/RECURSION-SPRITES.md first, then:
+Paste the style block from docs/recursion/done/RECURSION-SPRITES.md first, then:
 
 | file | prompt |
 |---|---|

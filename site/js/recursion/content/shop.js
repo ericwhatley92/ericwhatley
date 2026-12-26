@@ -5,7 +5,7 @@
 // scene: an extra in the living scene. ach: unlocked by that achievement instead of bought.
 // r13.2: looks cost sprinkles (content/sprinkles.js), which achievements pay, not capital. rarity: its tier, and
 // from rare up how many achievements it waits for (RARITY.need; need: an item's own, higher, bar). Prices add
-// up to 10,000 of the 10,895 sprinkles the achievements pay in all (docs/RECURSION-SPRINKLES.md).
+// up to 10,000 of the 10,895 sprinkles the achievements pay in all (docs/recursion/done/RECURSION-SPRINKLES.md).
 export const VENTURES = {
   bakesale: { icon: 'oldlaptop', name: 'Grandma’s bake sale', cost: 2000, grow: 3, fx: { mul: { click: 1.5 } }, desc: 'Cookies for the whole team. Clicks ×1.5 per level.' },
   lobby: { icon: 'eye', name: 'Lobbyists', cost: 5e4, grow: 4, fx: { mul: { build: 0.95 } }, desc: 'Permits go faster. Infrastructure 5% cheaper per level.' },

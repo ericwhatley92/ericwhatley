@@ -129,4 +129,4 @@ wsl.exe -d ubuntu-20.04 -- git -C /home/ewhatley/repos/ericwhatley.com push -q o
 - `main.js`: title screen, game loop, input, saving, and the glue between all of these.
 - `test/`: `saves.test.js` (the suite), `run-page.js` and `index.html` (the runner), `bot.js`, `make-fixtures.js`, `fixtures/`.
 - Repo root: `tools/ascend-fixture-server.py` (dev only).
-- Docs: `docs/ASCEND-PLAN.md`, `ASCEND-STORY.md`, this file.
+- Docs: `docs/ascend/ASCEND-PLAN.md`, `ASCEND-STORY.md`, this file.

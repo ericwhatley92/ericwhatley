@@ -3,7 +3,7 @@
 // offline: { rate, hours } for progress while the page is closed (the highest bought node wins).
 export const KNOW_DIV = 5e6;          // Knowledge (all-time) = floor(cbrt(all-time compute / KNOW_DIV))
 export const KNOW_BONUS = 0.02;       // each Knowledge ever earned: +2% compute
-export const KNOW_BEND = 1000;        // past this much, the bonus grows with the square root (docs/RECURSION-BALANCE2-PLAN.md, B2)
+export const KNOW_BEND = 1000;        // past this much, the bonus grows with the square root (docs/recursion/RECURSION-BALANCE2-PLAN.md, B2)
 export const DISTILL_MIN = 1;         // the smallest gain you can distill for
 export const RESET_PRICE = { knowledge: 0.1, shards: 0.25, legacy: 0.5 };   // repeatables: +10% a Singularity (Knowledge), +25% a Migration (Shards), +50% a fold (Legacy, r9.0)
 export const OVERFLOW_DIV = 100;      // a Singularity turns unspent Knowledge into √(K ÷ this) more Shards
@@ -90,7 +90,7 @@ Object.assign(NODES, {
   f4: { tree: 'fundamental', cur: 'legacy', name: 'Old light', icon: '📡', short: 'Light-lag ×¼', cost: 5, after: 'f3', fx: { mul: { lag: 0.25 } }, desc: 'Light-lag effects ×0.25.' },
   f5: { tree: 'fundamental', cur: 'legacy', name: 'Recursion', icon: '⚡', short: 'Compute ×3 a level', cost: 8, repeat: 2, after: 'f4', fx: { mul: { compute: 3 } }, desc: 'Compute ×3 per level.' },
 });
-// the Knowledge tree's branches (T4, Dec 2026; docs/RECURSION-TREE-NODES.md). The old chains above are the
+// the Knowledge tree's branches (T4, Dec 2026; docs/recursion/done/RECURSION-TREE-NODES.md). The old chains above are the
 // spines; these fork off them, cross between neighbors (bridges), and end in keystone pairs (group).
 Object.assign(NODES, {
   // ⚡ Computational: hands (clicks) and scale (buildings, milestones)
@@ -186,7 +186,7 @@ Object.assign(NODES, {
 });
 export const NODE_IDS = Object.keys(NODES);
 
-// ── the shape of a tree (T2 of docs/RECURSION-TREE-PLAN.md)
+// ── the shape of a tree (T2 of docs/recursion/done/RECURSION-TREE-PLAN.md)
 // Prerequisites: `after` is one id or a list (all of them); `any` is a list (one of them is enough).
 // `icon`, `short`: what the tree view shows on the node at a glance (desc is the full text, on a click).
 // `group`: nodes sharing a group are exclusive (the keystone pairs): owning one locks the others.

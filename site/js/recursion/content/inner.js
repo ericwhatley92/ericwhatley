@@ -1,4 +1,4 @@
-// inner.js (r12.2): prestige layer 6, the laptop inside the cookie (docs/RECURSION-TRANSCENDENCE-PLAN.md,
+// inner.js (r12.2): prestige layer 6, the laptop inside the cookie (docs/recursion/RECURSION-TRANSCENDENCE-PLAN.md,
 // "Layer 6"). Eric: "work on number 2 and get as far as you can." A small universe on Grandma's table,
 // fed a share of your compute; it climbs Ages I–X by itself, sends compute back up as it goes, and at its
 // Age X it can take a cookie of its own for Crumbs, which buy the kitchen tree. Kept in trans.inner.

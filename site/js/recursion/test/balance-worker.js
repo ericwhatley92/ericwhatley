@@ -1,4 +1,4 @@
-// balance-worker.js: long bot runs for the late-game balance (docs/RECURSION-BALANCE2-PLAN.md, B1), in a
+// balance-worker.js: long bot runs for the late-game balance (docs/recursion/RECURSION-BALANCE2-PLAN.md, B1), in a
 // module worker so a 150-hour run doesn't freeze the page. Post { build, seed, hours }; it answers with a
 // snapshot every played hour ({ type: 'hour', ... }) and the bot's milestone text at the end ({ type: 'done' }).
 //   const w = new Worker('/js/recursion/test/balance-worker.js', { type: 'module' });

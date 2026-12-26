@@ -96,7 +96,7 @@ instead of one colony.
 
 ### MV4: infrastructure that looks like itself (the plots) (done)
 Shipped: ui/sprites.js, a drawn 2.5D sprite for all 36 kinds, growing with the count, with a second and
-third copy at 10 and 100. Painted images can replace any (docs/RECURSION-SPRITES.md, optional). Not done:
+third copy at 10 and 100. Painted images can replace any (docs/recursion/done/RECURSION-SPRITES.md, optional). Not done:
 per-world variants (no kind is built on more than one world yet). The planned spec:
 A drawn sprite for every building and power kind (about 40), in one illustrated style that matches the
 scene by the chip: the old laptop on Grandma's table, a gaming laptop's RGB, a server rack, a data

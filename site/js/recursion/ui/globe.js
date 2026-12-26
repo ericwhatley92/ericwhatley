@@ -1,4 +1,4 @@
-// globe.js: planets you can turn (docs/RECURSION-MAP2-PLAN.md, MV2). A planet is an equirectangular texture
+// globe.js: planets you can turn (docs/recursion/RECURSION-MAP2-PLAN.md, MV2). A planet is an equirectangular texture
 // drawn onto a lit sphere: a table made once per size maps each pixel of the disc to a latitude and a
 // longitude, so turning is a cheap offset. Earth is NASA's Blue Marble (public domain, self-hosted: day and
 // night lights); every other planet's texture is made from its look (ui/cosmos.js), with noise sampled on

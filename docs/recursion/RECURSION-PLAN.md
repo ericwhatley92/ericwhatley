@@ -204,7 +204,7 @@ Each layer resets everything below it and grants a currency spent on permanent u
 
 **Distillation (v1):** Knowledge earned = ⌊(all-time compute / 5×10⁶)^(1/3)⌋ minus Knowledge already earned. Each Knowledge earned (spent or not) gives +2% compute and pushes the data wall out. The Distill button shows exactly what you'd get.
 
-**Specialization trees** (rebuilt Dec 2026, [RECURSION-TREE-PLAN.md](RECURSION-TREE-PLAN.md), node list in [RECURSION-TREE-NODES.md](RECURSION-TREE-NODES.md)): one branching tree per currency, each opened as a graph you pan from the Distill tab. **Knowledge** (66 nodes): five regions around a center, Computational (clicks and scale), Industrial (supply and power), Humanist (goodwill and events), Temporal (offline and the shape of a run), Intellectual (research and models); the old four-node chains are the spines, new nodes fork off them, five bridges need a node from each neighbor, and each region ends in a **keystone pair** (one or the other). **Shards** (24, Expansionist): momentum, reach (Ages IV–V), ignition (Ages VI–VII). **Legacy** (20, Fundamental): memory (Ring segments, a shell and collectors carried across resets), stars, minds. Each tree can be taken back for its own currency, free right after a reset. Endless **depth** nodes (each level 1.5–2.2× the last) stay at the leaves. Effects go beyond flat multipliers: synergies, conditions (trust, spare power, the first minutes of a run, after time away), critical and combo clicks, milestone size and timing, event frequency, earlier automation, and keystone trade-offs.
+**Specialization trees** (rebuilt Dec 2026, [RECURSION-TREE-PLAN.md](done/RECURSION-TREE-PLAN.md), node list in [RECURSION-TREE-NODES.md](done/RECURSION-TREE-NODES.md)): one branching tree per currency, each opened as a graph you pan from the Distill tab. **Knowledge** (66 nodes): five regions around a center, Computational (clicks and scale), Industrial (supply and power), Humanist (goodwill and events), Temporal (offline and the shape of a run), Intellectual (research and models); the old four-node chains are the spines, new nodes fork off them, five bridges need a node from each neighbor, and each region ends in a **keystone pair** (one or the other). **Shards** (24, Expansionist): momentum, reach (Ages IV–V), ignition (Ages VI–VII). **Legacy** (20, Fundamental): memory (Ring segments, a shell and collectors carried across resets), stars, minds. Each tree can be taken back for its own currency, free right after a reset. Endless **depth** nodes (each level 1.5–2.2× the last) stay at the leaves. Effects go beyond flat multipliers: synergies, conditions (trust, spare power, the first minutes of a run, after time away), critical and combo clicks, milestone size and timing, event frequency, earlier automation, and keystone trade-offs.
 
 **Automation (anti-grind):** distillations unlock toggles, each off until you switch it on:
 - 1st: **auto-buy** (buys the cheapest affordable infrastructure, with a reserve you set);
@@ -398,7 +398,7 @@ casual numbers are a guide to how long a relaxed player takes.
   Hands on (chores only), Saver (50% reserve); plus Restore default numbers.
 - **Replace the drawn art with generated images (Eric, 2026-12-16).** The low-resolution drawn pictures
   (planets, galaxies, what's left of Grandma's house, the story strip) become generated images in the
-  style of the recent packs, as a self-contained prompt pack. **Written:** docs/RECURSION-IMAGES-PACK14.md
+  style of the recent packs, as a self-contained prompt pack. **Written:** docs/recursion/done/RECURSION-IMAGES-PACK14.md
   (48 images in four packs: the story strip, galaxies, stars and the black hole, planet textures).
 - **Map discoveries that do something (Eric, 2026-12-16).** "What are you supposed to be able to do with
   the thing transmitting 42? Or the cookie? The great filter?" Today they're collectibles: finding one
@@ -442,7 +442,7 @@ site/js/recursion/
 site/assets/recursion/   orbit-city-lights.jpg  earthset-orion.jpg (NASA)
   test/    index.html  run-page.js  saves.test.js  bot.js  make-fixtures.js  fixtures/
 tools/recursion-fixture-server.py
-docs/RECURSION-PLAN.md (this file)
+docs/recursion/RECURSION-PLAN.md (this file)
 ```
 
 ## Phased roadmap

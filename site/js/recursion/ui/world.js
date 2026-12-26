@@ -3,7 +3,7 @@
 // replays from Grandma's spare room as you rebuild. What persists are the traces of resets (Knowledge
 // seeds, Intelligence Shard crystals; see ui/life.js), drawn from the prestige counters.
 // Art never reads the age alone: each stage on the LADDER is reached by something you did in that age.
-// Plan: docs/RECURSION-LOOK-PLAN.md.
+// Plan: docs/recursion/RECURSION-LOOK-PLAN.md.
 import { ALIGNED, MISALIGNED } from '../engine/sim.js';
 
 // [id, age, trigger]: a trigger is a fact (see facts()) or a list of facts (any of them); none = the age's start.

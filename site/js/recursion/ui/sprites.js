@@ -1,7 +1,7 @@
-// sprites.js: a drawn picture for every building and power kind (docs/RECURSION-MAP2-PLAN.md, MV4), in one
+// sprites.js: a drawn picture for every building and power kind (docs/recursion/RECURSION-MAP2-PLAN.md, MV4), in one
 // simple 2.5D style: blocks with a lit top and a shaded side, a few lights that blink. drawSprite(g, id, …)
 // draws one into a box, anchored at the bottom middle. Every kind also has a painted image (self-hosted,
-// /assets/recursion/sprites/<id>.webp, made from docs/RECURSION-SPRITES.md); it's drawn once it has loaded,
+// /assets/recursion/sprites/<id>.webp, made from docs/recursion/done/RECURSION-SPRITES.md); it's drawn once it has loaded,
 // and the drawn version stands in until then (or if it fails).
 import { UNPAINTED } from './art.js';
 const ART = { has: (id) => (Object.hasOwn(DRAW, id) && !UNPAINTED.has(id)) || id === 'house' || id === 'landing' || /^(lm-[a-z]+|disc-m_[a-z]+)$/.test(id) };   // plus the plot pieces, landmarks and discoveries

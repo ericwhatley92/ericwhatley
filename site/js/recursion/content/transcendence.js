@@ -1,4 +1,4 @@
-// transcendence.js: prestige layer 5, Transcendence (docs/RECURSION-TRANSCENDENCE-PLAN.md, T1–T3).
+// transcendence.js: prestige layer 5, Transcendence (docs/recursion/RECURSION-TRANSCENDENCE-PLAN.md, T1–T3).
 // After three folds, The Local Mind can research The Proof. Transcending ends an Era: it pays Axioms and
 // resets everything but Axioms, the Axiom tree, the Laws you know, the Theorems you've proved, the
 // Multiverse's universes, achievements and discoveries, settings and looks.

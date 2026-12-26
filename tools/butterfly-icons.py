@@ -1,7 +1,7 @@
 """Fetch the OpenMoji icons BUTTERFLY EFFECT uses into site/assets/butterfly/icons/<key>.svg.
 
 OpenMoji (https://openmoji.org) by HfG Schwäbisch Gmünd, CC BY-SA 4.0. Credited on the game page and in
-docs/BUTTERFLY-PLAN.md. Re-run after adding a key:  python tools/butterfly-icons.py
+docs/butterfly/BUTTERFLY-PLAN.md. Re-run after adding a key:  python tools/butterfly-icons.py
 Keys missing from OpenMoji (like the fire hydrant) are drawn by hand in site/assets/butterfly/icons/.
 """
 import os, sys, urllib.request

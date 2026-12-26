@@ -320,7 +320,7 @@ export const robotDiscount = (s) => 1 / (1 + 0.1 * Math.log10(1 + s.res.robots))
 
 // ── rates: everything per second, derived from the state
 // the economy's amounts (compute, research, capital, materials) and the multipliers on them are plain numbers under
-// 1e300 and Bigs past it (engine/big.js, docs/RECURSION-BIG-NUMBERS.md), so they go through add/mul/… here
+// 1e300 and Bigs past it (engine/big.js, docs/recursion/done/RECURSION-BIG-NUMBERS.md), so they go through add/mul/… here
 export function rates(s) {
   const drawMul = M(s, 'draw');
   let draw = 0, cap = BASE_CAPACITY;
@@ -1295,7 +1295,7 @@ export function uBuy(s, id) {
   if (!s.multi.tree.includes(id)) s.multi.tree.push(id);
   return null;
 }
-// ── prestige layer 5: Transcendence (docs/RECURSION-TRANSCENDENCE-PLAN.md). Needs The Proof. Ends an Era for
+// ── prestige layer 5: Transcendence (docs/recursion/RECURSION-TRANSCENDENCE-PLAN.md). Needs The Proof. Ends an Era for
 // Axioms; resets Universal Knowledge and its tree and everything a fold does; keeps the Multiverse's
 // universes, achievements, the Laws known, the Theorems proved and the Axiom tree.
 const aHas = (s, prop) => s.trans.tree.filter((id) => ANODES[id][prop]).map((id) => ANODES[id][prop]);

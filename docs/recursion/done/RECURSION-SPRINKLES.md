@@ -66,4 +66,4 @@ Bekenstein Engine (`bek`), five pieces of bling at once (`bling5`), three holida
 legendary look (`legendary`, hidden), and 100 and 150 achievements (`ach100`, `ach150`).
 
 Each also adds +1% compute, like every achievement. The trophy shelf is unchanged (it stops at 95).
-Icons: docs/RECURSION-IMAGES-PACK21.md (9 new pictures; the rest reuse a ladder's picture one tier up).
+Icons: docs/recursion/done/RECURSION-IMAGES-PACK21.md (9 new pictures; the rest reuse a ladder's picture one tier up).

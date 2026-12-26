@@ -1,4 +1,4 @@
-// big.js: numbers past 1e308 (docs/RECURSION-BIG-NUMBERS.md). A Big is a mantissa m (1 <= |m| < 10, or 0) and an
+// big.js: numbers past 1e308 (docs/recursion/done/RECURSION-BIG-NUMBERS.md). A Big is a mantissa m (1 <= |m| < 10, or 0) and an
 // exponent e (a whole number held in a double), so it reaches 10^(1e308) at a double's precision (about 15
 // figures). Immutable. Every operation takes a Big or a plain number; B() also reads the saved string form.
 // valueOf gives the plain number (Infinity past range), so code that hasn't been converted keeps working below

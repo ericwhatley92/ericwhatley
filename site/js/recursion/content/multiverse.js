@@ -1,4 +1,4 @@
-// multiverse.js: prestige layer 4, Universal Recursion (docs/RECURSION-BALANCE2-PLAN.md, N1–N3).
+// multiverse.js: prestige layer 4, Universal Recursion (docs/recursion/RECURSION-BALANCE2-PLAN.md, N1–N3).
 // Once The Local Mind is awake you can fold the universe: everything starts over in 2027 in a new
 // universe (a new seed), and the old one keeps running as a card in the Multiverse. Each fold pays
 // Universal Knowledge (UK); folded universes keep making a little of it, or boost the new one, by focus.

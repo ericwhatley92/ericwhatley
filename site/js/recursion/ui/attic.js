@@ -1,4 +1,4 @@
-// attic.js (ui): Grandma's Attic as a round map (docs/RECURSION-FINAL-TREE.md). The shoebox in the middle, the
+// attic.js (ui): Grandma's Attic as a round map (docs/recursion/RECURSION-FINAL-TREE.md). The shoebox in the middle, the
 // eight wings as spokes (one per ending), five rings outward, bridges between neighbouring wings, a capstone
 // and a deep-shelf repeatable at each spoke's end, the heart under the shoebox, and the four far shelves on the
 // diagonals. Small round nodes (234 cards wouldn't fit); the side panel has the details and the Buy button
@@ -7,7 +7,7 @@ import * as S from '../engine/sim.js';
 import { HEIR, HEIR_IDS, FIXED_IDS, WINGS, WING_IDS, SHELVES, RINGS } from '../content/attic.js';
 import { num, dur } from '../engine/num.js';
 
-// art pack 27 (docs/RECURSION-IMAGES-PACK27.md): painted keepsakes in /assets/recursion/attic/<name>.webp. The
+// art pack 27 (docs/recursion/done/RECURSION-IMAGES-PACK27.md): painted keepsakes in /assets/recursion/attic/<name>.webp. The
 // shoebox, heart, capstones, deep shelves, bridges, far shelves, the special kinds and each wing's recipe are
 // painted; and (pack 28, RECURSION-IMAGES-PACK28.md) every ordinary ring keepsake as its own object, h_light10 →
 // light10.webp, with its effect glyph (or the special kind's picture) as a corner badge. Emoji if a picture is missing

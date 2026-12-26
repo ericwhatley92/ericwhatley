@@ -1,4 +1,4 @@
-// r13.0: after the heat death, the long dark (docs/RECURSION-TRANSCENDENCE-PLAN.md, "Going deeper", idea 3).
+// r13.0: after the heat death, the long dark (docs/recursion/RECURSION-TRANSCENDENCE-PLAN.md, "Going deeper", idea 3).
 // A universe that reaches 100% entropy in the Last Age doesn't fold at once: it goes dark. Nothing computes but
 // a flicker now and then. Catch one and it's a Last Light, kept for good (an unwatched one leaves a quarter).
 // It folds by itself after an hour of dark, or when you let it. After an ending you can walk into it on purpose

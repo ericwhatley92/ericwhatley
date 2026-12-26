@@ -280,7 +280,7 @@ V1–V3 are in; the art pack and V4 are not.
 - **Story:** 9 headlines, 3 events, 5 achievements (one hidden), 2 glossary terms.
 - **Auto-colonize** sends ships to the nearest open galaxy first, before the probes eat the materials.
 - **Not yet:** V4 (a bot run through Age VIII to check the 15–25 hour target; prices are calibrated
-  from Age VII's ratios, not measured) and the art (prompts in docs/RECURSION-IMAGES-NEXT.md, pack 8).
+  from Age VII's ratios, not measured) and the art (prompts in docs/recursion/done/RECURSION-IMAGES-NEXT.md, pack 8).
 
 **V4 attempt (2026-12-10): the bot can't get there.** Two "push" runs (greedy, never Migrate, no
 Singularity past Age IV, no distill from Age VI on; test/balance-worker.js) reached Age VI by hour

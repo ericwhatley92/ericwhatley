@@ -4,7 +4,7 @@ Eric: "I also want a larger final upgrade tree that lasts through months of play
 for at least 1 month and a half consistently just letting it run and had an auto clicker, and there was a
 tree that I never got completely upgraded."
 
-Big numbers are in (27d599c, docs/RECURSION-BIG-NUMBERS.md), so the tree can price things past 1e308.
+Big numbers are in (27d599c, docs/recursion/done/RECURSION-BIG-NUMBERS.md), so the tree can price things past 1e308.
 
 ## Built (2026-12-24, save v14, content r14.0)
 

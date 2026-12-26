@@ -1,4 +1,4 @@
-// attic.js: the final tree, Grandma's Attic (docs/RECURSION-FINAL-TREE.md; r14.0, save v14). Opens at the
+// attic.js: the final tree, Grandma's Attic (docs/recursion/RECURSION-FINAL-TREE.md; r14.0, save v14). Opens at the
 // first Transcendence and is never reset. Bought with Heirlooms, earned by the hour (online, or away up to
 // the away cap), a lump each Transcendence, and the far shelves. Eight wings, one for each ending and named
 // for Grandma's recipes; five rings each, bridges between neighbours, a capstone each, the heart in the middle,

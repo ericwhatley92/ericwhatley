@@ -2,7 +2,7 @@
 // doesn't reset throughout any transcendence. I'm thinking achievements as the primary mechanism".
 // Every achievement pays sprinkles once, by how hard it is (its grade); nothing ever takes them away: not a
 // distillation, a fold, a Transcendence or a cookie. Only the Shop's looks spend them (s.cos.spent).
-// The map's discoveries and scrolls still pay nothing (the map rule). The math: docs/RECURSION-SPRINKLES.md.
+// The map's discoveries and scrolls still pay nothing (the map rule). The math: docs/recursion/done/RECURSION-SPRINKLES.md.
 
 // a grade's worth doubles each step. Grades follow how long an achievement takes a steady player
 // (test/timeline-worker.js and Eric's own saves): 1 the first hour, 2 a few hours (Ages II–III),

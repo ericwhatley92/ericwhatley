@@ -1,4 +1,4 @@
-// scenes.js: where each building kind stands, seen from inside or beside it (docs/RECURSION-MAP2-PLAN.md,
+// scenes.js: where each building kind stands, seen from inside or beside it (docs/recursion/RECURSION-MAP2-PLAN.md,
 // MV5): a backdrop in the top band (a wall, a sky, the Earth from orbit, another world's horizon) and a
 // floor under the machines. NASA's public-domain photos where they fit (self-hosted, credited in How to
 // play): the Blue Marble below the orbital ones, the Orion crew's Earthset over the Moon. Drawn elsewhere.
@@ -43,7 +43,7 @@ function horizon(g, W, c, R, rough = 18) { g.fillStyle = c; g.beginPath(); g.mov
 const rgb = (c, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join(',')})`;
 function worldGround(seed, w) { const tex = makeTex(lookOf(seed, w)); return texAt(tex, 0.2, 0.5); }
 
-// the painted backdrops (docs/RECURSION-ART-RUN.md, pack 3), cropped to the band; drawn over the band once
+// the painted backdrops (docs/recursion/done/RECURSION-ART-RUN.md, pack 3), cropped to the band; drawn over the band once
 // loaded. Orbit, the Moon and the simulation void keep their photo or drawing.
 const PAINTED = new Set(['kitchen', 'room', 'hall', 'clean', 'works', 'city', 'field', 'belt', 'mars', 'mercury', 'europa', 'titan', 'sun', 'hole', 'deep', 'web', 'last']);
 export function drawScene(g, s, id, t, W, H) {

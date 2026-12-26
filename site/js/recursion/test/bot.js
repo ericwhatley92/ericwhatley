@@ -27,7 +27,7 @@ export const PRESTIGE = { ...REASONABLE, distillWhen: (s, k) => k >= Math.max(3,
 export const singWhen = (s, g) => (s.prestige.ring >= 5 ? false
   : s.age >= 4 || s.prestige.ring > 0 ? g >= Math.max(1, s.prestige.shardsAll) : g >= Math.max(1, s.prestige.shardsAll * 0.5));
 export const FTREE = ['f1', 'f2', 'f3', 'f4', 'f5'];
-// ── tree builds (T6 of docs/RECURSION-TREE-PLAN.md). Each is PRESTIGE with a different order; the rest of
+// ── tree builds (T6 of docs/recursion/done/RECURSION-TREE-PLAN.md). Each is PRESTIGE with a different order; the rest of
 // the old chains follow, so every build ends up owning the spine. 'greedy' tries every node it can buy and
 // takes the most compute per Knowledge (the log of the gain ÷ the price), the cheapest if none adds compute.
 const REST = [...TREE_ORDER, 'c5', 'n5', 'i5', 'h5'];

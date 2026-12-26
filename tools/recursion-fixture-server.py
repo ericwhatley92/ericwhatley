@@ -4,7 +4,7 @@
 # fixtures are never overwritten (manifest.json excepted).
 #
 #   python tools/recursion-fixture-server.py site 8761
-#   then open http://127.0.0.1:8761/lab.html and run the snippet in docs/RECURSION-PLAN.md.
+#   then open http://127.0.0.1:8761/lab.html and run the snippet in docs/recursion/RECURSION-PLAN.md.
 #
 # Use a port you haven't used in this browser before: it gives a fresh origin with no cached modules.
 # Never deploy this; it isn't under site/.

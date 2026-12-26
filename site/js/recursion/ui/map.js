@@ -1,4 +1,4 @@
-// map.js: the map (docs/RECURSION-MAP-PLAN.md). A full-screen dialog with a canvas and semantic zoom:
+// map.js: the map (docs/recursion/RECURSION-MAP-PLAN.md). A full-screen dialog with a canvas and semantic zoom:
 // each level is its own drawing, and zooming far enough into a place crossfades into it. It only reads
 // the state (never writes it) and is never required: every number it shows is also in the panels.
 // Layout and looks come from the game's seed (ui/seed.js), so each player's Earth differs but their own
@@ -835,7 +835,7 @@ function label(g, text, x, y, col, size = 15) {
   g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 4; g.strokeStyle = col.bg; g.strokeText(text, x, y); g.fillStyle = col.fg; g.fillText(text, x, y);
 }
-// ── a region's painted art (pack 12, docs/RECURSION-IMAGES-REGIONS.md): the ground for its kind of land,
+// ── a region's painted art (pack 12, docs/recursion/done/RECURSION-IMAGES-REGIONS.md): the ground for its kind of land,
 // roads where you've built (old tracks in the wild), pads under the plots, and a scatter of small things
 // placed by the seed. Each is drawn once its picture has loaded; until then, the drawing below.
 const RPICS = new Map();
@@ -968,7 +968,7 @@ function drawRegion(g, s, lv, things, t, col, sel) {
     label(g, th.label.length > 20 ? th.label.slice(0, 19) + '…' : th.label, th.x + th.w / 2, th.y + th.h - 10, col, 12);
   }
 }
-// a landmark's painted picture (docs/RECURSION-ART-RUN.md, pack 2), by its kind and name
+// a landmark's painted picture (docs/recursion/done/RECURSION-ART-RUN.md, pack 2), by its kind and name
 const LM_ART = { town: 'town', 'An oasis town': 'oasis', lake: 'lake', 'A methane lake': 'methane', 'A clear patch': 'storm', forest: 'forest', ruins: 'ruins', 'Ruins in the sand': 'sandruins', 'An old lander': 'lander',
   hills: 'hills', dunes: 'dunes', 'Red dunes': 'reddunes', mesa: 'mesa', 'A lava field': 'lavafield', station: 'station', glacier: 'glacier', crater: 'crater', 'A caldera': 'caldera', storm: 'storm' };
 const lmArt = (th) => `lm-${LM_ART[th.name] ?? LM_ART[th.lm] ?? 'hills'}`;

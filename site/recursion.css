@@ -5,7 +5,7 @@
   --accent: #4fb3ff; --accent-ink: #04121f; --good: #3fcf7a; --warn: #ffb454; --bad: #ff6b78; --cell: #1e3a57;
   color-scheme: dark;
 }
-/* motion tokens (visual pass V1, docs/RECURSION-STYLE.md): every new animation takes its timing from these, so
+/* motion tokens (visual pass V1, docs/recursion/RECURSION-STYLE.md): every new animation takes its timing from these, so
    everything moves like one game. pop: things arriving or answering a click; settle: things easing into place */
 :root { --ease-pop: cubic-bezier(.34, 1.56, .64, 1); --ease-settle: cubic-bezier(.22, 1, .36, 1); --ease-out: cubic-bezier(.4, 0, .2, 1);
   --t-tap: 80ms; --t-fast: 160ms; --t-mid: 320ms; --t-slow: 700ms; --t-scene: 2400ms; }

@@ -1,6 +1,6 @@
 // reference.js: every reference number the game uses, in one place, each tagged with where it comes from.
 // Tables of values are facts and are used as such; no NEC text is reproduced. Section numbers follow the
-// 2023 NEC (NFPA 70) unless a note says otherwise. docs/FAILOVER-SOURCES.md lists each one to verify.
+// 2023 NEC (NFPA 70) unless a note says otherwise. docs/failover/FAILOVER-SOURCES.md lists each one to verify.
 export const EDITION = 'NEC 2023';
 
 // DC resistance of uncoated copper at 75 °C, ohms per 1000 ft. Source: NEC 2023 Chapter 9, Table 8.

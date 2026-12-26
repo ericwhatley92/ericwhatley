@@ -1,6 +1,6 @@
 # FAILOVER: plan for an electrician apprenticeship game
 
-Written 2026-12-26. Status: **plan, waiting for Eric's go-ahead.** Nothing beyond this doc is built yet.
+Written 2026-12-26. Status: **P1 shipped** (c441ab1, live at `/failover`, listed as Unfinished). Eric approved the name FAILOVER, the 2023 NEC and the P1 scope. See §8 for what P1 did and didn't include and what comes next.
 
 Working name **FAILOVER** (options in §9). It's a game I want to actually learn from: first principles, then residential wiring, then commercial and industrial work. It goes from apprentice to journeyman to master.
 
@@ -154,7 +154,7 @@ For each switch combination: solve, then check every load is powered exactly whe
    - Meter behaviors: 10 MΩ loading error on a high-impedance divider; the A mode fuse; Ω refusal on a live circuit.
 2. **Every reference number lives in one file**, `content/reference.js`, tagged with its source, edition and table (e.g. "NEC 2023, Chapter 9 Table 8, uncoated copper, 75 °C"). Tests check each table against a second hand-typed copy so a typo has to happen twice.
 3. **Worked examples as tests:** each Calc type has hand-worked examples (voltage drop, box fill, ampacity with adjustment, load calc) and the generator's solver must reproduce them.
-4. **A verification list for Eric** (`docs/FAILOVER-SOURCES.md`): every NEC reference and table value with a checkbox. NFPA offers free read-only online access to the NEC; I've cited from my knowledge of the 2023 edition and flagged anything I'm less sure of. Section numbers move between editions (load calculations move from Article 220 to 120 in 2026), so each reference carries its edition.
+4. **A verification list for Eric** (`docs/failover/FAILOVER-SOURCES.md`): every NEC reference and table value with a checkbox. NFPA offers free read-only online access to the NEC; I've cited from my knowledge of the 2023 edition and flagged anything I'm less sure of. Section numbers move between editions (load calculations move from Article 220 to 120 in 2026), so each reference carries its edition.
 5. **Honest simplifications.** Each lesson has a "What this model leaves out" note (e.g., lamp resistance is constant; earth is a single resistance; breakers follow a representative curve, not any one manufacturer's).
 
 ## 6. Saves and tests
@@ -189,13 +189,24 @@ site/js/failover/
 ## 8. Roadmap
 | Phase | Scope |
 |---|---|
-| **P0** | This plan |
-| **P1 (first playable, this build)** | Engine (complex MNA, meter, protective devices), bench UI, meter, scope and phasor views. All of Tier 1 except the exam. Tier 2 lessons 2.1–2.5 (safety, service, grounding versus bonding, open neutral, light and switch in the box view). Saves with export. Test suite. Wired into the lab as **Unfinished** |
+| **P0** (done) | This plan |
+| **P1** (done, c441ab1) | Engine (complex MNA, meter, protective devices), bench UI, meter, scope and phasor views. All of Tier 1 except the exam. Tier 2 lessons 2.1–2.5 (safety, service, grounding versus bonding, open neutral, light and switch in the box view). Saves with export. Test suite. Wired into the lab as **Unfinished** |
 | P2 | Tier 2 lessons 2.6–2.11 (receptacles, 3-way and 4-way, GFCI and AFCI, sizing, voltage drop, box fill), troubleshooting jobs, Apprentice exam, code book and review deck |
 | P3 | Rest of Tier 2: required circuits, load calc, plans, the whole-house job, Journeyman exam; ghost voltage from cable capacitance |
 | P4 | Tier 3 part 1: three-phase, feeders, building transformers, motors (with time-stepping transients for inrush) |
 | P5 | Tier 3 part 2: conduit fill and bending (a bending simulator), lighting and controls, emergency and standby with a transfer switch, short-circuit and coordination, arc flash; Master exam and the fit-out job |
 | P6 | Polish: phone layout, certificate page, review deck tuning |
+
+### Where P1 ended up (2026-12-26)
+- **Built as planned:** the complex MNA solver, a meter that is part of the circuit, a breaker curve, the box-view commissioning grader, scope, phasor, power and shock instruments, lessons 1.1–1.9 and 2.1–2.5, saves with export, and 86 in-browser tests.
+- **Built differently from §7:** one `engine/board.js` and `ui/board.js` serve both the bench and the box view (there is no `house.js`, `bench.js` or `box.js`), and the meter is in `board.js` (no `meter.js`).
+- **Not in P1 yet** (moved to P2):
+  - The Tier 1 exam and problem generators: there's no seeded RNG yet, and predict tasks use fixed numbers.
+  - The review deck and troubleshooting scores.
+  - Craft stars: stars are only finished / no wrong answers / no near misses.
+  - Calc worksheets.
+- **Known rough edges:** the box view is cramped on a phone, and a near miss shows a warning but doesn't end the attempt.
+- **Needs Eric:** the four ⚑ rows in `FAILOVER-SOURCES.md` (250.24(A)(5), 250.53(A)(2), 230.85, and NFPA 70E 120.5 vs 2024 numbering).
 
 ## 9. Name options
 The joke: this is my backup plan in case AI takes all the software engineering jobs.

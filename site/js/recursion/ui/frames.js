@@ -2,7 +2,7 @@
 // Each card (HUD, lab, panels) gets one decorative layer on its edge: an SVG drawn in a band from 6 px
 // outside the border to 8 px inside it, where the card's padding (at least 10 px) keeps text away, plus
 // the rounded corners, which are always empty. It never takes clicks. A new stage's frame fades in over
-// the old one (2.5 s), and a reset flashes the frames. Stages: ui/world.js; plan: docs/RECURSION-LOOK-PLAN.md.
+// the old one (2.5 s), and a reset flashes the frames. Stages: ui/world.js; plan: docs/recursion/RECURSION-LOOK-PLAN.md.
 import { stageIndex } from './world.js';
 
 export const OUT = 6, IN = 8;   // the band, in px outside and inside the card's border edge

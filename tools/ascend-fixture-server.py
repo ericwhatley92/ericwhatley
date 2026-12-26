@@ -3,7 +3,7 @@
 # site/js/ascend/test/fixtures/. Existing fixtures are never overwritten (manifest.json excepted).
 #
 #   python tools/ascend-fixture-server.py site 8749
-#   then open http://127.0.0.1:8749/lab.html and run the snippet in docs/ASCEND-HANDOFF.md.
+#   then open http://127.0.0.1:8749/lab.html and run the snippet in docs/ascend/ASCEND-HANDOFF.md.
 #
 # Use a port you haven't used in this browser before: it gives a fresh origin with no cached modules.
 # Never deploy this; it isn't under site/.

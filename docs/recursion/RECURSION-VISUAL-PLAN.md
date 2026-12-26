@@ -65,7 +65,7 @@ The game already has a lot of good art. The problem is mostly **coherence and pl
   IV: orbital dawn. V: rust and ice. VI: solar gold. VII: deep cosmic. VIII–X: darker and quieter,
   ending in the kitchen's warm light again. Painted pieces, the scene, the world and the chip's glow all
   take their light from it. The interface's colors don't change (look plan, rule 1).
-- **A style guide** (docs/RECURSION-STYLE.md) holds the style block every prompt pack pastes, the
+- **A style guide** (docs/recursion/RECURSION-STYLE.md) holds the style block every prompt pack pastes, the
   per-Age palettes, the icon rules and the motion tokens. That keeps the next 300 images coherent.
 
 ## Open-source art: where it fits
