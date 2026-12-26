@@ -358,6 +358,8 @@ function drawPanels() {
   put('event', ev);
   // tabs that open as the game does
   const showTab = { specialize: R.specializeOpen(s), auto: R.autoTabOpen(s), projects: R.projectsOpen(s), society: s.age >= 2 || s.stats.events > 0, distill: bGte(S.knowledgeTotal(s), 1) || s.prestige.distills > 0, fold: R.recursionOpen(s), trans: R.transOpen(s), attic: R.atticTabOpen(s), shop: s.gen >= 1 || s.prestige.distills > 0 };
+  // currency to spend by hand (S.spendReady), looked at once a second: it walks every tree
+  { const now = performance.now(); if (!spendNow || now - spendAt > 1000) { spendAt = now; spendNow = S.spendReady(s); } }
   for (const t of $$('.tab')) {
     if (t.dataset.tab in showTab) t.hidden = !showTab[t.dataset.tab];
     t.setAttribute('aria-selected', String(t.dataset.tab === tab));
@@ -365,7 +367,10 @@ function drawPanels() {
       : t.dataset.tab === 'specialize' ? !t.hidden && S.treeReady(s)   // a node or a level you can buy
       : t.dataset.tab === 'fold' ? s.tech.includes('localmind') && S.foldGain(s) >= 1 && !T.conj
         : t.dataset.tab === 'trans' ? T.eras > 0 && T.write && !T.conj && T.active.length < Math.min(S.lawSlots(s), T.known.length) : false;   // a fold ready; a Ruleset to write
-    t.classList.toggle('dot', dot && tab !== t.dataset.tab);
+    const spend = spendNow[t.dataset.tab];
+    t.classList.toggle('dot', (dot || !!spend) && tab !== t.dataset.tab);
+    { t.dataset.title0 ??= t.title; const say = spend && tab !== t.dataset.tab ? `${spend} to spend` : '';   // the dot's reason, in the tab's tooltip
+      t.title = [t.dataset.title0, say].filter(Boolean).join(' · '); }
     if (t.dataset.tab === 'lab') {
       const n = tab === 'lab' ? 0 : labInfo.fresh.size + labInfo.newModels;
       if (n) { t.dataset.count = n > 9 ? '9+' : String(n); t.setAttribute('aria-label', `Lab, ${n} new`); } else { delete t.dataset.count; t.removeAttribute('aria-label'); }
@@ -551,6 +556,7 @@ function clickChip() {
 // minutes of play she stops by the lab with cookies for 45 seconds (never while the tab is hidden).
 // r13: on the real clock, seconds the page is in front of you: on play time, a late game's speed made her
 // 45 seconds a blink, every few seconds, and the page jumped with her button (Eric: "the tab jumps around")
+var spendAt = 0, spendNow;   // var: drawPanels can run before this line does (S.spendReady, once a second)
 let atHome = false, visitAt = null, visitNext = null, gClock = 0, gLast = performance.now();
 const GRANDMA_SAYS = ['“Eat something, dear.”', '“I made extra.”', '“You look thin.”', '“Same recipe as always.”', '“Don’t work too late.”'];
 function grandmaTick() {

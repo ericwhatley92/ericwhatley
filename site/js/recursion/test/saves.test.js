@@ -699,6 +699,16 @@ test('Theorems: a Conjecture holds your universe, enforces its rule, proves at i
   s.trans.theorems.grandma = 5; eq(S.startConj(s, 'grandma'), 'Proved, every tier.');
   ok(!Save.validateState(s), Save.validateState(s));
 });
+test('tab dots: currency to spend by hand shows on its tab, and what The Machine buys doesn’t', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
+  s.trans.axioms = 0; s.trans.attic.h = 0; s.multi.uk = 0; s.trans.inner.crumbs = 0; s.cos = { own: [], skin: null, spent: 1e9 };
+  eq(JSON.stringify(S.spendReady(s)), '{}');
+  s.trans.axioms = 1e6; eq(S.spendReady(s).trans, 'Axioms');
+  s.trans.depth = Math.max(1, s.trans.depth ?? 0); s.trans.inner.crumbs = 1e6; eq(S.spendReady(s).trans, 'Axioms and Crumbs');
+  s.trans.attic.h = 1e9; eq(S.spendReady(s).attic, 'Heirlooms');
+  s.multi.uk = 1e9; s.trans.machine.preset = 'off'; eq(S.spendReady(s).fold, 'Universal Knowledge');
+  s.trans.machine.preset = 'fold'; eq(S.spendReady(s).fold, undefined);
+});
 test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps what was proved; a prize on every tier; mastery', async () => {
   const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
   for (const id of THEOREM_IDS) for (let k = 1; k <= 5; k++) { const r = THEOREMS[id].rewards[k]; ok(r && (r.law || (r.mul && r.desc)), `${id} tier ${k} has a prize`); }

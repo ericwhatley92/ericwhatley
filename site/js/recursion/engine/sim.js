@@ -11,16 +11,16 @@ import { NODES, NODE_IDS, needsOf, lockedBy, OLD_COSTS, KNOW_DIV, KNOW_BONUS, KN
 import { UPGRADES, UPGRADE_IDS } from '../content/upgrades.js';
 import { AGES, POLICIES, AUTOMATION, TRAIN_BASE, TRAIN_GROWTH, MODEL_CAPITAL, MODEL_RESEARCH, MODEL_COMPUTE, MAX_AGE_V1, RING, RING_FX, RING_SHARDS, LAUNCH_EVERY, LAUNCH_OPEN, FAIL_BASE, WORLDS, WORLD_IDS, LEGACY_DIV, LEGACY_SHARDS, SWARM, STAR_FLOP, STAR_FLOOR, LAYERS, LAYER_FX, LAYER_LEGACY, GALAXY, GAL_EXP, PROBE, BH, HIVE_PROBE, SHIP, LG_EXP, LG_GOAL, YARD_TRAVEL, RELAY_CEIL, GALAXIES, GALAXY_IDS, FILAMENTS, BEK, ENT, FADE } from '../content/ages.js';
 import { ACHIEVEMENTS, ACH_IDS, ACH_BONUS, TROPHIES, achCount, SCROLL_IDS } from '../content/achievements.js';
-import { VENTURES, VENTURE_IDS, COSMETICS } from '../content/shop.js';
+import { VENTURES, VENTURE_IDS, COSMETICS, COSMETIC_IDS } from '../content/shop.js';
 import { sprOf, RARITY } from '../content/sprinkles.js';
 import { HOLIDAYS, holidayNow } from '../content/holidays.js';
 import { readChallenge } from '../content/challenge.js';
 import { DARK, darkStar } from '../content/dark.js';
-import { INNER, SHARES, TRAIT, KNODES, newInner } from '../content/inner.js';
+import { INNER, SHARES, TRAIT, KNODES, KNODE_IDS, newInner } from '../content/inner.js';
 import { FOLD, UNI_POWER, FOCUS, MAX_WORLDS, UNODES, UNODE_IDS as UNODE_IDS_, uneeds, HEX_CELLS, KIN, PAIR, pairOf, hexNeighbors } from '../content/multiverse.js';
 import { HEIR, HEIR_IDS, ATTIC, SHELVES, WINGS as WINGS_, atticOpen } from '../content/attic.js';
 export { atticOpen };
-import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, THEOREM_FX, MASTERY, TIERS as T_TIERS, ANODES, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
+import { LAWS, LAW_IDS, START_LAWS, HARMONIES, HARMONY_IDS, CHORD, THEOREMS, THEOREM_IDS, THEOREM_FX, MASTERY, TIERS as T_TIERS, ANODES, ANODE_IDS, aneeds, BASE_SLOTS, AXIOMS, RECIPES, COOKBOOK } from '../content/transcendence.js';
 
 export const VERSION = 14;              // save format
 export const CONTENT_VERSION = 'r14.0'; // content set (buildings, tech, events, …)
@@ -1707,6 +1707,20 @@ export function nodeNeed(s, id) {
 const REPEAT_IDS = NODE_IDS.filter((id) => NODES[id].repeat);
 // something in the trees you can buy now, a node or a level (the Specialize tab's dot)
 export const treeReady = (s) => NODE_IDS.some((id) => !nodeNeed(s, id));
+// currency waiting to be spent by hand, per tab (Eric: "if there's currency to spend and it's not something automated,
+// should prompt subtly for action"): what each tab's dot says. Trees The Machine buys for you don't count
+export function spendReady(s) {
+  const T = s.trans, out = {}, say = (tab, what) => { out[tab] = out[tab] ? `${out[tab]} and ${what}` : what; };
+  if (T) {
+    if (ANODE_IDS.some((id) => !aNeed(s, id))) say('trans', 'Axioms');
+    if (innerOpen(s) && KNODE_IDS.some((id) => !kNeed(s, id))) say('trans', 'Crumbs');
+    if (atticOpen(s) && HEIR_IDS.some((id) => !atticNeed(s, id))) say('attic', 'Heirlooms');
+  }
+  if (MACHINE_OPTS.preset.indexOf(T?.machine?.preset) < 2 && UNODE_IDS_.some((id) => !uNeed(s, id))) say('fold', 'Universal Knowledge');
+  const spr = sprinkles(s), n = achCount(s);
+  if (COSMETIC_IDS.some((id) => { const C = COSMETICS[id]; return !C.season && !C.ach && !cosOwned(s, id) && n >= cosNeed(id) && spr >= (C.spr ?? 0); })) say('shop', 'sprinkles');
+  return out;
+}
 export function treeBuy(s, id) {
   const why = nodeNeed(s, id);
   if (why) return why;
