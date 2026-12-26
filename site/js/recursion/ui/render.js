@@ -112,11 +112,14 @@ export function thmProgress(s) {
   const C = s.trans.conj;
   if (!C) return null;
   const Th = THEOREMS[C.id], G = S.conjGoal(C.id, C.tier), head = `${Th.name}, tier ${roman(C.tier)}`;
-  if (S.conjTenfold(C)) { const f = C.flop ?? 0, need = S.conjFlopNeed(C), lf = C.lf ?? 0;
-    return { head, frac: Math.max(0, Math.min(1, Math.log10(Math.max(1, f)) - lf)), sub: `${flop(f)} / ${flop(need)} · ×10 at ${ROMAN[G]}` }; }
-  if (Th.fold) return { head, frac: Math.min(1, (s.age - 1 + (s.age < 8 ? ageProgress(s) : 0)) / 7), sub: s.tech.includes('localmind') ? 'fold once now' : 'fold once (The Local Mind, Age VIII)' };
+  // sub: the goal, said first, for the numbers bar's narrow tile (Eric: "should show what the current goal is as it
+  // progresses"); full: the goal and the numbers, for the Conjecture banner on the panes
+  if (S.conjTenfold(C)) { const f = C.flop ?? 0, need = S.conjFlopNeed(C), lf = C.lf ?? 0, frac = Math.max(0, Math.min(1, Math.log10(Math.max(1, f)) - lf));
+    return { head, frac, sub: `Goal: ×10 compute at ${ROMAN[G]} · ${Math.floor(frac * 100)}%`, full: `${flop(f)} of ${flop(need)} this run, ${Math.floor(frac * 100)}% of the way (counted in powers of ten)` }; }
+  if (Th.fold) { const sub = s.tech.includes('localmind') ? 'Goal: fold once (ready now)' : 'Goal: fold once (The Local Mind, Age VIII)';
+    return { head, frac: Math.min(1, (s.age - 1 + (s.age < 8 ? ageProgress(s) : 0)) / 7), sub, full: `Now ${AGE_NAME(s.age)}${s.tech.includes('localmind') ? ': fold whenever you like' : ''}` }; }
   const base = Math.min(C.lg ?? 1, G - 1), done = s.age >= G ? 1 : Math.max(0, Math.min(1, (s.age - base + ageProgress(s)) / (G - base)));
-  return { head, frac: done, sub: `Age ${ROMAN[s.age]} → ${ROMAN[G]} · ${Math.floor(done * 100)}%` };
+  return { head, frac: done, sub: `Goal: Age ${ROMAN[G]} · ${Math.floor(done * 100)}%`, full: s.age >= G ? `${AGE_NAME(G)} reached` : `Now ${AGE_NAME(s.age)}, ${Math.floor(done * 100)}% of the way to ${AGE_NAME(G)}` };
 }
 export const ageProgress = (s) => { const c = goalChecks(s); return c.reduce((a, [, ok, f]) => a + (ok ? 1 : f ?? 0), 0) / c.length; };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -746,6 +749,7 @@ export function conjBanner(s) {
   const Th = THEOREMS[C.id], goal = Th.fold ? 'fold once (The Local Mind, Age VIII)' : S.conjTenfold(C) ? `${AGE_NAME(S.conjGoal(C.id, C.tier))} again, with ×10 the compute: <b>${flop(C.flop ?? 0)}</b> of ${flop(S.conjFlopNeed(C))} this run` : `reach ${AGE_NAME(S.conjGoal(C.id, C.tier))}`;
   const left = Th.clock ? ` · ${dur(Math.max(0, Th.clock - (s.playT - C.t0)))} left` : '';
   return `<div class="conj-banner" role="status"><b>${C.daily ? `Today’s Conjecture (${esc(C.daily.date)})` : 'Conjecture'}: ${esc(Th.name)}, tier ${roman(C.tier)}.</b>${C.daily ? ` <span class="small">Laws: ${C.daily.laws.map((l) => esc(LAWS[l].name)).join(', ')}.</span>` : ''} <span class="small"><span class="th-lab">The catch</span> ${esc(Th.rule)} <span class="th-lab">Goal</span> ${goal}${left}. <span class="th-lab">Pays</span> ${C.daily ? '+1 Axiom and a day on your streak' : (() => { const P = tierPrize(Th.rewards[C.tier]); return `${P ? `${esc(P.text)}${P.kind === 'Law' ? ' (a Law)' : ''} + ` : ''}${S.proofAxioms(s)} Axioms, paid at once; then it climbs on${C.got?.length ? `. <b>Proved so far:</b> tier${C.got.length === 1 ? '' : 's'} ${C.got.map((g) => roman(g.tier)).join(', ')}, kept whatever happens` : ''}`; })()}. Your own universe is set aside, untouched.</span>
+    <span class="conj-prog"><span class="bar thm" title="How far to this tier’s goal"><i data-bar="thm"></i></span><span class="small mono" data-live="thmFull"></span></span>
     <button type="button" class="btn btn-sm" data-abandon>Abandon, go back</button></div>`;
 }
 // today's date where the player is (the page's clock; the engine only ever gets it passed in)
@@ -1195,7 +1199,7 @@ export function live(s, r, extra) {
   const k = S.knowledgePending(s), g = bAdd(S.shardGain(s), S.overflowShards(s)), tp = thmProgress(s);
   return {
     ...per,
-    ...(tp ? { thm: `Tier ${roman(s.trans.conj.tier)}`, thmSub: tp.sub } : {}),
+    ...(tp ? { thm: `Tier ${roman(s.trans.conj.tier)}`, thmSub: tp.sub, thmFull: tp.full } : {}),
     ...(S.autoOpen(s, 'shop') ? shopLines(s, r) : {}),
     distillBtn: `Distill for +${num(k, 0)} Knowledge`,
     singBtn: `Go through The Singularity for +${num(g, 0)} Shard${g === 1 ? '' : 's'}`,
