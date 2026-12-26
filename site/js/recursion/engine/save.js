@@ -19,6 +19,10 @@ import { SHARES, KNODES, newInner } from '../content/inner.js';
 import { HEIR, SHELVES } from '../content/attic.js';
 
 const DB = 'recursion', SLOT = 'main', SNAPSHOTS = 5, SNAP_GAP = 10 * 60 * 1000;
+// the most levels of anything the game itself lets you keep buying (tree levels, ventures, the swarm, probes): a
+// bound against nonsense, not a rule. It was 1,000 (and 10,000), and late-game Knowledge bought a repeatable node past
+// that, so the save stopped loading (Eric: "This save didn't pass validation: tree levels")
+const LEVEL_MAX = 1e9;
 export const FORMAT = 'recursion-save';
 
 let dbp = null;
@@ -292,9 +296,9 @@ export function validateState(s) {
   if (!Number.isInteger(s.prestige?.ring) || s.prestige.ring < 0 || s.prestige.ring > RING.length) return 'orbital ring';
   if (!s.b || typeof s.b !== 'object' || Object.entries(s.b).some(([id, n]) => !Object.hasOwn(BUILDINGS, id) || !Number.isInteger(n) || n < 0 || n > 1e6)) return 'buildings';
   if (!idsOf(s.settled, WORLDS)) return 'worlds';
-  if (!Number.isInteger(s.prestige.swarm) || s.prestige.swarm < 0 || s.prestige.swarm > 1e4 || !Number.isInteger(s.prestige.layers) || s.prestige.layers < 0 || s.prestige.layers > LAYERS.length) return 'Dyson swarm';
+  if (!Number.isInteger(s.prestige.swarm) || s.prestige.swarm < 0 || s.prestige.swarm > LEVEL_MAX || !Number.isInteger(s.prestige.layers) || s.prestige.layers < 0 || s.prestige.layers > LAYERS.length) return 'Dyson swarm';
   const G = s.prestige;
-  if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > 1e4 || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
+  if (!Number.isInteger(G.probes) || G.probes < 0 || G.probes > LEVEL_MAX || !(typeof G.systems === 'number' && G.systems >= 0 && G.systems <= GALAXY) || !(typeof G.bh === 'number' && (G.bh === 0 || (G.bh >= 1 && G.bh <= BH.max)))) return 'galaxy';
   if (!idsOf(G.reached, GALAXIES) || !Array.isArray(G.ships) || G.ships.length > GALAXY_IDS.length || G.ships.some((x) => !GALAXIES[x?.g] || !fin(x.at) || (x.d !== undefined && !(fin(x.d) && x.d > 0)) || G.reached.includes(x.g))
     || new Set(G.ships.map((x) => x.g)).size !== G.ships.length) return 'seed ships';
   if (!Number.isInteger(G.filaments) || G.filaments < 0 || G.filaments > FILAMENTS.n || !Number.isInteger(G.bek) || G.bek < 0 || G.bek > BEK.stages.length) return 'cosmic web';
@@ -340,7 +344,7 @@ export function validateState(s) {
   if (st.histC !== undefined && !(Array.isArray(st.histC) && st.histC.length === 5 && st.histC.every(nn))) return 'history';
   if (st.pops !== undefined && !(Number.isInteger(st.pops) && st.pops >= 0)) return 'stats';
   if (st.maxAge !== undefined && !(Number.isInteger(st.maxAge) && st.maxAge >= 1 && st.maxAge <= 10)) return 'stats';
-  if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > 1000))) return 'ventures';
+  if (s.ven !== undefined && (!s.ven || typeof s.ven !== 'object' || Array.isArray(s.ven) || Object.entries(s.ven).some(([id, n]) => !Object.hasOwn(VENTURES, id) || !Number.isInteger(n) || n < 0 || n > LEVEL_MAX))) return 'ventures';
   if (s.cos !== undefined && (!s.cos || !idsOf(s.cos.own, COSMETICS) || (s.cos.skin !== null && !Object.hasOwn(COSMETICS, s.cos.skin)) || (s.cos.chip !== undefined && !(idsOf(s.cos.chip, COSMETICS) && s.cos.chip.every((id) => COSMETICS[id].kind === 'chip' && s.cos.own.includes(id))))
     || (s.cos.spent !== undefined && !(Number.isInteger(s.cos.spent) && s.cos.spent >= 0 && s.cos.spent <= sprEarned(s))))) return 'cosmetics';
   if (st.treeV !== undefined && st.treeV !== 2) return 'stats';
@@ -354,7 +358,7 @@ export function validateState(s) {
   if (!P || !Number.isInteger(P.distills) || P.distills < 0 || !natB(P.knowledge) || !natB(P.knowledgeAll) || gtB(P.knowledge, P.knowledgeAll)) return 'prestige';
   // every node's prerequisites are owned, unless an owned node grants it; and one per exclusive group
   if (!idsOf(P.tree, NODES) || P.tree.some((id) => !prereqOk(NODES[id], P.tree) && !P.tree.some((o) => NODES[o].grant?.includes(id)) && !s.multi?.keys?.includes(id)) || P.tree.some((id) => lockedBy(id, P.tree))) return 'specialization tree';
-  const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= 1000);
+  const levels = (lv, owned) => lv && typeof lv === 'object' && !Array.isArray(lv) && Object.entries(lv).every(([id, n]) => NODES[id]?.repeat && owned.includes(id) && Number.isInteger(n) && n >= 1 && n <= LEVEL_MAX);
   if (!levels(P.lv, P.tree)) return 'tree levels';
   if (![P.migrations, P.legacy, P.legacyAll].every((x) => Number.isInteger(x) && x >= 0) || P.legacy > P.legacyAll) return 'migration';
   if (!Number.isInteger(P.sings) || P.sings < 0 || !natB(P.shards) || !natB(P.shardsAll) || gtB(P.shards, P.shardsAll)) return 'singularity';
