@@ -120,6 +120,8 @@ table.pw th:first-child, table.pw td:first-child { text-align: left; font-family
 .tasklist li.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .tasklist li.done .tick { color: var(--good); font-weight: 700; }
 .tasklist .arrow { color: var(--accent); }
+.tasklist b.kw { font-weight: 700; color: var(--fg); }
+.tasklist li.todo b.kw { color: inherit; }
 .explain { font-size: 13px; color: var(--muted); margin-top: 6px; border-left: 3px solid var(--good); padding-left: 8px; }
 .ans { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
 .ans input { width: 110px; font: inherit; font-family: 'JetBrains Mono', monospace; padding: 4px 6px; background: var(--card2); color: var(--fg); border: 1px solid var(--line2); border-radius: 6px; }

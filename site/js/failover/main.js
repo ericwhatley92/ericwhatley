@@ -228,12 +228,22 @@ function instruments() {
 }
 
 // ---------------------------------------------------------------- tasks
+// Task text: the words that say what to touch and what state it's in stand out, so a quick read catches
+// "across the switch" or "with it open". Text already inside <b> or a tag is left alone.
+const KEYWORDS = /\b(open(?:ed)?|clos(?:e|ed)|switch(?:es)?|lamps?|battery|breakers?|fuse|resistors?|heaters?|motor|capacitor|inductor|transformer|primary|secondary|neutral|ground(?:ed)?|receptacle)\b/gi;
+function emph(html) {
+  let depth = 0;
+  return html.split(/(<[^>]+>)/).map((part) => {
+    if (part.startsWith('<')) { if (/^<b\b/i.test(part)) depth++; else if (/^<\/b>/i.test(part)) depth--; return part; }
+    return depth > 0 ? part : part.replace(KEYWORDS, '<b class="kw">$1</b>');
+  }).join('');
+}
 const shuffled = (n, seed) => { const a = [...Array(n).keys()]; let s = seed; for (let i = n - 1; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function tasks() {
   const el = $('#tasks'), list = lab.tasks;
   const items = list.map((t, i) => {
-    if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${t.text}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${t.explain}</div>` : ''}</li>`;
-    if (i > lab.task) return `<li class="todo">${t.text}</li>`;
+    if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${emph(t.text)}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${t.explain}</div>` : ''}</li>`;
+    if (i > lab.task) return `<li class="todo">${emph(t.text)}</li>`;
     let body = '';
     if (t.type === 'predict') body = `<form class="ans" data-predict><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(t.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>${['V', 'A', 'Ω', 'W'].includes(t.unit) ? `<p class="small muted unithelp">A plain number in ${esc(t.unit)}. For smaller units use decimals: 5 m${esc(t.unit)} is 0.005.</p>` : ''}`;
     if (t.type === 'choice') body = `<div class="choices">${t.options.map((o, k) => `<button type="button" class="btn choice" data-choice="${k}">${esc(o)}</button>`).join('')}</div>`;
@@ -243,7 +253,7 @@ function tasks() {
     }
     if (t.type === 'grade') body = `<div class="row"><button type="button" class="btn primary" data-grade>✔ Test it</button></div>${lab.lastGrade ? gradeReport(lab.lastGrade) : ''}`;
     if (t.type === 'check' && t.hint) body = `<details class="hint"><summary>Hint</summary>${esc(t.hint)}</details>`;
-    return `<li class="now"><span class="arrow">▶</span> ${t.text}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
+    return `<li class="now"><span class="arrow">▶</span> ${emph(t.text)}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
   });
   el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? 'Next step →' : 'Finish the lesson →'}</button></div>` : ''}`;
   el.querySelector('input')?.focus({ preventScroll: true });
