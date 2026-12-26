@@ -190,22 +190,31 @@ Art: `BUTTERFLY-IMAGES-PACK02.md` (backdrop + 31 ending cards).
 - Art: `BUTTERFLY-IMAGES-PACK01.md` (backdrop + 31 ending cards). Switch on in `main.js` (`BACKDROP`,
   `PAINTED`) as files land.
 
-## Watch mode (prototype, 2026-12-25, the Block only)
+## The living world (2026-12-25, the Block)
 
-The day now plays out *in the scene* before the chain map: people walk and run, things fall, the street
-floods, money rains, the city goes dark. The chain map becomes the recap afterwards. There are no
-libraries: the browser's own Web Animations API plus CSS, in `js/butterfly/stage.js`.
+The Block is now a living street drawn in SVG, and the whole day plays out on it: every event, in order.
+Your chain gets the camera and bold captions; the normal day goes on around it, dimmed. The chain map is
+the recap afterwards. No libraries. The engine (`engine.js`) is unchanged: it still decides what
+happens, and the world only shows it.
 
-- Each rule gets a one-line script in `levels/block-beats.js`, built from about 25 reusable moves (walk,
-  run, drive, fly, fall, say, emote, burst, drop, crowd, fx flood/dark/lights, cut...). The language is
-  documented at the top of `stage.js`.
-- Anything that happens off the street (the rally, the observatory, the news) shows as a cutaway card.
-- A rule with no script still plays: your nudges walk you over to the thing, and other events become a
-  "Meanwhile" cutaway. A new level can therefore turn on watch mode before every rule is scripted.
-- On desktop the camera zooms in on the action; on phones it scrolls the scene there. Dusk and night come
-  from the clock. Endings drop in as a stamp. Speed 1/2/4×, Skip, and "Watch it again" on the front page.
-- Terminal B has no beats yet, so it keeps the card-by-card chain playback.
-- Next: sprite art (characters in a few poses) to replace the emoji actors; script Terminal B; sound.
+- `js/butterfly/world/core.js`: one game clock (speed, slow motion), tweens, waits, a camera, particles.
+- `world/rigs.js`: puppets drawn in code. People with elbows, knees, a walk cycle, eyes and mouths;
+  a dog, a cat, pigeons; vehicles (car, van, fireworks truck, armored truck, fire engine, bus, tow).
+- `world/audio.js`: every sound is synthesized with Web Audio (no files): about 60 effects, loops
+  (alarm, siren, crowd, traffic), gibberish voices pitched per character, day and night ambience.
+  The Sound pill mutes it (`bfx:mute`).
+- `world/fx.js`: speech bubbles, emotes, bursts (soil, glass, money, mail...), flash, POW, cutaways
+  for places off the street, the ending stamp.
+- `world/living.js`: plays a day. Gives each beat a director `b` (cast, camera, sound, effects, and
+  `b.happens(id)` / `b.has(fact)` so a beat can look ahead or check the street).
+- `levels/block-world.js`: the street, the cast and their routines (sipping, wiping, dozing, traffic).
+- `levels/block-beats.js`: one async beat per nudge and rule. Off-street events are cutaways.
+  A rule with no beat still plays as a "Meanwhile" cutaway.
+- Tested: 18 nudge combinations that between them fire nearly every rule run to the newspaper with no
+  errors.
+- Terminal B still uses the older emoji playback (`stage.js`) until it gets its own world.
+- Art: the puppets are code, so complexity is cheap. To look better, the same skeletons can later wear
+  drawn parts (SVG or PNG per limb) without changing any beat.
 
 ## Roadmap
 

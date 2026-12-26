@@ -338,3 +338,12 @@ body:not(.watching) .st-cap, body.watching .intro, body.watching .swipe { displa
 @media (prefers-reduced-motion: reduce) { .scene { transition: none; } .st-actor.bob > img, .st-actor.rumble > img, .st-cut img, .st-lights i { animation: none; } }
 
 .banner.gone { display: none; }
+
+/* ── living world (SVG street) ───────────────────────────── */
+.scene.living { background: #8cc8ee; }
+.scene.living > svg.world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene.living svg.world text { font-family: 'Space Grotesk', system-ui, sans-serif; }
+.scene.living .hs { width: 3.6cqi; height: 3.6cqi; }
+.scene.living .hs img { opacity: .82; }
+.scene.living .hs:hover img, .scene.living .hs:focus-visible img, .scene.living .hs.open img, .scene.living .hs.chosen img { opacity: 1; }
+.scene.living.watching > svg.world { pointer-events: none; }

@@ -2,6 +2,8 @@
 // front page. Progress lives in localStorage under one key per level.
 import { run, chainNodes, verbIndex, parseNudge, nudgeOptions, clock } from './engine.js';
 import { createStage } from './stage.js';
+import { createLiving } from './world/living.js';
+import { isMuted, setMuted, sfx } from './world/audio.js';
 import block from './levels/block.js';
 import terminal from './levels/terminal.js';
 
@@ -61,12 +63,14 @@ $('#levels').addEventListener('click', (e) => {
 
 // ── scene ───────────────────────────────────────────────
 $('#place').textContent = level.place;
-$('#scene').insertAdjacentHTML('afterbegin', level.scene);
-$('#scene').classList.add(level.sceneClass);
+// Levels with a living world draw their street in SVG; the rest use the CSS diorama.
+const living = level.living ? createLiving({ scene: $('#scene'), level }) : null;
+if (living) $('#scene').classList.add('living');
+else { $('#scene').insertAdjacentHTML('afterbegin', level.scene); $('#scene').classList.add(level.sceneClass); }
 if (BACKDROP) { $('#scene').classList.add('painted'); $('#scene').style.backgroundImage = `url(/assets/butterfly/${level.id}-day.webp)`; }
 $('#intro').textContent = level.intro;
 // Watch mode: levels with beats play the day as animation in the scene before the chain map.
-const stage = level.beats ? createStage({ scene: $('#scene'), ui: $('#st-ui'), level }) : null;
+const stage = !living && level.beats ? createStage({ scene: $('#scene'), ui: $('#st-ui'), level }) : null;
 const hsBox = $('#hotspots');
 level.objects.forEach((o, i) => {
   const b = document.createElement('button');
@@ -74,7 +78,7 @@ level.objects.forEach((o, i) => {
   b.style.left = `${o.x}%`; b.style.top = `${o.y}%`; b.style.setProperty('--d', `${(i % 5) * 0.4}s`);
   b.setAttribute('aria-label', `${o.name}: ${o.sub}`);
   b.innerHTML = `<img src="${icon(o.icon)}" alt=""><span class="tag">${esc(o.name)}</span>`;
-  b.addEventListener('click', (e) => { e.stopPropagation(); openMenu(o, b); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); openMenu(o, b); });
   hsBox.appendChild(b);
 });
 
@@ -162,6 +166,7 @@ function renderSide() {
   });
   // Some nudges show in the scene before you play them (the Block's cut banner).
   for (const p of level.previews || []) document.querySelector(p.sel)?.classList.toggle(p.cls, S.nudges.includes(p.key));
+  living?.preview(S.nudges);
 
   const slots = $('#slots');
   slots.innerHTML = '';
@@ -239,7 +244,7 @@ function startDay() {
   order = cn.order.filter((i) => !R.events[i].rule?.silent);
   isContext = cn.context;
   layout = layoutGraph(order);
-  if (stage) watch(); else openChain(true);
+  if (living) watchLiving(); else if (stage) watch(); else openChain(true);
 }
 
 let watchRun = 0;
@@ -273,8 +278,43 @@ async function watch() {
   $('#st-ui').hidden = true;
   openChain(false);
 }
-$('#st-speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; stage.setSpeed(speed); $('#st-speed').textContent = `Speed: ${speed}×`; $('#speed').textContent = `Speed: ${speed}×`; };
-$('#st-skip').onclick = () => stage.abort();
+// Living world: the whole day plays on the street, every event in order. Your chain's events get the
+// camera and the captions; the normal day goes on around them.
+async function watchLiving() {
+  const me = ++watchRun;
+  living.abort();
+  await new Promise((r) => setTimeout(r, 0));
+  closeMenu();
+  $('#paper').hidden = true; $('#play').hidden = true;
+  document.body.classList.add('watching');
+  $('#scene').classList.add('watching');
+  living.begin(R); living.setSpeed(speed); living.setZoom(matchMedia('(min-width: 721px)').matches);
+  $('#st-speed').textContent = `Speed: ${speed}×`;
+  $('#st-ui').hidden = false;
+  $('#st-clock').textContent = clock(level.start);
+  $('#st-cap').innerHTML = `<span class="dim">${clock(level.start)}. The day begins…</span>`;
+  $('#st-ui').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const beats = level.living.beats;
+  for (let i = 0; i < R.events.length; i++) {
+    if (me !== watchRun || living.aborted) break;
+    const ev = R.events[i];
+    const key = ev.nudge ? ev.key.split('@')[0] : ev.rule?.id;
+    if (ev.silent && !beats[key]) continue;
+    const touched = R.touched.has(i);
+    const end = ev.ending && touched ? level.endings[ev.ending] : null;
+    if (!ev.silent) {
+      $('#st-clock').textContent = clock(ev.time);
+      $('#st-cap').innerHTML = `<b class="mono">${clock(ev.time)}</b> ${ev.nudge ? '<span class="you">Your nudge</span> ' : !touched ? '<span class="dim">On Maple Street:</span> ' : ''}${touched ? esc(ev.text) : `<span class="dim">${esc(ev.text)}</span>`}`;
+    }
+    await living.play(i, { touched, ending: end && { title: end.title, scale: scaleName(end.scale), color: getComputedStyle(document.documentElement).getPropertyValue(`--s${end.scale}`).trim() || '#ff8a3d' } });
+  }
+  if (me !== watchRun) return;
+  living.end();
+  $('#st-ui').hidden = true;
+  openChain(false);
+}
+$('#st-speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; stage?.setSpeed(speed); living?.setSpeed(speed); $('#st-speed').textContent = `Speed: ${speed}×`; $('#speed').textContent = `Speed: ${speed}×`; };
+$('#st-skip').onclick = () => { stage?.abort(); living?.abort(); };
 
 // The chain map: animated card by card (no watch mode), or all at once after watching.
 function openChain(animate) {
@@ -458,6 +498,7 @@ function backToStreet() {
   watchRun++;
   stage?.abort();
   stage?.clearScene();
+  living?.abort(); living?.reset(S.nudges);
   document.body.classList.remove('watching');
   $('#scene').classList.remove('watching');
   $('#st-ui').hidden = true;
@@ -467,8 +508,8 @@ function backToStreet() {
 }
 $('#pp-tweak').onclick = backToStreet;
 $('#pp-chain').onclick = () => { $('#paper').hidden = true; };
-$('#pp-replay').hidden = !stage;
-$('#pp-replay').onclick = () => watch();
+$('#pp-replay').hidden = !stage && !living;
+$('#pp-replay').onclick = () => (living ? watchLiving() : watch());
 $('#pp-share').onclick = async () => {
   const url = `${location.origin}${location.pathname}#level=${level.id}&day=${S.nudges.join(',')}`;
   try { await navigator.clipboard.writeText(url); $('#pp-share').textContent = 'Link copied ✓'; } catch { prompt('Copy this link:', url); }
@@ -501,6 +542,14 @@ document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (
   if (e.target.closest('[data-close]')) { m.hidden = true; if (m.id === 'hello') { S.hello = true; save(); } }
 }));
 
+// ── sound ───────────────────────────────────────────────
+const soundBtn = $('#sound');
+const paintSound = () => { soundBtn.innerHTML = isMuted() ? '🔇 Sound off' : '🔊 Sound on'; soundBtn.setAttribute('aria-pressed', String(!isMuted())); };
+soundBtn.hidden = !living;
+soundBtn.onclick = () => { setMuted(!isMuted()); paintSound(); sfx('click'); };
+paintSound();
+
 // ── go ──────────────────────────────────────────────────
+living?.reset(S.nudges);
 renderSide();
 if (!S.hello) $('#hello').hidden = false;

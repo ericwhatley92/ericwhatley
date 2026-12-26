@@ -5,65 +5,65 @@
 import { t } from '../engine.js';
 
 const objects = [
-  { id: 'rex', name: 'Rex', sub: "Gus's dog, tied up outside the café", icon: 'dog', x: 23, y: 66, verbs: [
+  { id: 'rex', name: 'Rex', sub: "Gus's dog, tied up outside the café", icon: 'dog', x: 25.3, y: 65, verbs: [
     { id: 'untie', label: 'Untie his leash', hint: 'Freedom!', adds: ['rex_loose'], removes: ['rex_tied'], text: 'You quietly untie Rex.' },
     { id: 'pet', label: 'Give him a good long pet', hint: 'Who is a good boy', adds: ['rex_devoted'], text: 'You scratch Rex behind the ears for five minutes. He is now completely devoted to you.' },
     { id: 'bark', label: 'Bark at him', hint: 'Why would you', adds: ['rex_riled'], text: 'You bark at Rex. Rex is offended.' },
   ] },
-  { id: 'sign', name: 'Café sign', sub: "Bean There's sandwich board", icon: 'placard', x: 10, y: 67, verbs: [
+  { id: 'sign', name: 'Café sign', sub: "Bean There's sandwich board", icon: 'placard', x: 10.3, y: 67, verbs: [
     { id: 'free', label: 'Write "FREE COFFEE" on it', hint: 'Generous', adds: ['sign_free'], text: 'You rub out "Latte $5" and chalk in FREE COFFEE.' },
     { id: 'kick', label: 'Knock it over', hint: 'Flat on the sidewalk', adds: ['sign_down'], text: 'You knock the café sign flat across the sidewalk.' },
   ] },
-  { id: 'phone', name: 'Payphone', sub: 'It still works, somehow', icon: 'phone', x: 3.5, y: 64, verbs: [
+  { id: 'phone', name: 'Payphone', sub: 'It still works, somehow', icon: 'phone', x: 2.8, y: 62, verbs: [
     { id: 'tip', label: 'Tip off Channel 6', hint: '"Something big is happening on Maple St"', group: 'phone_tip', adds: ['news_tipped'], text: 'You call the Channel 6 tip line: "Something big is going to happen on Maple Street today."' },
     { id: 'cake', label: 'Order a giant cake to the rally', hint: 'Bill it to City Hall', group: 'phone_cake', adds: ['cake_ordered'], text: 'You call Crumb & Co. and order a six-tier cake for the mayor\'s rally. "Bill City Hall."' },
   ] },
-  { id: 'hydrant', name: 'Fire hydrant', sub: 'The valve is loose', icon: 'hydrant', x: 30.5, y: 70, verbs: [
+  { id: 'hydrant', name: 'Fire hydrant', sub: 'The valve is loose', icon: 'hydrant', x: 29.4, y: 72, verbs: [
     { id: 'open', label: 'Crank the valve open', hint: 'Whoosh', adds: ['hydrant_gushing'], text: 'You crank the hydrant open. Water geysers thirty feet into the air.' },
   ] },
-  { id: 'rig', name: "Marco's rig", sub: "The window washer's rope and bucket", icon: 'bucket', x: 44, y: 67, verbs: [
+  { id: 'rig', name: "Marco's rig", sub: "The window washer's rope and bucket", icon: 'bucket', x: 45.9, y: 67, verbs: [
     { id: 'rope', label: 'Loosen the rope knot', hint: 'Just a little', adds: ['rope_loose'], text: "You loosen the knot on Marco's scaffold rope. Just a little." },
     { id: 'bucket', label: 'Tip the soap bucket', hint: 'Suds everywhere', adds: ['sidewalk_soapy'], text: "You tip Marco's bucket. Soapy water slicks the whole sidewalk." },
   ] },
-  { id: 'pigeons', name: 'Pigeons', sub: 'Thirty of them, on the wire', icon: 'pigeon', x: 15, y: 11, verbs: [
+  { id: 'pigeons', name: 'Pigeons', sub: 'Thirty of them, on the wire', icon: 'pigeon', x: 55, y: 17, verbs: [
     { id: 'crumbs', label: 'Scatter your breakfast crumbs', hint: 'Make friends', adds: ['pigeons_fed'], removes: ['pigeons_on_wire'], text: 'You scatter crumbs. Every pigeon on the wire swoops down to feast at your feet.' },
     { id: 'clap', label: 'Clap as loud as you can', hint: 'CLAP', adds: ['noise'], text: 'You clap. It echoes down Maple Street.' },
   ] },
-  { id: 'trafficbox', name: 'Traffic control box', sub: 'Someone left it unlocked', icon: 'traffic', x: 51, y: 63, verbs: [
+  { id: 'trafficbox', name: 'Traffic control box', sub: 'Someone left it unlocked', icon: 'traffic', x: 52.5, y: 64, verbs: [
     { id: 'blink', label: 'Flip it to "blink red"', hint: 'All of them', adds: ['lights_blinking'], text: 'You flip the switch. Every light on Maple Street starts blinking red.' },
   ] },
-  { id: 'news', name: 'Newspaper box', sub: "Today's Maple Leaf", icon: 'newspaper', x: 56.5, y: 67, verbs: [
+  { id: 'news', name: 'Newspaper box', sub: "Today's Maple Leaf", icon: 'newspaper', x: 56.6, y: 68, verbs: [
     { id: 'take', label: 'Take every single paper', hint: '40 papers, one quarter', adds: ['papers_gone'], text: 'You put in one quarter and take all forty papers.' },
   ] },
-  { id: 'window', name: 'Third-floor window', sub: 'Mr. Whiskers watches the birds', icon: 'cat', x: 63, y: 25, verbs: [
+  { id: 'window', name: 'Third-floor window', sub: 'Mr. Whiskers watches the birds', icon: 'cat', x: 62.5, y: 26, verbs: [
     { id: 'open', label: 'Climb the fire escape, open the window', hint: 'Fresh air for kitty', adds: ['window_open'], text: "You climb the fire escape and push Mrs. Alvarez's window wide open." },
     { id: 'tap', label: 'Tap on the glass', hint: 'Tap tap', adds: ['cat_startled'], text: "You toss a pebble at Mr. Whiskers' window. Tink." },
   ] },
-  { id: 'postbox', name: 'Postbox', sub: 'Pickup at 8:00', icon: 'postbox', x: 70.5, y: 66, verbs: [
+  { id: 'postbox', name: 'Postbox', sub: 'Pickup at 8:00', icon: 'postbox', x: 72.8, y: 66, verbs: [
     { id: 'note', label: 'Post a love note to the barista', hint: 'Anonymous, of course', adds: ['note_in_post'], text: 'You post an unsigned love note addressed to "The Barista, Bean There Café."' },
     { id: 'jam', label: 'Jam the slot with gum', hint: 'Gross', adds: ['postbox_jammed'], text: 'You jam the postbox slot with a wad of gum.' },
   ] },
-  { id: 'banana', name: 'Your banana', sub: 'In your pocket', icon: 'banana', x: 64, y: 78, verbs: [
+  { id: 'banana', name: 'Your banana', sub: 'In your pocket', icon: 'banana', x: 75.9, y: 76, verbs: [
     { id: 'peel', label: 'Eat it, drop the peel by the crosswalk', hint: 'Classic', group: 'banana', adds: ['peel_down'], text: 'You eat your banana and drop the peel by the crosswalk.' },
   ] },
-  { id: 'bakery', name: 'Crumb & Co. back door', sub: 'The bakers are on a smoke break', icon: 'croissant', x: 86, y: 57, verbs: [
+  { id: 'bakery', name: 'Crumb & Co. back door', sub: 'The bakers are on a smoke break', icon: 'croissant', x: 86.6, y: 59, verbs: [
     { id: 'salt', label: 'Swap the sugar and the salt', hint: 'Sweet. Or not.', adds: ['salt_swap'], text: 'You slip in the back door of Crumb & Co. and swap the sugar bins for salt.' },
   ] },
-  { id: 'busstop', name: 'Bus stop timetable', sub: 'Next bus 8:15', icon: 'busstop', x: 78, y: 64, verbs: [
+  { id: 'busstop', name: 'Bus stop timetable', sub: 'Next bus 8:15', icon: 'busstop', x: 77.2, y: 62, verbs: [
     { id: 'change', label: 'Change 8:15 to 8:45', hint: 'A small edit', adds: ['timetable_wrong'], text: 'You take a marker to the timetable: the 8:15 is now the 8:45.' },
   ] },
-  { id: 'lena', name: 'Lena', sub: 'Nervous. Big interview at 9:00.', icon: 'lena', x: 83, y: 68, verbs: [
+  { id: 'lena', name: 'Lena', sub: 'Nervous. Big interview at 9:00.', icon: 'lena', x: 80.6, y: 63, verbs: [
     { id: 'rehearse', label: 'Help her rehearse', hint: '"Tell me about a weakness"', adds: ['lena_calm'], text: 'You run mock interview questions with Lena. By the third one she is laughing.' },
     { id: 'banana', label: 'Give her your banana', hint: 'She skipped breakfast', group: 'banana', adds: ['lena_fed'], text: 'Lena skipped breakfast. She takes your banana gratefully.' },
   ] },
-  { id: 'car', name: 'Campaign car', sub: "Mayor Pell's face on the door; driver inside the café", icon: 'car', x: 37, y: 85, verbs: [
+  { id: 'car', name: 'Campaign car', sub: "Mayor Pell's face on the door; driver inside the café", icon: 'car', x: 62.5, y: 83, verbs: [
     { id: 'honk', label: 'Lean on the horn', hint: 'HOOOONK', adds: ['noise'], text: 'You lean on the horn for a full five seconds.' },
     { id: 'brake', label: 'Release the parking brake', hint: 'Maple St is a hill', adds: ['car_rolling'], removes: ['car_parked'], text: 'You reach in the open window and release the parking brake.' },
   ] },
-  { id: 'banner', name: 'Festival banner', sub: '"MAPLE FESTIVAL TONIGHT"', icon: 'scissors', x: 49, y: 7, verbs: [
+  { id: 'banner', name: 'Festival banner', sub: '"MAPLE FESTIVAL TONIGHT"', icon: 'scissors', x: 35, y: 28, verbs: [
     { id: 'cut', label: 'Cut one of its strings', hint: 'Snip', adds: ['banner_hanging'], removes: ['banner_up'], text: 'You snip one string. The festival banner swings down and dangles low over the street.' },
   ] },
-  { id: 'balloons', name: 'Balloon cart', sub: '200 helium balloons for the festival', icon: 'balloon', x: 93, y: 65, verbs: [
+  { id: 'balloons', name: 'Balloon cart', sub: '200 helium balloons for the festival', icon: 'balloon', x: 93.8, y: 58, verbs: [
     { id: 'release', label: 'Untie them all', hint: 'Freedom, again', adds: ['balloons_free'], text: 'You untie the whole bunch. Two hundred balloons rise over Maple Street.' },
     { id: 'pop', label: 'Pop one, right next to everybody', hint: 'BANG', adds: ['noise'], text: 'You pop a balloon. BANG.' },
   ] },
@@ -331,6 +331,7 @@ const scene = `
   <img class="deco you" src="/assets/butterfly/icons/you.svg" alt="" style="left:61%;top:69%">`;
 
 import beats from './block-beats.js';
+import * as world from './block-world.js';
 
 export default {
   id: 'block',
@@ -346,8 +347,9 @@ export default {
   scales: ['You', 'Street', 'Neighborhood', 'City', 'World', 'Cosmos'],
   paper: 'The Maple Leaf',
   date: 'Tuesday · Election Day',
-  scene, sceneClass: 'lv-block', beats,
+  scene, sceneClass: 'lv-block',
+  // The living world: an SVG street with a cast, routines, sound, and a beat for every nudge and rule.
+  living: { ...world, beats },
   // Show a nudge in the scene before you play it.
-  previews: [{ key: 'banner.cut', sel: '#banner-deco', cls: 'hanging' }],
   objects, rules, endings, goals,
 };
