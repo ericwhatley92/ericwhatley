@@ -6,6 +6,8 @@ import { breakerTrip } from '../engine/protect.js';
 import { CU_OHMS_PER_KFT, CU_AMPACITY } from '../content/reference.js';
 import { register as lessonTests } from './lessons.test.js';
 import * as Save from '../engine/save.js';
+import { Lab } from '../engine/lab.js';
+import { TIER1 } from '../content/tier1.js';
 
 const tests = [];
 let group = 'Solver';
@@ -253,6 +255,29 @@ T('a profile that won’t load is set aside, never deleted', () => {
 T('a profile from a newer version is refused, not mangled', () => {
   let msg = ''; try { Save.validate({ ...Save.fresh(), version: Save.VERSION + 1 }); } catch (e) { msg = e.message; }
   ok(/newer/.test(msg), msg);
+});
+
+group = 'Lab flow';
+// Lesson 1.1, step 2: predict closed, measure closed, predict open, measure open, predict across the switch, measure it.
+const step11 = () => new Lab(TIER1.find((l) => l.id === '1.1').steps[1]);
+T('opening the switch while answering the prediction counts for the next task', () => {
+  const L = step11();
+  L.probe('red', 'LP.a'); L.probe('black', 'LP.b'); L.toggle('S');
+  ok(L.answerValue(12).ok, 'first prediction'); ok(L.task === 2, `measuring closed should finish at once, task ${L.task}`);
+  L.toggle('S'); // open it before answering, as the prediction suggests
+  ok(L.answerValue(0).ok, 'open prediction');
+  ok(L.task === 4, `already open and measured: should skip to the next prediction, task ${L.task}`);
+  L.probe('red', 'S.a'); L.probe('black', 'S.b'); // probes moved before answering
+  ok(L.answerValue(12).ok, 'across-switch prediction');
+  ok(L.done, `already measuring across the open switch: should be done, task ${L.task}`);
+});
+T('a task still needs its action when the circuit isn’t set up yet', () => {
+  const L = step11();
+  L.answerValue(12); ok(L.task === 1, 'no measurement yet');
+  L.probe('red', 'LP.a'); L.probe('black', 'LP.b'); ok(L.task === 1, 'switch still open');
+  L.toggle('S'); ok(L.task === 2, 'closed and measured');
+  L.answerValue(0); ok(L.task === 3, 'switch is closed: must open it');
+  L.toggle('S'); ok(L.task === 4, 'opened once is enough');
 });
 
 export const extraSuites = [];

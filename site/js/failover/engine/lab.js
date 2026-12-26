@@ -53,7 +53,7 @@ export class Lab {
     return this;
   }
 
-  log() {
+  log(snapshot = false) {
     const r = this.reading, m = this.board.meter;
     if (r.value === null && !r.live) return;
     const state = {};
@@ -65,9 +65,9 @@ export class Lab {
     }
     const ev = { mode: m.mode, red: m.red, black: m.black, clamp: m.clamp, value: r.value, live: !!r.live, ol: !!r.ol, text: r.text, state, links: this.board.links.length };
     const sig = JSON.stringify([ev.mode, ev.red, ev.black, ev.clamp, ev.value === null ? null : Number(ev.value).toPrecision(4), ev.live, state, ev.links]);
-    if (sig === this.lastSig) return;
+    if (sig === this.lastSig && !snapshot) return;
     this.lastSig = sig;
-    if (r.live && m.mode === 'OHM') this.notes.push('You measured resistance on a live circuit.');
+    if (r.live && m.mode === 'OHM' && !snapshot) this.notes.push('You measured resistance on a live circuit.');
     this.events.push(ev);
   }
 
@@ -93,7 +93,14 @@ export class Lab {
       break;
     }
   }
-  next() { this.task++; this.taskStart[this.task] = this.events.length; this.tripStart[this.task] = this.trips.length; this.orderPos = 0; this.feedback = null; this.tries = 0; }
+  // A new task's window opens with a snapshot of the circuit as it stands now, so a task the player has
+  // already set up (switch opened and probes placed while answering the prediction) completes at once
+  // instead of asking them to undo it and do it again.
+  next() {
+    this.task++; this.taskStart[this.task] = this.events.length; this.tripStart[this.task] = this.trips.length;
+    this.orderPos = 0; this.feedback = null; this.tries = 0;
+    if (!this.done && this.reading) this.log(true);
+  }
 
   answerValue(x) {
     const t = this.tasks[this.task];
