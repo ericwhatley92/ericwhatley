@@ -313,8 +313,9 @@ body.watching .side { opacity: .45; pointer-events: none; }
 .st-p { position: absolute; width: 2.4cqi; height: 2.4cqi; transform: translate(-50%, -50%); pointer-events: none; }
 .st-ui { position: absolute; inset: 0; pointer-events: none; z-index: 20; border-radius: 16px; overflow: hidden; }
 .st-ui[hidden] { display: none; }
-.st-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px; }
-.st-clock { background: rgba(29, 27, 46, .85); color: var(--accent); font-size: 20px; font-weight: 700; padding: 4px 12px; border-radius: 8px; }
+.st-top { display: flex; justify-content: flex-end; align-items: flex-start; padding: 10px; }
+/* The caption under the scene carries the time, so the clock stays off the scene (it hid speech bubbles). */
+.st-clock { display: none; background: rgba(29, 27, 46, .85); color: var(--accent); font-size: 20px; font-weight: 700; padding: 4px 12px; border-radius: 8px; }
 .st-btns { display: flex; gap: 6px; pointer-events: auto; }
 .st-btns .pill { background: rgba(29, 27, 46, .85); }
 body:not(.watching) .st-cap, body.watching .intro, body.watching .swipe { display: none; }
