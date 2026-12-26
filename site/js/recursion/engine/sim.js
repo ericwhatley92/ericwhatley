@@ -1710,13 +1710,14 @@ export const treeReady = (s) => NODE_IDS.some((id) => !nodeNeed(s, id));
 // currency waiting to be spent by hand, per tab (Eric: "if there's currency to spend and it's not something automated,
 // should prompt subtly for action"): what each tab's dot says. Trees The Machine buys for you don't count
 export function spendReady(s) {
-  const T = s.trans, out = {}, say = (tab, what) => { out[tab] = out[tab] ? `${out[tab]} and ${what}` : what; };
+  // out.parts: the same, per part of a pane ('trans:inner'), so the part's own button carries the dot too
+  const T = s.trans, out = {}, say = (tab, what, part) => { out[tab] = out[tab] ? `${out[tab]} and ${what}` : what; if (part) (out.parts ??= {})[`${tab}:${part}`] = what; };
   if (T) {
-    if (ANODE_IDS.some((id) => !aNeed(s, id))) say('trans', 'Axioms');
-    if (innerOpen(s) && KNODE_IDS.some((id) => !kNeed(s, id))) say('trans', 'Crumbs');
+    if (ANODE_IDS.some((id) => !aNeed(s, id))) say('trans', 'Axioms', 'axioms');
+    if (innerOpen(s) && KNODE_IDS.some((id) => !kNeed(s, id))) say('trans', 'Crumbs', 'inner');
     if (atticOpen(s) && HEIR_IDS.some((id) => !atticNeed(s, id))) say('attic', 'Heirlooms');
   }
-  if (MACHINE_OPTS.preset.indexOf(T?.machine?.preset) < 2 && UNODE_IDS_.some((id) => !uNeed(s, id))) say('fold', 'Universal Knowledge');
+  if (MACHINE_OPTS.preset.indexOf(T?.machine?.preset) < 2 && UNODE_IDS_.some((id) => !uNeed(s, id))) say('fold', 'Universal Knowledge', 'tree');
   const spr = sprinkles(s), n = achCount(s);
   if (COSMETIC_IDS.some((id) => { const C = COSMETICS[id]; return !C.season && !C.ach && !cosOwned(s, id) && n >= cosNeed(id) && spr >= (C.spr ?? 0); })) say('shop', 'sprinkles');
   return out;

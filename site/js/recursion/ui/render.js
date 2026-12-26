@@ -560,7 +560,13 @@ const ownedFixedN = (s) => FIXED_IDS.filter((id) => s.trans.attic.own.includes(i
 // and inside each, one part at a time (a narrow pane made the Ruleset, the Theorems and the Axiom tree 4,000px long)
 const part = { fold: 'worlds', trans: 'rules' };
 export const setPart = (pane, k) => { part[pane] = k; };
-const partNav = (pane, opts) => `<div class="partnav" role="tablist">${opts.map(([k, label]) => `<button type="button" class="btn btn-sm${part[pane] === k ? ' primary' : ''}" role="tab" aria-selected="${part[pane] === k}" data-part="${pane}:${k}">${label}</button>`).join('')}</div>`;
+// a part with something to buy by hand carries the tabs' dot (S.spendReady's parts, looked at once a second), or
+// an extra reason of the pane's own (opts' third item: a law slot to fill)
+let spendC = { at: 0, v: null };
+const spendParts = (s) => { const now = performance.now(); if (!spendC.v || now - spendC.at > 1000) spendC = { at: now, v: S.spendReady(s).parts ?? {} }; return spendC.v; };
+const partNav = (pane, opts, s) => { const sp = s ? spendParts(s) : {}; return `<div class="partnav" role="tablist">${opts.map(([k, label, extra]) => {
+  const why = part[pane] === k ? '' : (extra || (sp[`${pane}:${k}`] ? `${sp[`${pane}:${k}`]} to spend` : ''));
+  return `<button type="button" class="btn btn-sm${part[pane] === k ? ' primary' : ''}${why ? ' pdot' : ''}" role="tab" aria-selected="${part[pane] === k}" data-part="${pane}:${k}"${why ? ` title="${esc(why)}"` : ''}>${label}</button>`; }).join('')}</div>`; };
 export const paneFold = (s) => `${conjBanner(s)}${foldBox(s)}`;
 export const paneTrans = (s, r) => `${conjBanner(s)}${transBox(s, r)}`;
 // r11.1 (Eric: "distill tab should be renamed, it's a misnomer at this point. it seems like specialization might
@@ -584,7 +590,7 @@ export function paneSpecialize(s) {
       // what can be bought: new nodes, and levels of the open-ended ones you own (those never run out)
       const fresh = ids.filter((id) => !P.tree.includes(id) && !S.nodeNeed(s, id)).length, lv = ids.filter((id) => P.tree.includes(id) && !S.nodeNeed(s, id)).length;
       const can = [fresh ? `${fresh} new` : '', lv ? `${lv} to level up` : ''].filter(Boolean).join(' · ');
-      return `<button type="button" class="tree-card" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${fresh ? 'good' : 'muted'}">${can ? `${can} →` : 'Open →'}</span></span></button>`;
+      return `<button type="button" class="tree-card${can ? ' pdot' : ''}" data-trees="${c.cur}"><span class="tc-ic" aria-hidden="true">${c.icon}</span><b>${c.name} tree</b><span class="tc-bar"><i style="width:${Math.round((100 * own) / ids.length)}%"></i></span><span class="tc-row"><span class="muted">${own}/${ids.length} owned · ${num(P[c.cur])} ${c.unit(P[c.cur])} to spend</span><span class="${fresh ? 'good' : 'muted'}">${can ? `${can} →` : 'Open →'}</span></span></button>`;
     }).join('') || '<p class="small muted">Your first distillation opens the Knowledge tree.</p>'}</div>
     <p class="small muted">Offline progress: ${off ? `${pct(off.rate)} speed for up to ${off.hours} hours while the page is closed.` : 'none. While the page is closed, nothing runs; the Temporal tree changes that. While it’s open, even in a background tab, the game always catches up in full.'}</p>
 `;
@@ -724,7 +730,7 @@ function foldBox(s) {
       <div class="choices-row">${focusBtns}</div>
       <p class="small"><label>When a universe folds by itself, it goes to <select data-nextfocus>${FOCUS_IDS.map((f) => `<option value="${f}"${f === nf ? ' selected' : ''}>${esc(FOCUS[f].icon)} ${esc(FOCUS[f].name)}</option>`).join('')}</select></label> <span class="muted">Heat death, the long dark and the Machine all fold with this focus. Set it any time; you can also change a folded universe’s focus later in the Multiverse list.</span></p>
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
-      ${partNav('fold', [['worlds', `The Multiverse${U.worlds.length ? ` (${U.worlds.length})` : ''}`], ['tree', 'The Universal tree']])}
+      ${partNav('fold', [['worlds', `The Multiverse${U.worlds.length ? ` (${U.worlds.length})` : ''}`], ['tree', 'The Universal tree']], s)}
       ${part.fold === 'tree' ? `<h3>The Universal tree</h3><div class="list">${nodes}</div>`
         : `${U.worlds.length ? manifold(s) : ''}${cards ? `<h3>The Multiverse</h3>${cards}` : '<p class="small muted">No universes folded yet: the first fold starts your Multiverse.</p>'}`}
     </div>`;
@@ -916,7 +922,7 @@ function transBox(s, r) {
       ${endingsSeen(s)}
       <p class="small muted">This Era: ${E.folds} fold${E.folds === 1 ? '' : 's'}, ${E.proofs} theorem tier${E.proofs === 1 ? '' : 's'} proved, ${num(Math.floor(E.uk), 0)} Universal Knowledge. Theorem tiers pay their Axioms the moment they’re proved. Transcending: ${AXIOMS.perFold} per fold + ${AXIOMS.perUkDecade} per tenfold of Universal Knowledge${T.eras ? '' : ` + ${AXIOMS.first} for the first`}, rounded down.</p>
       <button type="button" class="btn primary big" data-transcend ${ready && !T.conj ? '' : 'disabled'}>${ready ? `${icon('sparkles')} Transcend for ${g} Axiom${g === 1 ? '' : 's'}` : 'Needs The Proof this universe (Age VIII, after three folds)'}</button>
-      ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree'], ...(S.innerOpen(s) ? [['inner', 'The laptop inside']] : [])])}
+      ${T.eras ? `${partNav('trans', [['rules', `The Ruleset (${T.active.length}/${slots})`, T.write && !T.conj && T.active.length < Math.min(slots, T.known.length) ? 'A law slot to fill' : ''], ['theorems', 'Theorems'], ['axioms', 'The Axiom tree'], ...(S.innerOpen(s) ? [['inner', 'The laptop inside']] : [])], s)}
       ${part.trans === 'rules' ? `<h3 id="ruleset">The Ruleset <span class="small muted">${T.active.length}/${slots} laws in force</span></h3>
       <p class="small">${T.conj ? 'Inside a Conjecture your Ruleset still holds, under the Theorem’s rule.' : can ? `<b>You can write it now</b>: until the first distillation of this universe. Every Law has a price; harmonies reward odd pairs.${T.active.length >= slots ? ' <b>It’s full:</b> click a lit Law to take it out, then pick another in its place.' : ''}${S.rulesetWait(s) && s.auto.distill ? ' <b>Auto-distill waits</b> until it’s full and this Era is 10 minutes old, or you keep it as it is.' : ''} <button type="button" class="btn btn-sm" data-keeplaws>Keep this Ruleset</button>` : (T.active.length < slots ? `<b>${slots - T.active.length} empty clause${slots - T.active.length === 1 ? '' : 's'}</b>: fill ${slots - T.active.length === 1 ? 'it' : 'them'} any time. ` : '') + 'Set for this universe: changing a Law waits for your next Transcendence' + (T.tree.includes('a_rewrite') ? ' or fold.' : ' (or each fold, with Amendments in the Axiom tree).')}
         Folded universes remember the laws they were born under.</p>

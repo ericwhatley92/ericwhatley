@@ -708,6 +708,9 @@ test('tab dots: currency to spend by hand shows on its tab, and what The Machine
   s.trans.attic.h = 1e9; eq(S.spendReady(s).attic, 'Heirlooms');
   s.multi.uk = 1e9; s.trans.machine.preset = 'off'; eq(S.spendReady(s).fold, 'Universal Knowledge');
   s.trans.machine.preset = 'fold'; eq(S.spendReady(s).fold, undefined);
+  // and on the part of the pane it's spent in
+  eq(JSON.stringify(S.spendReady(s).parts), JSON.stringify({ 'trans:axioms': 'Axioms', 'trans:inner': 'Crumbs' }));
+  s.trans.machine.preset = 'off'; eq(S.spendReady(s).parts['fold:tree'], 'Universal Knowledge');
 });
 test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps what was proved; a prize on every tier; mastery', async () => {
   const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
