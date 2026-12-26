@@ -125,7 +125,9 @@ export function read(board, sol) {
     r.text = fmt(R, 'Ω') + (r.beep ? ' 🔊' : '');
     return r;
   }
-  r.text = fmt(r.value, METER[m.mode].unit);
+  const res = METER[m.mode].unit === 'A' ? 1e-7 : 1e-4; // an autoranging DMM's finest step: 0.1 µA, 0.1 mV
+  const shown = Math.round(r.value / res) * res;
+  r.text = shown === 0 ? (METER[m.mode].unit === 'A' ? '0.0 µA' : '0.0 mV') : fmt(shown, METER[m.mode].unit);
   return r;
 }
 

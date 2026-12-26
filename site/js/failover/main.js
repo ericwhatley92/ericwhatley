@@ -235,7 +235,7 @@ function tasks() {
     if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${t.text}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${t.explain}</div>` : ''}</li>`;
     if (i > lab.task) return `<li class="todo">${t.text}</li>`;
     let body = '';
-    if (t.type === 'predict') body = `<form class="ans" data-predict><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(t.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>`;
+    if (t.type === 'predict') body = `<form class="ans" data-predict><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(t.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>${['V', 'A', 'Ω', 'W'].includes(t.unit) ? `<p class="small muted unithelp">A plain number in ${esc(t.unit)}. For smaller units use decimals: 5 m${esc(t.unit)} is 0.005.</p>` : ''}`;
     if (t.type === 'choice') body = `<div class="choices">${t.options.map((o, k) => `<button type="button" class="btn choice" data-choice="${k}">${esc(o)}</button>`).join('')}</div>`;
     if (t.type === 'order') {
       const order = shuffled(t.items.length, lesson.id.length * 31 + stepIdx * 7 + 3);

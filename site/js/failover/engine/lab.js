@@ -93,16 +93,17 @@ export class Lab {
       break;
     }
   }
-  next() { this.task++; this.taskStart[this.task] = this.events.length; this.tripStart[this.task] = this.trips.length; this.orderPos = 0; this.feedback = null; }
+  next() { this.task++; this.taskStart[this.task] = this.events.length; this.tripStart[this.task] = this.trips.length; this.orderPos = 0; this.feedback = null; this.tries = 0; }
 
   answerValue(x) {
     const t = this.tasks[this.task];
     const want = typeof t.answer === 'function' ? t.answer(this.ctx()) : t.answer;
     const good = t.tolAbs !== undefined ? Math.abs(x - want) <= t.tolAbs : Math.abs(x - want) <= (t.tol ?? 0.03) * Math.abs(want);
     if (good) { this.feedback = null; this.next(); this.advance(); return { ok: true, want }; }
-    this.wrong++;
+    this.wrong++; this.tries = (this.tries ?? 0) + 1;
     const hint = x !== 0 && Math.abs(x / want - 1000) < 30 ? ' Check your units: that looks 1000× too big.' : x !== 0 && Math.abs(want / x - 1000) < 30 ? ' Check your units: that looks 1000× too small.' : '';
-    this.feedback = `Not quite.${hint} ${t.hint ?? ''}`.trim();
+    const help = this.tries >= 3 ? `The answer is ${+want.toPrecision(4)} ${t.unit}. Type it in to go on, then read why.` : this.tries >= 2 || !t.hint ? (t.hint ?? 'Work it through from the diagram rather than the meter: this asks what you expect, before you measure.') : t.hint;
+    this.feedback = `Not quite.${hint} ${help}`.trim();
     return { ok: false };
   }
   answerChoice(i) {
