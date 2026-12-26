@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/assets/butterfly/icons/butterfly.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d1b2e">
+<title>BUTTERFLY EFFECT · living-world test slice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/butterfly-slice.css">
+<script type="module" src="/js/butterfly/slice.js"></script>
+</head>
+<body>
+<header class="bar">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/games">games</a><span aria-hidden="true">/</span><a href="/butterfly">butterfly</a><span aria-hidden="true">/</span><span aria-current="page">living-world test</span></nav>
+  <h1 class="logo"><img src="/assets/butterfly/icons/butterfly.svg" alt="" width="30" height="30"> BUTTERFLY EFFECT <small class="mono">test slice</small></h1>
+</header>
+
+<main class="wrap">
+  <div class="screen" id="screen">
+    <svg id="world-svg" viewBox="0 0 1600 900" role="img" aria-label="Maple Street, 7:30 in the morning"></svg>
+    <div class="clock mono" id="clock">7:30</div>
+    <div class="menu" id="menu" hidden>
+      <div class="menu-head"><img src="/assets/butterfly/icons/dog.svg" alt=""> <b>Rex</b> <span class="dim">Gus's dog, tied up outside the café</span></div>
+      <button type="button" id="do-bark">Bark at him <span class="dim">· why would you</span></button>
+      <button type="button" disabled>Untie his leash <span class="dim">· not in this slice</span></button>
+      <button type="button" disabled>Give him a good long pet <span class="dim">· not in this slice</span></button>
+    </div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="cap" id="cap" aria-live="polite">It's 7:30 on Maple Street. Everyone is going about their morning. <b>Click Rex</b>, the dog tied up outside the café.</div>
+
+  <ol class="ribbon" id="ribbon" aria-label="What happened, in order"></ol>
+
+  <div class="controls">
+    <span class="dim mono">speed</span>
+    <button type="button" class="pill" data-speed="0.5">½×</button>
+    <button type="button" class="pill on" data-speed="1">1×</button>
+    <button type="button" class="pill" data-speed="2">2×</button>
+    <button type="button" class="pill" id="replay">↺ Start over</button>
+  </div>
+
+  <p class="note dim">A test of the "living world" direction: one branch of the Block (bark at Rex → cat → pot → campaign car → Gus), drawn as SVG puppets and animated by code. Nothing here is final art.</p>
+</main>
+</body>
+</html>
