@@ -153,7 +153,7 @@ export const TIER1 = [
         toggles: ['S'], meter: ['VDC', 'OHM'],
         tasks: [
           { type: 'check', text: 'Measure the resistor’s resistance correctly.', test: (L) => measured(L, 'OHM', 'R.a', 'R.b', (e) => !e.live && nearly(e.value, 100, 0.01)), hint: 'Open the switch first.',
-            explain: 'With the switch open, the battery is disconnected from the resistor and the meter sees only the 100 Ω. If you tried it live first, you saw the meter refuse: that’s the habit to build.' },
+            explain: 'With the switch open, the battery is disconnected from the resistor and the meter sees only the 100 Ω. If you tried it live first, the step stopped and started over: on a building’s wiring that mistake can wreck the meter in your hand. Dead first, then ohms: that’s the habit to build.' },
           { type: 'check', text: 'Now measure the loose 60 W lamp.', test: (L) => measured(L, 'OHM', 'LP.a', 'LP.b', (e) => nearly(e.value, 240 / 13, 0.02)) },
           { type: 'choice', text: 'Lit, a 60 W 120 V lamp is 240 Ω (R = V²/P). Why does your meter read about 18 Ω?', options: ['The meter is broken', 'Tungsten’s resistance rises about 13× as the filament heats to roughly 2,700 °C', 'Ohmmeters always read low'], correct: 1,
             explain: 'Cold tungsten is about one-thirteenth of its hot resistance, which is why an incandescent lamp draws a big inrush current for the first few cycles. Resistance depends on temperature for every conductor; for copper it’s about +0.39% per °C, which is why the NEC’s conductor tables state a temperature.' },

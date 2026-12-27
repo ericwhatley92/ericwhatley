@@ -35,6 +35,8 @@ export function validate(p) {
     if (typeof l.done !== 'boolean') fail('bad done flag in ' + id);
     for (const k of ['wrong', 'nearMisses']) if (l[k] !== undefined && (!Number.isInteger(l[k]) || l[k] < 0)) fail(`bad ${k} in ${id}`);
     for (const k of ['seed', 'best']) if (l[k] !== undefined && (!Number.isInteger(l[k]) || l[k] < 0)) fail(`bad ${k} in ${id}`);
+    if (l.opened !== undefined && (!Number.isInteger(l.opened) || l.opened < 0 || l.opened > 50)) fail('bad opened part in ' + id);
+    if (l.reroll !== undefined && (!Array.isArray(l.reroll) || l.reroll.length > 20 || !l.reroll.every((x) => x === null || (Number.isInteger(x) && x >= 0)))) fail('bad reroll list in ' + id);
     if (l.marks !== undefined && (!Array.isArray(l.marks) || l.marks.length > 20 || !l.marks.every((x) => x === null || (Number.isInteger(x) && x >= 0 && x <= 50)))) fail('bad exam marks in ' + id);
   }
   if (p.terms !== undefined) {

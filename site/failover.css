@@ -312,3 +312,5 @@ table.sched td:nth-child(6) { border: none; width: 8px; }
   #cert .cert-name input::placeholder { color: transparent; }
 }
 
+/* After a near miss the board, meter and tasks stop taking input until the step starts over. */
+.halted #boardwrap, .halted #meter, .halted #tasks, .halted #controls, .halted #tools { pointer-events: none; opacity: .5; }

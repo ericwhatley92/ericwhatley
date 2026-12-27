@@ -110,9 +110,13 @@ function openLesson(id, step = 0) {
     // An exam's questions (and a troubleshooting lesson's faults) come from its seed. You can't go back to an
     // earlier part (you've seen its answers), and a finished attempt leaves a fresh seed for the next one.
     const rec = (profile.lessons[id] ??= { step: 0, done: false });
-    if (!Number.isInteger(rec.seed)) { rec.seed = newSeed(); rec.marks = []; rec.step = 0; }
+    if (!Number.isInteger(rec.seed)) resetAttempt(rec);
     rec.marks ??= [];
-    lesson.steps = lesson.make(rec.seed);
+    rec.reroll ??= [];
+    // A part you'd already seen and left unfinished (a reload, or leaving and coming back) comes back with
+    // new numbers, so looking the answers up in between doesn't help. The other parts keep theirs.
+    if (rec.opened === rec.step) rec.reroll[rec.step] = newSeed();
+    lesson.steps = lesson.make(rec.seed).map((s, k) => (Number.isInteger(rec.reroll[k]) ? lesson.make(rec.reroll[k])[k] : s));
     step = Math.min(rec.step, lesson.steps.length - 1);
   }
   openStep(Math.min(step, lesson.steps.length - 1));
@@ -122,10 +126,13 @@ function openStep(i) {
   stepIdx = i;
   const step = lesson.steps[i];
   lab = new Lab(step);
+  seenTrips = 0; seenNotes = 0;
   ui.tool = 'operate'; ui.selected = null;
+  halt(false);
   profile.current = { lesson: lesson.id, step: i };
   const rec = (profile.lessons[lesson.id] ??= { step: 0, done: false });
   rec.step = Math.max(rec.step, i);
+  if (lesson.make) rec.opened = i;
   persist();
   $('#l-num').textContent = lesson.exam ? (lesson.examLabel ?? 'Tier 1 exam') : lesson.challenge ? `Challenge ${lesson.id.toUpperCase().replace('.', '')} · level ${lesson.level}` : `Lesson ${lesson.id}`;
   $('#l-title').textContent = lesson.title;
@@ -161,9 +168,37 @@ function refresh(note) {
     if (t.kind === 'meterFuse') msgs.push(`💥 The meter’s 10 A fuse blew: ${fmt(t.amps, 'A')} through it.`);
   }
   seenTrips = lab.trips.length;
-  for (const n of lab.notes.slice(seenNotes)) { msgs.push('⚠ ' + n); stats.nearMisses++; }
+  const fresh = halted ? [] : lab.notes.slice(seenNotes);
+  for (const n of fresh) { msgs.push('⚠ ' + n); stats.nearMisses++; }
   seenNotes = lab.notes.length;
   toast(msgs.join('<br>'));
+  if (fresh.length) nearMiss(fresh[0]);
+}
+
+// A near miss ends the attempt, with what would have happened for real. A lesson step or an exam part starts
+// over; a service call (a troubleshooting job or a challenge) is over, and the next try gets a new fault.
+const WHY = [
+  [/amps across a source/, 'In amps mode the meter is nearly a plain wire, so across a source it’s a dead short through the meter and your hands. On a panel with thousands of amps available, a meter with a cheap fuse can turn into an arc flash. Volts across, amps in series with the circuit opened up.'],
+  [/resistance on a live/, 'An ohmmeter pushes its own small current and reads the result, so on a live circuit it reads nonsense, and on mains voltage the meter can be damaged or fail in your hand. Switch it off, lock it out, test that it’s dead, and then measure ohms.'],
+];
+let halted = false;
+function halt(on) { halted = on; $('#app').classList.toggle('halted', on); }
+function resetAttempt(rec) { rec.seed = newSeed(); rec.marks = []; rec.step = 0; rec.reroll = []; delete rec.opened; }
+function nearMiss(note) {
+  halt(true);
+  const why = WHY.find(([re]) => re.test(note))?.[1] ?? '';
+  const job = lesson.trouble;
+  if (job) {
+    const rec = profile.lessons[lesson.id];
+    rec.nearMisses = (rec.nearMisses ?? 0) + 1;
+    resetAttempt(rec); persist(); course();
+  }
+  $('#done-card').hidden = false;
+  $('#done-card').innerHTML = `<h3>⚠ Near miss: ${job ? 'the call is over' : 'this step starts over'}</h3>
+    <p>${esc(note)}</p>${why ? `<p class="small">${esc(why)}</p>` : ''}
+    <p class="small muted">${job ? 'On a real job a near miss stops the work until you’ve worked out what went wrong. The next try has a new fault.' : 'Nothing was hurt here, but on a real job this is where it stops. Try the step again, the safe way.'}</p>
+    <div class="row">${job ? `<button type="button" class="btn primary" data-lesson="${lesson.id}">Start again with a new fault</button>` : '<button type="button" class="btn primary" data-restep>Start the step over</button>'}</div>`;
+  $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 let toastTimer = 0;
 function toast(html) {
@@ -176,16 +211,20 @@ function toast(html) {
 
 // ---------------------------------------------------------------- toolbar and board clicks
 function tools() {
-  const step = lab.step, list = [['operate', '✋ Operate', 'Flip switches and breakers, touch, create faults']];
+  const step = lab.step, flips = (step.toggles ?? []).length > 0;
+  const list = [['operate', '✋ Operate', flips ? 'Click a switch, breaker or other control on the board to operate it' : 'Nothing on this board to flip: pick a tool to work with it']];
   if (step.board.removable || step.view === 'box' || step.board.links?.some((l) => l.removable)) list.push(['wire', '〰 Wire', step.view === 'box' ? 'Click two ends to splice or land them; click a wire you added to remove it' : 'Click a wire to lift it; click two terminals to add one']);
   if (step.meter?.length) list.push(['red', '🔴 Red probe', 'Click a terminal for the red (+) probe'], ['black', '⚫ Black probe', 'Click a terminal for the black (COM) probe']);
   if (step.tools?.includes('tape')) list.push(['tape', '🏷 Tape', 'Click a white conductor’s end to re-identify it as a hot']);
   if (!list.some(([k]) => k === ui.tool)) ui.tool = 'operate';
+  // A board with nothing to click (the bender, a drawing) gets no toolbar: its controls sit under it.
+  $('#tools').hidden = list.length === 1 && !flips;
   $('#tools').innerHTML = list.map(([k, txt, tip]) => `<button type="button" class="btn tool ${ui.tool === k ? 'on' : ''}" data-tool="${k}" title="${esc(tip)}" aria-pressed="${ui.tool === k}">${txt}</button>`).join('') + `<span class="hint small muted" id="tool-hint">${esc(list.find(([k]) => k === ui.tool)?.[2] ?? '')}</span>`;
 }
 $('#tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (!b) return; ui.tool = b.dataset.tool; ui.selected = null; tools(); render($('#board'), lab, ui); });
 
 function boardClick(target) {
+  if (halted) return;
   const term = target.closest('[data-term]')?.dataset.term, link = target.closest('[data-link]')?.dataset.link, partId = target.closest('[data-part]')?.dataset.part;
   const m = lab.board.meter;
   if (m.mode === 'CLAMP' && (link || partId) && !term) {
@@ -226,7 +265,7 @@ function controls() {
   el.hidden = !list.length;
 }
 $('#controls').addEventListener('change', (e) => {
-  const s = e.target.closest('[data-ctl]'); if (!s) return;
+  const s = e.target.closest('[data-ctl]'); if (!s || halted) return;
   const c = lab.step.controls[+s.dataset.ctl], v = JSON.parse(s.value.slice(s.value.indexOf(':') + 1));
   lab.set(c.parts, c.param, v); refresh();
 });
@@ -265,6 +304,7 @@ function meterPanel(rebuild = false) {
 }
 $('#meter').addEventListener('keydown', (e) => { const b = e.target.closest('[data-mode]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 $('#meter').addEventListener('click', (e) => {
+  if (halted) return;
   const b = e.target.closest('[data-mode]');
   if (b) { lab.mode(b.dataset.mode); if (b.dataset.mode === 'CLAMP') toast('Clamp mode: click a wire run or cable to put the jaws around it.'); else if (ui.tool === 'operate') { ui.tool = 'red'; tools(); } refresh(); return; }
   if (e.target.id === 'm-lift') { lab.probe('red', null); lab.probe('black', null); refresh(); }
@@ -337,7 +377,7 @@ function gradeReport(g) {
   return `<ul class="grade">${g.results.map((r) => `<li class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✗'} ${esc(r.label)}${r.ref ? ` <span class="ref mono">NEC ${esc(r.ref)}</span>` : ''}${r.detail ? `<div class="small muted">${esc(r.detail)}</div>` : ''}</li>`).join('')}</ul>`;
 }
 $('#tasks').addEventListener('submit', (e) => {
-  if (!e.target.matches('[data-predict]')) return;
+  if (!e.target.matches('[data-predict]') || halted) return;
   e.preventDefault();
   const v = parseFloat(e.target.querySelector('input').value.replace(',', '.'));
   if (!Number.isFinite(v)) return;
@@ -346,6 +386,7 @@ $('#tasks').addEventListener('submit', (e) => {
   refresh();
 });
 $('#tasks').addEventListener('click', (e) => {
+  if (halted) return;
   const c = e.target.closest('[data-choice]'), o = e.target.closest('[data-order]'), d = e.target.closest('[data-diagnose]');
   if (d) { if (!lab.answerDiagnose(+d.dataset.diagnose).ok) stats.wrong++; refresh(); }
   if (c) { if (!lab.answerChoice(+c.dataset.choice).ok) stats.wrong++; refresh(); }
@@ -387,7 +428,7 @@ function examResult(rec) {
   if (passed) rec.done = true;
   rec.best = Math.max(rec.best ?? 0, right);
   const parts = lesson.steps.map((s, k) => `<li>${esc(s.title.replace(/^Exam part \d of \d: /, ''))}: ${rec.marks[k] ?? 0} of ${s.tasks.length}</li>`).join('');
-  rec.seed = newSeed(); rec.marks = []; rec.step = 0; // the next attempt gets new numbers
+  resetAttempt(rec); // the next attempt gets new numbers
   persist(); course(); header();
   const nxt = ALL[ALL.indexOf(lesson) + 1];
   $('#done-card').hidden = false;
@@ -400,7 +441,7 @@ function examResult(rec) {
 function challengeResult(rec) {
   const got = rec.marks[0] ?? 1, firstTime = !rec.done;
   rec.done = true; rec.best = Math.max(rec.best ?? 0, got);
-  rec.seed = newSeed(); rec.marks = []; rec.step = 0;
+  resetAttempt(rec);
   persist(); course(); header();
   const nxt = CHALLENGES[CHALLENGES.indexOf(lesson) + 1];
   const guessed = lab.measurements() === 0;
@@ -415,7 +456,7 @@ function troubleResult(rec) {
   const stars = lesson.steps.map((s, k) => rec.marks[k] ?? 1), total = stars.reduce((a, b) => a + b, 0), max = 3 * lesson.steps.length;
   const firstTime = !rec.done;
   rec.done = true; rec.best = Math.max(rec.best ?? 0, total);
-  rec.seed = newSeed(); rec.marks = []; rec.step = 0; // the next attempt gets new faults
+  resetAttempt(rec); // the next attempt gets new faults
   persist(); course(); header();
   const st = (k) => '★'.repeat(k) + '☆'.repeat(3 - k);
   $('#done-card').hidden = false;
@@ -427,6 +468,7 @@ function troubleResult(rec) {
   $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('#done-card').addEventListener('click', (e) => {
+  if (e.target.closest('[data-restep]')) { openStep(stepIdx); return; }
   if (e.target.closest('[data-rejobs]')) { openLesson(TROUBLE.id, 0); return; }
   if (e.target.closest('[data-retake]')) { openLesson(e.target.closest('[data-retake]').dataset.retake || EXAM1.id, 0); return; }
   const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0);
