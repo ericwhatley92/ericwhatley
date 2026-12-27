@@ -13,30 +13,32 @@ Flags:
 
 ## NEC sections
 
+Every row below was checked against NFPA’s free-access 2023 NEC on 2026-12-26.
+
 | ✓ | Section | What the game says it covers (paraphrase) | Where used |
 |---|---|---|---|
-| ☐ | 110.14(A) | One conductor per terminal unless the terminal is identified for more; otherwise use a pigtail | 2.5 (auto-pigtail at screws) |
-| ☐ | 200.7(C) | When a white or gray conductor in a cable may be used as an ungrounded conductor, and that it is re-identified | 2.5 |
-| ☐ | 200.7(C)(1) | In a cable switch loop, the re-identified white may be the supply to the switch, not the switched return | 2.5 (14/2 switch loop) |
-| ☐ | 200.10(C) | A screw shell connects to the grounded conductor | 2.5 |
-| ☐ | 210.4(B) | MWBC ungrounded conductors are disconnected simultaneously at the point of origin | 2.4 |
-| ☐ | Art. 230 | Services | 2.2 |
+| ✓ | 110.14(A) | One conductor per terminal unless the terminal is identified for more; otherwise use a pigtail | 2.5 (auto-pigtail at screws) |
+| ✓ | 200.7(C) | When a white or gray conductor in a cable may be used as an ungrounded conductor, and that it is re-identified | 2.5 |
+| ✓ | 200.7(C)(1) | In a cable switch loop, the re-identified white may be the supply to the switch, not the switched return | 2.5 (14/2 switch loop) |
+| ✓ | 200.10(C) | A screw shell connects to the grounded conductor | 2.5 |
+| ✓ | 210.4(B) | MWBC ungrounded conductors are disconnected simultaneously at the point of origin | 2.4 |
+| ✓ | Art. 230 | Services | 2.2 |
 | ✓ | 230.79(C) | One-family dwelling service disconnect is at least 100 A, 3-wire. Checked against the 2023 text on 2026-12-26 | 2.2 |
 | ✓ | 230.85 | Outdoor emergency disconnect for one- and two-family dwellings. Checked against the 2023 text on 2026-12-26 | 2.2 |
-| ☐ | 240.4(D) | Small-conductor OCPD limits: copper 14 AWG at 15 A, 12 AWG at 20 A, 10 AWG at 30 A | 2.5 grader, 1.4 |
-| ☐ | 240.6(A) | Standard ampere ratings (15, 20, 25, 30 … 200) | `STANDARD_OCPD` |
-| ☐ | 250.4(A)(5) | An effective ground-fault current path (low impedance, able to open the OCPD); earth isn't one | 2.3 |
-| ☐ | 250.6 | Objectionable current over grounding conductors | 2.3 (bootleg ground) |
+| ✓ | 240.4(D) | Small-conductor OCPD limits: copper 14 AWG at 15 A, 12 AWG at 20 A, 10 AWG at 30 A | 2.5 grader, 1.4 |
+| ✓ | 240.6(A) | Standard ampere ratings (15, 20, 25, 30 … 200) | `STANDARD_OCPD` |
+| ✓ | 250.4(A)(5) | An effective ground-fault current path (low impedance, able to open the OCPD); earth isn't one | 2.3 |
+| ✓ | 250.6 | Objectionable current over grounding conductors | 2.3 (bootleg ground) |
 | ✓ | 250.24(B) | No grounded-conductor-to-ground connection on the load side of the service disconnect. Was cited as 250.24(A)(5); in 2023 it's 250.24(B), “Load-Side Grounding Connections” (checked 2026-12-26). The main bonding jumper is 250.24(C) | 2.3 |
-| ☐ | 250.28 | Main bonding jumper | 2.3 (missing-MBJ step) |
+| ✓ | 250.28 | Main bonding jumper | 2.3 (missing-MBJ step) |
 | ✓ | 250.53(A)(2) | A single rod, pipe or plate electrode needs a supplemental electrode unless it is 25 Ω or less. Checked against the 2023 text on 2026-12-26 | 2.3 |
-| ☐ | 250.118 | Types of equipment grounding conductors | 2.3 |
-| ☐ | 250.142(B) | The grounded conductor isn't used to ground equipment on the load side of the service | 2.3 |
-| ☐ | 250.148 | EGCs spliced together in boxes, so removing a device doesn't break the ground | 2.5 |
-| ☐ | 300.13(B) | MWBC neutral continuity doesn't depend on device terminals | 2.4 |
-| ☐ | 404.2(B) | Switches don't disconnect the grounded conductor | 2.5 grader (switched neutral) |
-| ☐ | 404.2(C) | A grounded conductor at switch locations, with exceptions | 2.5 (14/3 vs 14/2) |
-| ☐ | 410.90 | Screw-shell lampholder polarity | 2.5 |
+| ✓ | 250.118 | Types of equipment grounding conductors | 2.3 |
+| ✓ | 250.142(B) | The grounded conductor isn't used to ground equipment on the load side of the service | 2.3 |
+| ✓ | 250.148 | EGCs spliced together in boxes, so removing a device doesn't break the ground | 2.5 |
+| ✓ | 300.13(B) | MWBC neutral continuity doesn't depend on device terminals | 2.4 |
+| ✓ | 404.2(B) | Switches don't disconnect the grounded conductor | 2.5 grader (switched neutral) |
+| ✓ | 404.2(C) | A grounded conductor at switch locations, with exceptions | 2.5 (14/3 vs 14/2) |
+| ✓ | 410.90 | Screw-shell lampholder polarity | 2.5 |
 
 ## Other standards
 
@@ -56,37 +58,37 @@ The game uses solid values for 14–10 AWG and stranded values for 8 AWG and up.
 
 | ✓ | AWG | Ω/kft |
 |---|---|---|
-| ☐ | 14 (solid) | 3.07 |
-| ☐ | 12 (solid) | 1.93 |
-| ☐ | 10 (solid) | 1.21 |
-| ☐ | 8 (str.) | 0.778 |
-| ☐ | 6 | 0.491 |
-| ☐ | 4 | 0.308 |
-| ☐ | 3 | 0.245 |
-| ☐ | 2 | 0.194 |
-| ☐ | 1 | 0.154 |
-| ☐ | 1/0 | 0.122 |
-| ☐ | 2/0 | 0.0967 |
-| ☐ | 3/0 | 0.0766 |
-| ☐ | 4/0 | 0.0608 |
+| ✓ | 14 (solid) | 3.07 |
+| ✓ | 12 (solid) | 1.93 |
+| ✓ | 10 (solid) | 1.21 |
+| ✓ | 8 (str.) | 0.778 |
+| ✓ | 6 | 0.491 |
+| ✓ | 4 | 0.308 |
+| ✓ | 3 | 0.245 |
+| ✓ | 2 | 0.194 |
+| ✓ | 1 | 0.154 |
+| ✓ | 1/0 | 0.122 |
+| ✓ | 2/0 | 0.0967 |
+| ✓ | 3/0 | 0.0766 |
+| ✓ | 4/0 | 0.0608 |
 
 ### NEC Table 310.16: copper ampacity, 30 °C ambient, ≤3 current-carrying conductors
 
 | ✓ | AWG | 60 °C | 75 °C | 90 °C |
 |---|---|---|---|---|
-| ☐ | 14 | 15 | 20 | 25 |
-| ☐ | 12 | 20 | 25 | 30 |
-| ☐ | 10 | 30 | 35 | 40 |
-| ☐ | 8 | 40 | 50 | 55 |
-| ☐ | 6 | 55 | 65 | 75 |
-| ☐ | 4 | 70 | 85 | 95 |
-| ☐ | 3 | 85 | 100 | 115 |
-| ☐ | 2 | 95 | 115 | 130 |
-| ☐ | 1 | 110 | 130 | 145 |
-| ☐ | 1/0 | 125 | 150 | 170 |
-| ☐ | 2/0 | 145 | 175 | 195 |
-| ☐ | 3/0 | 165 | 200 | 225 |
-| ☐ | 4/0 | 195 | 230 | 260 |
+| ✓ | 14 | 15 | 20 | 25 |
+| ✓ | 12 | 20 | 25 | 30 |
+| ✓ | 10 | 30 | 35 | 40 |
+| ✓ | 8 | 40 | 50 | 55 |
+| ✓ | 6 | 55 | 65 | 75 |
+| ✓ | 4 | 70 | 85 | 95 |
+| ✓ | 3 | 85 | 100 | 115 |
+| ✓ | 2 | 95 | 115 | 130 |
+| ✓ | 1 | 110 | 130 | 145 |
+| ✓ | 1/0 | 125 | 150 | 170 |
+| ✓ | 2/0 | 145 | 175 | 195 |
+| ✓ | 3/0 | 165 | 200 | 225 |
+| ✓ | 4/0 | 195 | 230 | 260 |
 
 ### Physical constants and modelling choices (not code)
 
