@@ -21,9 +21,8 @@ export const CU_AMPACITY = {
 // Small-conductor rule, NEC 240.4(D): copper 14 AWG at most 15 A, 12 AWG 20 A, 10 AWG 30 A overcurrent protection.
 export const SMALL_CONDUCTOR_MAX_OCPD = { '14': 15, '12': 20, '10': 30 };
 
-// Standard ampere ratings of fuses and inverse-time breakers start: 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80,
-// 90, 100, 110, 125, 150, 175, 200 ... (NEC 240.6(A)).
-export const STANDARD_OCPD = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200];
+// Standard ampere ratings of fuses and inverse-time breakers (NEC 2023 Table 240.6(A)), up to 400 A.
+export const STANDARD_OCPD = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400];
 
 // Resistivity of annealed copper at 20 °C: 1.724 × 10⁻⁸ Ω·m (the IACS standard, 100% conductivity), and its
 // temperature coefficient near 20 °C: 0.00393 per °C.

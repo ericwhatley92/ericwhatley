@@ -9,7 +9,7 @@ const SCREW = { brass: '#d9a73a', silver: '#c9ced4', green: '#2fa35a', dark: '#3
 const fmtR = (r) => (r >= 1e6 ? `${r / 1e6} MΩ` : r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`);
 
 function axisOf(p, t) {
-  if (['battery', 'acsource', 'resistor', 'lamp', 'heater', 'switch', 'breaker', 'inductor', 'capacitor', 'motor', 'zload', 'run'].includes(p.kind)) return p.rot === 90 ? 'v' : 'h';
+  if (['battery', 'acsource', 'resistor', 'lamp', 'heater', 'switch', 'breaker', 'inductor', 'capacitor', 'motor', 'zload', 'run', 'fuse'].includes(p.kind)) return p.rot === 90 ? 'v' : 'h';
   if (['junction', 'earth', 'rod', 'person'].includes(p.kind)) return 'v';
   if (p.kind === 'bus') return p.rot === 90 ? 'h' : 'v';
   return 'h';
@@ -65,7 +65,7 @@ const DRAW = {
   switch: (p) => twoTerminal(p, `<line x1="0" y1="0" x2="20" y2="0" class="lead"/><line x1="60" y1="0" x2="80" y2="0" class="lead"/><circle cx="20" cy="0" r="3" class="dot"/><circle cx="60" cy="0" r="3" class="dot"/><line x1="20" y1="0" x2="${p.closed ? 60 : 56}" y2="${p.closed ? 0 : -18}" class="lever"/>`, null, p.label ?? (p.closed ? 'closed' : 'open')),
   breaker: (p) => twoTerminal(p, `${leads(20, 60)}<rect x="20" y="-11" width="40" height="22" rx="4" class="body ${p.tripped ? 'tripped' : p.on ? 'on' : 'off'}"/><text x="40" y="4" text-anchor="middle" class="tiny" transform="rotate(${p.rot === 90 ? -90 : 0} 40 0)">${p.tripped ? 'TRIP' : p.on ? 'ON' : 'OFF'}</text>`, null, p.label),
   inductor: (p) => twoTerminal(p, `${leads(16, 64)}<path d="M16,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0" class="coil"/>`, null, p.label),
-  capacitor: (p) => twoTerminal(p, `${leads(36, 44)}<line x1="36" y1="-14" x2="36" y2="14" class="plate"/><line x1="44" y1="-14" x2="44" y2="14" class="plate"/>`, null, `${p.label ?? ''}${p.c > 0 ? ` ${Math.round(p.c * 1e6)} µF` : ' (none)'}`),
+  capacitor: (p) => twoTerminal(p, `${leads(36, 44)}<line x1="36" y1="-14" x2="36" y2="14" class="plate"/><line x1="44" y1="-14" x2="44" y2="14" class="plate"/>`, null, `${p.label ?? ''}${p.c > 0 ? (p.c < 1e-6 ? ` ${+(p.c * 1e9).toPrecision(3)} nF` : ` ${Math.round(p.c * 1e6)} µF`) : ' (none)'}`),
   motor: (p) => twoTerminal(p, `${leads(24, 56)}<circle cx="40" cy="0" r="16" class="body"/><text x="40" y="5" text-anchor="middle" class="sym" transform="rotate(${p.rot === 90 ? -90 : 0} 40 0)">M</text>`, null, p.label),
   zload: (p) => {
     const inner = p.which === 'R' ? `<path d="M18,0 l4,-7 l8,14 l8,-14 l8,14 l8,-14 l6,7" class="zig"/>` : p.which === 'L' ? `<path d="M16,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0 a6,6 0 0 1 12,0" class="coil"/>` : `<line x1="36" y1="-14" x2="36" y2="14" class="plate"/><line x1="44" y1="-14" x2="44" y2="14" class="plate"/>`;
@@ -98,6 +98,28 @@ const DRAW = {
   toaster: (p) => {
     const x = p.x, y = p.y;
     return `<rect x="${x + 8}" y="${y - 12}" width="64" height="64" rx="8" class="body case ${p.fault ? 'fault' : ''}"/><line x1="${x}" y1="${y}" x2="${x + 20}" y2="${y}" class="lead"/><line x1="${x}" y1="${y + 40}" x2="${x + 20}" y2="${y + 40}" class="lead"/><path d="M${x + 20},${y} v6 l6,3 l-12,6 l12,6 l-12,6 l6,3 v10" class="zig"/><line x1="${x + 72}" y1="${y + 20}" x2="${x + 80}" y2="${y + 20}" class="lead"/>${p.fault ? `<path d="M${x + 44},${y - 4} l-8,14 h8 l-6,14" class="bolt"/>` : ''}${label(x + 40, y - 18, p.label)}${label(x - 4, y - 4, 'hot', 'end', 'tiny')}${label(x - 4, y + 36, 'neutral', 'end', 'tiny')}${label(x + 84, y + 14, 'case', 'start', 'tiny')}`;
+  },
+  src3: (p) => {
+    const x = p.x, y = p.y, coil = (cy) => `<path d="M${x + 40},${cy - 10} a6,5 0 0 1 0,10 a6,5 0 0 1 0,10" class="coil"/>`;
+    return `<rect x="${x}" y="${y - 16}" width="56" height="152" rx="6" class="body"/>${[0, 1, 2].map((i) => `${coil(y + 40 * i - 10)}<line x1="${x + 46}" y1="${y + 40 * i}" x2="${x + 80}" y2="${y + 40 * i}" class="lead"/>`).join('')}<line x1="${x + 46}" y1="${y + 120}" x2="${x + 80}" y2="${y + 120}" class="lead"/>${['A', 'B', 'C', 'N'].map((t, i) => label(x + 86, y + 40 * i - 4, t, 'start', 'tiny')).join('')}${label(x + 28, y - 24, p.label)}<text x="${x + 12}" y="${y + 64}" class="tiny">3~</text>`;
+  },
+  motor3: (p, lab) => {
+    const x = p.x, y = p.y, st = p.starting ? 'starting (locked rotor)' : p.stalled ? 'humming, stalled' : 'running';
+    const spin = lab?.sol && !p.starting && !p.stalled && abs(lab.sol.current(p.id + ':A')) > 0.1;
+    return `${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 22}" y2="${y + 40 * i}" class="lead"/>`).join('')}<circle cx="${x + 50}" cy="${y + 40}" r="32" class="body ${p.stalled ? 'fault' : ''}"/><text x="${x + 50}" y="${y + 38}" text-anchor="middle" class="pl strong">M</text><text x="${x + 50}" y="${y + 54}" text-anchor="middle" class="tiny">3~</text>${spin ? `<path d="M${x + 50},${y + 2} a38,38 0 0 1 36,26" class="spin"/>` : ''}<line x1="${x + 50}" y1="${y + 72}" x2="${x + 50}" y2="${y + 115}" class="lead"/>${label(x + 50, y - 20, p.label)}${label(x + 50, y + 135, st, 'middle', 'tiny')}`;
+  },
+  brk3: (p) => {
+    const x = p.x, y = p.y, closed = p.on && !p.tripped;
+    return `<rect x="${x + 18}" y="${y - 14}" width="44" height="108" rx="4" class="body ${p.tripped ? 'tripped' : closed ? 'on' : 'off'}"/>${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 18}" y2="${y + 40 * i}" class="lead"/><line x1="${x + 62}" y1="${y + 40 * i}" x2="${x + 80}" y2="${y + 40 * i}" class="lead"/>`).join('')}<text x="${x + 40}" y="${y + 44}" text-anchor="middle" class="tiny">${p.tripped ? 'TRIP' : closed ? 'ON' : 'OFF'}</text>${label(x + 40, y - 22, p.label)}`;
+  },
+  contactor: (p) => {
+    const x = p.x, y = p.y;
+    return `<rect x="${x + 18}" y="${y - 14}" width="44" height="108" rx="4" class="body"/>${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 28}" y2="${y + 40 * i}" class="lead"/><line x1="${x + 52}" y1="${y + 40 * i}" x2="${x + 80}" y2="${y + 40 * i}" class="lead"/>${p.closed ? `<line x1="${x + 28}" y1="${y + 40 * i}" x2="${x + 52}" y2="${y + 40 * i}" class="lead"/>` : `<line x1="${x + 28}" y1="${y + 40 * i}" x2="${x + 50}" y2="${y + 40 * i - 10}" class="lead"/>`}`).join('')}<text x="${x + 40}" y="${y + 104}" text-anchor="middle" class="tiny">${p.closed ? 'RUN' : 'STOP'}</text>${label(x + 40, y - 22, p.label)}`;
+  },
+  fuse: (p) => twoTerminal(p, `${leads(22, 58)}<rect x="22" y="-7" width="36" height="14" rx="3" class="body ${p.tripped ? 'tripped' : ''}"/><line x1="24" y1="0" x2="56" y2="0" class="${p.tripped ? 'open-x' : 'lead'}"/>`, null, `${p.label ?? `${p.rating} A fuse`}${p.tripped ? ' (blown)' : ''}`),
+  xfmr3: (p) => {
+    const x = p.x, y = p.y;
+    return `<rect x="${x + 20}" y="${y - 14}" width="80" height="150" rx="6" class="body"/>${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 20}" y2="${y + 40 * i}" class="lead"/>`).join('')}${[0, 1, 2, 3].map((i) => `<line x1="${x + 100}" y1="${y + 40 * i}" x2="${x + 120}" y2="${y + 40 * i}" class="lead"/>`).join('')}<path d="M${x + 34},${y + 70} l10,-18 l10,18 z" class="coil"/><path d="M${x + 76},${y + 52} v10 l-8,8 M${x + 76},${y + 62} l8,8" class="coil"/><line x1="${x + 60}" y1="${y + 136}" x2="${x + 60}" y2="${y + 150}" class="lead"/>${label(x + 60, y - 22, p.label ?? `${p.kva} kVA`)}${label(x + 60, y + 100, `${p.vp} Δ → ${p.vs}Y`, 'middle', 'tiny')}${label(x + 60, y + 114, `${p.kva} kVA · ${p.pctZ}%Z`, 'middle', 'tiny')}${p.bonded === false ? label(x + 60, y + 128, 'no bond', 'middle', 'tiny') : ''}`;
   },
   bus: (p) => {
     const ts = termsOf(p), a = ts[0], b = ts[ts.length - 1];

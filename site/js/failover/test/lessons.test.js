@@ -6,6 +6,7 @@ import { Lab } from '../engine/lab.js';
 import { TIER1 } from '../content/tier1.js';
 import { TIER2 } from '../content/tier2.js';
 import { gradeBox } from '../engine/grade.js';
+import { TIER2C_A, TIER2C_B } from '../content/tier2c.js';
 
 function links(list) { return list.map(([a, b]) => ({ link: [a, b] })); }
 // Job 1, power at the switch.
@@ -20,6 +21,10 @@ const GOOD_R = [['C1.B.blk', 'R1.H1'], ['C1.B.wht', 'R1.N1'], ['C2.A.blk', 'R1.H
 // 2.7: three-way pair, power at the first switch.
 const GOOD_3W = [['C1.B.blk', 'S1.C'], ['C2.A.blk', 'S1.T1'], ['C2.A.red', 'S1.T2'], ['C1.B.wht', 'C2.A.wht'], ['C1.B.gnd', 'C2.A.gnd'], ['C2.A.gnd', 'S1.G'],
   ['C2.B.blk', 'S2.T1'], ['C2.B.red', 'S2.T2'], ['C3.A.blk', 'S2.C'], ['C2.B.wht', 'C3.A.wht'], ['C2.B.gnd', 'C3.A.gnd'], ['C3.A.gnd', 'S2.G'], ['C3.B.blk', 'LH.hot'], ['C3.B.wht', 'LH.neu'], ['C3.B.gnd', 'LH.G']];
+// 2.18: the bedroom (switched light plus an always-live receptacle) and the kitchen GFCI pair.
+const GOOD_BED = [['C1.B.blk', 'S.T1'], ['C3.A.blk', 'S.T1'], ['C2.A.blk', 'S.T2'], ['C1.B.wht', 'C2.A.wht'], ['C1.B.wht', 'C3.A.wht'], ['C1.B.gnd', 'C2.A.gnd'], ['C1.B.gnd', 'C3.A.gnd'], ['C1.B.gnd', 'S.G'],
+  ['C2.B.blk', 'LH.hot'], ['C2.B.wht', 'LH.neu'], ['C2.B.gnd', 'LH.G'], ['C3.B.blk', 'R1.H1'], ['C3.B.wht', 'R1.N1'], ['C3.B.gnd', 'R1.G']];
+const GOOD_K = [['C1.B.blk', 'GF.LH'], ['C1.B.wht', 'GF.LN'], ['C1.B.gnd', 'C2.A.gnd'], ['C2.A.gnd', 'GF.G'], ['C2.A.blk', 'GF.H'], ['C2.A.wht', 'GF.N'], ['C2.B.blk', 'R2.H1'], ['C2.B.wht', 'R2.N1'], ['C2.B.gnd', 'R2.G']];
 const P = (r, b) => ({ probe: [r, b] });
 const SCRIPTS = {
   '1.1#0': [],
@@ -76,6 +81,12 @@ const SCRIPTS = {
   '2.9#1': [],
   '2.10#0': [{ mode: 'CLAMP' }, { clamp: 'RH' }, { mode: 'VAC' }, P('HT.a', 'HT.b'), { set: [['RH', 'RN'], 'gauge', '10'] }],
   '2.11#0': [],
+  '2.13#0': [{ mode: 'VAC' }, P('RED.a', 'GND.a'), { mode: 'LOZ' }, P('RED.a', 'GND.a')],
+  '2.13#1': [{ toggle: 'TIE' }, { mode: 'LOZ' }, P('RED.a', 'GND.a')],
+  '2.14#0': [], '2.14#1': [], '2.14#2': [], '2.15#0': [], '2.15#1': [], '2.16#0': [], '2.16#1': [],
+  '2.18#0': [...links(GOOD_BED), { grade: true }],
+  '2.18#1': [...links(GOOD_K), { grade: true }],
+  '2.18#2': [],
 };
 function autoAnswer(lab) {
   for (let guard = 0; guard < 50 && !lab.done; guard++) {
@@ -101,7 +112,7 @@ function act(lab, a) {
 
 export function register(T, { ok, setGroup }) {
   setGroup('Lessons played through');
-  for (const lesson of [...TIER1, ...TIER2]) {
+  for (const lesson of [...TIER1, ...TIER2, ...TIER2C_A, ...TIER2C_B]) {
     lesson.steps.forEach((step, i) => {
       const key = `${lesson.id}#${i}`;
       T(`${lesson.id} ${lesson.title} · step ${i + 1}: ${step.title}`, () => {
@@ -136,6 +147,12 @@ export function register(T, { ok, setGroup }) {
   T('using the white as the switched return fails 200.7(C)(1)', () => {
     const bad = [['C1.B.blk', 'C2.A.blk'], ['C2.A.wht', 'LH.hot'], ['C1.B.wht', 'LH.neu'], ['C1.B.gnd', 'C2.A.gnd'], ['C1.B.gnd', 'LH.G'], ['C2.B.blk', 'S.T1'], ['C2.B.wht', 'S.T2'], ['C2.B.gnd', 'S.G']];
     fails(wire(2, bad, ['C2.A.wht', 'C2.B.wht']), 'switched return');
+  });
+  const house = (n, list) => { const st = TIER2C_B[0].steps[n], lab = new Lab(st); for (const [a, b] of list) lab.addLink(a, b); return gradeBox(lab.board, st.grade); };
+  T('whole-house jobs: good wiring passes; a downstream neutral on LINE trips the GFCI; an ungrounded receptacle fails', () => {
+    ok(house(0, GOOD_BED).pass, 'bedroom'); ok(house(1, GOOD_K).pass, 'kitchen');
+    fails(house(1, GOOD_K.map(([a, b]) => (a === 'C2.A.wht' ? ['C2.A.wht', 'C1.B.wht'] : [a, b]))), 'GFCI trips');
+    fails(house(0, GOOD_BED.filter(([, b]) => b !== 'R1.G')), 'R1 is grounded');
   });
   T('the 14/3 job without the neutral reaching the switch box fails 404.2(C)', () => fails(wire(1, GOOD2.filter(([a, b]) => !(a === 'C1.B.wht' && b === 'C2.A.wht'))), 'neutral is available'));
   const jobB = (id, n, list) => { const st = TIER2.find((l) => l.id === id).steps[n], lab = new Lab(st); for (const [a, b] of list) lab.addLink(a, b); return gradeBox(lab.board, st.grade); };

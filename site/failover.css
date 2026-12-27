@@ -273,3 +273,16 @@ table.units th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .tb-hist li b { color: var(--fg); font-weight: 600; }
 .tb-help { margin: 8px 0 0; }
 .tb-text { width: 100%; box-sizing: border-box; min-height: 260px; resize: vertical; font: 14px/1.5 'JetBrains Mono', monospace; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+
+/* plans (lesson 2.16) */
+.plan { width: 100%; max-width: 560px; height: auto; display: block; margin: 8px 0; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; }
+.plan .wall { fill: none; stroke: var(--line2); stroke-width: 3; }
+.plan .sym { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.plan .sym text { fill: var(--accent); stroke: none; font: 600 12px 'JetBrains Mono', monospace; }
+.plan .sw { stroke-dasharray: 4 3; stroke-width: 1.2; }
+.plan .hr { stroke-width: 2; }
+.plan .sym path[d$="z"] { fill: var(--accent); }
+table.sched { border-collapse: collapse; margin: 8px 0; width: 100%; }
+table.sched th, table.sched td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; }
+table.sched td:nth-child(6) { border: none; width: 8px; }
+#board .spin { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }

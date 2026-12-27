@@ -12,6 +12,8 @@ import { TROUBLE, jobStars } from './content/trouble.js';
 import { CARDS } from './content/review.js';
 import * as Deck from './engine/review.js';
 import { CHALLENGES, CHALLENGE_LEVELS } from './content/challenges.js';
+import { TIER2C_A, TIER2C_B } from './content/tier2c.js';
+import { EXAM2 } from './content/exam2.js';
 import { CODEBOOK } from './content/codebook.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
@@ -24,10 +26,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const TIERS = [
   { n: 1, name: 'Apprentice · first principles', lessons: [...TIER1, EXAM1] },
-  { n: 2, name: 'Journeyman · residential', lessons: [...TIER2, TROUBLE] },
+  { n: 2, name: 'Journeyman · residential', lessons: [...TIER2, TROUBLE, ...TIER2C_A, EXAM2, ...TIER2C_B] },
   { n: 3, name: 'Master · commercial and industrial', lessons: [], soon: 'Three-phase, feeders, motors, conduit, emergency systems, fault current and arc flash. Coming later.' },
 ];
-const ALL = [...TIER1, EXAM1, ...TIER2, TROUBLE];
+const ALL = TIERS.flatMap((t) => t.lessons);
 const EVERY = [...ALL, ...CHALLENGES];
 const lessonById = (id) => EVERY.find((l) => l.id === id);
 
@@ -61,8 +63,11 @@ const firstUnfinished = () => (ALL.find((l) => !profile.lessons[l.id]?.done) ?? 
 
 // ---------------------------------------------------------------- header and course
 function rank() {
-  const t1 = [...TIER1, EXAM1].every((l) => profile.lessons[l.id]?.done), t2 = [...TIER2, TROUBLE].filter((l) => profile.lessons[l.id]?.done).length;
-  if (t1 && t2 === TIER2.length + 1) return 'Apprentice, wiring houses';
+  const done = (l) => profile.lessons[l.id]?.done;
+  const t1 = [...TIER1, EXAM1].every(done);
+  if (TIERS[2].exam && done(TIERS[2].exam)) return 'Master electrician';
+  if (done(EXAM2)) return TIERS[1].lessons.every(done) ? 'Journeyman electrician' : 'Journeyman (new)';
+  if (t1 && TIERS[1].lessons.filter(done).length >= 8) return 'Third-year apprentice';
   if (t1) return 'Second-year apprentice';
   return 'First-year apprentice';
 }
@@ -119,7 +124,7 @@ function openStep(i) {
   const rec = (profile.lessons[lesson.id] ??= { step: 0, done: false });
   rec.step = Math.max(rec.step, i);
   persist();
-  $('#l-num').textContent = lesson.exam ? 'Tier 1 exam' : lesson.challenge ? `Challenge ${lesson.id.toUpperCase().replace('.', '')} · level ${lesson.level}` : `Lesson ${lesson.id}`;
+  $('#l-num').textContent = lesson.exam ? (lesson.examLabel ?? 'Tier 1 exam') : lesson.challenge ? `Challenge ${lesson.id.toUpperCase().replace('.', '')} · level ${lesson.level}` : `Lesson ${lesson.id}`;
   $('#l-title').textContent = lesson.title;
   $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}" ${lesson.make && k !== i ? 'disabled' : ''}>${k + 1}</button>`).join('');
   $('#s-title').textContent = step.title;
@@ -384,9 +389,9 @@ function examResult(rec) {
   const nxt = ALL[ALL.indexOf(lesson) + 1];
   $('#done-card').hidden = false;
   $('#done-card').innerHTML = `<h3>${passed ? 'Passed' : 'Not yet'}: ${right} of ${total}</h3>
-    <p>${passed ? (firstPass ? `That’s the pass mark (${need}) or better. You’re promoted to <b>second-year apprentice</b>, and Tier 2 is where you start working in real houses.` : `A pass again (${need} needed). Your best is ${rec.best} of ${total}.`) : `The pass mark is ${need} of ${total}. The parts listed below show where the points went: review those lessons (and the math steps in them), then try again. A retake has all new numbers.`}</p>
+    <p>${passed ? (firstPass ? (lesson.promote ?? `That’s the pass mark (${need}) or better. You’re promoted to <b>second-year apprentice</b>, and Tier 2 is where you start working in real houses.`) : `A pass again (${need} needed). Your best is ${rec.best} of ${total}.`) : `The pass mark is ${need} of ${total}. The parts listed below show where the points went: review those lessons (and the math steps in them), then try again. A retake has all new numbers.`}</p>
     <ul class="small">${parts}</ul>
-    <div class="row"><button type="button" class="btn ${passed ? '' : 'primary'}" data-retake>Take it again with new numbers</button>${passed && nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : ''}</div>`;
+    <div class="row"><button type="button" class="btn ${passed ? '' : 'primary'}" data-retake="${lesson.id}">Take it again with new numbers</button>${passed && nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : ''}</div>`;
   $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function challengeResult(rec) {
@@ -420,7 +425,7 @@ function troubleResult(rec) {
 }
 $('#done-card').addEventListener('click', (e) => {
   if (e.target.closest('[data-rejobs]')) { openLesson(TROUBLE.id, 0); return; }
-  if (e.target.closest('[data-retake]')) { openLesson(EXAM1.id, 0); return; }
+  if (e.target.closest('[data-retake]')) { openLesson(e.target.closest('[data-retake]').dataset.retake || EXAM1.id, 0); return; }
   const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0);
 });
 
@@ -428,7 +433,7 @@ $('#done-card').addEventListener('click', (e) => {
 // The first time a glossary term appears in a step's text (or in a task), it becomes a dotted link that opens its
 // definition. Every term the player has been shown goes into their definitions, with the lesson it first came up in.
 // Text inside <code>, links, buttons and existing terms is left alone.
-const SKIP_TAGS = /^(dfn|code|a|button|summary|select|option)$/i;
+const SKIP_TAGS = /^(dfn|code|a|button|summary|select|option|svg)$/i;
 let termsDirty = false;
 function meet(id) { if (!profile.terms[id]) { profile.terms[id] = lesson?.id ?? '1.1'; termsDirty = true; } }
 function saveTerms() { if (termsDirty) { termsDirty = false; persist(); defsCount(); } }

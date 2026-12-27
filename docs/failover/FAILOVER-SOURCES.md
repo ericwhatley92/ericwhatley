@@ -26,7 +26,7 @@ Every row below was checked against NFPA’s free-access 2023 NEC on 2026-12-26.
 | ✓ | 230.79(C) | One-family dwelling service disconnect is at least 100 A, 3-wire. Checked against the 2023 text on 2026-12-26 | 2.2 |
 | ✓ | 230.85 | Outdoor emergency disconnect for one- and two-family dwellings. Checked against the 2023 text on 2026-12-26 | 2.2 |
 | ✓ | 240.4(D) | Small-conductor OCPD limits: copper 14 AWG at 15 A, 12 AWG at 20 A, 10 AWG at 30 A | 2.5 grader, 1.4 |
-| ✓ | 240.6(A) | Standard ampere ratings (15, 20, 25, 30 … 200) | `STANDARD_OCPD` |
+| ✓ | 240.6(A) | Standard ampere ratings, Table 240.6(A): 10, 15, 20, 25, 30 … 400 and up. Checked 2026-12-26 (it starts at 10 A) | `STANDARD_OCPD` |
 | ✓ | 250.4(A)(5) | An effective ground-fault current path (low impedance, able to open the OCPD); earth isn't one | 2.3 |
 | ✓ | 250.6 | Objectionable current over grounding conductors | 2.3 (bootleg ground) |
 | ✓ | 250.24(B) | No grounded-conductor-to-ground connection on the load side of the service disconnect. Was cited as 250.24(A)(5); in 2023 it's 250.24(B), “Load-Side Grounding Connections” (checked 2026-12-26). The main bonding jumper is 250.24(C) | 2.3 |
@@ -52,6 +52,22 @@ Every row below was checked against NFPA’s free-access 2023 NEC on 2026-12-26.
 | ✓ | 404.2(A) | Wire multi-location switching so all the switching is in the ungrounded (hot) conductor. | 2.7 |
 | ✓ | 406.4(A) | Receptacles on 15 and 20 A branch circuits are the grounding type (replacements without a ground have their own rules). | 2.6 |
 | ✓ | 406.12 | 15 and 20 A, 125 and 250 V receptacles in homes (and many other places) must be tamper-resistant. | 2.6 |
+| ✓ | 210.8(A)(6) | In 2023 every kitchen receptacle in a dwelling needs GFCI protection, not only the countertop ones. Checked 2026-12-26 | 2.18 |
+| ✓ | 210.11(C)(1)–(4) | At least two 20 A small-appliance circuits, a 20 A laundry circuit, a 20 A bathroom circuit, a 20 A garage circuit. Checked 2026-12-26 | 2.14 |
+| ✓ | 210.52(A)(1), (A)(2) | No point along the floor line more than 6 ft from a receptacle; wall space is 2 ft or wider. Checked 2026-12-26 | 2.14 |
+| ✓ | 210.52(C)(1), (C)(2) | Countertops 12 in or wider: no point more than 24 in from a receptacle. Island receptacles are optional in 2023, with provision for a future one. Checked 2026-12-26 | 2.14 |
+| ✓ | 210.52(D) | A receptacle within 3 ft of the outside edge of each bathroom basin. Checked 2026-12-26 | 2.14 |
+| ✓ | 210.52(E)(1) | Front and back outdoor receptacles, reachable from grade, no higher than 6½ ft. Checked 2026-12-26 | 2.14 |
+| ✓ | 210.52(H) | Hallways 10 ft or longer get a receptacle. Checked 2026-12-26 | 2.14 |
+| ✓ | 210.70(A)(1), (A)(2) | Lighting outlet controlled by a listed wall-mounted control in habitable rooms, kitchens, laundry areas, bathrooms; also hallways, stairways, garages, outdoor entrances. Checked 2026-12-26 | 2.14 |
+| ✓ | 220.41 | Dwelling unit load at least 3 VA/ft², including general-use receptacles and lighting outlets. Was cited as Table 220.12, which in 2023 is for non-dwellings. Checked 2026-12-26 | 2.15, 2.17 |
+| ✓ | Table 220.45 | Dwelling demand factors: 3,000 VA at 100%, to 120,000 VA at 35%, rest at 25%. Was cited as Table 220.42. Checked 2026-12-26 | 2.15, 2.17 |
+| ✓ | 220.52(A), (B) | 1,500 VA per small-appliance circuit and for laundry. Checked 2026-12-26 | 2.15 |
+| ✓ | 220.53 | 75% for four or more fastened-in-place appliances, excluding cooking equipment, dryers, space heating, A/C and EVSE. Checked 2026-12-26 | 2.15 |
+| ✓ | 220.54 | Dryer at 5,000 W or nameplate, whichever is larger. Checked 2026-12-26 | 2.15 |
+| ✓ | Table 220.55 | Column C, one appliance up to 12 kW: 8 kW. Checked 2026-12-26 | 2.15 |
+| ✓ | 220.60 | Noncoincident loads: only the largest counts. Checked 2026-12-26 | 2.15 |
+| ✓ | 220.82 | The optional method for a dwelling unit. Checked 2026-12-26 | 2.15 |
 | ✓ | Table 314.16(A), Table 314.16(B)(1) | 18.0 in³ for a 3 × 2 × 3-1/2 device box, 21.0 in³ for a 4 × 1-1/2 square box; 2.00 / 2.25 / 2.50 in³ per 14 / 12 / 10 AWG conductor | 2.11 |
 
 ## Other standards

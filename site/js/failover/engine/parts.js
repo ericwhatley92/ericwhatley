@@ -10,7 +10,7 @@
 // build(p, ctx, add, T, N): T(name) is the node of one of the part's terminals, N(k) an internal node.
 // ctx.omega is the angular frequency (0 for DC), ctx.ohm is true while an ohmmeter is measuring (sources are
 // treated as their internal resistance and lamps are cold), and ctx.protect(...) registers a protective device.
-import { polar } from './complex.js';
+import { polar, C, abs } from './complex.js';
 import { CU_OHMS_PER_KFT, TUNGSTEN_HOT_COLD_RATIO } from '../content/reference.js';
 
 export const CONTACT = 0.005; // a closed switch contact, a wire nut or a screw terminal: about 5 mΩ
@@ -24,6 +24,8 @@ const two = (names) => (p) => {
 };
 const wireR = (gauge, feet) => (CU_OHMS_PER_KFT[gauge] * feet) / 1000;
 const contact = (p) => (p.defect === 'loose' ? p.defectR : CONTACT);
+// Full-load current of a three-phase motor from its nameplate horsepower, voltage, efficiency and power factor.
+export const motorFLA = (p) => (p.hp * 746) / ((p.eff ?? 0.9) * Math.sqrt(3) * p.vll * (p.pf ?? 0.85));
 export const lampHotR = (p) => (p.vr ?? 120) ** 2 / p.w;
 
 export const KINDS = {
@@ -95,6 +97,99 @@ export const KINDS = {
     build(p, ctx, add, T) { if (p.intact !== false && p.defect !== 'open') add({ type: 'R', a: T('a'), b: T('b'), r: Math.max(wireR(p.gauge, p.len), CONTACT) + (p.defect === 'loose' ? p.defectR : 0), id: p.id }); },
   },
   junction: { terms: (p) => [{ t: 'a', x: p.x, y: p.y }], name: 'Junction', build() {} },
+  // ---------------------------------------------------------------- three-phase (Tier 3)
+  // A three-phase wye source: phases A, B and C at 0°, −120° and +120°, vph volts line to neutral each (120 for
+  // 208Y/120, 277 for 480Y/277), each with z ohms of source impedance. The neutral is grounded at the service.
+  src3: {
+    terms: (p) => ['A', 'B', 'C', 'N'].map((t, i) => ({ t, x: p.x + SPAN, y: p.y + 40 * i })),
+    name: 'Three-phase source',
+    build(p, ctx, add, T) {
+      const z = p.z ?? 0.01;
+      ['A', 'B', 'C'].forEach((ph, i) => add(ctx.ohm ? { type: 'R', a: T(ph), b: T('N'), r: z } : { type: 'V', a: T(ph), b: T('N'), v: polar(p.vph ?? 120, [0, -120, 120][i]), z, id: `${p.id}:${ph}` }));
+      if (p.grounded !== false) add({ type: 'R', a: T('N'), b: '0', r: 0.01, id: p.id + ':g' });
+    },
+  },
+  // A three-phase induction motor at its operating point: each phase R + jX (wye inside), sized from its
+  // horsepower, voltage, efficiency and power factor. starting: the rotor is still (locked rotor), drawing about
+  // lr × full-load current at a poor power factor. A motor that loses one line (single-phasing) can't start, so
+  // it sits at locked rotor too: adapt() notices the unbalanced terminal voltages and switches it.
+  motor3: {
+    terms: (p) => [{ t: 'A', x: p.x, y: p.y }, { t: 'B', x: p.x, y: p.y + 40 }, { t: 'C', x: p.x, y: p.y + 80 }, { t: 'G', x: p.x + 50, y: p.y + 115 }],
+    name: 'Three-phase motor',
+    build(p, ctx, add, T, N) {
+      const vph = p.vll / Math.sqrt(3), fla = motorFLA(p), zr = vph / fla;
+      const locked = p.starting || p._locked;
+      if (p.starting && !ctx.ohm) ctx.window?.(p.startTime ?? 3); // a normal start is over in a few seconds
+      const mag = locked ? zr / (p.lr ?? 6) : zr, pf = locked ? 0.3 : p.pf ?? 0.85;
+      for (const ph of ['A', 'B', 'C']) {
+        if (ctx.ohm || ctx.omega === 0) add({ type: 'R', a: T(ph), b: N('n'), r: p.rw ?? 0.5, id: `${p.id}:${ph}` });
+        else add({ type: 'Z', a: T(ph), b: N('n'), z: C(mag * pf, mag * Math.sqrt(1 - pf * pf)), id: `${p.id}:${ph}` });
+      }
+    },
+    adapt(p, sol) {
+      const v = (a, b) => abs(sol.vab(`${p.id}.${a}`, `${p.id}.${b}`));
+      const ll = [v('A', 'B'), v('B', 'C'), v('C', 'A')], hi = Math.max(...ll), lo = Math.min(...ll);
+      const single = hi > 50 && lo / hi < 0.75;
+      const locked = !!p.starting || single;
+      p.stalled = single && !p.starting;
+      if (locked !== !!p._locked) { p._locked = locked; return true; }
+      return false;
+    },
+  },
+  // A three-pole breaker (one handle, common trip: a fault on any pole opens all three). olr: an overload relay
+  // instead, which has only the thermal element (a motor's inrush mustn't trip it; short circuits are the
+  // breaker's job).
+  brk3: {
+    terms: (p) => ['A', 'B', 'C'].flatMap((ph, i) => [{ t: ph + '1', x: p.x, y: p.y + 40 * i }, { t: ph + '2', x: p.x + SPAN, y: p.y + 40 * i }]),
+    name: 'Three-pole breaker', toggle: 'on',
+    build(p, ctx, add, T) {
+      if (!p.on || p.tripped) return;
+      for (const ph of ['A', 'B', 'C']) {
+        if (p.defect === ph) continue;
+        add({ type: 'R', a: T(ph + '1'), b: T(ph + '2'), r: 0.003, id: `${p.id}:${ph}` });
+        ctx.protect?.({ id: `${p.id}:${ph}`, part: p, rating: p.rating, thermalOnly: !!p.olr });
+      }
+    },
+  },
+  // A motor starter's contactor: three contacts closed by one coil.
+  contactor: {
+    terms: (p) => ['A', 'B', 'C'].flatMap((ph, i) => [{ t: ph + '1', x: p.x, y: p.y + 40 * i }, { t: ph + '2', x: p.x + SPAN, y: p.y + 40 * i }]),
+    name: 'Contactor', toggle: 'closed',
+    build(p, ctx, add, T) { if (p.closed) for (const ph of ['A', 'B', 'C']) if (p.defect !== ph) add({ type: 'R', a: T(ph + '1'), b: T(ph + '2'), r: CONTACT, id: `${p.id}:${ph}` }); },
+  },
+  // A fuse: opens (tripped = blown) on the same representative curve as a breaker. A hidden defect is a fuse that
+  // has blown but looks fine, the usual case.
+  fuse: {
+    terms: two(['a', 'b']), name: 'Fuse', toggle: 'tripped',
+    build(p, ctx, add, T) {
+      if (p.tripped || p.defect === 'open') return;
+      add({ type: 'R', a: T('a'), b: T('b'), r: 0.002, id: p.id });
+      ctx.protect?.({ id: p.id, part: p, rating: p.rating });
+    },
+  },
+  // A building transformer, delta primary (H1, H2, H3) to wye secondary (X1, X2, X3, X0), like a 480 V to
+  // 208Y/120 V dry-type. kva and pctZ set its impedance (X/R about 4). bonded: the system bonding jumper from X0
+  // to the enclosure and grounding electrode (G), which makes it a grounded system (NEC 250.30(A)).
+  xfmr3: {
+    terms: (p) => [...['H1', 'H2', 'H3'].map((t, i) => ({ t, x: p.x, y: p.y + 40 * i })), ...['X1', 'X2', 'X3', 'X0'].map((t, i) => ({ t, x: p.x + 120, y: p.y + 40 * i })), { t: 'G', x: p.x + 60, y: p.y + 150 }],
+    name: 'Three-phase transformer',
+    build(p, ctx, add, T, N) {
+      const prim = [['H1', 'H2'], ['H2', 'H3'], ['H3', 'H1']], sec = ['X1', 'X2', 'X3'];
+      if (ctx.ohm || ctx.omega === 0) {
+        prim.forEach(([a, b], i) => add({ type: 'R', a: T(a), b: T(b), r: 0.05, id: `${p.id}:p${i}` }));
+        sec.forEach((x, i) => add({ type: 'R', a: T(x), b: T('X0'), r: 0.005, id: `${p.id}:s${i}` }));
+      } else {
+        const n = p.vp / (p.vs / Math.sqrt(3)), zb = (p.vs * p.vs) / (p.kva * 1000), z = (p.pctZ / 100) * zb, ang = Math.atan(4);
+        prim.forEach(([a, b], i) => {
+          add({ type: 'X', a: T(a), b: T(b), c: N('s' + i), d: T('X0'), n, id: `${p.id}:w${i}` });
+          add({ type: 'Z', a: N('s' + i), b: T(sec[i]), z: C(z * Math.cos(ang), z * Math.sin(ang)), id: `${p.id}:${sec[i]}` });
+        });
+      }
+      if (p.bonded !== false) add({ type: 'R', a: T('X0'), b: T('G'), r: 0.0005, id: p.id + ':sbj' });
+      add({ type: 'R', a: T('G'), b: '0', r: 25, id: p.id + ':gec' });
+    },
+  },
+
   // A hidden fault path for troubleshooting jobs (water in a box, a nicked conductor touching the box): r ohms
   // between a and b while it has a defect. It isn't drawn; repairing it removes it.
   leak: {

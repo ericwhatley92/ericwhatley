@@ -20,9 +20,9 @@ export const METER = {
 export const OHM_TEST_AMPS = 1e-3;
 export const LIVE_LIMIT = 0.5; // volts across the probes above which an ohmmeter reading means nothing
 
-export function compile(board, { ohm = false, protect = null } = {}) {
+export function compile(board, { ohm = false, protect = null, window = null } = {}) {
   const elements = [];
-  const ctx = { omega: ohm ? 0 : board.omega, ohm, protect };
+  const ctx = { omega: ohm ? 0 : board.omega, ohm, protect, window };
   for (const p of board.parts) {
     const k = KINDS[p.kind];
     k.build(p, ctx, (e) => elements.push(e), (t) => `${p.id}.${t}`, (n) => `${p.id}#${n}`);
@@ -46,12 +46,19 @@ export function simulate(board, extra = []) {
   const trips = [];
   let sol;
   for (let iter = 0; iter < 16; iter++) {
-    const protects = [];
-    const els = compile(board, { protect: (x) => protects.push(x) });
+    const protects = [], windows = [];
+    // window(s): a part in a transient state that lasts s seconds (a motor accelerating); devices that would take
+    // longer than that to trip don't, because the state is over first
+    const els = compile(board, { protect: (x) => protects.push(x), window: (s) => windows.push(s) });
+    const horizon = windows.length ? Math.min(...windows) : Infinity;
     const me = meterElement(board);
     if (me) els.push(me);
     els.push(...extra);
     sol = solve(els, { omega: board.omega });
+    // parts whose model depends on the solution (a motor that stalls when it loses a line) settle first
+    let changed = false;
+    for (const p of board.parts) if (KINDS[p.kind].adapt?.(p, sol)) changed = true;
+    if (changed && iter < 15) continue;
     if (me && board.meter.mode === 'A') {
       const amps = abs(sol.current('meter'));
       if (amps > METER_FUSE_AMPS) { board.meter.fuseOk = false; trips.push({ kind: 'meterFuse', amps }); continue; }
@@ -65,8 +72,8 @@ export function simulate(board, extra = []) {
         continue;
       }
       const amps = abs(sol.current(p.id));
-      const tr = breakerTrip(amps, p.rating);
-      if (tr && (!best || tr.t < best.t)) best = { ...tr, part: p.part, amps };
+      const tr = breakerTrip(amps, p.rating, p.thermalOnly);
+      if (tr && tr.t <= horizon && (!best || tr.t < best.t)) best = { ...tr, part: p.part, amps };
     }
     if (!best) break;
     best.part.tripped = true;

@@ -12,9 +12,9 @@ export const MAGNETIC_MULTIPLE = 10;
 export const ONE_CYCLE = 1 / 60;
 export const HORIZON = 3 * 3600; // beyond 3 hours we report "carries it (running warm)" instead of a trip
 
-export function breakerTrip(amps, rating) {
+export function breakerTrip(amps, rating, thermalOnly = false) {
   const m = amps / rating;
-  if (m >= MAGNETIC_MULTIPLE) return { t: ONE_CYCLE, why: 'magnetic' };
+  if (m >= MAGNETIC_MULTIPLE && !thermalOnly) return { t: ONE_CYCLE, why: 'magnetic' };
   if (m <= 1) return null;
   const t = 180 / (m * m - 1);
   return t > HORIZON ? null : { t, why: 'thermal' };

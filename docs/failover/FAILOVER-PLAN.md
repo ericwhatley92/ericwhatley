@@ -191,8 +191,8 @@ site/js/failover/
 |---|---|
 | **P0** (done) | This plan |
 | **P1** (done, c441ab1) | Engine (complex MNA, meter, protective devices), bench UI, meter, scope and phasor views. All of Tier 1 except the exam. Tier 2 lessons 2.1–2.5 (safety, service, grounding versus bonding, open neutral, light and switch in the box view). Saves with export. Test suite. Wired into the lab as **Unfinished** |
-| P2 | Tier 2 lessons 2.6–2.11 (receptacles, 3-way and 4-way, GFCI and AFCI, sizing, voltage drop, box fill), troubleshooting jobs, Apprentice exam, code book and review deck |
-| P3 | Rest of Tier 2: required circuits, load calc, plans, the whole-house job, Journeyman exam; ghost voltage from cable capacitance |
+| **P2** (done) | Tier 2 lessons 2.6–2.11 (receptacles, 3-way and 4-way, GFCI and AFCI, sizing, voltage drop, box fill), troubleshooting jobs, Apprentice exam, code book and review deck |
+| **P3** (done) | Rest of Tier 2: required circuits, load calc, plans, the whole-house job, Journeyman exam; ghost voltage from cable capacitance |
 | P4 | Tier 3 part 1: three-phase, feeders, building transformers, motors (with time-stepping transients for inrush) |
 | P5 | Tier 3 part 2: conduit fill and bending (a bending simulator), lighting and controls, emergency and standby with a transfer switch, short-circuit and coordination, arc flash; Master exam and the fit-out job |
 | P6 | Polish: phone layout, certificate page, review deck tuning |
@@ -207,6 +207,7 @@ site/js/failover/
   - ~~The review deck and troubleshooting scores~~ Done 2026-12-26: lesson 2.12 (`content/trouble.js`) is three service calls (a dead light, dead receptacles downstream, a loose splice), each with one hidden fault picked from a seed (parts take a hidden `defect`: open or loose). You name the bad part; a wrong pick counts as a good part replaced. Stars per job: found, no good parts replaced, readings within par. The review deck (`engine/review.js`, `content/review.js`) has about 40 cards from finished lessons, in Leitner boxes spaced 1, 2, 4, 8, 16 and 32 sessions; number cards get new numbers each time; six new cards a session at most. A session is a visit where you press Start or Continue.
   - Craft stars: stars are only finished / no wrong answers / no near misses.
   - Calc worksheets.
+- **P3 done 2026-12-26:** lessons 2.13 (ghost voltage on capacitively coupled cable, VAC versus LoZ), 2.14 (required circuits and receptacle placement), 2.15 (a standard-method load calculation, step by step), 2.16 (reading a floor plan and a panel schedule), the Tier 2 (Journeyman) exam 2.17, and 2.18, the whole-house job (a bedroom circuit, a kitchen counter circuit through a GFCI, and an inspection). The grader understands GFCI receptacles and resets trips between combinations. A separate **Challenges** section (Bench, House, Building) holds practice service calls apart from the lessons. The citation check found six slips (Table 220.12 is 220.41 for dwellings in 2023, Table 220.42 is Table 220.45, 220.53 excludes all cooking equipment and EVSE, Table 240.6(A) starts at 10 A, every kitchen receptacle needs GFCI, and 210.70(A) numbering); all fixed.
 - **Known rough edges:** the box view is cramped on a phone, and a near miss shows a warning but doesn't end the attempt.
 - **Done 2026-12-26:** the four ⚑ rows in `FAILOVER-SOURCES.md` were checked against the 2023 NEC and 2024 NFPA 70E free-access text. 230.85 and 250.53(A)(2) were right; 250.24(A)(5) is really 250.24(B), and NFPA 70E 120.5 is 120.6 in 2024. Note that the 2026 NEC is now out and was heavily reorganized; the game stays on 2023 numbering.
 
