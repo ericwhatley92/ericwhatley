@@ -149,7 +149,8 @@ export function render(svg, lab, ui) {
     const sel = ui.selected === key ? ' sel' : '';
     const taped = b.taped?.includes(key) ? `<rect x="${t.x - 9}" y="${t.y - 3}" width="7" height="6" fill="#111" stroke="#666" stroke-width="0.5"/>` : '';
     const tl = lab.step.view === 'box' && t.color && COND[t.color] ? label(t.x + 9, t.y + 4, { blk: 'black', wht: 'white', red: 'red', gnd: 'bare' }[t.color], 'start', 'tiny') : '';
-    out.push(`<circle cx="${t.x}" cy="${t.y}" r="${t.color ? 6 : 5}" fill="${fill}" class="term${sel}" data-term="${key}" tabindex="0" role="button" aria-label="${esc(`${p.label ?? p.id} ${t.t}`)}"/>${taped}${tl}`);
+    // a larger invisible target under each terminal, so a click doesn't have to land on a 10-pixel dot
+    out.push(`<circle cx="${t.x}" cy="${t.y}" r="${lab.step.view === 'box' ? 9 : 14}" class="thit" data-term="${key}"/><circle cx="${t.x}" cy="${t.y}" r="${t.color ? 6 : 5}" fill="${fill}" class="term${sel}" data-term="${key}" tabindex="0" role="button" aria-label="${esc(`${p.label ?? p.id} ${t.t}`)}"/>${taped}${tl}`);
   }
   const m = b.meter;
   // Test probes, drawn as the real thing: a metal tip touching the terminal, a finger guard, a colored handle,

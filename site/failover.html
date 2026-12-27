@@ -121,7 +121,7 @@
 <div class="defpop" id="defpop" role="dialog" aria-label="Definition" hidden></div>
 <button type="button" class="tb-fab" id="tb-fab" aria-expanded="false" aria-controls="toolbox" title="Calculator and notes">🧮<span>Calc · Notes</span></button>
 <section class="toolbox" id="toolbox" aria-label="Calculator and notes" hidden>
-  <div class="tb-head">
+  <div class="tb-head" title="Drag to move. Double-click to put it back in the corner.">
     <div class="tb-tabs" role="tablist">
       <button type="button" role="tab" class="tb-tab on" data-tb="calc" aria-selected="true">🧮 Calculator</button>
       <button type="button" role="tab" class="tb-tab" data-tb="notes" aria-selected="false">📝 Notes</button>
@@ -139,7 +139,7 @@
       <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="M" title="mega: × 1,000,000">M</button><button type="button" data-k=" + ">+</button><button type="button" data-act="eq" class="tb-eq">=</button>
     </div>
     <ol class="tb-hist mono small" id="tb-hist" aria-label="Recent calculations"></ol>
-    <p class="small muted tb-help">Type or tap. Prefixes go right after a number: <span class="mono">250m</span> is 0.25, <span class="mono">4.7k</span> is 4,700. Angles are in degrees: <span class="mono">sin(30)</span>. Click a past line to reuse it.</p>
+    <p class="small muted tb-help">Drag the top bar to move this panel, and the corner to resize it. Type or tap. Prefixes go right after a number: <span class="mono">250m</span> is 0.25, <span class="mono">4.7k</span> is 4,700. Angles are in degrees: <span class="mono">sin(30)</span>. Click a past line to reuse it.</p>
   </div>
   <div class="tb-pane" id="tb-notes" hidden>
     <textarea id="tb-text" class="tb-text" aria-label="Your notes" placeholder="Scratch work, formulas, anything. It’s saved in this browser."></textarea>

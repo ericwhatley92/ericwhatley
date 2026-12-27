@@ -82,7 +82,8 @@ ul, ol { margin: 0 0 9px; padding-left: 22px; }
 .body { max-width: 820px; }
 .body ul, .body ol { padding-left: 20px; }
 .toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 12px 0 8px; }
-.toolbar .hint { margin-left: 6px; }
+/* the hint always gets its own line, so changing tools never moves the board under the mouse */
+.toolbar .hint { flex-basis: 100%; margin: 2px 0 0 2px; min-height: 1.4em; }
 .boardbox { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--board);
   background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 20px 20px; }
 #board { display: block; width: 100%; height: auto; max-height: 64vh; user-select: none; }
@@ -178,7 +179,8 @@ table.pw th:first-child, table.pw td:first-child { text-align: left; font-family
 #board .phit { fill: transparent; stroke: none; }
 #board .hit { stroke: transparent; stroke-width: 12; fill: none; cursor: pointer; }
 #board .term { stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
-#board .term:hover { stroke: var(--accent); stroke-width: 3; }
+#board .term:hover, #board .thit:hover + .term { stroke: var(--accent); stroke-width: 3; }
+#board .thit { fill: transparent; cursor: pointer; }
 #board .term.sel { stroke: var(--accent); stroke-width: 4; }
 #board .part.toggleable { cursor: pointer; }
 #board .part.toggleable:hover .body, #board .part.toggleable:hover .lever, #board .part.toggleable:hover .device { stroke: var(--accent); }
@@ -240,8 +242,10 @@ table.units th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .tb-fab { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 6px; font: 600 14px 'Space Grotesk', system-ui, sans-serif; color: var(--accent-ink); background: var(--accent); border: none; border-radius: 999px; padding: 9px 14px; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 .tb-fab:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .tb-fab[aria-expanded="true"] { background: var(--card2); color: var(--fg); border: 1px solid var(--accent); }
-.toolbox { position: fixed; right: 16px; bottom: 66px; z-index: 41; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow: auto; background: var(--card); border: 1px solid var(--line2); border-radius: 14px; padding: 10px 12px 12px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
-.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.toolbox { position: fixed; right: 16px; bottom: 66px; z-index: 41; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 20px); overflow: auto; resize: both; min-width: 260px; min-height: 160px; background: var(--card); border: 1px solid var(--line2); border-radius: 14px; padding: 10px 12px 12px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
+.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -10px -12px 8px; padding: 8px 12px 6px; cursor: grab; touch-action: none; user-select: none; border-bottom: 1px solid var(--line); }
+.toolbox.dragging { opacity: 0.92; }
+.toolbox.dragging .tb-head { cursor: grabbing; }
 .tb-tabs { display: flex; gap: 4px; }
 .tb-tab { font: inherit; font-size: 13.5px; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
 .tb-tab.on { color: var(--fg); border-color: var(--line2); background: var(--card2); }

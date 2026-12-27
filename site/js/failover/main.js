@@ -206,7 +206,13 @@ function meterPanel(rebuild = false) {
   }
   if (focused) $(`#m-body [data-mode="${focused}"]`)?.focus();
   const lead = m.mode === 'A' ? ' The red lead is in the 10 A jack, as it has to be for amps.' : '';
-  $('#m-note').textContent = (r.note || `${METER[m.mode].name}.${m.mode !== 'CLAMP' && m.mode !== 'NCV' ? ' Red probe is +, black is COM.' : ''}`) + (r.note ? '' : lead);
+  // where each probe is, in words, so a surprising reading (0 with both probes on one wire) explains itself
+  const where = (k) => { const [id, t] = k.split('.'), p = lab.part(id); return `${p?.label ?? id} ${t}`; };
+  const at = m.mode === 'CLAMP' ? '' : m.mode === 'NCV' ? (m.red ? ` Tester at ${where(m.red)}.` : '') : m.red || m.black ? ` Red on ${m.red ? where(m.red) : '(not placed)'}, black on ${m.black ? where(m.black) : '(not placed)'}.` : '';
+  const zero = !r.note && m.red && m.black && ['VDC', 'VAC', 'LOZ'].includes(m.mode) && r.value !== null && Math.abs(r.value) < 0.05
+    ? ' Reading 0 V means there’s no difference between these two points: they’re joined by wire, or no current is flowing through what’s between them (an open switch, say).'
+    : !r.note && m.red && m.black && m.mode === 'A' && r.value !== null && Math.abs(r.value) < 1e-4 ? ' Reading 0 A means no current goes through the meter: is the circuit closed, and is the meter bridging a gap rather than a wire that’s still in place?' : '';
+  $('#m-note').textContent = (r.note || `${METER[m.mode].name}.${m.mode !== 'CLAMP' && m.mode !== 'NCV' ? ' Red probe is +, black is COM.' : ''}`) + (r.note ? '' : lead) + at + zero;
   $('#m-fuse').hidden = m.fuseOk;
 }
 $('#meter').addEventListener('keydown', (e) => { const b = e.target.closest('[data-mode]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
@@ -437,6 +443,40 @@ $('#tb-text').addEventListener('input', () => {
   notesTimer = setTimeout(() => { try { localStorage.setItem(NOTES_KEY, $('#tb-text').value); $('#tb-saved').textContent = 'Saved.'; } catch { $('#tb-saved').textContent = 'Couldn’t save: browser storage is full or blocked.'; } }, 400);
 });
 calcHistory();
+// Drag the panel by its top bar to put it anywhere; it remembers the spot. Resize from the bottom-right corner.
+const POS_KEY = 'failover:toolbox-pos';
+function placeToolbox(x, y) {
+  const box = $('#toolbox'), w = box.offsetWidth, h = box.offsetHeight;
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  x = Math.max(4, Math.min(x, vw - w - 4)); y = Math.max(4, Math.min(y, vh - Math.min(h, 60) - 4));
+  Object.assign(box.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+  return { x, y };
+}
+const tbHead = $('#toolbox .tb-head');
+tbHead.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button') || e.button !== 0) return;
+  const box = $('#toolbox'), r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  tbHead.setPointerCapture(e.pointerId); box.classList.add('dragging');
+  let pos = { x: r.left, y: r.top };
+  const move = (ev) => { pos = placeToolbox(ev.clientX - dx, ev.clientY - dy); };
+  const up = () => {
+    tbHead.removeEventListener('pointermove', move); box.classList.remove('dragging');
+    try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* fine */ }
+  };
+  tbHead.addEventListener('pointermove', move);
+  tbHead.addEventListener('pointerup', up, { once: true });
+  tbHead.addEventListener('pointercancel', up, { once: true });
+});
+tbHead.addEventListener('dblclick', (e) => {
+  if (e.target.closest('button')) return;
+  Object.assign($('#toolbox').style, { left: '', top: '', right: '', bottom: '' });
+  try { localStorage.removeItem(POS_KEY); } catch { /* fine */ }
+});
+$('#tb-fab').addEventListener('click', () => {
+  if ($('#toolbox').hidden) return;
+  try { const p = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) placeToolbox(p.x, p.y); } catch { /* fine */ }
+});
+window.addEventListener('resize', () => { const box = $('#toolbox'); if (!box.hidden && box.style.left) placeToolbox(parseFloat(box.style.left), parseFloat(box.style.top)); });
 
 // ---------------------------------------------------------------- dialogs
 function codebook() {
