@@ -85,7 +85,7 @@ Every row below was checked against NFPA’s free-access 2023 NEC on 2026-12-26.
 | ✓ | 700.3, 700.5, 700.10(B), 700.12, 701.12, 700.32, Art. 702 | Emergency testing, transfer equipment, separate wiring, 10 s; standby 60 s; selective coordination; optional standby. Checked 2026-12-26 | 3.8, 3.9, c.14 |
 | ✓ | 110.9, 110.10, 110.24(A) | Interrupting rating; circuit impedance; available fault current marking with date. Checked 2026-12-26 | 3.9 |
 | ✓ | 110.16(A), (B) | Arc flash warning; (B) service and feeder-supplied equipment 1000 A or more gets a label per industry practice with the date. Was described as 1200 A with voltage/fault current/clearing time. Checked 2026-12-26 | 3.10, 3.12 |
-| ⚑ | 240.87, 110.26(A)(1), 210.8(B), 310.15(C)(1) | Not yet checked against the 2023 viewer | 3.6, 3.10, 3.12 |
+| ✓ | 240.87, Table 110.26(A)(1), 210.8(B), Table 310.15(C)(1) | Arc energy reduction for breakers of 1200 A or more; working space 3 ft for 0–150 V to ground; commercial GFCI for bathrooms, kitchens, sink areas, rooftops, outdoors; 80/70/50% for 4–6/7–9/10–20 conductors. Checked 2026-12-26 | 3.6, 3.10, 3.12 |
 | ✓ | Table 314.16(A), Table 314.16(B)(1) | 18.0 in³ for a 3 × 2 × 3-1/2 device box, 21.0 in³ for a 4 × 1-1/2 square box; 2.00 / 2.25 / 2.50 in³ per 14 / 12 / 10 AWG conductor | 2.11 |
 
 ## Other standards
