@@ -30,3 +30,9 @@ export function describeTime(t) {
   if (t < 5400) return `${(t / 60).toFixed(1)} min`;
   return `${(t / 3600).toFixed(1)} h`;
 }
+
+// A Class A GFCI (UL 943): must trip at 6 mA of imbalance and must not trip below 4 mA, faster at higher
+// currents. Model: trips at 5 mA or more, in a representative 25 ms (real devices trip in roughly 20–40 ms at
+// lethal current levels; the standard's limit is an inverse-time curve).
+export const GFCI_TRIP_AMPS = 0.005;
+export const GFCI_TRIP_TIME = 0.025;

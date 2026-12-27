@@ -39,6 +39,20 @@ Every row below was checked against NFPA’s free-access 2023 NEC on 2026-12-26.
 | ✓ | 404.2(B) | Switches don't disconnect the grounded conductor | 2.5 grader (switched neutral) |
 | ✓ | 404.2(C) | A grounded conductor at switch locations, with exceptions | 2.5 (14/3 vs 14/2) |
 | ✓ | 410.90 | Screw-shell lampholder polarity | 2.5 |
+| ✓ | 110.14(C) | For circuits of 100 A or less (or 14–1 AWG), size conductors from the 60 °C ampacity column unless the equipment is listed and marked for more. | 2.9 |
+| ✓ | 200.11 | The grounded conductor must not be connected to a terminal in a way that reverses the designated polarity: white on silver, black on brass. | 2.6 |
+| ✓ | 210.8(A) | Receptacles in a home near water or grounded surfaces need ground-fault protection for people: bathrooms, kitchens, garages, outdoors, basements, crawl spaces, laundry areas, near sinks and tubs, and more. | 2.8 |
+| ✓ | 210.12(B) | Most 120 V, 15 and 20 A circuits feeding the living areas of a home (kitchens, bedrooms, living rooms, hallways, closets, laundry areas and similar) need arc-fault protection. | 2.8 |
+| ✓ | 210.19 | An informational note recommends sizing branch circuits for about 3% voltage drop, and 5% overall with the feeder. Advice, not a requirement. | 2.10 |
+| ✓ | 210.19(A)(1) | Conductors are sized for the noncontinuous load plus 125% of the continuous load. | 2.9 |
+| ✓ | 210.20(A) | The overcurrent device is sized for the noncontinuous load plus 125% of the continuous load. | 2.9 |
+| ✓ | 310.16 | The table of allowable ampacities for insulated conductors, by size and by 60, 75 and 90 °C insulation rating. | 2.9 |
+| ✓ | 314.16(A) | A box’s volume comes from its marking or the standard table, plus any marked extension rings and covers. | 2.11 |
+| ✓ | 314.16(B) | Each conductor entering counts once, all clamps together once, each device strap twice, all grounds together once (with a quarter more beyond four), each at its table volume. | 2.11 |
+| ✓ | 404.2(A) | Wire multi-location switching so all the switching is in the ungrounded (hot) conductor. | 2.7 |
+| ✓ | 406.4(A) | Receptacles on 15 and 20 A branch circuits are the grounding type (replacements without a ground have their own rules). | 2.6 |
+| ✓ | 406.12 | 15 and 20 A, 125 and 250 V receptacles in homes (and many other places) must be tamper-resistant. | 2.6 |
+| ✓ | Table 314.16(A), Table 314.16(B)(1) | 18.0 in³ for a 3 × 2 × 3-1/2 device box, 21.0 in³ for a 4 × 1-1/2 square box; 2.00 / 2.25 / 2.50 in³ per 14 / 12 / 10 AWG conductor | 2.11 |
 
 ## Other standards
 

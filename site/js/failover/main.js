@@ -64,7 +64,7 @@ function course() {
     const p = profile.lessons[l.id], on = lesson?.id === l.id;
     const prog = l.exam ? (p?.best !== undefined ? `<span class="muted small">best ${p.best}</span>` : '') : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : '';
     return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.exam ? '★' : l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span> ' : ''}${p?.done && !l.exam ? '' : prog}</button></li>`;
-  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with receptacles, 3-way and 4-way switches, GFCI and AFCI, conductor sizing, voltage drop, box fill and load calculations.</p>';
+  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with troubleshooting jobs, required circuits, load calculations and a whole house.</p>';
 }
 $('#course').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
 
@@ -123,6 +123,7 @@ function refresh(note) {
   if (note) msgs.push(note);
   for (const t of lab.trips.slice(seenTrips)) {
     if (t.kind === 'breaker') msgs.push(`⚡ Breaker ${lab.part(t.id)?.label ?? t.id} tripped: ${fmt(t.amps, 'A')} on a ${t.rating} A breaker, cleared in ${describeTime(t.t)} (${t.why === 'magnetic' ? 'magnetic, instantaneous' : 'thermal, overload'}). Click it to reset.`);
+    if (t.kind === 'gfci') msgs.push(`⚡ The GFCI tripped: ${fmt(t.amps, 'A')} was leaving on the hot and not coming back on the neutral. It opened in about ${describeTime(t.t)}. Click it to reset.`);
     if (t.kind === 'meterFuse') msgs.push(`💥 The meter’s 10 A fuse blew: ${fmt(t.amps, 'A')} through it.`);
   }
   seenTrips = lab.trips.length;
@@ -334,7 +335,7 @@ function next() {
     <p class="stars">★ finished · ${stats.wrong === 0 ? '★' : '☆'} every answer right the first time · ${stats.nearMisses === 0 ? '★' : '☆'} no near misses</p>
     <p class="small">Logged ${lesson.hours.class} classroom hours and ${lesson.hours.ojt} on-the-job hours${firstTime ? '' : ' (already counted)'}.</p>
     ${codes.length ? `<p class="small">Added to your code book: ${codes.map((c) => `<span class="ref mono">${esc(c)}</span>`).join(' ')}</p>` : ''}
-    <div class="row">${nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : '<p>That’s everything built so far. More is coming: receptacles, 3-ways, GFCIs and a whole house.</p>'}</div>`;
+    <div class="row">${nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : '<p>That’s everything built so far. More is coming: troubleshooting, load calculations and a whole house.</p>'}</div>`;
   $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function examResult(rec) {

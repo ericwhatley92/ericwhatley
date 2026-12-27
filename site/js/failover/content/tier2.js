@@ -1,5 +1,6 @@
 // tier2.js: Journeyman. Residential. P1 covers 2.1–2.5: safety, the service, grounding versus bonding,
 // the open neutral, and the first boxes you wire. NEC references are to the 2023 edition.
+import { TIER2_P2 } from './tier2b.js';
 import { ac, sw, jn, W, W60, measured, measuredNear, nearly, small, probes } from './kit.js';
 
 const onPart = (key, id) => key?.startsWith(id + '.');
@@ -51,7 +52,7 @@ const groundingBoard = (opts = {}) => ({
 });
 const gStep = (o) => ({ meter: ['VAC', 'CLAMP'], instruments: ['shock'], shock: 'P', stateParams: ['intact', 'fault', 'touching'], ...o });
 
-export const TIER2 = [
+const TIER2_P1 = [
   {
     id: '2.1', title: 'Shock, lockout and testing', hours: { class: 4, ojt: 4 },
     code: ['OSHA 1910.147', 'OSHA 1910.333', 'NFPA 70E 120.6'],
@@ -343,3 +344,5 @@ function jobSwitchLoop14_2() {
   delete j.grade.neutralAt;
   return j;
 }
+
+export const TIER2 = [...TIER2_P1, ...TIER2_P2];

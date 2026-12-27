@@ -200,6 +200,10 @@ table.pw th:first-child, table.pw td:first-child { text-align: left; font-family
 #board .device { fill: #f1efe8; stroke: #9a9a90; stroke-width: 1.5; }
 #board .toggle { fill: #e2dfd5; stroke: #9a9a90; } #board .toggle-k { fill: #fafaf7; stroke: #8b8b80; }
 #board .shell { fill: #c9ced4; stroke: #8b939c; }
+#board .face { fill: #fafaf7; stroke: #b5b2a6; } #board .slot { fill: #2a2a2a; }
+#board .tab.brass { fill: #d9a73a; } #board .tab.silver { fill: #c9ced4; }
+#board .gbtn { fill: #e9e6dc; stroke: #8b8b80; } #board .device + .tiny, #board .gbtn + text { fill: #333; }
+#board .inner { stroke: #8b8b80; stroke-width: 1.5; fill: none; stroke-dasharray: 3 2; }
 #board .bulb { stroke: var(--line2); }
 #board .probe text { font-size: 11px; }
 

@@ -6,7 +6,7 @@
 import { solve } from './mna.js';
 import { C, abs, sub, add } from './complex.js';
 import { KINDS, CONTACT, termsOf } from './parts.js';
-import { breakerTrip, METER_FUSE_AMPS } from './protect.js';
+import { breakerTrip, METER_FUSE_AMPS, GFCI_TRIP_AMPS, GFCI_TRIP_TIME } from './protect.js';
 
 export const METER = {
   VDC: { label: 'V⎓', name: 'DC volts', z: 10e6, unit: 'V' },
@@ -58,13 +58,19 @@ export function simulate(board, extra = []) {
     }
     let best = null;
     for (const p of protects) {
+      if (p.gfci) {
+        // hot out minus neutral back: in normal use they're equal and opposite around the loop
+        const leak = abs(sub(sol.current(p.id), sol.current(p.gfci)));
+        if (leak >= GFCI_TRIP_AMPS && (!best || GFCI_TRIP_TIME < best.t)) best = { t: GFCI_TRIP_TIME, why: 'ground fault', part: p.part, amps: leak, gfci: true };
+        continue;
+      }
       const amps = abs(sol.current(p.id));
       const tr = breakerTrip(amps, p.rating);
       if (tr && (!best || tr.t < best.t)) best = { ...tr, part: p.part, amps };
     }
     if (!best) break;
     best.part.tripped = true;
-    trips.push({ kind: 'breaker', id: best.part.id, t: best.t, why: best.why, amps: best.amps, rating: best.part.rating });
+    trips.push({ kind: best.gfci ? 'gfci' : 'breaker', id: best.part.id, t: best.t, why: best.why, amps: best.amps, rating: best.part.rating });
   }
   return { sol, trips };
 }

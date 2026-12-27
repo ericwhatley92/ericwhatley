@@ -211,6 +211,51 @@ export const KINDS = {
     name: 'Lamp holder',
     build(p, ctx, add, T) { add({ type: 'R', a: T('hot'), b: T('neu'), r: ctx.ohm ? lampHotR(p) / TUNGSTEN_HOT_COLD_RATIO : lampHotR(p), id: p.id }); },
   },
+  // A duplex receptacle: two brass screws (hot) joined by a break-off tab, two silver screws (neutral) joined by
+  // another, and a green grounding screw. load (W) is something plugged into the top outlet. split: the hot tab
+  // is broken off, so the two outlets can be fed separately (one switched, say).
+  recep: {
+    terms: (p) => [{ t: 'H1', x: p.x, y: p.y + 25, color: 'brass' }, { t: 'H2', x: p.x, y: p.y + 85, color: 'brass' }, { t: 'N1', x: p.x + 70, y: p.y + 25, color: 'silver' }, { t: 'N2', x: p.x + 70, y: p.y + 85, color: 'silver' }, { t: 'G', x: p.x + 35, y: p.y + 125, color: 'green' }],
+    name: 'Receptacle',
+    build(p, ctx, add, T) {
+      if (!p.split) add({ type: 'R', a: T('H1'), b: T('H2'), r: CONTACT, id: p.id + ':htab' });
+      add({ type: 'R', a: T('N1'), b: T('N2'), r: CONTACT, id: p.id + ':ntab' });
+      if (p.load) add({ type: 'R', a: T('H1'), b: T('N1'), r: ctx.ohm ? lampHotR({ w: p.load }) / TUNGSTEN_HOT_COLD_RATIO : lampHotR({ w: p.load }), id: p.id });
+    },
+  },
+  // A three-way switch: a dark common screw and two brass travelers. It has no ON or OFF: each flip moves the
+  // common from one traveler to the other.
+  sw3way: {
+    terms: (p) => [{ t: 'C', x: p.x + 50, y: p.y + 50, color: 'dark' }, { t: 'T1', x: p.x + 50, y: p.y + 15, color: 'brass' }, { t: 'T2', x: p.x + 50, y: p.y + 85, color: 'brass' }, { t: 'G', x: p.x + 10, y: p.y + 105, color: 'green' }],
+    name: 'Three-way switch', toggle: 'closed',
+    build(p, ctx, add, T) { add({ type: 'R', a: T('C'), b: T(p.closed ? 'T1' : 'T2'), r: CONTACT, id: p.id }); },
+  },
+  // A four-way switch: one pair of travelers in (A1, A2), one pair out (B1, B2). Flipping it swaps between
+  // straight through (A1–B1, A2–B2) and crossed (A1–B2, A2–B1).
+  sw4way: {
+    terms: (p) => [{ t: 'A1', x: p.x, y: p.y + 15, color: 'brass' }, { t: 'A2', x: p.x, y: p.y + 85, color: 'brass' }, { t: 'B1', x: p.x + 50, y: p.y + 15, color: 'dark' }, { t: 'B2', x: p.x + 50, y: p.y + 85, color: 'dark' }, { t: 'G', x: p.x + 25, y: p.y + 108, color: 'green' }],
+    name: 'Four-way switch', toggle: 'closed',
+    build(p, ctx, add, T) {
+      add({ type: 'R', a: T('A1'), b: T(p.closed ? 'B1' : 'B2'), r: CONTACT, id: p.id + ':1' });
+      add({ type: 'R', a: T('A2'), b: T(p.closed ? 'B2' : 'B1'), r: CONTACT, id: p.id + ':2' });
+    },
+  },
+  // A GFCI receptacle. LINE screws take the supply; the face outlets and the LOAD screws are downstream of its
+  // contacts. It compares the current going out on the hot with the current coming back on the neutral; when
+  // they differ by about 6 mA or more, some current is going somewhere else (through a person, say) and it
+  // opens both contacts. Click it to press TEST, or to RESET once tripped. bypass: an ordinary receptacle.
+  // load (W) is plugged into the face.
+  gfci: {
+    terms: (p) => [{ t: 'LH', x: p.x, y: p.y + 25, color: 'brass' }, { t: 'LN', x: p.x + 80, y: p.y + 25, color: 'silver' }, { t: 'H', x: p.x, y: p.y + 95, color: 'brass' }, { t: 'N', x: p.x + 80, y: p.y + 95, color: 'silver' }, { t: 'G', x: p.x + 40, y: p.y + 130, color: 'green' }],
+    name: 'GFCI receptacle', toggle: 'tripped',
+    build(p, ctx, add, T) {
+      if (p.tripped && !p.bypass) return add({ type: 'R', a: T('LH'), b: T('G'), r: 1e9, id: p.id + ':open' });
+      add({ type: 'R', a: T('LH'), b: T('H'), r: CONTACT, id: p.id + ':h' });
+      add({ type: 'R', a: T('N'), b: T('LN'), r: CONTACT, id: p.id + ':n' });
+      if (p.load) add({ type: 'R', a: T('H'), b: T('N'), r: lampHotR({ w: p.load }), id: p.id });
+      if (!p.bypass) ctx.protect?.({ id: p.id + ':h', part: p, gfci: p.id + ':n' });
+    },
+  },
 };
 
 export const termsOf = (p) => KINDS[p.kind].terms(p);

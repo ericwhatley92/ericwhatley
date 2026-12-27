@@ -15,6 +15,11 @@ const GOOD2 = [['C1.B.blk', 'C2.A.blk'], ['C2.A.red', 'LH.hot'], ['C1.B.wht', 'C
 // Job 3, the old 14/2 switch loop: white is the supply to the switch, black the switched return.
 const GOOD3 = [['C1.B.blk', 'C2.A.wht'], ['C2.A.blk', 'LH.hot'], ['C1.B.wht', 'LH.neu'], ['C1.B.gnd', 'C2.A.gnd'], ['C1.B.gnd', 'LH.G'], ['C2.B.wht', 'S.T1'], ['C2.B.blk', 'S.T2'], ['C2.B.gnd', 'S.G']];
 
+// 2.6: two receptacles, power carried through the first device's screws.
+const GOOD_R = [['C1.B.blk', 'R1.H1'], ['C1.B.wht', 'R1.N1'], ['C2.A.blk', 'R1.H2'], ['C2.A.wht', 'R1.N2'], ['C1.B.gnd', 'C2.A.gnd'], ['C2.A.gnd', 'R1.G'], ['C2.B.blk', 'R2.H1'], ['C2.B.wht', 'R2.N1'], ['C2.B.gnd', 'R2.G']];
+// 2.7: three-way pair, power at the first switch.
+const GOOD_3W = [['C1.B.blk', 'S1.C'], ['C2.A.blk', 'S1.T1'], ['C2.A.red', 'S1.T2'], ['C1.B.wht', 'C2.A.wht'], ['C1.B.gnd', 'C2.A.gnd'], ['C2.A.gnd', 'S1.G'],
+  ['C2.B.blk', 'S2.T1'], ['C2.B.red', 'S2.T2'], ['C3.A.blk', 'S2.C'], ['C2.B.wht', 'C3.A.wht'], ['C2.B.gnd', 'C3.A.gnd'], ['C3.A.gnd', 'S2.G'], ['C3.B.blk', 'LH.hot'], ['C3.B.wht', 'LH.neu'], ['C3.B.gnd', 'LH.G']];
 const P = (r, b) => ({ probe: [r, b] });
 const SCRIPTS = {
   '1.1#0': [],
@@ -61,6 +66,16 @@ const SCRIPTS = {
   '2.5#0': [...links(GOOD1), { grade: true }, { toggle: 'S' }],
   '2.5#1': [...links(GOOD2), { grade: true }, { toggle: 'S' }],
   '2.5#2': [...links(GOOD3), { tape: 'C2.A.wht' }, { tape: 'C2.B.wht' }, { grade: true }, { toggle: 'S' }],
+  '2.6#0': [...links(GOOD_R), { grade: true }, { mode: 'VAC' }, P('R2.H1', 'R2.N1')],
+  '2.6#1': [{ mode: 'VAC' }, P('R.H1', 'R.N1'), P('R.N1', 'R.G'), { rm: ['RH.b', 'R.N1'] }, { rm: ['RN.b', 'R.H1'] }, { link: ['RH.b', 'R.H1'] }, { link: ['RN.b', 'R.N1'] }],
+  '2.7#0': [...links(GOOD_3W), { grade: true }, { toggle: 'S1' }, { toggle: 'S2' }, { toggle: 'S2' }],
+  '2.7#1': [{ toggle: 'S1' }, { toggle: 'S4' }, { toggle: 'S2' }],
+  '2.8#0': [{ toggle: 'P' }, { toggle: 'P' }, { set: ['GF', 'bypass', false] }, { toggle: 'P' }, { toggle: 'P' }, { toggle: 'GF' }],
+  '2.8#1': [],
+  '2.9#0': [],
+  '2.9#1': [],
+  '2.10#0': [{ mode: 'CLAMP' }, { clamp: 'RH' }, { mode: 'VAC' }, P('HT.a', 'HT.b'), { set: [['RH', 'RN'], 'gauge', '10'] }],
+  '2.11#0': [],
 };
 function autoAnswer(lab) {
   for (let guard = 0; guard < 50 && !lab.done; guard++) {
@@ -123,6 +138,27 @@ export function register(T, { ok, setGroup }) {
     fails(wire(2, bad, ['C2.A.wht', 'C2.B.wht']), 'switched return');
   });
   T('the 14/3 job without the neutral reaching the switch box fails 404.2(C)', () => fails(wire(1, GOOD2.filter(([a, b]) => !(a === 'C1.B.wht' && b === 'C2.A.wht'))), 'neutral is available'));
+  const jobB = (id, n, list) => { const st = TIER2.find((l) => l.id === id).steps[n], lab = new Lab(st); for (const [a, b] of list) lab.addLink(a, b); return gradeBox(lab.board, st.grade); };
+  T('receptacles: through the device or pigtailed both pass; reversed polarity fails 200.11', () => {
+    ok(jobB('2.6', 0, GOOD_R).pass, 'through the device');
+    const pig = GOOD_R.filter(([a, b]) => !['R1.H2', 'R1.N2'].includes(b) && !(a === 'C1.B.blk' || a === 'C1.B.wht')).concat([['C1.B.blk', 'C2.A.blk'], ['C2.A.blk', 'R1.H1'], ['C1.B.wht', 'C2.A.wht'], ['C2.A.wht', 'R1.N1']]);
+    ok(jobB('2.6', 0, pig).pass, 'pigtailed: ' + jobB('2.6', 0, pig).results.filter((r) => !r.ok).map((r) => r.label).join(' | '));
+    fails(jobB('2.6', 0, GOOD_R.map(([a, b]) => (b === 'R2.H1' ? [a, 'R2.N1'] : b === 'R2.N1' ? [a, 'R2.H1'] : [a, b]))), 'reversed polarity');
+  });
+  T('three-way: correct wiring passes; a traveler on the common fails 404.2(A)', () => {
+    ok(jobB('2.7', 0, GOOD_3W).pass, 'good three-way: ' + jobB('2.7', 0, GOOD_3W).results.filter((r) => !r.ok).map((r) => r.label + ' ' + r.detail).join(' | '));
+    const swapped = GOOD_3W.map(([a, b]) => (a === 'C1.B.blk' ? [a, 'S1.T1'] : a === 'C2.A.blk' ? [a, 'S1.C'] : [a, b]));
+    fails(jobB('2.7', 0, swapped), 'doesn’t always change');
+    const swappedTravelers = GOOD_3W.map(([a, b]) => (a === 'C2.B.blk' ? [a, 'S2.T2'] : a === 'C2.B.red' ? [a, 'S2.T1'] : [a, b]));
+    ok(jobB('2.7', 0, swappedTravelers).pass, 'travelers swapped at one end still works');
+  });
+  T('a GFCI trips on 80 mA through a person and not on a normal load', () => {
+    const st = TIER2.find((l) => l.id === '2.8').steps[0], lab = new Lab(st);
+    lab.set('GF', 'bypass', false); lab.toggle('P');
+    ok(lab.part('GF').tripped && lab.trips.some((t) => t.kind === 'gfci'), 'GFCI did not trip');
+    const lab2 = new Lab(st); lab2.set('GF', 'bypass', false);
+    ok(!lab2.part('GF').tripped && lab2.ctx().V('TO.h', 'TO.n') > 100, 'tripped with nobody touching');
+  });
   T('a second conductor on a screw is spliced with a pigtail instead', () => {
     const lab = new Lab(job(0));
     lab.addLink('C1.B.blk', 'S.T1');

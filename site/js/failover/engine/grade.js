@@ -6,6 +6,8 @@
 //   panel: 'P',                         the panel part (its L, N and G terminals)
 //   switches: ['S'],                    switch devices to try in every combination
 //   lamps: [{ id: 'LH', on: (st) => st.S }],   when each lamp should be lit, given switch states
+//          { id: 'LH', flip: true }            three-way/four-way control: every flip of any switch changes it
+//          { id: 'R1', recep: true }           a receptacle: always live, hot on brass (H1), neutral on silver (N1)
 //   grounds: ['S.G', 'LH.G'],           metal that must be bonded to the panel's ground bar
 //   cables: ['C1', 'C2'],               cables in the job (for gauge and white-conductor rules)
 //   neutralAt: { label, terms: [...] }  a box where a neutral must be available (NEC 404.2(C)), if any
@@ -33,23 +35,36 @@ export function gradeBox(board0, spec) {
 
   // 1. Every switch combination: lamps on exactly when they should be, polarity right, nothing trips.
   let behaves = true, polarity = true, switchedNeutral = false, egcCurrent = 0, shorted = null;
+  const hotT = (l) => (l.recep ? `${l.id}.H1` : `${l.id}.hot`), neuT = (l) => (l.recep ? `${l.id}.N1` : `${l.id}.neu`);
+  const lit = new Map(spec.lamps.map((l) => [l.id, []]));
   for (let c = 0; c < combos; c++) {
     const st = {};
     spec.switches.forEach((id, i) => { st[id] = !!(c & (1 << i)); parts(id).closed = st[id]; });
     panel.tripped = false; panel.on = true;
     const { sol, trips } = simulate(b);
     const label = spec.switches.map((id) => `${id} ${st[id] ? 'on' : 'off'}`).join(', ');
-    if (trips.some((t) => t.kind === 'breaker')) { shorted = shorted ?? label; behaves = false; continue; }
+    if (trips.some((t) => t.kind === 'breaker' || t.kind === 'gfci')) { shorted = shorted ?? label; behaves = false; continue; }
     for (const l of spec.lamps) {
-      const v = abs(sol.vab(`${l.id}.hot`, `${l.id}.neu`)), want = l.on(st);
+      const v = abs(sol.vab(hotT(l), neuT(l)));
+      if (l.flip) {
+        if (v > 2 && v < 108) { behaves = false; add(false, `Lamp ${l.id} is dim with ${label}`, `It gets ${v.toFixed(1)} V: it’s in series with something.`); }
+        lit.get(l.id)[c] = v >= 108;
+      }
+      const want = l.flip ? v >= 108 : l.recep ? true : l.on(st);
       if (want && v < 108) { behaves = false; add(false, `Lamp ${l.id} should be on with ${label}`, `It gets ${v.toFixed(1)} V.`); }
       if (!want && v > 2) { behaves = false; add(false, `Lamp ${l.id} should be off with ${label}`, `It gets ${v.toFixed(1)} V.`); }
-      const shell = abs(sol.vab(`${l.id}.neu`, G));
-      if (shell > 3) { polarity = false; add(false, `The screw shell of ${l.id} is live (${shell.toFixed(0)} V to ground) with ${label}`, 'The shell must connect to the grounded (neutral) conductor; it’s the part a finger touches while changing a bulb.', '200.10(C), 410.90'); }
-      if (!want && abs(sol.vab(`${l.id}.hot`, G)) > 3) switchedNeutral = true;
+      const shell = abs(sol.vab(neuT(l), G));
+      if (shell > 3 && l.recep) { polarity = false; add(false, `Receptacle ${l.id} has reversed polarity (${shell.toFixed(0)} V from its neutral slot to ground) with ${label}`, 'The hot (black) goes on the brass screw, the neutral (white) on the silver one. Reversed, the wide slot is live and the shell of a lamp plugged into it is hot.', '200.11'); }
+      else if (shell > 3) { polarity = false; add(false, `The screw shell of ${l.id} is live (${shell.toFixed(0)} V to ground) with ${label}`, 'The shell must connect to the grounded (neutral) conductor; it’s the part a finger touches while changing a bulb.', '200.10(C), 410.90'); }
+      if (!want && abs(sol.vab(hotT(l), G)) > 3) switchedNeutral = true;
     }
     for (const cab of cables) if (cab.cond.includes('gnd')) egcCurrent = Math.max(egcCurrent, abs(sol.current(`${cab.id}:gnd`)));
     for (const k of whiteEnds) whiteHot.get(k).push(abs(sol.vab(k, G)) > 30);
+  }
+  for (const l of spec.lamps) if (l.flip && !shorted && behaves) {
+    const st = lit.get(l.id), bad = [];
+    for (let c = 0; c < combos; c++) spec.switches.forEach((id, i) => { if (st[c] === st[c ^ (1 << i)]) bad.push(id); });
+    if (bad.length) { behaves = false; add(false, `Flipping ${[...new Set(bad)].join(' or ')} doesn’t always change lamp ${l.id}`, 'Each switch must turn the light on or off whatever the others are doing. Check that the travelers run between the travelers (brass) of each switch, and the common (dark screw) of one takes the hot and the other the lamp.', '404.2(A)'); }
   }
   if (shorted) add(false, 'The breaker trips', `With ${shorted} the breaker trips: there’s a short circuit somewhere (a hot touching a neutral or ground).`);
   if (behaves && !shorted) add(true, 'Works in every switch position', `${combos} combinations tried.`);
@@ -71,7 +86,10 @@ export function gradeBox(board0, spec) {
     spec.switches.forEach((id) => { parts(id).closed = true; });
     panel.tripped = false;
     const l = spec.lamps[0];
-    const { trips } = simulate(b, [{ type: 'R', a: `${l.id}.hot`, b: `${l.id}.G`, r: 0.01, id: 'fault' }]);
+    // a lamp that's off in this switch position is no test: flip a switch until it's lit
+    for (let c = 0; c < combos && abs(simulate(clone(b)).sol.vab(hotT(l), neuT(l))) < 108; c++) spec.switches.forEach((id, i) => { parts(id).closed = !!((c + 1) & (1 << i)); });
+    panel.tripped = false;
+    const { trips } = simulate(b, [{ type: 'R', a: hotT(l), b: `${l.id}.G`, r: 0.01, id: 'fault' }]);
     const t = trips.find((x) => x.kind === 'breaker');
     if (t && t.t < 0.1) add(true, 'A fault to the fixture trips the breaker at once', `${t.amps.toFixed(0)} A of fault current, cleared in ${describeTime(t.t)}.`, '250.4(A)(5)');
     else add(false, 'A fault to the fixture would not trip the breaker quickly', t ? `It would take ${describeTime(t.t)}.` : 'The fixture would stay energized.', '250.4(A)(5)');

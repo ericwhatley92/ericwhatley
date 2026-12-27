@@ -5,7 +5,7 @@ import { abs } from '../engine/complex.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const COND = { blk: '#111', wht: '#eee', red: '#d63031', gnd: '#c8863f' };
-const SCREW = { brass: '#d9a73a', silver: '#c9ced4', green: '#2fa35a' };
+const SCREW = { brass: '#d9a73a', silver: '#c9ced4', green: '#2fa35a', dark: '#3b3f46' };
 const fmtR = (r) => (r >= 1e6 ? `${r / 1e6} MΩ` : r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`);
 
 function axisOf(p, t) {
@@ -45,6 +45,7 @@ function glow(lab, p) {
   const watts = Math.abs(lab.sol.power(p.id).re);
   return Math.max(0, Math.min(1, watts / p.w));
 }
+const glowW = (lab, p) => glow(lab, { id: p.id, w: p.load });
 const label = (x, y, text, anchor = 'middle', cls = 'pl') => (text ? `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${esc(text)}</text>` : '');
 
 function twoTerminal(p, inner, lab, lbl) {
@@ -115,6 +116,23 @@ const DRAW = {
   sw1p: (p) => {
     const x = p.x, y = p.y;
     return `<rect x="${x}" y="${y}" width="50" height="100" rx="6" class="device"/><rect x="${x + 15}" y="${y + 30}" width="20" height="40" rx="3" class="toggle"/><rect x="${x + 18}" y="${p.closed ? y + 33 : y + 49}" width="14" height="18" rx="2" class="toggle-k"/><text x="${x + 25}" y="${y + 22}" text-anchor="middle" class="tiny">${p.closed ? 'ON' : 'OFF'}</text>${label(x + 25, y - 8, p.label)}`;
+  },
+  recep: (p, lab) => {
+    const x = p.x, y = p.y, on = lab && p.load ? glowW(lab, p) : 0;
+    const face = (cy) => `<rect x="${x + 15}" y="${cy - 20}" width="40" height="40" rx="12" class="face"/><rect x="${x + 25}" y="${cy - 10}" width="4" height="12" class="slot"/><rect x="${x + 40}" y="${cy - 11}" width="5" height="14" class="slot"/><path d="M${x + 32},${cy + 14} v-4 a3,3 0 0 1 6,0 v4 z" class="slot"/>`;
+    return `<rect x="${x + 5}" y="${y}" width="60" height="112" rx="6" class="device"/>${face(y + 28)}${face(y + 84)}${p.split ? '' : `<rect x="${x - 4}" y="${y + 45}" width="5" height="20" class="tab brass"/>`}<rect x="${x + 69}" y="${y + 45}" width="5" height="20" class="tab silver"/>${label(x + 35, y - 8, `${p.label ?? 'receptacle'}${on > 0.5 ? ' · lamp lit' : ''}`)}${label(x - 8, y + 18, 'hot', 'end', 'tiny')}${label(x + 78, y + 18, 'neutral', 'start', 'tiny')}`;
+  },
+  gfci: (p) => {
+    const x = p.x, y = p.y, t = p.tripped && !p.bypass;
+    return `<rect x="${x + 5}" y="${y}" width="70" height="122" rx="6" class="device"/>${p.bypass ? '' : `<rect x="${x + 22}" y="${y + 52}" width="36" height="12" rx="3" class="gbtn"/><text x="${x + 40}" y="${y + 61}" text-anchor="middle" class="tiny">${t ? 'RESET' : 'TEST'}</text><circle cx="${x + 64}" cy="${y + 58}" r="3" fill="${t ? '#d63031' : '#2fa35a'}"/>`}<rect x="${x + 28}" y="${y + 14}" width="4" height="12" class="slot"/><rect x="${x + 44}" y="${y + 13}" width="5" height="14" class="slot"/><rect x="${x + 28}" y="${y + 84}" width="4" height="12" class="slot"/><rect x="${x + 44}" y="${y + 83}" width="5" height="14" class="slot"/>${label(x + 40, y - 8, `${p.label ?? (p.bypass ? 'ordinary receptacle' : 'GFCI receptacle')}${t ? ' · TRIPPED' : ''}`)}${label(x - 8, y + 18, 'LINE', 'end', 'tiny')}${label(x - 8, y + 102, 'LOAD', 'end', 'tiny')}`;
+  },
+  sw3way: (p) => {
+    const x = p.x, y = p.y;
+    return `<rect x="${x}" y="${y}" width="50" height="100" rx="6" class="device"/><rect x="${x + 15}" y="${y + 30}" width="20" height="40" rx="3" class="toggle"/><rect x="${x + 18}" y="${p.closed ? y + 33 : y + 49}" width="14" height="18" rx="2" class="toggle-k"/>${label(x + 25, y - 8, p.label ?? 'three-way')}${label(x + 58, y + 54, 'common', 'start', 'tiny')}`;
+  },
+  sw4way: (p) => {
+    const x = p.x, y = p.y;
+    return `<rect x="${x}" y="${y}" width="50" height="100" rx="6" class="device"/><rect x="${x + 15}" y="${y + 30}" width="20" height="40" rx="3" class="toggle"/><rect x="${x + 18}" y="${p.closed ? y + 33 : y + 49}" width="14" height="18" rx="2" class="toggle-k"/><path d="M${x + 6},${y + 15} ${p.closed ? `H${x + 44} M${x + 6},${y + 85} H${x + 44}` : `L${x + 44},${y + 85} M${x + 6},${y + 85} L${x + 44},${y + 15}`}" class="inner"/>${label(x + 25, y - 8, `${p.label ?? 'four-way'} · ${p.closed ? 'straight' : 'crossed'}`)}`;
   },
   lampholder: (p, lab) => {
     const g = glow(lab, p), x = p.x, y = p.y;

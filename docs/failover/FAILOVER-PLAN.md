@@ -202,6 +202,7 @@ site/js/failover/
 - **Built differently from §7:** one `engine/board.js` and `ui/board.js` serve both the bench and the box view (there is no `house.js`, `bench.js` or `box.js`), and the meter is in `board.js` (no `meter.js`).
 - **Not in P1 yet** (moved to P2):
   - ~~The Tier 1 exam and problem generators~~ Done 2026-12-26: `engine/rng.js` (seeded) and `content/exam1.js`: 13 generated questions in four parts, one try each with worked answers, pass at 70%, retakes get new numbers. Lesson tests check 300 seeds.
+  - Lessons 2.6–2.11 done 2026-12-26 (receptacles, three-way and four-way, GFCI and AFCI, sizing, voltage drop, box fill), with new parts (recep, sw3way, sw4way, gfci) and grader support for receptacles and multi-location switching. Citations checked against the 2023 viewer. Still to do in P2: troubleshooting jobs and the review deck.
   - Also added 2026-12-26: a math step at the start of lessons 1.3, 1.4, 1.5, 1.6 and 1.8; a pocket calculator and notes panel; a realistic meter.
   - The review deck and troubleshooting scores.
   - Craft stars: stars are only finished / no wrong answers / no near misses.
