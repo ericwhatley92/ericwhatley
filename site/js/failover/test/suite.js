@@ -437,7 +437,7 @@ T('every challenge is well formed and its seed reaches every fault it can have',
   }
 });
 T('each fault shows itself to the meter, and the proof check passes only after the repair', () => {
-  for (const c of CHALLENGES) for (const [k, st] of challengeFaults(c)) {
+  for (const c of CHALLENGES.filter((x) => x.level < 3)) for (const [k, st] of challengeFaults(c)) {
     const t = st.tasks[0], o = t.options[k], L = new Lab(st), part = L.part(o.part);
     ok(!st.tasks[1].test(L.ctx()), `${c.id} (${o.text}): proof check passes before the repair`);
     if (part.kind === 'recep') { ok(L.ctx().V(`${o.part}.H1`, `${o.part}.G`) < 3 && L.ctx().V(`${o.part}.N1`, `${o.part}.G`) > 110, `${c.id}: ${o.part} not reversed`); }
@@ -465,6 +465,38 @@ T('GFCI challenge: splitting the chain finds the leak with the ohmmeter', () => 
       if (s === k) ok(!r.ol && Math.abs(r.value - 2000) < 50, `R${s} should read 2 kΩ, read ${r.text}`); else ok(r.ol, `R${s} should read OL, read ${r.text}`);
     }
     ok(L.notes.length === 0, 'ohms on a live circuit: ' + L.notes.join());
+  }
+});
+
+T('building challenges: each fault shows itself the way the explanation says, and the repair passes the proof check', () => {
+  const ohm = (L, a, b) => { L.mode('OHM'); L.probe('red', a); L.probe('black', b); return L.reading; };
+  const v = (L, a, b) => { L.mode('VAC'); L.probe('red', a); L.probe('black', b); return Math.abs(L.reading.value ?? 0); };
+  for (const c of CHALLENGES.filter((x) => x.level === 3)) {
+    const faults = challengeFaults(c, 400);
+    ok(faults.size === { 'c.10': 7, 'c.11': 6, 'c.12': 2, 'c.13': 9, 'c.14': 5 }[c.id], `${c.id}: ${faults.size} faults seen`);
+    for (const [k, st] of faults) {
+      const o = st.tasks[0].options[k], L = new Lab(st), where = `${c.id} (${o.text})`;
+      ok(!st.tasks[1].test(L.ctx()), where + ': proof passes before the repair');
+      if (c.id === 'c.10') {
+        L.toggle('DS'); L.toggle('OL');
+        const p = L.part(o.part), [a, b] = p.kind === 'fuse' || p.kind === 'run' ? [o.part + '.a', o.part + '.b'] : [`M.${p.defect}1`, `M.${p.defect}2`];
+        ok(ohm(L, a, b).ol, where + ': should read OL'); ok(!ohm(L, 'FA.a', 'FA.b').ol || o.part === 'FA', where + ': good fuse reads OL');
+        ok(L.notes.length === 0, where + ': ' + L.notes.join());
+      } else if (c.id === 'c.11') {
+        const n = o.part.slice(1), hot = o.part[0] === 'H';
+        ok(hot ? v(L, `F${n}.a`, 'PG.a') < 5 : v(L, `F${n}.b`, 'PG.a') > 250, where + ': terminals don’t show it');
+      } else if (c.id === 'c.12') {
+        ok(k === 0 ? v(L, 'TO.g', 'XF.G') < 3 && v(L, 'XF.G', 'XF.X0') > 100 : v(L, 'TO.g', 'XF.G') > 100 && v(L, 'XF.G', 'XF.X0') < 3, where + ': readings don’t match');
+      } else if (c.id === 'c.13') {
+        ok(across(L, o.part) > 8, `${where}: only ${across(L, o.part).toFixed(2)} V across`);
+      } else if (c.id === 'c.14') {
+        ok(o.part === 'ATS' ? v(L, 'ATS.t2', 'NB.a') > 110 && v(L, 'ATS.c', 'NB.a') < 5 : across(L, o.part) > 110, where + ': not shown');
+      }
+      const M = new Lab(st);
+      M.answerDiagnose(k);
+      if (c.id === 'c.10') M.toggle('OL');
+      ok(st.tasks[1].test(M.ctx()), where + ': proof fails after the repair');
+    }
   }
 });
 

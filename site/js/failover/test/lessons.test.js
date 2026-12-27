@@ -7,6 +7,7 @@ import { TIER1 } from '../content/tier1.js';
 import { TIER2 } from '../content/tier2.js';
 import { gradeBox } from '../engine/grade.js';
 import { TIER2C_A, TIER2C_B } from '../content/tier2c.js';
+import { TIER3_A } from '../content/tier3.js';
 
 function links(list) { return list.map(([a, b]) => ({ link: [a, b] })); }
 // Job 1, power at the switch.
@@ -87,6 +88,13 @@ const SCRIPTS = {
   '2.18#0': [...links(GOOD_BED), { grade: true }],
   '2.18#1': [...links(GOOD_K), { grade: true }],
   '2.18#2': [],
+  '3.1#0': [{ mode: 'VAC' }, P('SRC.A', 'SRC.N'), P('SRC.A', 'SRC.B'), { mode: 'CLAMP' }, { clamp: 'RN' }, { set: ['HC', 'w', 1200] }],
+  '3.2#0': [{ mode: 'VAC' }, P('SRC.A', 'SRC.B'), { mode: 'CLAMP' }, { clamp: 'RA' }, { clamp: 'HAB' }],
+  '3.3#0': [], '3.3#1': [{ mode: 'CLAMP' }, { clamp: 'RA' }, { mode: 'VAC' }, P('HA.a', 'HB.a')],
+  '3.4#0': [{ mode: 'VAC' }, P('XF.X1', 'XF.X0'), P('XF.X1', 'XF.X2')],
+  '3.4#1': [{ toggle: 'TO' }, { set: ['XF', 'bonded', false] }, { toggle: 'CB' }],
+  '3.5#0': [], '3.5#1': [{ toggle: 'M' }, { mode: 'CLAMP' }, { clamp: 'RA' }, { set: ['MOT', 'starting', true] }],
+  '3.5#2': [{ mode: 'CLAMP' }, { clamp: 'RA' }, { toggle: 'FB' }],
 };
 function autoAnswer(lab) {
   for (let guard = 0; guard < 50 && !lab.done; guard++) {
@@ -112,7 +120,7 @@ function act(lab, a) {
 
 export function register(T, { ok, setGroup }) {
   setGroup('Lessons played through');
-  for (const lesson of [...TIER1, ...TIER2, ...TIER2C_A, ...TIER2C_B]) {
+  for (const lesson of [...TIER1, ...TIER2, ...TIER2C_A, ...TIER2C_B, ...TIER3_A]) {
     lesson.steps.forEach((step, i) => {
       const key = `${lesson.id}#${i}`;
       T(`${lesson.id} ${lesson.title} · step ${i + 1}: ${step.title}`, () => {

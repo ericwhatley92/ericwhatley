@@ -185,7 +185,7 @@ export const KINDS = {
           add({ type: 'Z', a: N('s' + i), b: T(sec[i]), z: C(z * Math.cos(ang), z * Math.sin(ang)), id: `${p.id}:${sec[i]}` });
         });
       }
-      if (p.bonded !== false) add({ type: 'R', a: T('X0'), b: T('G'), r: 0.0005, id: p.id + ':sbj' });
+      if (p.bonded !== false && p.defect !== 'nobond') add({ type: 'R', a: T('X0'), b: T('G'), r: 0.0005, id: p.id + ':sbj' });
       add({ type: 'R', a: T('G'), b: '0', r: 25, id: p.id + ':gec' });
     },
   },
@@ -252,7 +252,8 @@ export const KINDS = {
       ? [{ t: 'c', x: p.x + SPAN, y: p.y }, { t: 't1', x: p.x, y: p.y - 20 }, { t: 't2', x: p.x, y: p.y + 20 }]
       : [{ t: 'c', x: p.x, y: p.y }, { t: 't1', x: p.x + SPAN, y: p.y - 20 }, { t: 't2', x: p.x + SPAN, y: p.y + 20 }]),
     name: 'Selector', toggle: 'pos',
-    build(p, ctx, add, T) { add({ type: 'R', a: T('c'), b: T(p.pos === 2 ? 't2' : 't1'), r: CONTACT, id: p.id }); },
+    // defect 'stuck': the handle (or a transfer switch's indicator) says one thing, the contacts stay on t1
+    build(p, ctx, add, T) { add({ type: 'R', a: T('c'), b: T(p.pos === 2 && p.defect !== 'stuck' ? 't2' : 't1'), r: CONTACT, id: p.id }); },
   },
   // A toaster: a heating element between hot and neutral, and a metal case. fault: the hot has rubbed
   // through its insulation and touches the case.

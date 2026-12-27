@@ -14,6 +14,7 @@ import * as Deck from './engine/review.js';
 import { CHALLENGES, CHALLENGE_LEVELS } from './content/challenges.js';
 import { TIER2C_A, TIER2C_B } from './content/tier2c.js';
 import { EXAM2 } from './content/exam2.js';
+import { TIER3_A } from './content/tier3.js';
 import { CODEBOOK } from './content/codebook.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
@@ -27,7 +28,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0
 const TIERS = [
   { n: 1, name: 'Apprentice · first principles', lessons: [...TIER1, EXAM1] },
   { n: 2, name: 'Journeyman · residential', lessons: [...TIER2, TROUBLE, ...TIER2C_A, EXAM2, ...TIER2C_B] },
-  { n: 3, name: 'Master · commercial and industrial', lessons: [], soon: 'Three-phase, feeders, motors, conduit, emergency systems, fault current and arc flash. Coming later.' },
+  { n: 3, name: 'Master · commercial and industrial', lessons: [...TIER3_A] },
 ];
 const ALL = TIERS.flatMap((t) => t.lessons);
 const EVERY = [...ALL, ...CHALLENGES];

@@ -104,8 +104,9 @@ const DRAW = {
     return `<rect x="${x}" y="${y - 16}" width="56" height="152" rx="6" class="body"/>${[0, 1, 2].map((i) => `${coil(y + 40 * i - 10)}<line x1="${x + 46}" y1="${y + 40 * i}" x2="${x + 80}" y2="${y + 40 * i}" class="lead"/>`).join('')}<line x1="${x + 46}" y1="${y + 120}" x2="${x + 80}" y2="${y + 120}" class="lead"/>${['A', 'B', 'C', 'N'].map((t, i) => label(x + 86, y + 40 * i - 4, t, 'start', 'tiny')).join('')}${label(x + 28, y - 24, p.label)}<text x="${x + 12}" y="${y + 64}" class="tiny">3~</text>`;
   },
   motor3: (p, lab) => {
-    const x = p.x, y = p.y, st = p.starting ? 'starting (locked rotor)' : p.stalled ? 'humming, stalled' : 'running';
-    const spin = lab?.sol && !p.starting && !p.stalled && abs(lab.sol.current(p.id + ':A')) > 0.1;
+    const x = p.x, y = p.y, amps = lab?.sol ? abs(lab.sol.current(p.id + ':A')) : 0;
+    const spin = amps > 0.1 && !p.starting && !p.stalled;
+    const st = amps <= 0.1 ? 'stopped' : p.starting ? 'starting (locked rotor)' : p.stalled ? 'humming, stalled' : 'running';
     return `${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 22}" y2="${y + 40 * i}" class="lead"/>`).join('')}<circle cx="${x + 50}" cy="${y + 40}" r="32" class="body ${p.stalled ? 'fault' : ''}"/><text x="${x + 50}" y="${y + 38}" text-anchor="middle" class="pl strong">M</text><text x="${x + 50}" y="${y + 54}" text-anchor="middle" class="tiny">3~</text>${spin ? `<path d="M${x + 50},${y + 2} a38,38 0 0 1 36,26" class="spin"/>` : ''}<line x1="${x + 50}" y1="${y + 72}" x2="${x + 50}" y2="${y + 115}" class="lead"/>${label(x + 50, y - 20, p.label)}${label(x + 50, y + 135, st, 'middle', 'tiny')}`;
   },
   brk3: (p) => {
