@@ -152,12 +152,38 @@ export function render(svg, lab, ui) {
     out.push(`<circle cx="${t.x}" cy="${t.y}" r="${t.color ? 6 : 5}" fill="${fill}" class="term${sel}" data-term="${key}" tabindex="0" role="button" aria-label="${esc(`${p.label ?? p.id} ${t.t}`)}"/>${taped}${tl}`);
   }
   const m = b.meter;
-  const probeMark = (key, color, txt) => {
-    if (!key) return;
-    const t = termsOf(b.parts.find((p) => key.startsWith(p.id + '.'))).find((x) => key.endsWith('.' + x.t));
-    if (t) out.push(`<g class="probe"><circle cx="${t.x}" cy="${t.y}" r="10" fill="none" stroke="${color}" stroke-width="3"/><text x="${t.x + 11}" y="${t.y - 9}" fill="${color}" class="tiny strong">${txt}</text></g>`);
+  // Test probes, drawn as the real thing: a metal tip touching the terminal, a finger guard, a colored handle,
+  // and the lead running off toward the meter. They ignore clicks, so the terminal under a tip stays clickable.
+  const probeAt = (key) => key && termsOf(b.parts.find((p) => key.startsWith(p.id + '.'))).find((x) => key.endsWith('.' + x.t));
+  const probe = (key, col, edge, tilt, label) => {
+    const t = probeAt(key);
+    if (!t) return;
+    const a = (tilt - 90) * Math.PI / 180, ex = t.x + Math.cos(a) * 46, ey = t.y + Math.sin(a) * 46;
+    const cx = ex + Math.cos(a) * 30, cy = ey + Math.sin(a) * 30;
+    out.push(`<g class="probe" pointer-events="none">
+      <path d="M${ex.toFixed(1)} ${ey.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${(cx + (tilt > 0 ? 40 : -40)).toFixed(1)} ${(cy - 10).toFixed(1)}" fill="none" stroke="${edge}" stroke-width="6" stroke-linecap="round" opacity="0.9"/>
+      <path d="M${ex.toFixed(1)} ${ey.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${(cx + (tilt > 0 ? 40 : -40)).toFixed(1)} ${(cy - 10).toFixed(1)}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/>
+      <g transform="translate(${t.x} ${t.y}) rotate(${tilt})">
+        <circle r="7.5" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.55"/>
+        <line x1="0" y1="0" x2="0" y2="-12" stroke="#d9dee5" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="-6" y="-17" width="12" height="5" rx="1.5" fill="${col}" stroke="${edge}"/>
+        <rect x="-4" y="-46" width="8" height="30" rx="3.5" fill="${col}" stroke="${edge}"/>
+        <line x1="-1.5" y1="-40" x2="-1.5" y2="-22" stroke="#fff" stroke-opacity="0.25" stroke-width="1"/>
+      </g>
+      <text x="${(t.x + (tilt > 0 ? 10 : -10)).toFixed(1)}" y="${(t.y + 16).toFixed(1)}" fill="${col === '#202226' ? '#c9ced6' : col}" text-anchor="${tilt > 0 ? 'start' : 'end'}" class="tiny strong">${label}</text>
+    </g>`);
   };
-  if (m.mode !== 'CLAMP') { probeMark(m.red, '#e5484d', m.mode === 'NCV' ? 'tip' : '+'); if (m.mode !== 'NCV') probeMark(m.black, '#9aa4b2', 'COM'); }
+  const ncv = (key) => {
+    const t = probeAt(key);
+    if (!t) return;
+    const on = lab.reading?.value;
+    out.push(`<g class="probe" pointer-events="none" transform="translate(${t.x} ${t.y}) rotate(-30)">
+      ${on ? '<circle cy="-6" r="10" fill="#ff3b3b" opacity="0.35"/>' : ''}
+      <path d="M-5 -4 L5 -4 L7 -60 L-7 -60 Z" fill="#e8a317" stroke="#6b4a06"/><path d="M-5 -4 L0 6 L5 -4 Z" fill="${on ? '#ff3b3b' : '#f5f1e6'}" stroke="#6b4a06"/>
+      <rect x="-3" y="-52" width="6" height="10" rx="1" fill="#2d3138"/></g>`);
+  };
+  if (m.mode === 'NCV') ncv(m.red);
+  else if (m.mode !== 'CLAMP') { probe(m.black, '#202226', '#8b939e', 32, 'COM'); probe(m.red, '#d63031', '#7a1515', -32, '+'); }
   svg.innerHTML = out.join('');
 }
 

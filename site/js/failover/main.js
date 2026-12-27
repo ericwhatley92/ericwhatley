@@ -11,6 +11,8 @@ import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
 import { render } from './ui/board.js';
 import * as Inst from './ui/instruments.js';
+import { drawMeter } from './ui/meter.js';
+import { evaluate, show } from './engine/calc.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -186,18 +188,28 @@ function meterPanel(rebuild = false) {
   const el = $('#meter'), modes = lab.step.meter ?? [];
   el.hidden = !modes.length;
   if (!modes.length) return;
-  if (rebuild || !el.querySelector('.dial')) {
-    el.innerHTML = `<h3>Meter</h3><div class="dial" role="group" aria-label="Meter mode">${modes.map((k) => `<button type="button" class="btn mode" data-mode="${k}" title="${esc(METER[k].name)}">${esc(METER[k].label)}</button>`).join('')}</div>
-      <div class="lcd mono" aria-live="polite"><span id="m-val">—</span></div><p class="small muted" id="m-note"></p>
+  if (rebuild || !el.querySelector('#m-body')) {
+    el.innerHTML = `<h3>Meter</h3><div id="m-body" class="dmmwrap"></div><p class="small muted" id="m-note" aria-live="polite"></p>
       <div class="row"><button type="button" class="btn btn-sm" id="m-lift">Lift probes</button><button type="button" class="btn btn-sm" id="m-fuse" hidden>Replace fuse</button></div>`;
   }
   const m = lab.board.meter, r = lab.reading;
-  for (const b of el.querySelectorAll('[data-mode]')) { b.classList.toggle('on', b.dataset.mode === m.mode); b.setAttribute('aria-pressed', b.dataset.mode === m.mode); }
-  $('#m-val').textContent = r.text || '—';
-  $('#m-val').className = r.live ? 'bad' : r.beep ? 'good' : '';
-  $('#m-note').textContent = r.note || `${METER[m.mode].name}${m.mode !== 'CLAMP' && m.mode !== 'NCV' ? ' · red on + · black on COM' : ''}`;
+  const focused = document.activeElement?.closest?.('[data-mode]')?.dataset.mode;
+  const prevAng = $('#m-body .mt-knob')?.dataset.ang;
+  $('#m-body').innerHTML = drawMeter(lab, modes);
+  // Turn the knob from where it was, so a dial change reads as a turn.
+  const knob = $('#m-body .mt-knob');
+  if (knob && prevAng !== undefined && prevAng !== knob.dataset.ang && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const to = knob.style.transform;
+    knob.style.transition = 'none'; knob.style.transform = `rotate(${prevAng}deg)`;
+    knob.getBoundingClientRect();
+    knob.style.transition = ''; knob.style.transform = to;
+  }
+  if (focused) $(`#m-body [data-mode="${focused}"]`)?.focus();
+  const lead = m.mode === 'A' ? ' The red lead is in the 10 A jack, as it has to be for amps.' : '';
+  $('#m-note').textContent = (r.note || `${METER[m.mode].name}.${m.mode !== 'CLAMP' && m.mode !== 'NCV' ? ' Red probe is +, black is COM.' : ''}`) + (r.note ? '' : lead);
   $('#m-fuse').hidden = m.fuseOk;
 }
+$('#meter').addEventListener('keydown', (e) => { const b = e.target.closest('[data-mode]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 $('#meter').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mode]');
   if (b) { lab.mode(b.dataset.mode); if (b.dataset.mode === 'CLAMP') toast('Clamp mode: click a wire run or cable to put the jaws around it.'); else if (ui.tool === 'operate') { ui.tool = 'red'; tools(); } refresh(); return; }
@@ -368,6 +380,63 @@ document.addEventListener('keydown', (e) => {
 $('#b-defs').addEventListener('click', () => { $('#df-q').value = ''; defsDialog(); });
 $('#df-q').addEventListener('input', () => defsDialog());
 $('#lesson').addEventListener('scroll', () => { $('#defpop').hidden = true; }, { passive: true });
+
+// ---------------------------------------------------------------- calculator and notes
+// A corner button opens a small panel: a calculator that understands the lessons' notation, and a notes pad.
+// Notes and the last few calculations are kept in this browser, separately from lesson progress.
+const NOTES_KEY = 'failover:notes', HIST_KEY = 'failover:calc';
+let calcAns = 0, calcHist = [];
+try { calcHist = JSON.parse(localStorage.getItem(HIST_KEY) ?? '[]').filter((h) => typeof h?.q === 'string' && typeof h?.a === 'number').slice(0, 12); calcAns = calcHist[0]?.a ?? 0; } catch { calcHist = []; }
+function toolbox(open) {
+  const box = $('#toolbox'), fab = $('#tb-fab');
+  const show_ = open ?? box.hidden;
+  box.hidden = !show_; fab.setAttribute('aria-expanded', show_);
+  if (show_) (box.querySelector('.tb-tab.on')?.dataset.tb === 'notes' ? $('#tb-text') : $('#tb-in')).focus();
+}
+function tbTab(which) {
+  for (const t of document.querySelectorAll('.tb-tab')) { const on = t.dataset.tb === which; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); }
+  $('#tb-calc').hidden = which !== 'calc'; $('#tb-notes').hidden = which !== 'notes';
+  (which === 'notes' ? $('#tb-text') : $('#tb-in')).focus();
+}
+function calcHistory() {
+  $('#tb-hist').innerHTML = calcHist.map((h, i) => `<li data-h="${i}" title="Use this again"><span>${esc(h.q)}</span><b>= ${esc(show(h.a))}</b></li>`).join('');
+}
+function calcRun() {
+  const q = $('#tb-in').value, out = $('#tb-out');
+  try {
+    const v = evaluate(q, calcAns);
+    calcAns = v; out.textContent = show(v); out.classList.remove('err');
+    calcHist = [{ q, a: v }, ...calcHist.filter((h) => h.q !== q)].slice(0, 12);
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(calcHist)); } catch { /* fine */ }
+    calcHistory();
+    $('#tb-in').select();
+  } catch (err) { out.textContent = err.message; out.classList.add('err'); }
+}
+function calcInsert(t) {
+  const i = $('#tb-in'), a = i.selectionStart ?? i.value.length, b = i.selectionEnd ?? a;
+  i.value = i.value.slice(0, a) + t + i.value.slice(b);
+  i.focus(); i.setSelectionRange(a + t.length, a + t.length);
+}
+$('#tb-fab').addEventListener('click', () => toolbox());
+$('#tb-close').addEventListener('click', () => { toolbox(false); $('#tb-fab').focus(); });
+for (const t of document.querySelectorAll('.tb-tab')) t.addEventListener('click', () => tbTab(t.dataset.tb));
+$('#tb-form').addEventListener('submit', (e) => { e.preventDefault(); calcRun(); });
+$('#tb-keys').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k !== undefined) calcInsert(b.dataset.k);
+  else if (b.dataset.act === 'eq') calcRun();
+  else if (b.dataset.act === 'clear') { $('#tb-in').value = ''; $('#tb-out').textContent = '0'; $('#tb-out').classList.remove('err'); $('#tb-in').focus(); }
+  else if (b.dataset.act === 'back') { const i = $('#tb-in'), a = i.selectionStart ?? i.value.length; if (a > 0) { i.value = i.value.slice(0, a - 1) + i.value.slice(i.selectionEnd ?? a); i.focus(); i.setSelectionRange(a - 1, a - 1); } }
+});
+$('#tb-hist').addEventListener('click', (e) => { const li = e.target.closest('[data-h]'); if (!li) return; $('#tb-in').value = calcHist[+li.dataset.h].q; $('#tb-in').focus(); });
+$('#toolbox').addEventListener('keydown', (e) => { if (e.key === 'Escape') { toolbox(false); $('#tb-fab').focus(); } });
+try { $('#tb-text').value = localStorage.getItem(NOTES_KEY) ?? ''; } catch { /* fine */ }
+let notesTimer = 0;
+$('#tb-text').addEventListener('input', () => {
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(() => { try { localStorage.setItem(NOTES_KEY, $('#tb-text').value); $('#tb-saved').textContent = 'Saved.'; } catch { $('#tb-saved').textContent = 'Couldn’t save: browser storage is full or blocked.'; } }, 400);
+});
+calcHistory();
 
 // ---------------------------------------------------------------- dialogs
 function codebook() {

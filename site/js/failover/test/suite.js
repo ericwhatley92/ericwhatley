@@ -7,6 +7,7 @@ import { CU_OHMS_PER_KFT, CU_AMPACITY } from '../content/reference.js';
 import { register as lessonTests } from './lessons.test.js';
 import * as Save from '../engine/save.js';
 import { Lab } from '../engine/lab.js';
+import { evaluate, show } from '../engine/calc.js';
 import { TIER1 } from '../content/tier1.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from '../content/glossary.js';
 
@@ -300,6 +301,25 @@ T('every definition has a unique id, a pattern that matches its own name, and re
 T('the symbols a beginner trips on are all defined', () => {
   const text = 'Ω µA 5 mA kΩ MΩ ρ θ Φ π √2 I² 120∠0° V⎓ V~ AWG RMS Hz';
   for (const id of ['ohm', 'micro', 'milli', 'kilo', 'mega', 'resistivity', 'theta', 'flux', 'pi', 'sqrt', 'squared', 'angle-notation', 'vdc', 'vac', 'awg', 'rms', 'hertz']) ok(GLOSSARY_BY_ID[id].re.test(text), id + ' does not match');
+});
+
+group = 'Calculator';
+T('arithmetic, order of operations and brackets', () => {
+  near(evaluate('2 + 3 × 4'), 14, 1e-12); near(evaluate('(2 + 3) × 4'), 20, 1e-12); near(evaluate('12 ÷ 470'), 12 / 470, 1e-12);
+  near(evaluate('-3^2'), -9, 1e-12); near(evaluate('2^3^2'), 512, 1e-12); near(evaluate('10 − 4'), 6, 1e-12);
+});
+T('prefixes and units after numbers', () => {
+  near(evaluate('250m'), 0.25, 1e-12); near(evaluate('4.7k'), 4700, 1e-9); near(evaluate('10M'), 1e7, 1e-6); near(evaluate('47µ'), 47e-6, 1e-15);
+  near(evaluate('250mA'), 0.25, 1e-12); near(evaluate('4.7kΩ'), 4700, 1e-9); near(evaluate('12V / 470Ω'), 12 / 470, 1e-12); near(evaluate('16.7ms'), 0.0167, 1e-12);
+});
+T('roots, squares, π, trig in degrees and implicit multiplication', () => {
+  near(evaluate('√(100² + 75.4²)'), Math.hypot(100, 75.4), 1e-9); near(evaluate('2π60 × 0.2'), 2 * Math.PI * 60 * 0.2, 1e-9);
+  near(evaluate('2pi'), 2 * Math.PI, 1e-12); near(evaluate('cos(60)'), 0.5, 1e-12); near(evaluate('atan(75.4/100)'), Math.atan(0.754) * 180 / Math.PI, 1e-9);
+  near(evaluate('3(4 + 1)'), 15, 1e-12); near(evaluate('2√9'), 6, 1e-12); near(evaluate('ans × 2', 21), 42, 1e-12);
+});
+T('mistakes get a plain explanation, not a crash', () => {
+  for (const bad of ['', '2 +', '(3', '3)', '1/0', 'hello', '√(-4)']) { let msg = ''; try { evaluate(bad); } catch (e) { msg = e.message; } ok(msg.length > 5, `no message for “${bad}”`); }
+  ok(show(12 / 470) === '0.0255319149', show(12 / 470)); ok(show(4700) === '4,700', show(4700)); ok(show(0.1 + 0.2) === '0.3', show(0.1 + 0.2));
 });
 
 export const extraSuites = [];
