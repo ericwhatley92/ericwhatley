@@ -34,6 +34,8 @@ export function validate(p) {
     if (!Number.isInteger(l.step) || l.step < 0 || l.step > 50) fail('bad step in ' + id);
     if (typeof l.done !== 'boolean') fail('bad done flag in ' + id);
     for (const k of ['wrong', 'nearMisses']) if (l[k] !== undefined && (!Number.isInteger(l[k]) || l[k] < 0)) fail(`bad ${k} in ${id}`);
+    for (const k of ['seed', 'best']) if (l[k] !== undefined && (!Number.isInteger(l[k]) || l[k] < 0)) fail(`bad ${k} in ${id}`);
+    if (l.marks !== undefined && (!Array.isArray(l.marks) || l.marks.length > 20 || !l.marks.every((x) => x === null || (Number.isInteger(x) && x >= 0 && x <= 50)))) fail('bad exam marks in ' + id);
   }
   if (p.terms !== undefined) {
     if (!p.terms || typeof p.terms !== 'object' || Array.isArray(p.terms)) fail('bad definitions list');

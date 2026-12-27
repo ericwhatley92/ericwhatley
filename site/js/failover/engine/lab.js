@@ -7,6 +7,7 @@
 //   { type:'order', text, items: [{ text, why }] (in the correct order), explain }
 //   { type:'check', text, test: (L) => bool, hint?, explain }   L is the lab context (see ctx())
 //   { type:'grade', text, explain }                             passes when the wiring grader passes
+// A step with exam: true gives one try per predict/choice task: the answer is recorded in results and it moves on.
 import { simulate, read, termPos } from './board.js';
 import { abs } from './complex.js';
 import { gradeBox } from './grade.js';
@@ -35,6 +36,7 @@ export class Lab {
     this.wrong = 0;
     this.orderPos = 0;
     this.lastGrade = null;
+    this.results = []; // exam steps: { ok, got, want } per task, one try each
     this.update();
   }
   get tasks() { return this.step.tasks ?? []; }
@@ -106,6 +108,7 @@ export class Lab {
     const t = this.tasks[this.task];
     const want = typeof t.answer === 'function' ? t.answer(this.ctx()) : t.answer;
     const good = t.tolAbs !== undefined ? Math.abs(x - want) <= t.tolAbs : Math.abs(x - want) <= (t.tol ?? 0.03) * Math.abs(want);
+    if (this.step.exam) { this.results[this.task] = { ok: good, got: x, want }; if (!good) this.wrong++; this.next(); this.advance(); return { ok: good, want }; }
     if (good) { this.feedback = null; this.next(); this.advance(); return { ok: true, want }; }
     this.wrong++; this.tries = (this.tries ?? 0) + 1;
     const hint = x !== 0 && Math.abs(x / want - 1000) < 30 ? ' Check your units: that looks 1000× too big.' : x !== 0 && Math.abs(want / x - 1000) < 30 ? ' Check your units: that looks 1000× too small.' : '';
@@ -115,6 +118,7 @@ export class Lab {
   }
   answerChoice(i) {
     const t = this.tasks[this.task];
+    if (this.step.exam) { const ok = i === t.correct; this.results[this.task] = { ok, got: i, want: t.correct }; if (!ok) this.wrong++; this.next(); this.advance(); return { ok }; }
     if (i === t.correct) { this.feedback = null; this.next(); this.advance(); return { ok: true }; }
     this.wrong++;
     this.feedback = t.why?.[i] ?? 'Not that one. Think it through again.';

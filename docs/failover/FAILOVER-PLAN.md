@@ -201,7 +201,8 @@ site/js/failover/
 - **Built as planned:** the complex MNA solver, a meter that is part of the circuit, a breaker curve, the box-view commissioning grader, scope, phasor, power and shock instruments, lessons 1.1–1.9 and 2.1–2.5, saves with export, and 86 in-browser tests.
 - **Built differently from §7:** one `engine/board.js` and `ui/board.js` serve both the bench and the box view (there is no `house.js`, `bench.js` or `box.js`), and the meter is in `board.js` (no `meter.js`).
 - **Not in P1 yet** (moved to P2):
-  - The Tier 1 exam and problem generators: there's no seeded RNG yet, and predict tasks use fixed numbers.
+  - ~~The Tier 1 exam and problem generators~~ Done 2026-12-26: `engine/rng.js` (seeded) and `content/exam1.js`: 13 generated questions in four parts, one try each with worked answers, pass at 70%, retakes get new numbers. Lesson tests check 300 seeds.
+  - Also added 2026-12-26: a math step at the start of lessons 1.3, 1.4, 1.5, 1.6 and 1.8; a pocket calculator and notes panel; a realistic meter.
   - The review deck and troubleshooting scores.
   - Craft stars: stars are only finished / no wrong answers / no near misses.
   - Calc worksheets.

@@ -8,6 +8,7 @@ import { register as lessonTests } from './lessons.test.js';
 import * as Save from '../engine/save.js';
 import { Lab } from '../engine/lab.js';
 import { evaluate, show } from '../engine/calc.js';
+import { EXAM1, examQuestions, passMark } from '../content/exam1.js';
 import { TIER1 } from '../content/tier1.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from '../content/glossary.js';
 
@@ -320,6 +321,38 @@ T('roots, squares, π, trig in degrees and implicit multiplication', () => {
 T('mistakes get a plain explanation, not a crash', () => {
   for (const bad of ['', '2 +', '(3', '3)', '1/0', 'hello', '√(-4)']) { let msg = ''; try { evaluate(bad); } catch (e) { msg = e.message; } ok(msg.length > 5, `no message for “${bad}”`); }
   ok(show(12 / 470) === '0.0255319149', show(12 / 470)); ok(show(4700) === '4,700', show(4700)); ok(show(0.1 + 0.2) === '0.3', show(0.1 + 0.2));
+});
+
+group = 'Apprentice exam';
+T('the same seed gives the same exam, a new seed new numbers', () => {
+  const a = EXAM1.make(12345), b = EXAM1.make(12345), c = EXAM1.make(999);
+  ok(JSON.stringify(a.map((st) => st.tasks.map((t) => t.text))) === JSON.stringify(b.map((st) => st.tasks.map((t) => t.text))), 'same seed differs');
+  ok(a.some((st, i) => st.tasks.some((t, k) => t.text !== c[i].tasks[k].text)), 'different seeds gave identical exams');
+});
+T('every generated question is well formed, over 300 seeds', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const steps = EXAM1.make(seed * 7919);
+    ok(examQuestions(steps) === 13, 'question count');
+    for (const st of steps) for (const t of st.tasks) {
+      ok(Number.isFinite(t.answer) && t.answer > 0, `bad answer in “${t.text}”`);
+      ok(!/NaN|undefined|Infinity/.test(t.text + t.explain), `bad text: ${t.text}`);
+      ok(t.unit !== undefined && st.exam === true, 'unit or exam flag missing');
+    }
+  }
+  ok(passMark(EXAM1, 13) === 10, 'pass mark for 13 is 10');
+});
+T('an exam question takes one try: a wrong answer is recorded and it moves on', () => {
+  const st = EXAM1.make(42)[0], L = new Lab(st), want = st.tasks[0].answer;
+  L.answerValue(want * 3);
+  ok(L.task === 1 && L.results[0].ok === false && L.results[0].want === want, 'wrong answer did not move on');
+  L.answerValue(st.tasks[1].answer * 1.005);
+  ok(L.task === 2 && L.results[1].ok === true, 'close-enough answer not accepted');
+});
+T('worked solutions agree with the answers they explain', () => {
+  for (let seed = 1; seed <= 50; seed++) for (const st of EXAM1.make(seed)) for (const t of st.tasks) {
+    const b = /<b>([\d,.]+)/.exec(t.explain);
+    ok(b, 'no bold answer in the explanation'); near(parseFloat(b[1].replace(/,/g, '')), t.answer, 0.006 * t.answer);
+  }
 });
 
 export const extraSuites = [];

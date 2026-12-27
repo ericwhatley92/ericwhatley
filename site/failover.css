@@ -131,6 +131,9 @@ table.pw th:first-child, table.pw td:first-child { text-align: left; font-family
 .tasklist li.todo { color: var(--muted); opacity: 0.55; }
 .tasklist li.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .tasklist li.done .tick { color: var(--good); font-weight: 700; }
+.tasklist li.missed .tick { color: var(--bad); }
+.tasklist li .good { color: var(--good); margin: 4px 0 0; }
+.tasklist li .bad { color: var(--bad); margin: 4px 0 0; }
 .tasklist .arrow { color: var(--accent); }
 .tasklist b.kw { font-weight: 700; color: var(--fg); }
 .tasklist li.todo b.kw { color: inherit; }

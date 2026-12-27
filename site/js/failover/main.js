@@ -6,6 +6,8 @@ import { describeTime } from './engine/protect.js';
 import * as Save from './engine/save.js';
 import { TIER1 } from './content/tier1.js';
 import { TIER2 } from './content/tier2.js';
+import { EXAM1, examQuestions, passMark } from './content/exam1.js';
+import { newSeed } from './engine/rng.js';
 import { CODEBOOK } from './content/codebook.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
@@ -17,11 +19,11 @@ import { evaluate, show } from './engine/calc.js';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const TIERS = [
-  { n: 1, name: 'Apprentice · first principles', lessons: TIER1 },
+  { n: 1, name: 'Apprentice · first principles', lessons: [...TIER1, EXAM1] },
   { n: 2, name: 'Journeyman · residential', lessons: TIER2 },
   { n: 3, name: 'Master · commercial and industrial', lessons: [], soon: 'Three-phase, feeders, motors, conduit, emergency systems, fault current and arc flash. Coming later.' },
 ];
-const ALL = [...TIER1, ...TIER2];
+const ALL = [...TIER1, EXAM1, ...TIER2];
 const lessonById = (id) => ALL.find((l) => l.id === id);
 
 let { profile, broken, error: brokenWhy } = Save.load();
@@ -45,7 +47,7 @@ const firstUnfinished = () => (ALL.find((l) => !profile.lessons[l.id]?.done) ?? 
 
 // ---------------------------------------------------------------- header and course
 function rank() {
-  const t1 = TIER1.every((l) => profile.lessons[l.id]?.done), t2 = TIER2.filter((l) => profile.lessons[l.id]?.done).length;
+  const t1 = [...TIER1, EXAM1].every((l) => profile.lessons[l.id]?.done), t2 = TIER2.filter((l) => profile.lessons[l.id]?.done).length;
   if (t1 && t2 === TIER2.length) return 'Apprentice, wiring houses';
   if (t1) return 'Second-year apprentice';
   return 'First-year apprentice';
@@ -60,7 +62,8 @@ function course() {
   const nav = $('#course');
   nav.innerHTML = TIERS.map((t) => `<div class="tier"><h3>Tier ${t.n} · ${esc(t.name)}</h3>${t.lessons.length ? `<ol>${t.lessons.map((l) => {
     const p = profile.lessons[l.id], on = lesson?.id === l.id;
-    return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span>' : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : ''}</button></li>`;
+    const prog = l.exam ? (p?.best !== undefined ? `<span class="muted small">best ${p.best}</span>` : '') : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : '';
+    return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.exam ? '★' : l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span> ' : ''}${p?.done && !l.exam ? '' : prog}</button></li>`;
   }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with receptacles, 3-way and 4-way switches, GFCI and AFCI, conductor sizing, voltage drop, box fill and load calculations.</p>';
 }
 $('#course').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
@@ -69,9 +72,19 @@ $('#course').addEventListener('click', (e) => { const b = e.target.closest('[dat
 function openLesson(id, step = 0) {
   lesson = lessonById(id);
   stats = { wrong: 0, nearMisses: 0 };
+  if (lesson.exam) {
+    // An exam's questions come from its seed. You can't go back to an earlier part (you've seen its answers),
+    // and a finished attempt (pass or fail) leaves a fresh seed for the next one.
+    const rec = (profile.lessons[id] ??= { step: 0, done: false });
+    if (!Number.isInteger(rec.seed)) { rec.seed = newSeed(); rec.marks = []; rec.step = 0; }
+    rec.marks ??= [];
+    lesson.steps = lesson.make(rec.seed);
+    step = Math.min(rec.step, lesson.steps.length - 1);
+  }
   openStep(Math.min(step, lesson.steps.length - 1));
 }
 function openStep(i) {
+  if (lesson.exam) i = Math.min(profile.lessons[lesson.id].step, lesson.steps.length - 1);
   stepIdx = i;
   const step = lesson.steps[i];
   lab = new Lab(step);
@@ -80,9 +93,9 @@ function openStep(i) {
   const rec = (profile.lessons[lesson.id] ??= { step: 0, done: false });
   rec.step = Math.max(rec.step, i);
   persist();
-  $('#l-num').textContent = `Lesson ${lesson.id}`;
+  $('#l-num').textContent = lesson.exam ? 'Tier 1 exam' : `Lesson ${lesson.id}`;
   $('#l-title').textContent = lesson.title;
-  $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}">${k + 1}</button>`).join('');
+  $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}" ${lesson.exam && k !== i ? 'disabled' : ''}>${k + 1}</button>`).join('');
   $('#s-title').textContent = step.title;
   $('#l-body').innerHTML = linkTerms(step.body, new Set());
   const lo = $('#leaves');
@@ -264,6 +277,8 @@ function tasks() {
   const el = $('#tasks'), list = lab.tasks, seen = new Set();
   const tx = (html, record = true) => linkTerms(emph(html), seen, record);
   const items = list.map((t, i) => {
+    const res = lab.results[i];
+    if (i < lab.task && res) return `<li class="done ${res.ok ? '' : 'missed'}"><span class="tick">${res.ok ? '✓' : '✗'}</span> ${tx(t.text)}<p class="small ${res.ok ? 'good' : 'bad'}">${res.ok ? 'Right.' : `You said ${esc(t.options ? t.options[res.got] : show(res.got))}; the answer is ${esc(t.options ? t.options[res.want] : show(+res.want.toPrecision(4)))}${t.unit ? ' ' + esc(t.unit) : ''}.`}</p>${t.explain ? `<div class="explain">${linkTerms(t.explain, seen)}</div>` : ''}</li>`;
     if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${tx(t.text)}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${linkTerms(t.explain, seen)}</div>` : ''}</li>`;
     if (i > lab.task) return `<li class="todo">${tx(t.text, false)}</li>`;
     let body = '';
@@ -277,7 +292,7 @@ function tasks() {
     if (t.type === 'check' && t.hint) body = `<details class="hint"><summary>Hint</summary>${esc(t.hint)}</details>`;
     return `<li class="now"><span class="arrow">▶</span> ${tx(t.text)}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
   });
-  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? 'Next step →' : 'Finish the lesson →'}</button></div>` : ''}`;
+  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? (lesson.exam ? 'Next part →' : 'Next step →') : lesson.exam ? 'See your result →' : 'Finish the lesson →'}</button></div>` : ''}`;
   el.querySelector('input')?.focus({ preventScroll: true });
   saveTerms();
 }
@@ -301,6 +316,12 @@ $('#tasks').addEventListener('click', (e) => {
   if (e.target.id === 'b-next') next();
 });
 function next() {
+  if (lesson.exam) {
+    const rec = profile.lessons[lesson.id];
+    rec.marks[stepIdx] = lab.results.filter((r) => r?.ok).length;
+    if (stepIdx + 1 < lesson.steps.length) { rec.step = stepIdx + 1; persist(); openStep(stepIdx + 1); return; }
+    examResult(rec); return;
+  }
   if (stepIdx + 1 < lesson.steps.length) { openStep(stepIdx + 1); return; }
   const rec = profile.lessons[lesson.id];
   const firstTime = !rec.done;
@@ -316,7 +337,26 @@ function next() {
     <div class="row">${nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : '<p>That’s everything built so far. More is coming: receptacles, 3-ways, GFCIs and a whole house.</p>'}</div>`;
   $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-$('#done-card').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
+function examResult(rec) {
+  const total = examQuestions(lesson.steps), right = rec.marks.reduce((a, b) => a + (b ?? 0), 0), need = passMark(lesson, total), passed = right >= need;
+  const firstPass = passed && !rec.done;
+  if (passed) rec.done = true;
+  rec.best = Math.max(rec.best ?? 0, right);
+  const parts = lesson.steps.map((s, k) => `<li>${esc(s.title.replace(/^Exam part \d of \d: /, ''))}: ${rec.marks[k] ?? 0} of ${s.tasks.length}</li>`).join('');
+  rec.seed = newSeed(); rec.marks = []; rec.step = 0; // the next attempt gets new numbers
+  persist(); course(); header();
+  const nxt = ALL[ALL.indexOf(lesson) + 1];
+  $('#done-card').hidden = false;
+  $('#done-card').innerHTML = `<h3>${passed ? 'Passed' : 'Not yet'}: ${right} of ${total}</h3>
+    <p>${passed ? (firstPass ? `That’s the pass mark (${need}) or better. You’re promoted to <b>second-year apprentice</b>, and Tier 2 is where you start working in real houses.` : `A pass again (${need} needed). Your best is ${rec.best} of ${total}.`) : `The pass mark is ${need} of ${total}. The parts listed below show where the points went: review those lessons (and the math steps in them), then try again. A retake has all new numbers.`}</p>
+    <ul class="small">${parts}</ul>
+    <div class="row"><button type="button" class="btn ${passed ? '' : 'primary'}" data-retake>Take it again with new numbers</button>${passed && nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : ''}</div>`;
+  $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('#done-card').addEventListener('click', (e) => {
+  if (e.target.closest('[data-retake]')) { openLesson(EXAM1.id, 0); return; }
+  const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0);
+});
 
 // ---------------------------------------------------------------- definitions
 // The first time a glossary term appears in a step's text (or in a task), it becomes a dotted link that opens its
