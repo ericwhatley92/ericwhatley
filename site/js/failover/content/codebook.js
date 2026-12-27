@@ -13,7 +13,7 @@ export const CODEBOOK = {
   '240.4(D)': { title: 'Small conductors', gist: 'Unless an exception applies, copper 14 AWG is protected at 15 A, 12 AWG at 20 A, 10 AWG at 30 A.' },
   '250.4(A)(5)': { title: 'Effective ground-fault current path', gist: 'Metal that could become energized must form a low-impedance path back to the source so faults trip the breaker. The earth is not an effective ground-fault current path.' },
   '250.6': { title: 'Objectionable current', gist: 'Grounding must be arranged so it doesn’t carry current in normal operation.' },
-  '250.24(A)(5)': { title: 'No neutral-to-ground downstream', gist: 'Past the service disconnect, the grounded (neutral) conductor isn’t connected to equipment grounding conductors or to earth.' },
+  '250.24(B)': { title: 'No neutral-to-ground downstream', gist: 'Past the service disconnect, the grounded (neutral) conductor isn’t connected to equipment grounding conductors or to earth.' },
   '250.28': { title: 'Main bonding jumper', gist: 'At the service, a main bonding jumper connects the equipment grounding conductors and the service enclosure to the grounded conductor. This is the one neutral-to-ground bond.' },
   '250.53(A)(2)': { title: 'Supplemental electrode', gist: 'A single rod, pipe or plate electrode needs a second electrode unless it’s shown to be 25 Ω or less to earth.' },
   '250.118': { title: 'Types of equipment grounding conductor', gist: 'What may serve as an EGC: a copper or aluminum wire, and certain metal raceways and cable armor.' },
@@ -25,5 +25,5 @@ export const CODEBOOK = {
   '410.90': { title: 'Lampholder polarity', gist: 'Screw-shell lampholders connect so the shell goes to the grounded conductor.' },
   'OSHA 1910.147': { title: 'Control of hazardous energy', gist: 'The federal lockout/tagout standard: written procedures, training, and the sequence from preparation to verification.' },
   'OSHA 1910.333': { title: 'Electrical safety-related work practices', gist: 'De-energize live parts unless that creates a greater hazard or is infeasible, lock and tag, and verify with a tester.' },
-  'NFPA 70E 120.5': { title: 'Verifying an electrically safe condition', gist: 'Test each conductor phase to phase and phase to ground with an adequately rated tester, checked on a known source before and after (2024 edition numbering).' },
+  'NFPA 70E 120.6': { title: 'Verifying an electrically safe condition', gist: 'Test each conductor phase to phase and phase to ground with an adequately rated tester, checked on a known source before and after (2024 edition numbering).' },
 };

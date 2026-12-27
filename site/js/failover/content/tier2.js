@@ -54,7 +54,7 @@ const gStep = (o) => ({ meter: ['VAC', 'CLAMP'], instruments: ['shock'], shock: 
 export const TIER2 = [
   {
     id: '2.1', title: 'Shock, lockout and testing', hours: { class: 4, ojt: 4 },
-    code: ['OSHA 1910.147', 'OSHA 1910.333', 'NFPA 70E 120.5'],
+    code: ['OSHA 1910.147', 'OSHA 1910.333', 'NFPA 70E 120.6'],
     steps: [
       {
         title: 'Current is what hurts you',
@@ -112,7 +112,7 @@ export const TIER2 = [
             explain: 'Breaker 12 is off and locked, and the receptacle reads 120 V. The directory is wrong: someone swapped circuits years ago. Panel directories are wrong often enough that testing is the only thing you can trust.' },
           { type: 'check', text: 'Find the breaker that really feeds it and turn it off.', test: (L) => !L.part('CB14').on && L.V('KH.a', 'KN.a') < 1, explain: 'In real life you’d lock and tag this one too, and fix the directory.' },
           { type: 'check', text: 'Now do live-dead-live properly: known source, then hot–neutral and hot–ground at the receptacle, then the known source again.', test: liveDeadLive,
-            explain: 'Absence of voltage verified. NFPA 70E (120.5 in the 2024 edition) calls for testing each phase conductor phase to phase and phase to ground, and for checking the tester on a known source before and after. A non-contact tester alone doesn’t count.' },
+            explain: 'Absence of voltage verified. NFPA 70E (120.6 in the 2024 edition) calls for testing each phase conductor phase to phase and phase to ground, and for checking the tester on a known source before and after. A non-contact tester alone doesn’t count.' },
         ],
       },
     ],
@@ -156,7 +156,7 @@ export const TIER2 = [
 
   {
     id: '2.3', title: 'Grounding versus bonding', hours: { class: 5, ojt: 3 },
-    code: ['250.4(A)(5)', '250.24(A)(5)', '250.28', '250.53(A)(2)', '250.118', '250.142(B)', '250.6'],
+    code: ['250.4(A)(5)', '250.24(B)', '250.28', '250.53(A)(2)', '250.118', '250.142(B)', '250.6'],
     steps: [
       gStep({
         title: 'What the equipment ground is for',
@@ -210,7 +210,7 @@ export const TIER2 = [
         board: groundingBoard({ bootleg: true }), toggles: ['BN', 'BG', 'CB'],
         tasks: [
           { type: 'check', text: 'Clamp the equipment ground run while the toaster works normally.', test: (L) => L.find((e) => e.mode === 'CLAMP' && e.clamp === 'BG' && e.value > 2),
-            explain: 'About half the toaster’s current returns on the bare equipment ground, which is in parallel with the neutral. Current on the EGC in normal operation is objectionable current (250.6), and a neutral may not be connected to grounding conductors downstream of the service (250.24(A)(5), 250.142(B)).' },
+            explain: 'About half the toaster’s current returns on the bare equipment ground, which is in parallel with the neutral. Current on the EGC in normal operation is objectionable current (250.6), and a neutral may not be connected to grounding conductors downstream of the service (250.24(B), 250.142(B)).' },
           { type: 'check', text: 'Now make it worse: break the EGC and the neutral (two-wire wiring with a loose neutral), then measure the toaster case to earth.', test: (L) => !L.part('BN').intact && !L.part('BG').intact && L.find((e) => e.mode === 'VAC' && probes(e, 'CASE.a', 'E.e') && e.value > 100),
             explain: 'With the neutral open, the toaster’s element connects its neutral side to the hot, and the bootleg jumper connects that to the case: 120 V on the case with no fault at all. This is why bootleg grounds are dangerous, and why the bond belongs at the service only.' },
         ],

@@ -206,7 +206,7 @@ site/js/failover/
   - Craft stars: stars are only finished / no wrong answers / no near misses.
   - Calc worksheets.
 - **Known rough edges:** the box view is cramped on a phone, and a near miss shows a warning but doesn't end the attempt.
-- **Needs Eric:** the four ⚑ rows in `FAILOVER-SOURCES.md` (250.24(A)(5), 250.53(A)(2), 230.85, and NFPA 70E 120.5 vs 2024 numbering).
+- **Done 2026-12-26:** the four ⚑ rows in `FAILOVER-SOURCES.md` were checked against the 2023 NEC and 2024 NFPA 70E free-access text. 230.85 and 250.53(A)(2) were right; 250.24(A)(5) is really 250.24(B), and NFPA 70E 120.5 is 120.6 in 2024. Note that the 2026 NEC is now out and was heavily reorganized; the game stays on 2023 numbering.
 
 ## 9. Name options
 The joke: this is my backup plan in case AI takes all the software engineering jobs.

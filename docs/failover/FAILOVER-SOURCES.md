@@ -21,15 +21,15 @@ Flags:
 | ☐ | 200.10(C) | A screw shell connects to the grounded conductor | 2.5 |
 | ☐ | 210.4(B) | MWBC ungrounded conductors are disconnected simultaneously at the point of origin | 2.4 |
 | ☐ | Art. 230 | Services | 2.2 |
-| ☐ | 230.79(C) | One-family dwelling service disconnect is at least 100 A, 3-wire. The game cites 230.79; check whether the subsection letter should be shown | 2.2 |
-| ☐ ⚑ | 230.85 | Outdoor emergency disconnect for one- and two-family dwellings (new in 2020; check its 2023 wording) | 2.2 |
+| ✓ | 230.79(C) | One-family dwelling service disconnect is at least 100 A, 3-wire. Checked against the 2023 text on 2026-12-26 | 2.2 |
+| ✓ | 230.85 | Outdoor emergency disconnect for one- and two-family dwellings. Checked against the 2023 text on 2026-12-26 | 2.2 |
 | ☐ | 240.4(D) | Small-conductor OCPD limits: copper 14 AWG at 15 A, 12 AWG at 20 A, 10 AWG at 30 A | 2.5 grader, 1.4 |
 | ☐ | 240.6(A) | Standard ampere ratings (15, 20, 25, 30 … 200) | `STANDARD_OCPD` |
 | ☐ | 250.4(A)(5) | An effective ground-fault current path (low impedance, able to open the OCPD); earth isn't one | 2.3 |
 | ☐ | 250.6 | Objectionable current over grounding conductors | 2.3 (bootleg ground) |
-| ☐ ⚑ | 250.24(A)(5) | No grounded-conductor-to-ground connection on the load side of the service disconnect (250.24 was reorganized in 2023: check the paragraph number) | 2.3 |
+| ✓ | 250.24(B) | No grounded-conductor-to-ground connection on the load side of the service disconnect. Was cited as 250.24(A)(5); in 2023 it's 250.24(B), “Load-Side Grounding Connections” (checked 2026-12-26). The main bonding jumper is 250.24(C) | 2.3 |
 | ☐ | 250.28 | Main bonding jumper | 2.3 (missing-MBJ step) |
-| ☐ ⚑ | 250.53(A)(2) | A single rod, pipe or plate electrode needs a supplemental electrode unless it is 25 Ω or less (2023 restructured 250.53(A): check the paragraph) | 2.3 |
+| ✓ | 250.53(A)(2) | A single rod, pipe or plate electrode needs a supplemental electrode unless it is 25 Ω or less. Checked against the 2023 text on 2026-12-26 | 2.3 |
 | ☐ | 250.118 | Types of equipment grounding conductors | 2.3 |
 | ☐ | 250.142(B) | The grounded conductor isn't used to ground equipment on the load side of the service | 2.3 |
 | ☐ | 250.148 | EGCs spliced together in boxes, so removing a device doesn't break the ground | 2.5 |
@@ -44,7 +44,7 @@ Flags:
 |---|---|---|---|
 | ☐ | OSHA 29 CFR 1910.147 | Control of hazardous energy (lockout/tagout) | 2.1 |
 | ☐ | OSHA 29 CFR 1910.333 | Electrical safety-related work practices, including de-energizing and verifying | 2.1 |
-| ☐ ⚑ | NFPA 70E 120.5 | Steps for establishing and verifying an electrically safe work condition. That is the number in the 2021 edition; **the 2024 edition may have renumbered it (120.6?)**. Pick one edition and update `codebook.js` | 2.1 |
+| ✓ | NFPA 70E 120.6 | Process for establishing and verifying an electrically safe work condition. 120.5 in the 2021 edition; 120.6 in 2024, which the game now cites (checked 2026-12-26) | 2.1 |
 | ☐ | UL 943 | Class A GFCI: trips at 6 mA, doesn't trip below 4 mA | `SHOCK_BANDS` notes |
 | ☐ | IEC 60479-1 | Effects of current on the body. The game uses representative bands only | `SHOCK_BANDS` |
 

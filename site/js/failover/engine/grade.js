@@ -55,7 +55,7 @@ export function gradeBox(board0, spec) {
   if (behaves && !shorted) add(true, 'Works in every switch position', `${combos} combinations tried.`);
   if (switchedNeutral && !shorted) { polarity = false; add(false, 'The switch is in the neutral, not the hot', 'With the switch off the lamp is dark, but its center contact is still at 120 V to ground. Switch the ungrounded (hot) conductor.', '404.2(B)'); }
   if (polarity && behaves && !shorted) add(true, 'Polarity: shell on the neutral, switch on the hot', '', '200.10(C), 404.2(B)');
-  if (egcCurrent > 0.05) add(false, 'Current flows on the grounding conductor in normal use', `${egcCurrent.toFixed(2)} A. A neutral is connected to ground somewhere other than the service. The equipment grounding conductor must carry current only during a fault.`, '250.24(A)(5), 250.142(B)');
+  if (egcCurrent > 0.05) add(false, 'Current flows on the grounding conductor in normal use', `${egcCurrent.toFixed(2)} A. A neutral is connected to ground somewhere other than the service. The equipment grounding conductor must carry current only during a fault.`, '250.24(B), 250.142(B)');
 
   // 2. Grounding: every piece of metal has a low-resistance path back to the ground bar (de-energized test).
   panel.on = false;
