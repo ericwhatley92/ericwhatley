@@ -7,6 +7,7 @@ import * as Save from './engine/save.js';
 import { TIER1 } from './content/tier1.js';
 import { TIER2 } from './content/tier2.js';
 import { CODEBOOK } from './content/codebook.js';
+import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
 import { render } from './ui/board.js';
 import * as Inst from './ui/instruments.js';
@@ -22,6 +23,7 @@ const ALL = [...TIER1, ...TIER2];
 const lessonById = (id) => ALL.find((l) => l.id === id);
 
 let { profile, broken, error: brokenWhy } = Save.load();
+profile.terms ??= {};
 let lesson = null, stepIdx = 0, lab = null, stats = { wrong: 0, nearMisses: 0 };
 const ui = { tool: 'operate', selected: null, get clamp() { return lab?.board.meter.mode === 'CLAMP' ? lab.board.meter.clamp : null; }, clampable: (p) => lab?.board.meter.mode === 'CLAMP' && ['run', 'cable', 'heater', 'lamp', 'resistor'].includes(p.kind) };
 window.failover = { get lab() { return lab; }, get profile() { return profile; } };
@@ -80,14 +82,15 @@ function openStep(i) {
   $('#l-title').textContent = lesson.title;
   $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}">${k + 1}</button>`).join('');
   $('#s-title').textContent = step.title;
-  $('#l-body').innerHTML = step.body;
+  $('#l-body').innerHTML = linkTerms(step.body, new Set());
   const lo = $('#leaves');
   lo.hidden = !step.leavesOut;
-  lo.querySelector('p').textContent = step.leavesOut ?? '';
+  lo.querySelector('p').innerHTML = linkTerms(esc(step.leavesOut ?? ''), new Set());
   $('#boardwrap').hidden = !step.board.parts.length;
   $('#app').classList.toggle('boxview', step.view === 'box');
   $('#done-card').hidden = true;
   course(); header(); tools(); controls(); meterPanel(true); refresh();
+  saveTerms();
   $('#lesson').scrollTop = 0;
 }
 $('#l-steps').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) openStep(+b.dataset.step); });
@@ -240,10 +243,11 @@ function emph(html) {
 }
 const shuffled = (n, seed) => { const a = [...Array(n).keys()]; let s = seed; for (let i = n - 1; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function tasks() {
-  const el = $('#tasks'), list = lab.tasks;
+  const el = $('#tasks'), list = lab.tasks, seen = new Set();
+  const tx = (html, record = true) => linkTerms(emph(html), seen, record);
   const items = list.map((t, i) => {
-    if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${emph(t.text)}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${t.explain}</div>` : ''}</li>`;
-    if (i > lab.task) return `<li class="todo">${emph(t.text)}</li>`;
+    if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${tx(t.text)}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${linkTerms(t.explain, seen)}</div>` : ''}</li>`;
+    if (i > lab.task) return `<li class="todo">${tx(t.text, false)}</li>`;
     let body = '';
     if (t.type === 'predict') body = `<form class="ans" data-predict><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(t.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>${['V', 'A', 'Ω', 'W'].includes(t.unit) ? `<p class="small muted unithelp">A plain number in ${esc(t.unit)}. For smaller units use decimals: 5 m${esc(t.unit)} is 0.005.</p>` : ''}`;
     if (t.type === 'choice') body = `<div class="choices">${t.options.map((o, k) => `<button type="button" class="btn choice" data-choice="${k}">${esc(o)}</button>`).join('')}</div>`;
@@ -253,10 +257,11 @@ function tasks() {
     }
     if (t.type === 'grade') body = `<div class="row"><button type="button" class="btn primary" data-grade>✔ Test it</button></div>${lab.lastGrade ? gradeReport(lab.lastGrade) : ''}`;
     if (t.type === 'check' && t.hint) body = `<details class="hint"><summary>Hint</summary>${esc(t.hint)}</details>`;
-    return `<li class="now"><span class="arrow">▶</span> ${emph(t.text)}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
+    return `<li class="now"><span class="arrow">▶</span> ${tx(t.text)}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
   });
   el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? 'Next step →' : 'Finish the lesson →'}</button></div>` : ''}`;
   el.querySelector('input')?.focus({ preventScroll: true });
+  saveTerms();
 }
 function gradeReport(g) {
   return `<ul class="grade">${g.results.map((r) => `<li class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓' : '✗'} ${esc(r.label)}${r.ref ? ` <span class="ref mono">NEC ${esc(r.ref)}</span>` : ''}${r.detail ? `<div class="small muted">${esc(r.detail)}</div>` : ''}</li>`).join('')}</ul>`;
@@ -295,6 +300,75 @@ function next() {
 }
 $('#done-card').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
 
+// ---------------------------------------------------------------- definitions
+// The first time a glossary term appears in a step's text (or in a task), it becomes a dotted link that opens its
+// definition. Every term the player has been shown goes into their definitions, with the lesson it first came up in.
+// Text inside <code>, links, buttons and existing terms is left alone.
+const SKIP_TAGS = /^(dfn|code|a|button|summary|select|option)$/i;
+let termsDirty = false;
+function meet(id) { if (!profile.terms[id]) { profile.terms[id] = lesson?.id ?? '1.1'; termsDirty = true; } }
+function saveTerms() { if (termsDirty) { termsDirty = false; persist(); defsCount(); } }
+function linkTerms(html, seen, record = true) {
+  for (const gl of GLOSSARY) {
+    if (seen.has(gl.id)) continue;
+    const parts = html.split(/(<[^>]+>)/), re = new RegExp(gl.re.source, gl.re.flags.replace('g', ''));
+    let depth = 0, hit = false;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (p.startsWith('<')) { const m = /^<(\/?)([a-z0-9]+)/i.exec(p); if (m && SKIP_TAGS.test(m[2])) depth += m[1] ? -1 : 1; continue; }
+      if (depth > 0 || !p) continue;
+      const m = re.exec(p);
+      if (!m || !m[0]) continue;
+      parts[i] = `${p.slice(0, m.index)}<dfn class="gl" data-def="${gl.id}" tabindex="0" role="button" title="What’s this?">${m[0]}</dfn>${p.slice(m.index + m[0].length)}`;
+      hit = true;
+      break;
+    }
+    if (hit) { html = parts.join(''); seen.add(gl.id); if (record) meet(gl.id); }
+  }
+  return html;
+}
+const sortKey = (t) => t.replace(/^[^A-Za-z]+/, '').toLowerCase();
+function defsCount() { const b = $('#b-defs'); if (b) b.textContent = `📖 Definitions (${Object.keys(profile.terms).filter((k) => GLOSSARY_BY_ID[k]).length})`; }
+function showDef(id, anchor) {
+  const gl = GLOSSARY_BY_ID[id], pop = $('#defpop');
+  if (!gl) return;
+  meet(id);
+  const see = (gl.see ?? []).filter((k) => GLOSSARY_BY_ID[k]);
+  pop.innerHTML = `<b>${esc(gl.term)}</b><p>${linkTerms(gl.def, new Set([id]))}</p>${see.length ? `<p class="small muted">See also: ${see.map((k) => `<dfn class="gl" data-def="${k}" tabindex="0" role="button">${esc(GLOSSARY_BY_ID[k].term)}</dfn>`).join(', ')}</p>` : ''}<div class="row"><button type="button" class="btn btn-sm" data-defs-open="${id}">All definitions</button><button type="button" class="btn btn-sm" data-defpop-close>Close</button></div>`;
+  pop.hidden = false;
+  const vw = document.documentElement.clientWidth, r = anchor.getBoundingClientRect(), w = Math.min(340, vw - 16);
+  pop.style.width = w + 'px';
+  pop.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + 'px';
+  const below = r.bottom + 6, h = pop.offsetHeight;
+  pop.style.top = (below + h > window.innerHeight - 8 && r.top - h - 6 > 8 ? r.top - h - 6 : below) + 'px';
+  saveTerms();
+}
+function defsDialog(focus) {
+  const q = $('#df-q').value.trim().toLowerCase();
+  const got = GLOSSARY.filter((gl) => profile.terms[gl.id]).sort((a, b) => sortKey(a.term).localeCompare(sortKey(b.term)));
+  const shown = got.filter((gl) => !q || gl.term.toLowerCase().includes(q) || gl.def.toLowerCase().includes(q));
+  $('#df-count').textContent = `${got.length} of ${GLOSSARY.length} terms so far. New ones are added as you meet them in the lessons.`;
+  $('#df-list').innerHTML = shown.length ? shown.map((gl) => `<div class="def ${gl.id === focus ? 'flash' : ''}" id="def-${gl.id}"><dt>${esc(gl.term)} <span class="muted small">· lesson ${esc(profile.terms[gl.id])}</span></dt><dd>${linkTerms(gl.def, new Set([gl.id]), false)}</dd></div>`).join('') : `<p class="muted">${got.length ? 'Nothing matches that.' : 'Nothing yet. Words with a dotted underline in the lessons are defined; you’ll collect them here.'}</p>`;
+  if (!$('#defs').open) $('#defs').showModal();
+  if (focus) $(`#def-${focus}`)?.scrollIntoView({ block: 'center' });
+}
+document.addEventListener('click', (e) => {
+  const d = e.target.closest('[data-def]'), pop = $('#defpop');
+  if (d && d.closest('#defs')) { meet(d.dataset.def); saveTerms(); $('#df-q').value = ''; defsDialog(d.dataset.def); return; }
+  if (d) { e.preventDefault(); showDef(d.dataset.def, d); return; }
+  const open = e.target.closest('[data-defs-open]');
+  if (open) { pop.hidden = true; $('#df-q').value = ''; defsDialog(open.dataset.defsOpen); return; }
+  if (e.target.closest('[data-defpop-close]') || (!pop.hidden && !e.target.closest('#defpop'))) pop.hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('#defpop').hidden = true;
+  const d = e.target.closest?.('dfn[data-def]');
+  if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); d.click(); }
+});
+$('#b-defs').addEventListener('click', () => { $('#df-q').value = ''; defsDialog(); });
+$('#df-q').addEventListener('input', () => defsDialog());
+$('#lesson').addEventListener('scroll', () => { $('#defpop').hidden = true; }, { passive: true });
+
 // ---------------------------------------------------------------- dialogs
 function codebook() {
   const got = new Set(ALL.filter((l) => profile.lessons[l.id]?.done).flatMap((l) => l.code ?? []));
@@ -331,6 +405,7 @@ for (const b of document.querySelectorAll('[data-theme-toggle]')) b.addEventList
   if (lab) refresh();
 });
 $('#edition').textContent = EDITION;
+defsCount();
 $('#b-home').addEventListener('click', (e) => { e.preventDefault(); $('#app').hidden = true; $('#title').hidden = false; title(); });
 window.addEventListener('resize', () => { if (lab) instruments(); });
 title();

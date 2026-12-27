@@ -8,6 +8,7 @@ import { register as lessonTests } from './lessons.test.js';
 import * as Save from '../engine/save.js';
 import { Lab } from '../engine/lab.js';
 import { TIER1 } from '../content/tier1.js';
+import { GLOSSARY, GLOSSARY_BY_ID } from '../content/glossary.js';
 
 const tests = [];
 let group = 'Solver';
@@ -228,6 +229,13 @@ T('a fresh profile validates and round-trips through storage', () => {
   Save.save(p, st); const { profile, broken } = Save.load(st);
   ok(!broken, 'loads'); ok(profile.lessons['1.1'].done, 'progress kept');
 });
+T('definitions met are saved, and a bad definitions list is refused', () => {
+  const st = memStore(), p = Save.fresh('2026-12-26T00:00:00.000Z');
+  p.terms = { ohm: '1.1', milli: '1.1' };
+  Save.save(p, st); ok(Save.load(st).profile.terms.milli === '1.1', 'kept');
+  let threw = false; try { Save.validate({ ...p, terms: { 'Bad Key!': '1.1' } }); } catch { threw = true; }
+  ok(threw, 'bad key refused');
+});
 T('every recorded fixture (v1) still loads', async () => {
   for (const f of ['profile-v1.json']) {
     const raw = await (await fetch(new URL('./fixtures/' + f, import.meta.url), { cache: 'no-store' })).text();
@@ -258,8 +266,8 @@ T('a profile from a newer version is refused, not mangled', () => {
 });
 
 group = 'Lab flow';
-// Lesson 1.1, step 2: predict closed, measure closed, predict open, measure open, predict across the switch, measure it.
-const step11 = () => new Lab(TIER1.find((l) => l.id === '1.1').steps[1]);
+// Lesson 1.1, “Voltage is between two points”: predict closed, measure closed, predict open, measure open, predict across the switch, measure it.
+const step11 = () => new Lab(TIER1.find((l) => l.id === '1.1').steps.find((st) => st.title === 'Voltage is between two points'));
 T('opening the switch while answering the prediction counts for the next task', () => {
   const L = step11();
   L.probe('red', 'LP.a'); L.probe('black', 'LP.b'); L.toggle('S');
@@ -278,6 +286,20 @@ T('a task still needs its action when the circuit isn’t set up yet', () => {
   L.toggle('S'); ok(L.task === 2, 'closed and measured');
   L.answerValue(0); ok(L.task === 3, 'switch is closed: must open it');
   L.toggle('S'); ok(L.task === 4, 'opened once is enough');
+});
+
+group = 'Definitions';
+T('every definition has a unique id, a pattern that matches its own name, and real see-also links', () => {
+  ok(Object.keys(GLOSSARY_BY_ID).length === GLOSSARY.length, 'duplicate id');
+  for (const gl of GLOSSARY) {
+    ok(gl.def.length > 20, gl.id + ' has no real definition');
+    for (const k of gl.see ?? []) ok(GLOSSARY_BY_ID[k], `${gl.id} sees missing ${k}`);
+    ok(!gl.re.global, gl.id + ' pattern must not be global');
+  }
+});
+T('the symbols a beginner trips on are all defined', () => {
+  const text = 'Ω µA 5 mA kΩ MΩ ρ θ Φ π √2 I² 120∠0° V⎓ V~ AWG RMS Hz';
+  for (const id of ['ohm', 'micro', 'milli', 'kilo', 'mega', 'resistivity', 'theta', 'flux', 'pi', 'sqrt', 'squared', 'angle-notation', 'vdc', 'vac', 'awg', 'rms', 'hertz']) ok(GLOSSARY_BY_ID[id].re.test(text), id + ' does not match');
 });
 
 export const extraSuites = [];

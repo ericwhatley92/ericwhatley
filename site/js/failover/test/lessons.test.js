@@ -17,9 +17,11 @@ const GOOD3 = [['C1.B.blk', 'C2.A.wht'], ['C2.A.blk', 'LH.hot'], ['C1.B.wht', 'L
 
 const P = (r, b) => ({ probe: [r, b] });
 const SCRIPTS = {
-  '1.1#0': [{ toggle: 'S' }],
-  '1.1#1': [{ mode: 'VDC' }, { toggle: 'S' }, P('LP.a', 'LP.b'), { toggle: 'S' }, P('S.a', 'S.b')],
-  '1.1#2': [{ toggle: 'S' }, { mode: 'A' }, { rm: ['S.b', 'LP.a'] }, P('S.b', 'LP.a'), { link: ['S.b', 'LP.a'] }, { rm: ['LP.b', 'B.-'] }, P('LP.b', 'B.-')],
+  '1.1#0': [],
+  '1.1#1': [],
+  '1.1#2': [{ toggle: 'S' }],
+  '1.1#3': [{ mode: 'VDC' }, { toggle: 'S' }, P('LP.a', 'LP.b'), { toggle: 'S' }, P('S.a', 'S.b')],
+  '1.1#4': [{ toggle: 'S' }, { mode: 'A' }, { rm: ['S.b', 'LP.a'] }, P('S.b', 'LP.a'), { link: ['S.b', 'LP.a'] }, { rm: ['LP.b', 'B.-'] }, P('LP.b', 'B.-')],
   '1.2#0': [{ mode: 'VDC' }, P('R2.a', 'R2.b'), { set: [['R1', 'R2'], 'r', 1000] }],
   '1.2#1': [{ toggle: 'S' }, { mode: 'OHM' }, P('R.a', 'R.b'), P('LP.a', 'LP.b')],
   '1.2#2': [P('B.+', 'B.-'), { fuse: true }],

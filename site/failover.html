@@ -47,6 +47,7 @@
     <span class="rank" id="rank"></span>
     <span class="hours small muted" id="hours"></span>
     <span class="grow"></span>
+    <button class="btn btn-sm" id="b-defs" type="button">📖 Definitions</button>
     <button class="btn btn-sm" id="b-codebook" type="button">📘 Code book</button>
     <button class="btn btn-sm" type="button" data-open-saves>💾 Saves</button>
     <button class="btn btn-sm" type="button" data-open-about>ⓘ About</button>
@@ -96,6 +97,14 @@
   <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
 </dialog>
 
+<dialog id="defs" aria-labelledby="df-h">
+  <h2 id="df-h">📖 Definitions</h2>
+  <p class="small muted" id="df-count"></p>
+  <input type="search" id="df-q" class="dfq" placeholder="Search your definitions" aria-label="Search your definitions">
+  <dl class="defs" id="df-list"></dl>
+  <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+
 <dialog id="saves" aria-labelledby="sv-h">
   <h2 id="sv-h">💾 Saves</h2>
   <p>Progress saves automatically in this browser. Export a file to keep it anywhere or move it to another browser.</p>
@@ -109,5 +118,6 @@
   <p class="small" id="sv-msg" role="status"></p>
   <div class="row"><button class="btn" type="button" data-close>Close</button></div>
 </dialog>
+<div class="defpop" id="defpop" role="dialog" aria-label="Definition" hidden></div>
 </body>
 </html>

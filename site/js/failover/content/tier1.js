@@ -13,8 +13,58 @@ export const TIER1 = [
     id: '1.1', title: 'Charge, current and voltage', hours: { class: 3, ojt: 1 },
     steps: [
       {
+        title: 'What electricity is made of',
+        body: `<p>Everything around you is made of <b>atoms</b>, far too small to see. Each atom has a center (the nucleus) holding <b>protons</b>, which carry a positive electric <b>charge</b>, and around it <b>electrons</b>, which carry a negative charge. Opposite charges pull on each other and like charges push apart. That push and pull is what electricity is.</p>
+<p>In a metal like copper, each atom holds its outermost electron so loosely that it drifts from atom to atom. Those <b>free electrons</b> are why metals are <b>conductors</b>: push on them and they all move along together. In rubber, plastic and glass the electrons are held tightly and won’t move: those are <b>insulators</b>. A wire is a copper conductor inside a plastic insulator, so the current stays in the copper and off your hands.</p>
+<p>Electricians describe what’s going on with three quantities. A garden hose is a fair picture of them, as long as you don’t push the comparison too far:</p>
+<table class="units"><tr><th>Quantity</th><th>In the hose</th><th>Letter in formulas</th><th>Unit</th><th>Symbol</th></tr>
+<tr><td><b>Voltage</b>: the push</td><td>water pressure</td><td>V</td><td>volt</td><td>V</td></tr>
+<tr><td><b>Current</b>: how much charge flows</td><td>gallons per second</td><td>I</td><td>ampere (amp)</td><td>A</td></tr>
+<tr><td><b>Resistance</b>: how hard it is to flow</td><td>a narrow or kinked hose</td><td>R</td><td>ohm</td><td>Ω</td></tr></table>
+<p>Ω is the Greek capital letter <b>omega</b>. It stands for ohms because a letter O would look like a zero. In “I = 2 A”, the letter before the = says <i>which</i> quantity (current), and the symbol after the number says <i>which unit</i> (amps): “the current is two amps”.</p>
+<p>More push gives more flow; more resistance gives less. Lesson 1.3 turns that into an exact rule. Any word with a dotted underline is defined: click it, and it’s saved in 📖 Definitions at the top.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'choice', text: 'Which of these is a good conductor?', options: ['Copper', 'Rubber', 'Glass'], correct: 0,
+            why: { 1: 'Rubber holds its electrons tightly. That’s why tool handles and gloves are made of it.', 2: 'Glass holds its electrons tightly: it’s an insulator. Old power lines hung from glass insulators.' },
+            explain: 'Copper’s free electrons make it one of the best conductors there is, which is why nearly all building wire is copper.' },
+          { type: 'choice', text: 'What does the symbol Ω mean?', options: ['Ohms, the unit of resistance', 'Zero', 'Watts'], correct: 0,
+            why: { 1: 'It looks a little like an O, which is exactly why it isn’t one. It’s the Greek letter omega.', 2: 'Watts are written W. You’ll meet them in lesson 1.4.' } },
+          { type: 'choice', text: 'In the hose picture, what is voltage like?', options: ['The water pressure', 'How much water flows each second', 'How narrow the hose is'], correct: 0,
+            why: { 1: 'That’s current: the amount flowing.', 2: 'That’s resistance: what holds the flow back.' },
+            explain: 'Voltage is the push. Current is what flows because of it. Resistance is what holds it back.' },
+        ],
+      },
+      {
+        title: 'The math you need: units and prefixes',
+        body: `<p>Electrical values run from millionths to millions, so units get a <b>prefix</b> in front that multiplies them. Four come up all the time:</p>
+<table class="units"><tr><th>Prefix</th><th>Symbol</th><th>Means</th><th>Example</th></tr>
+<tr><td>mega</td><td>M</td><td>× 1,000,000</td><td>10 MΩ = 10,000,000 Ω</td></tr>
+<tr><td>kilo</td><td>k</td><td>× 1,000</td><td>2.2 kΩ = 2,200 Ω</td></tr>
+<tr><td>milli</td><td>m</td><td>÷ 1,000</td><td>250 mA = 0.25 A</td></tr>
+<tr><td>micro</td><td>µ</td><td>÷ 1,000,000</td><td>47 µA = 0.000047 A</td></tr></table>
+<p>Capitals matter: a capital <b>M</b> is mega and a small <b>m</b> is milli, a billion times smaller. µ is the Greek letter mu, read “micro”. Say them as one word with the unit: mA is “milliamps”, kΩ is “kilohms”.</p>
+<p><b>How to convert.</b> Dividing by 1,000 moves the decimal point three places to the left. Multiplying by 1,000 moves it three places to the right. Add zeros when you run out of digits. (A whole number like 250 has its decimal point at the end: 250.)</p>
+<ul class="steps-list"><li><b>250 mA to amps:</b> milli means ÷ 1,000, so move the point 3 left: 250. → 25.0 → 2.50 → 0.250. That’s <b>0.25 A</b>.</li>
+<li><b>5 mA to amps:</b> 5. → 0.5 → 0.05 → 0.005. That’s <b>0.005 A</b>.</li>
+<li><b>0.5 A to milliamps:</b> going the other way, × 1,000: move the point 3 right: 0.5 → 5 → 50 → 500. That’s <b>500 mA</b>.</li>
+<li><b>4.7 kΩ to ohms:</b> kilo means × 1,000: 4.7 → 47 → 470 → 4,700. That’s <b>4,700 Ω</b>.</li></ul>
+<p>A check that catches most mistakes: changing to a <i>smaller</i> unit (A → mA), the number gets <i>bigger</i>, because it takes more small units to make the same amount. Changing to a <i>bigger</i> unit (mA → A), the number gets smaller. And when an answer box asks for a unit, type a plain number in exactly that unit.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'predict', text: 'How many amps is 250 mA?', unit: 'A', answer: 0.25, tol: 0.001, hint: 'milli means ÷ 1,000: move the decimal point three places left.' },
+          { type: 'predict', text: 'How many amps is 5 mA?', unit: 'A', answer: 0.005, tol: 0.001, hint: 'Write it as 5. and move the point three places left, adding zeros: 0.5, 0.05, …' },
+          { type: 'predict', text: 'How many milliamps is 0.5 A?', unit: 'mA', answer: 500, tol: 0.001, hint: 'Going to the smaller unit, the number gets bigger: × 1,000, so move the point three places right.' },
+          { type: 'predict', text: 'How many ohms is 4.7 kΩ?', unit: 'Ω', answer: 4700, tol: 0.001, hint: 'kilo means × 1,000.' },
+          { type: 'predict', text: 'How many ohms is 10 MΩ?', unit: 'Ω', answer: 1e7, tol: 0.001, hint: 'mega means × 1,000,000: six places right. Type it without commas: 10000000.' },
+          { type: 'choice', text: 'Which is the bigger current: 0.03 A or 25 mA?', options: ['0.03 A', '25 mA', 'They’re equal'], correct: 0,
+            why: { 1: 'Put them in the same unit first: 0.03 A is 30 mA.', 2: 'Put them in the same unit first: 0.03 A × 1,000 = 30 mA.' },
+            explain: '0.03 A = 30 mA, which is more than 25 mA. Always convert to the same unit before comparing.' },
+        ],
+      },
+      {
         title: 'A circuit is a loop',
-        body: `<p>Everything electrical is charge moving, or wanting to move. A battery uses chemistry to push electrons out of its negative terminal and pull them into its positive one. Connect the two through a lamp and charge flows around the loop: that flow is <b>current</b>, measured in amperes (A). One ampere is one coulomb of charge (about 6.24 × 10¹⁸ electrons) passing a point each second.</p>
+        body: `<p>A battery uses chemistry to push electrons out of its negative <b>terminal</b> (marked −) and pull them into its positive one (+). A terminal is just a metal connection point. Connect the two terminals through a lamp and charge flows around the loop: that flow is <b>current</b>, measured in amperes (A). One ampere is one coulomb of charge (about 6,240,000,000,000,000,000 electrons) passing a point each second.</p>
 <p>The push is <b>voltage</b>, measured in volts (V): the energy each coulomb gains going through the battery and gives up going through the lamp. One volt is one joule per coulomb.</p>
 <p>Break the loop anywhere and the flow stops everywhere. That’s all a switch does.</p>`,
         board: series(), toggles: ['S'],
@@ -25,8 +75,13 @@ export const TIER1 = [
       },
       {
         title: 'Voltage is between two points',
-        body: `<p>Voltage is always a <b>difference between two points</b>. That’s why a voltmeter has two probes, and why you measure <b>across</b> a part: one probe on each side of it.</p>
-<p>Pick the red probe from the meter panel, click a terminal, then do the same with the black probe. The meter reads the voltage of red relative to black.</p>`,
+        body: `<p>Voltage is always a <b>difference between two points</b>, like the difference in height between two stairs. A single point has no voltage on its own. So to measure it you touch two points at once, one on each side of a part: that’s measuring <b>across</b> it.</p>
+<p>The tool is a <b>multimeter</b>, usually just called a meter. It has a display, a dial to choose what to measure, and two insulated wires called <b>test leads</b>, one red and one black. Each lead ends in a metal point, the <b>probe</b>, that you press against the circuit. The meter shows the voltage at the red probe compared with the black one.</p>
+<p>The meter panel is set to <b>V⎓</b>: DC volts. (The ⎓ sign means DC, the steady, one-direction kind a battery makes.) To touch the probes to the circuit here:</p>
+<ol class="steps-list"><li>Click <b>🔴 Red probe</b> in the toolbar above the board.</li>
+<li>Click one of the round dots on the board. The dots are the parts’ terminals. The red probe now touches that one.</li>
+<li>The tool switches to <b>⚫ Black probe</b> by itself. Click a second dot.</li></ol>
+<p>To move a probe, click its button again and pick a different dot. <b>Lift probes</b>, on the meter, takes both off.</p>`,
         board: series(), toggles: ['S'], meter: ['VDC'],
         tasks: [
           { type: 'predict', text: 'With the switch closed, what voltage do you expect across the lamp?', unit: 'V', answer: 12, tol: 0.03,
@@ -45,10 +100,17 @@ export const TIER1 = [
       },
       {
         title: 'Current is the same all the way around',
-        body: `<p>Current is measured <b>through</b> a part, so the meter has to become part of the loop. Choose <b>Wire</b> in the toolbar and click a wire to lift it, which opens a gap. Then switch the meter to <b>A</b> and bridge the gap with the probes. In amps mode the meter is a tiny resistance (about 0.1 Ω here), so the current flows through it.</p>`,
+        body: `<p>Voltage was easy to measure: you touched two points and nothing about the circuit changed. Current is different. It’s the amount of charge flowing <b>through</b> the wire, and the only way to count it is to make all of it flow through the meter. Think of a water meter: a plumber cuts the pipe and puts the meter in the gap, so every drop passes through it.</p>
+<p>You do the same with a wire:</p>
+<ol class="steps-list"><li>With <b>✋ Operate</b> chosen, click the switch to close it, so the lamp is lit.</li>
+<li>Click <b>〰 Wire</b> in the toolbar, then click one of the wires on the board. It’s removed, which leaves a gap. The loop is broken, so the lamp goes out.</li>
+<li>On the meter, click <b>A</b> (amps).</li>
+<li>Put the red probe on a dot on one side of the gap and the black probe on a dot on the other side. Now the meter fills the gap: current comes out of one wire end, goes through the meter, and into the other. The lamp lights again and the meter shows the current.</li></ol>
+<p>Why the meter doesn’t change the current: in amps mode its inside is almost a plain piece of wire, about 0.1 Ω (a tenth of an ohm). So the circuit behaves almost exactly as if the wire were still there.</p>
+<p>That also makes amps mode dangerous to misuse: a meter that’s nearly a plain wire, placed across a battery, is a short circuit. Lesson 1.2 shows what happens.</p>`,
         board: series(true), toggles: ['S'], meter: ['VDC', 'A'],
         tasks: [
-          { type: 'predict', text: 'The lamp is rated 12 V, 6 W, so its hot resistance is 24 Ω. What current flows?', unit: 'A', answer: 0.5, tol: 0.03,
+          { type: 'predict', text: 'The lamp’s resistance while it’s lit is 24 Ω, and the battery is 12 V. Divide the volts by the ohms: what current flows, in amps?', unit: 'A', answer: 0.5, tol: 0.03,
             explain: 'I = V / R = 12 V / 24 Ω = 0.5 A. (The 24 Ω comes from P = V²/R, which lesson 1.4 covers.)' },
           { type: 'check', text: 'Close the switch, lift one wire, and measure the current in the gap.', test: (L) => anyNear(L, 'A', 0.5, 0.03, (e) => e.state.S),
             hint: 'Wire tool: click a wire to remove it. Then red probe on one side of the gap, black on the other.' },
@@ -68,7 +130,8 @@ export const TIER1 = [
       {
         title: 'A voltmeter is part of the circuit',
         body: `<p>A digital voltmeter isn’t a perfect observer: it connects a resistance between its probes, usually <b>10 MΩ</b>. Across a low-resistance part that’s like nothing at all. Across a high-resistance part it steals some current and reads low.</p>
-<p>These two resistors are equal, so the midpoint should be at half of 12 V. Use the control under the board to swap the resistor values.</p>`,
+<p>The meter’s 10 MΩ sits <b>in parallel</b> with whatever you measure: connected side by side with it, across the same two points, so some current goes through each. (Lesson 1.5 covers parallel properly.)</p>
+<p>These two resistors are equal, so the point between them should be at half of 12 V. Use the control under the board to swap the resistor values.</p>`,
         board: { parts: [bat('B', 100, 100), res('R1', 300, 60, 1e6, 90), res('R2', 300, 160, 1e6, 90)], links: [W('B.+', 'R1.a'), W('R1.b', 'R2.a'), W('B.-', 'R2.b')] },
         meter: ['VDC', 'LOZ'],
         controls: [{ parts: ['R1', 'R2'], param: 'r', label: 'Both resistors', options: [[1e6, '1 MΩ each'], [1000, '1 kΩ each']] }],
@@ -77,14 +140,14 @@ export const TIER1 = [
           { type: 'check', text: 'With 1 MΩ resistors, measure across R2 in V⎓ mode.', test: (L) => measured(L, 'VDC', 'R2.a', 'R2.b', (e) => e.state && Math.abs(Math.abs(e.value) - 5.714) < 0.02) },
           { type: 'choice', text: 'Why does it read about 5.71 V instead of 6 V?', options: ['The battery is weak', 'The meter’s 10 MΩ sits in parallel with R2, so the bottom half is really 0.91 MΩ', 'The resistors are out of tolerance'], correct: 1,
             why: { 0: 'The battery measures 12 V. Something about this measurement is pulling the midpoint down.', 2: 'They’re exactly 1 MΩ here. Look at what the meter adds.' },
-            explain: '1 MΩ ∥ 10 MΩ = 0.909 MΩ, and 12 V × 0.909 / 1.909 = 5.71 V. Rule of thumb: a meter’s impedance should be at least 100× the impedance of what it’s across for a reading within about 1%.' },
+            explain: '1 MΩ ∥ 10 MΩ (∥ means “in parallel with”) works out to 0.909 MΩ, and 12 V × 0.909 / 1.909 = 5.71 V. Rule of thumb: a meter’s resistance should be at least 100 times the resistance of what it’s across for a reading within about 1%.' },
           { type: 'check', text: 'Switch both resistors to 1 kΩ and measure R2 again.', test: (L) => measured(L, 'VDC', 'R2.a', 'R2.b', (e) => L.part('R2').r === 1000 && nearly(e.value, 6, 0.002)),
             explain: 'Now the meter is 10,000× the resistor and the reading is 6.00 V. Try LoZ mode too: a low-impedance (≈3 kΩ) input. On the 1 MΩ divider it collapses the reading to almost nothing. Electricians use LoZ on purpose, to drain the “ghost voltage” a long unused conductor picks up from its neighbors, so it can’t fool you into thinking the conductor is live.' },
         ],
       },
       {
         title: 'Ohms only on a dead circuit',
-        body: `<p>An ohmmeter measures resistance by pushing its own small current (here 1 mA) through the part and reading the voltage that results: <code>R = V / I</code>. Any other voltage in the circuit corrupts that, so <b>resistance is only measured on a de-energized circuit</b>. On mains voltage, a meter in ohms mode can be damaged, or worse.</p>`,
+        body: `<p>An ohmmeter measures resistance by pushing its own small current (here 1 mA) through the part and reading the voltage that results: <code>R = V / I</code>. Any other voltage in the circuit spoils that, so <b>resistance is only measured on a de-energized circuit</b>: one disconnected from every power source. On a building’s mains voltage, a meter in ohms mode can be damaged, or worse.</p>`,
         board: { parts: [bat('B', 100, 100), sw('S', 180, 60, true), res('R', 360, 100, 100, 90, '100 Ω'), lamp('LP', 460, 240, 60, 120, 0, '60 W 120 V lamp, out of its socket')], links: [W('B.+', 'S.a'), W('S.b', 'R.a'), W('B.-', 'R.b')] },
         toggles: ['S'], meter: ['VDC', 'OHM'],
         tasks: [
@@ -98,7 +161,7 @@ export const TIER1 = [
       },
       {
         title: 'The mistake everyone makes once',
-        body: `<p>In amps mode the meter is a near short (0.1 Ω). Put it <b>across</b> a source instead of in series and the only limit on the current is the source’s own internal resistance. Do it here, on purpose, so you never do it for real.</p>`,
+        body: `<p>In amps mode the meter is nearly a plain wire (0.1 Ω). Put it <b>across</b> a source, instead of in the loop, and you’ve made a <b>short circuit</b>: a path with almost no resistance. The only things limiting the current are the meter’s 0.1 Ω and the small resistance inside the battery itself. Do it here, on purpose, so you never do it for real.</p>`,
         board: { parts: [bat('B', 260, 100, 12, 0.02, '12 V sealed lead-acid')], links: [] },
         meter: ['VDC', 'A'], meterStart: { mode: 'A' }, expectFuse: true,
         tasks: [
@@ -140,8 +203,9 @@ export const TIER1 = [
       },
       {
         title: 'Wire has resistance',
-        body: `<p>A conductor’s resistance is <code>R = ρ L / A</code>: proportional to length, inversely proportional to cross-sectional area, times the material’s resistivity ρ (copper: 1.72 × 10⁻⁸ Ω·m at 20 °C). American Wire Gauge runs backwards: a smaller number is a thicker wire, and every 3 gauges halves the resistance (the area doubles).</p>
-<p>Electricians use NEC Chapter 9, Table 8, which lists the DC resistance per 1,000 ft at 75 °C. For example 14 AWG solid copper is 3.07 Ω per 1,000 ft.</p>`,
+        body: `<p>A conductor’s resistance is <code>R = ρ L / A</code>. In words: twice as long, twice the resistance; twice as thick (twice the area of its cut end), half the resistance. ρ is the Greek letter rho, the material’s resistivity: how much the material itself resists. Copper’s is tiny, 0.0000000172 Ω·m (ohm-meters), written 1.72 × 10⁻⁸.</p>
+<p>Wire sizes use American Wire Gauge (AWG), and it runs backwards: a smaller number is a thicker wire. Every 3 gauges smaller, the area doubles and the resistance halves.</p>
+<p>Electricians don’t calculate this: they look it up. The National Electrical Code (NEC) is the rulebook for wiring, and its Chapter 9, Table 8 lists the DC resistance per 1,000 ft at 75 °C. For example 14 AWG solid copper is 3.07 Ω per 1,000 ft.</p>`,
         board: { parts: [{ id: 'WR', kind: 'run', x: 240, y: 140, gauge: '14', len: 100 }], links: [] },
         meter: ['OHM'],
         controls: [
@@ -167,7 +231,7 @@ export const TIER1 = [
     steps: [
       {
         title: 'Power is volts times amps',
-        body: `<p>Power is the rate energy is delivered, in watts (one joule per second): <code>P = V × I</code>. Substitute Ohm’s law and you get the two other forms you’ll use daily: <code>P = I² R</code> and <code>P = V² / R</code>.</p>
+        body: `<p>Power is the rate energy is delivered, in watts (one joule per second): <code>P = V × I</code>. Swap in Ohm’s law (V = I × R) and you get two more forms you’ll use daily: <code>P = I² R</code> and <code>P = V² / R</code>. The little ² means “squared”: a number times itself, so I² is I × I.</p>
 <p>A lamp’s rating means “this many watts <i>at this voltage</i>”. From the rating you can find its resistance: <code>R = V² / P</code>.</p>
 <p class="muted small">This bench uses a 120 V DC supply so the arithmetic stays simple. For resistive loads on AC, using RMS values (lesson 1.7) gives the same answers.</p>`,
         board: { removable: true, parts: [bat('B', 100, 100, 120, 0.05, '120 V DC supply'), lamp('LP', 320, 100, 100)], links: [W('B.+', 'LP.a'), W('B.-', 'LP.b')] },
@@ -215,7 +279,7 @@ export const TIER1 = [
     steps: [
       {
         title: 'Series',
-        body: `<p>In series, parts share one current and the voltages add. Resistances add: <code>R = R₁ + R₂ + R₃</code>. The voltage divides in proportion to resistance: <code>V₃ = V × R₃ / R_total</code>.</p>`,
+        body: `<p>Parts in <b>series</b> are connected one after another in a single path, so the same current flows through every one of them, and their voltages add up to the source’s. Resistances simply add: <code>R = R₁ + R₂ + R₃</code>. (The small numbers just label them: R₁ is resistor 1.) The voltage divides in proportion to resistance: <code>V₃ = V × R₃ / R_total</code>.</p>`,
         board: { parts: [bat('B', 100, 100), res('R1', 160, 60, 100, 0, '100 Ω'), res('R2', 300, 60, 220, 0, '220 Ω'), res('R3', 440, 100, 330, 90, '330 Ω')], links: [W('B.+', 'R1.a'), W('R1.b', 'R2.a'), W('R2.b', 'R3.a'), W('B.-', 'R3.b')] },
         meter: ['VDC'],
         tasks: [
@@ -227,7 +291,8 @@ export const TIER1 = [
       },
       {
         title: 'Parallel',
-        body: `<p>In parallel, every branch has the same voltage across it and the currents add. Conductances add: <code>1/R = 1/R₁ + 1/R₂ + 1/R₃</code>, so the total is always less than the smallest branch.</p>`,
+        body: `<p>Parts in <b>parallel</b> are connected side by side, across the same two points. Each path is a branch. Every branch gets the same voltage, and the battery’s current splits between them, so the branch currents add up to the total.</p>
+<p>For resistance, flip each value over (1 divided by it), add those, then flip the answer back: <code>1/R = 1/R₁ + 1/R₂ + 1/R₃</code>. Adding a branch gives the current another way through, so the total resistance is always less than the smallest branch.</p>`,
         board: {
           removable: true,
           parts: [bat('B', 100, 120), jn('T1', 220, 60), jn('T2', 340, 60), jn('T3', 460, 60), res('R1', 220, 120, 100, 90, '100 Ω'), res('R2', 340, 120, 220, 90, '220 Ω'), res('R3', 460, 120, 330, 90, '330 Ω'), jn('U1', 220, 260), jn('U2', 340, 260), jn('U3', 460, 260)],
@@ -265,10 +330,11 @@ export const TIER1 = [
       {
         title: 'Two sources, one network',
         body: `<p>Series and parallel rules can’t solve every circuit. Kirchhoff’s two laws can:</p>
+<p>A <b>node</b> is any point where two or more parts connect. Everything joined by plain wire counts as one node.</p>
 <ul><li><b>Current law (KCL):</b> the currents into any node add up to the currents out. Charge doesn’t pile up.</li>
 <li><b>Voltage law (KVL):</b> the voltages around any closed loop add up to zero. Energy is conserved.</li></ul>
 <p>Write KCL at node X with each current in terms of the unknown V<sub>X</sub>:<br><code>(12 − Vx)/100 + (6 − Vx)/220 = Vx/330</code></p>
-<p>That’s nodal analysis, and it’s exactly what this game’s solver does for every circuit, with a matrix instead of a pencil.</p>`,
+<p>Each term is one resistor’s current, from Ohm’s law: the voltage across it divided by its resistance. Solve for V<sub>X</sub> like any equation. That’s nodal analysis, and it’s exactly what this game’s simulator does for every circuit, just with a computer instead of a pencil.</p>`,
         board: {
           removable: true, h: 300,
           parts: [bat('B1', 100, 140, 12, 0.02, '12 V'), res('R1', 180, 80, 100, 0, '100 Ω'), jn('X', 340, 80, 'X'), res('R2', 420, 80, 220, 0, '220 Ω'), bat('B2', 580, 140, 6, 0.02, '6 V'), res('R3', 340, 140, 330, 90, '330 Ω'), jn('Y', 340, 260, 'Y')],
@@ -293,8 +359,9 @@ export const TIER1 = [
     steps: [
       {
         title: 'The outlet is a sine wave',
-        body: `<p>Utility power is <b>alternating current</b>: the voltage follows a sine wave, reversing 60 times a second in North America (50 in most of the world). AC won because transformers (lesson 1.9) can step it up for transmission and back down for use.</p>
-<p>“120 V” is the <b>RMS</b> (root-mean-square) value: the DC voltage that would heat a resistor equally. For a sine, the peak is √2 times the RMS: <code>V_peak = √2 × V_RMS</code>. Meters read RMS; the scope shows the peaks.</p>`,
+        body: `<p>A battery’s voltage is steady and always pushes the same way: <b>direct current</b>, DC. Utility power is <b>alternating current</b>, AC: the voltage rises, falls, reverses and comes back, following a smooth curve called a <b>sine wave</b>. One full round trip is a <b>cycle</b>, and there are 60 cycles every second in North America (50 in most of the world). Cycles per second are called <b>hertz</b> (Hz), so that’s 60 Hz. AC won because transformers (lesson 1.9) can step it up for transmission and back down for use.</p>
+<p>“120 V” is the <b>RMS</b> (root-mean-square) value: the DC voltage that would heat a resistor equally. For a sine, the peak (the highest point) is √2 times the RMS. √2 means the square root of 2, the number that times itself makes 2: about 1.414. <code>V_peak = √2 × V_RMS</code>.</p>
+<p>Meters read RMS. The <b>oscilloscope</b> (scope) panel draws the voltage as a line over time, so you can see the wave and its peaks.</p>`,
         board: { parts: [ac('V', 100, 100, 120, 0.05, '120 V 60 Hz'), res('R', 300, 100, 240, 90, '240 Ω load')], links: [W('V.L', 'R.a'), W('V.N', 'R.b')], omega: W60 },
         meter: ['VAC', 'VDC'], instruments: ['scope'], scope: { current: 'R' },
         tasks: [
@@ -308,7 +375,8 @@ export const TIER1 = [
       },
       {
         title: 'Phase: when current doesn’t line up with voltage',
-        body: `<p>In a resistor, current rises and falls exactly with voltage. Inductors and capacitors store energy and give it back each cycle, so their current is shifted by a quarter cycle (90°).</p>
+        body: `<p>Two new parts. An <b>inductor</b> is a coil of wire: current through it builds a magnetic field, which stores energy and resists any change in the current. A <b>capacitor</b> is two metal plates with a thin insulator between them: charge builds up on the plates, which stores energy and resists any change in the voltage.</p>
+<p>In a resistor, current rises and falls exactly in step with the voltage. Inductors and capacitors store energy and hand it back every cycle, so their current is shifted by a quarter of a cycle. Timing within a cycle is measured in degrees, like a turn of a circle: a full cycle is 360°, so a quarter is 90°. That timing is called <b>phase</b>.</p>
 <p>A <b>phasor</b> is an arrow whose length is the RMS value and whose angle is the phase. The game’s solver works entirely in phasors: that’s how it handles AC exactly.</p>`,
         board: { parts: [ac('V', 100, 100, 120, 0.05), { id: 'Z', kind: 'zload', x: 300, y: 100, rot: 90, which: 'R', ohms: 120, label: 'load' }], links: [W('V.L', 'Z.a'), W('V.N', 'Z.b')], omega: W60 },
         meter: ['VAC'], instruments: ['scope', 'phasor', 'power'], scope: { current: 'Z' }, phasor: { source: 'V' }, power: ['Z'], stateParams: ['which'],
@@ -318,7 +386,7 @@ export const TIER1 = [
           { type: 'choice', text: 'In the inductor, the current…', options: ['leads the voltage by 90°', 'lags the voltage by 90°', 'is in phase with it'], correct: 1 },
           { type: 'check', text: 'Now choose the capacitor.', test: (L) => L.part('Z').which === 'C' },
           { type: 'choice', text: 'In the capacitor, the current…', options: ['leads the voltage by 90°', 'lags the voltage by 90°', 'is in phase with it'], correct: 0,
-            explain: 'The mnemonic is “ELI the ICE man”: in an inductor (L), voltage E comes before current I; in a capacitor (C), I comes before E. Inductive reactance is X_L = 2πfL; capacitive reactance is X_C = 1/(2πfC).' },
+            explain: 'The memory trick is “ELI the ICE man”: in an inductor (L), voltage (E) comes before current (I); in a capacitor (C), I comes before E. How strongly each one opposes AC is its reactance, in ohms: X_L = 2πfL for an inductor and X_C = 1/(2πfC) for a capacitor, where π ≈ 3.1416, f is the frequency in Hz, L is in henries and C in farads.' },
           { type: 'choice', text: 'Look at the power panel. How much real power does the inductor or capacitor use?', options: ['120 W, like the resistor', 'Essentially zero: it stores energy and returns it every half cycle', '60 W'], correct: 1,
             explain: 'Real power (watts) is zero for a pure reactance; the energy sloshes back and forth. That back-and-forth is reactive power, in volt-amperes reactive (var). The current is real, though: the wires still carry 1 A and still heat up.' },
         ],
@@ -331,7 +399,9 @@ export const TIER1 = [
     steps: [
       {
         title: 'Impedance',
-        body: `<p><b>Impedance</b> Z combines resistance and reactance: <code>Z = R + jX</code>, with magnitude <code>|Z| = √(R² + X²)</code> and angle <code>θ = arctan(X/R)</code>. Ohm’s law still works with magnitudes: <code>I = V / |Z|</code>.</p>
+        body: `<p><b>Impedance</b>, written Z, is the total opposition to AC: resistance (R) and reactance (X) together, in ohms. They can’t just be added, because they’re a quarter cycle apart. Instead they combine like the two short sides of a right triangle, and the long side is the impedance:</p>
+<p><code>|Z| = √(R² + X²)</code>. The bars around Z mean “the size of”.</p>
+<p>The angle between R and |Z| is called θ (the Greek letter theta): <code>θ = arctan(X/R)</code>. arctan is a button on any scientific calculator that turns a ratio of sides back into an angle. Engineers also write impedance as <code>Z = R + jX</code>, where the j is a marker meaning “this part is at 90°”. Ohm’s law still works with the size: <code>I = V / |Z|</code>.</p>
 <p>Here a 100 Ω resistor is in series with a 0.2 H inductor at 60 Hz: <code>X_L = 2π × 60 × 0.2 = 75.4 Ω</code>.</p>`,
         board: { parts: [ac('V', 100, 100, 120, 0.05), res('R', 180, 60, 100, 0, '100 Ω'), { id: 'LX', kind: 'inductor', x: 340, y: 100, rot: 90, l: 0.2, r: 0.01, label: '0.2 H' }], links: [W('V.L', 'R.a'), W('R.b', 'LX.a'), W('V.N', 'LX.b')], omega: W60 },
         meter: ['VAC'], instruments: ['phasor', 'power'], phasor: { source: 'V', extra: [['V_R', 'R.a', 'R.b'], ['V_L', 'LX.a', 'LX.b']] }, power: ['R', 'LX'],
@@ -341,13 +411,13 @@ export const TIER1 = [
           { type: 'check', text: 'Measure the voltage across the resistor and across the inductor.', test: (L) => measuredNear(L, 'VAC', 'R.a', 'R.b', 95.8, 0.01) && measuredNear(L, 'VAC', 'LX.a', 'LX.b', 72.3, 0.01) },
           { type: 'choice', text: '95.8 V + 72.3 V = 168 V, more than the 120 V source. How?', options: ['The meter is wrong', 'They’re 90° apart, so they add as phasors: √(95.8² + 72.3²) = 120 V', 'The inductor generates voltage'], correct: 1,
             explain: 'KVL still holds, but with phasors. At every instant the two voltages add to the source; their peaks just happen at different times.' },
-          { type: 'predict', text: 'Power factor is cos θ = R/|Z|. What is it here?', unit: '', answer: 0.799, tol: 0.01, explain: '100 / 125.2 = 0.799 lagging (lagging because the current lags, which is inductive).' },
+          { type: 'predict', text: 'Power factor is R ÷ |Z| (in trigonometry, that’s cos θ). What is it here? Answer as a decimal.', unit: '', answer: 0.799, tol: 0.01, explain: '100 / 125.2 = 0.799 lagging (lagging because the current lags, which is inductive).' },
         ],
       },
       {
         title: 'Correcting a motor’s power factor',
         body: `<p>Induction motors are inductive: they need magnetizing current that does no work. This motor draws 10 A at 120 V (1,200 VA) but uses only 840 W: power factor 0.70.</p>
-<p>The three powers form a right triangle: real power P (W), reactive power Q (var), apparent power S (VA), with <code>S² = P² + Q²</code> and <code>PF = P / S</code>. A capacitor supplies reactive power locally, so the wires don’t have to carry it.</p>`,
+<p>AC has three kinds of power. <b>Real power</b> P, in watts (W), does actual work. <b>Reactive power</b> Q, in var (volt-amperes reactive), is energy sloshing back and forth into the motor’s magnetic field and out again. <b>Apparent power</b> S, in volt-amperes (VA), is simply volts × amps, what the wires have to carry. They form a right triangle: <code>S² = P² + Q²</code>, and <b>power factor</b> is <code>PF = P / S</code>. A capacitor supplies reactive power locally, so the wires don’t have to carry it.</p>`,
         board: { parts: [ac('V', 100, 100, 120, 0.01), { id: 'M', kind: 'motor', x: 300, y: 100, rot: 90, r: 8.4, l: 8.569 / W60, rw: 1.5, label: 'motor' }, { id: 'CP', kind: 'capacitor', x: 440, y: 100, rot: 90, c: 0, label: 'capacitor' }], links: [W('V.L', 'M.a'), W('M.a', 'CP.a'), W('V.N', 'M.b'), W('M.b', 'CP.b')], omega: W60 },
         meter: ['VAC'], instruments: ['power', 'phasor'], power: ['M', 'CP'], phasor: { source: 'V' }, stateParams: ['c'],
         controls: [{ parts: 'CP', param: 'c', label: 'Capacitor', options: [[0, 'none'], [50e-6, '50 µF'], [100e-6, '100 µF'], [120e-6, '120 µF'], [150e-6, '150 µF'], [200e-6, '200 µF'], [250e-6, '250 µF']] }],
@@ -368,8 +438,9 @@ export const TIER1 = [
     steps: [
       {
         title: 'The transformer',
-        body: `<p>Current makes a magnetic field. A <b>changing</b> magnetic field through a coil induces a voltage in it (Faraday’s law: <code>v = N dΦ/dt</code>). Wind two coils on one iron core and AC in the first induces AC in the second.</p>
-<p>The same flux links both windings, so the volts per turn are equal: <code>V₁/V₂ = N₁/N₂</code>. Power in equals power out (for an ideal transformer), so current goes the other way: <code>I₁/I₂ = N₂/N₁</code>.</p>`,
+        body: `<p>Current through a wire makes a <b>magnetic field</b> around it, the same kind of force a magnet has. The reverse also works: a <b>changing</b> magnetic field passing through a coil of wire creates (induces) a voltage in the coil. The faster it changes and the more turns of wire, the more voltage: <code>v = N dΦ/dt</code>, where N is the number of turns, Φ (the Greek letter phi) is the magnetic flux, the amount of field through the coil, and dΦ/dt means how fast it’s changing.</p>
+<p>A <b>transformer</b> is two coils, called windings, wrapped on one iron core. AC in the first winding (the <b>primary</b>) makes a constantly changing field, which induces AC in the second (the <b>secondary</b>).</p>
+<p>The same field passes through both windings, so each turn of wire gets the same voltage: <code>V₁/V₂ = N₁/N₂</code> (1 is the primary, 2 the secondary). Power in equals power out (for an ideal transformer), so current goes the other way: <code>I₁/I₂ = N₂/N₁</code>.</p>`,
         board: { removable: true, parts: [ac('V', 100, 100, 120, 0.02), { id: 'T', kind: 'xfmr', x: 260, y: 100, n: 10, r1: 0.5, r2: 0.005, label: 'transformer' }, res('RL', 460, 100, 12, 90, '12 Ω')], links: [W('V.L', 'T.p1'), W('V.N', 'T.p2'), W('T.s1', 'RL.a'), W('T.s2', 'RL.b')], omega: W60 },
         meter: ['VAC', 'A'], instruments: ['power'], power: ['RL'], stateParams: ['n'],
         controls: [{ parts: 'T', param: 'n', label: 'Turns ratio', options: [[10, '10 : 1 (step-down)'], [2, '2 : 1'], [1, '1 : 1 (isolation)'], [0.5, '1 : 2 (step-up)']] }],
@@ -403,7 +474,7 @@ export const TIER1 = [
           { type: 'check', text: 'Measure L1 to N and L2 to N.', test: (L) => measuredNear(L, 'VAC', 'L1.a', 'N.a', 120, 0.01) && measuredNear(L, 'VAC', 'L2.a', 'N.a', 120, 0.01) },
           { type: 'predict', text: 'What will L1 to L2 read?', unit: 'V', answer: 240, tol: 0.01 },
           { type: 'check', text: 'Measure it.', test: (L) => measuredNear(L, 'VAC', 'L1.a', 'L2.a', 240, 0.01),
-            explain: 'Measured from the center tap, the two ends are 180° apart (one end goes positive while the other goes negative), so L1 − L2 = 120∠0° − 120∠180° = 240 V. Electricians call this single-phase three-wire, or split-phase. It isn’t two-phase.' },
+            explain: 'Measured from the center tap, the two ends are 180° apart (one end goes positive while the other goes negative), so L1 − L2 = 120∠0° − 120∠180° = 240 V. (120∠0° reads “120 volts at an angle of 0°”: a size and a timing.) Electricians call this single-phase three-wire, or split-phase. It isn’t two-phase.' },
           { type: 'choice', text: 'In a commercial building, two hot conductors from a 208Y/120 V three-phase system are each 120 V to neutral but 120° apart. What does a meter read between them?', options: ['240 V', '208 V', '120 V'], correct: 1,
             explain: '|120∠0° − 120∠−120°| = 120 × √3 = 207.8 V. That’s why equipment rated 240 V runs weak on 208 V, and why tier 3 starts with three-phase.' },
         ],

@@ -6,7 +6,7 @@ export const KEY = 'failover:profile';
 export const BROKEN_KEY = 'failover:broken';
 
 export function fresh(now = new Date().toISOString()) {
-  return { format: FORMAT, version: VERSION, createdAt: now, lessons: {}, current: null, settings: {} };
+  return { format: FORMAT, version: VERSION, createdAt: now, lessons: {}, current: null, settings: {}, terms: {} };
 }
 
 // migrations[v] turns a version-v profile into version v + 1. Never edit a shipped migration.
@@ -34,6 +34,10 @@ export function validate(p) {
     if (!Number.isInteger(l.step) || l.step < 0 || l.step > 50) fail('bad step in ' + id);
     if (typeof l.done !== 'boolean') fail('bad done flag in ' + id);
     for (const k of ['wrong', 'nearMisses']) if (l[k] !== undefined && (!Number.isInteger(l[k]) || l[k] < 0)) fail(`bad ${k} in ${id}`);
+  }
+  if (p.terms !== undefined) {
+    if (!p.terms || typeof p.terms !== 'object' || Array.isArray(p.terms)) fail('bad definitions list');
+    for (const [k, l] of Object.entries(p.terms)) if (!/^[a-z0-9-]{1,40}$/.test(k) || !/^\d+\.\d+$/.test(String(l))) fail('bad definition entry ' + k);
   }
   if (p.current !== null && (typeof p.current !== 'object' || !/^\d+\.\d+$/.test(p.current.lesson ?? ''))) fail('bad current lesson');
   return p;
