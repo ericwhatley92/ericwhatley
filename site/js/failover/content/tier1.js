@@ -49,7 +49,8 @@ export const TIER1 = [
 <li><b>5 mA to amps:</b> 5. → 0.5 → 0.05 → 0.005. That’s <b>0.005 A</b>.</li>
 <li><b>0.5 A to milliamps:</b> going the other way, × 1,000: move the point 3 right: 0.5 → 5 → 50 → 500. That’s <b>500 mA</b>.</li>
 <li><b>4.7 kΩ to ohms:</b> kilo means × 1,000: 4.7 → 47 → 470 → 4,700. That’s <b>4,700 Ω</b>.</li></ul>
-<p>A check that catches most mistakes: changing to a <i>smaller</i> unit (A → mA), the number gets <i>bigger</i>, because it takes more small units to make the same amount. Changing to a <i>bigger</i> unit (mA → A), the number gets smaller. And when an answer box asks for a unit, type a plain number in exactly that unit.</p>`,
+<p>A check that catches most mistakes: changing to a <i>smaller</i> unit (A → mA), the number gets <i>bigger</i>, because it takes more small units to make the same amount. Changing to a <i>bigger</i> unit (mA → A), the number gets smaller. And when an answer box asks for a unit, type a plain number in exactly that unit.</p>
+<p>You don’t have to do it in your head: the <b>🧮 Calc · Notes</b> button in the bottom corner opens a calculator that understands prefixes (type <code>250m</code> and it knows you mean 0.25) and a notepad for scratch work.</p>`,
         board: { parts: [], links: [] },
         tasks: [
           { type: 'predict', text: 'How many amps is 250 mA?', unit: 'A', answer: 0.25, tol: 0.001, hint: 'milli means ÷ 1,000: move the decimal point three places left.' },
@@ -180,6 +181,23 @@ export const TIER1 = [
     id: '1.3', title: 'Resistance and Ohm’s law', hours: { class: 3, ojt: 1 },
     steps: [
       {
+        title: 'The math you need: rearranging a formula',
+        body: `<p>A formula is a balance: the two sides are equal. Do the same thing to both sides and they stay equal. That’s all you need to turn one formula into three.</p>
+<p>Start with <code>V = I × R</code>. To get I by itself, divide both sides by R. On the right, R ÷ R cancels, leaving <code>V ÷ R = I</code>. To get R by itself, divide both sides by I instead: <code>V ÷ I = R</code>.</p>
+<p>A memory trick: draw a triangle with V on top and I and R side by side underneath. Cover the one you want. What’s left tells you what to do: V over R means divide, I next to R means multiply.</p>
+<table class="units"><tr><th>To find</th><th>Cover it and you see</th><th>So</th></tr>
+<tr><td>Current I</td><td>V over R</td><td>I = V ÷ R</td></tr><tr><td>Resistance R</td><td>V over I</td><td>R = V ÷ I</td></tr><tr><td>Voltage V</td><td>I beside R</td><td>V = I × R</td></tr></table>
+<ul class="steps-list"><li><b>12 V across 24 Ω:</b> I = 12 ÷ 24 = <b>0.5 A</b>.</li><li><b>A lamp draws 0.25 A at 120 V:</b> R = 120 ÷ 0.25 = <b>480 Ω</b>.</li><li><b>0.02 A through 470 Ω:</b> V = 0.02 × 470 = <b>9.4 V</b>.</li></ul>
+<p>Check any answer by putting it back in: 0.5 A × 24 Ω = 12 V. ✓ Open the <b>🧮 Calc</b> button in the bottom corner any time: it has the √ and x² keys.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'choice', text: 'To find R from V = I × R, you…', options: ['divide V by I', 'multiply V by I', 'divide I by V'], correct: 0, why: { 1: 'Multiplying gives you something else entirely (that’s power, in fact: lesson 1.4).', 2: 'That’s upside down: R is V over I.' } },
+          { type: 'predict', text: 'A 9 V battery is across 18 Ω. What current flows?', unit: 'A', answer: 0.5, tol: 0.01, hint: 'I = V ÷ R.' },
+          { type: 'predict', text: 'A heater draws 2 A from 120 V. What is its resistance?', unit: 'Ω', answer: 60, tol: 0.01, hint: 'R = V ÷ I.' },
+          { type: 'predict', text: '0.02 A flows through a 470 Ω resistor. What voltage is across it?', unit: 'V', answer: 9.4, tol: 0.01, hint: 'V = I × R.' },
+        ],
+      },
+      {
         title: 'Ohm’s law',
         body: `<p>For most conductors at a steady temperature, current is proportional to voltage. The constant is resistance: <code>V = I × R</code>. Rearranged: <code>I = V / R</code> and <code>R = V / I</code>. One ohm passes one ampere with one volt across it.</p>`,
         board: { removable: true, parts: [bat('B', 100, 100), res('R', 300, 100, 470, 90)], links: [W('B.+', 'R.a'), W('B.-', 'R.b')] },
@@ -229,6 +247,20 @@ export const TIER1 = [
   {
     id: '1.4', title: 'Power and energy', hours: { class: 3, ojt: 1 },
     steps: [
+      {
+        title: 'The math you need: squares and square roots',
+        body: `<p><b>Squared</b> means a number times itself, written with a small 2: <code>3² = 3 × 3 = 9</code>, <code>12² = 144</code>. A number smaller than 1 gets <i>smaller</i> when squared: <code>0.5² = 0.25</code>.</p>
+<p>A <b>square root</b>, written √, undoes a square: it asks “what number times itself makes this?” <code>√144 = 12</code>, <code>√9 = 3</code>.</p>
+<p><b>Order matters.</b> In <code>P = I² R</code>, square I first, then multiply by R. With I = 2 A and R = 10 Ω: 2² = 4, then 4 × 10 = <b>40 W</b>. Multiplying first, (2 × 10)² = 400, is a different (wrong) answer.</p>
+<p>Same with <code>P = V² ÷ R</code>: square the voltage, then divide. 120 V across 240 Ω: 120² = 14,400, then ÷ 240 = <b>60 W</b>. Open the <b>🧮 Calc</b> button in the bottom corner any time: it has the √ and x² keys.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'predict', text: 'What is 15²?', unit: '', answer: 225, tol: 0.001, hint: '15 × 15.' },
+          { type: 'predict', text: 'What is √400?', unit: '', answer: 20, tol: 0.001, hint: 'Which number times itself makes 400?' },
+          { type: 'predict', text: 'P = I² R. A 3 A current flows through 5 Ω. How many watts?', unit: 'W', answer: 45, tol: 0.01, hint: 'Square the current first (3² = 9), then multiply by 5.' },
+          { type: 'predict', text: 'P = V² ÷ R. 120 V across 240 Ω. How many watts?', unit: 'W', answer: 60, tol: 0.01, hint: 'Square the voltage first (120² = 14,400), then divide by 240.' },
+        ],
+      },
       {
         title: 'Power is volts times amps',
         body: `<p>Power is the rate energy is delivered, in watts (one joule per second): <code>P = V × I</code>. Swap in Ohm’s law (V = I × R) and you get two more forms you’ll use daily: <code>P = I² R</code> and <code>P = V² / R</code>. The little ² means “squared”: a number times itself, so I² is I × I.</p>
@@ -290,6 +322,20 @@ export const TIER1 = [
         ],
       },
       {
+        title: 'The math you need: reciprocals',
+        body: `<p>The <b>reciprocal</b> of a number is 1 divided by it. The reciprocal of 4 is 1 ÷ 4 = 0.25. Take the reciprocal again and you’re back where you started: 1 ÷ 0.25 = 4.</p>
+<p>Parallel resistance uses reciprocals in three moves: flip each resistance, add the flipped values, then flip the total back.</p>
+<ul class="steps-list"><li><b>100 Ω and 100 Ω:</b> 1 ÷ 100 = 0.01, twice: 0.01 + 0.01 = 0.02. Flip back: 1 ÷ 0.02 = <b>50 Ω</b>.</li>
+<li><b>Two shortcuts.</b> For exactly two resistors: multiply them, then divide by their sum: <code>(R₁ × R₂) ÷ (R₁ + R₂)</code>. 60 and 30: 1,800 ÷ 90 = <b>20 Ω</b>. For equal resistors: divide one by how many there are. Three 300 Ω: <b>100 Ω</b>.</li></ul>
+<p>The same move turns frequency into time: one cycle at 60 Hz lasts 1 ÷ 60 of a second.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'predict', text: 'What is the reciprocal of 8?', unit: '', answer: 0.125, tol: 0.001, hint: '1 ÷ 8.' },
+          { type: 'predict', text: '60 Ω and 30 Ω in parallel: what’s the total?', unit: 'Ω', answer: 20, tol: 0.01, hint: 'Product over sum: (60 × 30) ÷ (60 + 30).' },
+          { type: 'predict', text: 'Three 300 Ω resistors in parallel: what’s the total?', unit: 'Ω', answer: 100, tol: 0.01, hint: 'Equal resistors: divide one by how many.' },
+        ],
+      },
+      {
         title: 'Parallel',
         body: `<p>Parts in <b>parallel</b> are connected side by side, across the same two points. Each path is a branch. Every branch gets the same voltage, and the battery’s current splits between them, so the branch currents add up to the total.</p>
 <p>For resistance, flip each value over (1 divided by it), add those, then flip the answer back: <code>1/R = 1/R₁ + 1/R₂ + 1/R₃</code>. Adding a branch gives the current another way through, so the total resistance is always less than the smallest branch.</p>`,
@@ -327,6 +373,18 @@ export const TIER1 = [
   {
     id: '1.6', title: 'Kirchhoff’s laws', hours: { class: 4, ojt: 1 },
     steps: [
+      {
+        title: 'The math you need: solving for an unknown',
+        body: `<p>Sometimes the number you want is tangled up inside an equation. The balance rule still works: do the same thing to both sides until the unknown, call it x, stands alone.</p>
+<ol class="steps-list"><li><b>3x + 4 = 19.</b> Take 4 from both sides: 3x = 15. Divide both sides by 3: <b>x = 5</b>.</li>
+<li><b>(12 − x) ÷ 100 = x ÷ 200.</b> Fractions are easier gone: multiply both sides by 200. The left becomes 2(12 − x), the right just x: 2(12 − x) = x. Multiply out the bracket: 24 − 2x = x. Add 2x to both sides: 24 = 3x. Divide by 3: <b>x = 8</b>.</li></ol>
+<p>Check by putting it back: (12 − 8) ÷ 100 = 0.04, and 8 ÷ 200 = 0.04. ✓ The next step uses exactly this to find a voltage.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'predict', text: 'Solve 5x − 3 = 17.', unit: '', answer: 4, tol: 0.001, hint: 'Add 3 to both sides, then divide by 5.' },
+          { type: 'predict', text: 'Solve (10 − x) ÷ 2 = x ÷ 3.', unit: '', answer: 6, tol: 0.001, hint: 'Multiply both sides by 6 to clear the fractions: 3(10 − x) = 2x.' },
+        ],
+      },
       {
         title: 'Two sources, one network',
         body: `<p>Series and parallel rules can’t solve every circuit. Kirchhoff’s two laws can:</p>
@@ -397,6 +455,21 @@ export const TIER1 = [
   {
     id: '1.8', title: 'Impedance and power factor', hours: { class: 4, ojt: 2 },
     steps: [
+      {
+        title: 'The math you need: right triangles and angles',
+        body: `<p>A <b>right triangle</b> has one square corner (90°). The long side opposite that corner is the <b>hypotenuse</b>. If the two short sides are a and b, the hypotenuse c is <code>c = √(a² + b²)</code> (Pythagoras). The classic: sides 3 and 4 give √(9 + 16) = √25 = <b>5</b>.</p>
+<p>Angles come from the ratios of the sides. Take the angle θ (theta) between side a and the hypotenuse:</p>
+<ul class="steps-list"><li><code>cos θ = a ÷ c</code>. For 3-4-5: 3 ÷ 5 = 0.6.</li><li><code>θ = atan(b ÷ a)</code>. For 3-4-5: atan(4 ÷ 3) = 53.1°.</li></ul>
+<p>cos and atan are keys on any scientific calculator; type them into the 🧮 calculator as <code>cos(53.1)</code> or <code>atan(4/3)</code>, in degrees.</p>
+<p>Why this is in an electrical course: in AC, resistance and reactance act at right angles to each other, a quarter cycle apart. So they’re the two short sides, and the impedance is the hypotenuse.</p>`,
+        board: { parts: [], links: [] },
+        tasks: [
+          { type: 'predict', text: 'The short sides are 6 and 8. How long is the hypotenuse?', unit: '', answer: 10, tol: 0.001, hint: '√(6² + 8²) = √(36 + 64).' },
+          { type: 'predict', text: 'The short sides are 100 and 75.4. How long is the hypotenuse?', unit: '', answer: 125.24, tol: 0.002, hint: 'Type √(100² + 75.4²) into the calculator.' },
+          { type: 'predict', text: 'Side a is 3 and the hypotenuse is 5. What is cos θ?', unit: '', answer: 0.6, tol: 0.001, hint: 'cos θ = a ÷ c.' },
+          { type: 'predict', text: 'The two short sides are equal (b ÷ a = 1). What is θ, in degrees?', unit: '°', answer: 45, tol: 0.001, hint: 'atan(1).' },
+        ],
+      },
       {
         title: 'Impedance',
         body: `<p><b>Impedance</b>, written Z, is the total opposition to AC: resistance (R) and reactance (X) together, in ohms. They can’t just be added, because they’re a quarter cycle apart. Instead they combine like the two short sides of a right triangle, and the long side is the impedance:</p>
