@@ -4,18 +4,18 @@
 import { rng } from '../engine/rng.js';
 import { ac, jn, W, W60 } from './kit.js';
 
-const brk = (id, x, y, rating) => ({ id, kind: 'breaker', x, y, rating, on: true, label: `${rating} A breaker` });
-const run = (id, x, y, gauge, len, label, extra = {}) => ({ id, kind: 'run', x, y, gauge, len, intact: true, label, ...extra });
-const src = () => ac('SRC', 30, 100, 120, 0.05, 'panel, 120 V');
+export const brk = (id, x, y, rating) => ({ id, kind: 'breaker', x, y, rating, on: true, label: `${rating} A breaker` });
+export const run = (id, x, y, gauge, len, label, extra = {}) => ({ id, kind: 'run', x, y, gauge, len, intact: true, label, ...extra });
+export const src = () => ac('SRC', 30, 100, 120, 0.05, 'panel, 120 V');
 
-const METHOD = `<p><b>How to find an open.</b> With the circuit on and the load switched on, an open in series with the load has the <b>full voltage across it</b>, because no current flows and nothing else drops any voltage. Everything that’s still good reads close to 0 V across itself. So measure across parts, or measure from a known neutral (or ground) along the hot until the voltage disappears.</p>
+export const METHOD = `<p><b>How to find an open.</b> With the circuit on and the load switched on, an open in series with the load has the <b>full voltage across it</b>, because no current flows and nothing else drops any voltage. Everything that’s still good reads close to 0 V across itself. So measure across parts, or measure from a known neutral (or ground) along the hot until the voltage disappears.</p>
 <p><b>Split the circuit in half.</b> Take a reading in the middle: it tells you which half the fault is in. Then split that half. Six suspects take about three readings that way; checking them in order can take six.</p>
 <p>Resistance readings need the power off (open the breaker first). Your score is the method: readings taken, against a par, and no good parts replaced. Only readings with both probes on count.</p>`;
 
-const step = (o) => ({ meter: ['VAC', 'OHM', 'NCV'], trouble: true, ...o });
+export const step = (o) => ({ meter: ['VAC', 'OHM', 'NCV'], trouble: true, ...o });
 
 // ---------------------------------------------------------------- job 1: a light that won't come on
-function deadLight(R) {
+export function deadLight(R) {
   const suspects = [
     { text: 'The breaker', part: 'CB', why: 'The breaker’s handle is on, but its contacts have failed. Its line side reads 120 V to neutral and its load side reads nothing: 120 V across a closed breaker means it isn’t closed inside. It happens, usually after a breaker has cleared a few faults.' },
     { text: 'The hot from the panel to the switch box', part: 'H1', why: 'The hot read 120 V at the panel end and nothing at the switch box: the full voltage was across that run. In a real house it’s usually a splice or a backstabbed connection that has let go, not a broken wire in the wall.' },
@@ -56,7 +56,7 @@ function deadLight(R) {
 }
 
 // ---------------------------------------------------------------- job 2: receptacles dead downstream
-function deadOutlets(R) {
+export function deadOutlets(R) {
   const seg = R.int(1, 3), hot = R.next() < 0.5;
   const from = ['the panel', 'R1', 'R2'], to = ['R1', 'R2', 'R3'];
   const suspects = [{ text: 'The breaker', part: 'CB' }];
@@ -97,7 +97,7 @@ function deadOutlets(R) {
 }
 
 // ---------------------------------------------------------------- job 3: a loose splice
-function looseSplice(R) {
+export function looseSplice(R) {
   const suspects = [
     { text: 'The hot splice in box A', part: 'WH1' },
     { text: 'The hot splice in box B', part: 'WH2' },
@@ -146,5 +146,6 @@ export const TROUBLE = {
   },
 };
 
-// Stars for one job: found it (always, to finish), no good parts replaced, and readings within par.
-export const jobStars = (measurements, replaced, par) => 1 + (replaced === 0 ? 1 : 0) + (measurements <= par ? 1 : 0);
+// Stars for one job: found it (always, to finish), no good parts replaced, and readings within par (a guess with
+// no readings at all doesn't count as method).
+export const jobStars = (measurements, replaced, par) => 1 + (replaced === 0 ? 1 : 0) + (measurements >= 1 && measurements <= par ? 1 : 0);

@@ -11,6 +11,7 @@ import { newSeed } from './engine/rng.js';
 import { TROUBLE, jobStars } from './content/trouble.js';
 import { CARDS } from './content/review.js';
 import * as Deck from './engine/review.js';
+import { CHALLENGES, CHALLENGE_LEVELS } from './content/challenges.js';
 import { CODEBOOK } from './content/codebook.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
@@ -27,7 +28,8 @@ const TIERS = [
   { n: 3, name: 'Master · commercial and industrial', lessons: [], soon: 'Three-phase, feeders, motors, conduit, emergency systems, fault current and arc flash. Coming later.' },
 ];
 const ALL = [...TIER1, EXAM1, ...TIER2, TROUBLE];
-const lessonById = (id) => ALL.find((l) => l.id === id);
+const EVERY = [...ALL, ...CHALLENGES];
+const lessonById = (id) => EVERY.find((l) => l.id === id);
 
 let { profile, broken, error: brokenWhy } = Save.load();
 profile.terms ??= {};
@@ -48,6 +50,12 @@ $('#b-start').addEventListener('click', () => {
   $('#title').hidden = true; $('#app').hidden = false;
   const cur = profile.current && lessonById(profile.current.lesson) ? profile.current : { lesson: firstUnfinished(), step: 0 };
   openLesson(cur.lesson, cur.step);
+});
+$('#b-chal').addEventListener('click', () => {
+  if (!countedSession) { countedSession = true; profile.sessions = (profile.sessions ?? 0) + 1; persist(); }
+  $('#title').hidden = true; $('#app').hidden = false;
+  openLesson((CHALLENGES.find((c) => (profile.lessons[c.id]?.best ?? 0) < 3) ?? CHALLENGES[0]).id, 0);
+  $('#course .challenges')?.scrollIntoView({ block: 'nearest' });
 });
 const firstUnfinished = () => (ALL.find((l) => !profile.lessons[l.id]?.done) ?? ALL[0]).id;
 
@@ -71,7 +79,18 @@ function course() {
     const p = profile.lessons[l.id], on = lesson?.id === l.id;
     const prog = l.make ? (p?.best !== undefined ? `<span class="muted small">best ${p.best}${l.trouble ? '★' : ''}</span>` : '') : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : '';
     return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.exam ? '★' : l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span> ' : ''}${p?.done && !l.make ? '' : prog}</button></li>`;
-  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with required circuits, load calculations and a whole house.</p>';
+  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + challengeNav();
+}
+// Challenges: practical jobs apart from the course, open from the start, getting harder down the list.
+function challengeNav() {
+  return `<div class="tier challenges"><h3>⚡ Challenges · practical jobs</h3><p class="muted small">Any time, in any order. Each try hides a new fault.</p>${CHALLENGE_LEVELS.map((lv) => {
+    const list = CHALLENGES.filter((c) => c.level === lv.n);
+    if (!list.length) return '';
+    return `<h4 class="small">Level ${lv.n} · ${esc(lv.name)}</h4><ol>${list.map((c) => {
+      const p = profile.lessons[c.id], on = lesson?.id === c.id;
+      return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${c.id}" title="${esc(c.blurb)}"><span class="mono">${c.id.toUpperCase().replace('.', '')}</span> ${esc(c.title)} ${p?.best !== undefined ? `<span class="muted small">${'★'.repeat(p.best)}${'☆'.repeat(3 - p.best)}</span>` : ''}</button></li>`;
+    }).join('')}</ol>`;
+  }).join('')}</div>`;
 }
 $('#course').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
 
@@ -100,7 +119,7 @@ function openStep(i) {
   const rec = (profile.lessons[lesson.id] ??= { step: 0, done: false });
   rec.step = Math.max(rec.step, i);
   persist();
-  $('#l-num').textContent = lesson.exam ? 'Tier 1 exam' : `Lesson ${lesson.id}`;
+  $('#l-num').textContent = lesson.exam ? 'Tier 1 exam' : lesson.challenge ? `Challenge ${lesson.id.toUpperCase().replace('.', '')} · level ${lesson.level}` : `Lesson ${lesson.id}`;
   $('#l-title').textContent = lesson.title;
   $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}" ${lesson.make && k !== i ? 'disabled' : ''}>${k + 1}</button>`).join('');
   $('#s-title').textContent = step.title;
@@ -150,7 +169,7 @@ function toast(html) {
 // ---------------------------------------------------------------- toolbar and board clicks
 function tools() {
   const step = lab.step, list = [['operate', '✋ Operate', 'Flip switches and breakers, touch, create faults']];
-  if (step.board.removable || step.view === 'box') list.push(['wire', '〰 Wire', step.view === 'box' ? 'Click two ends to splice or land them; click a wire you added to remove it' : 'Click a wire to lift it; click two terminals to add one']);
+  if (step.board.removable || step.view === 'box' || step.board.links?.some((l) => l.removable)) list.push(['wire', '〰 Wire', step.view === 'box' ? 'Click two ends to splice or land them; click a wire you added to remove it' : 'Click a wire to lift it; click two terminals to add one']);
   if (step.meter?.length) list.push(['red', '🔴 Red probe', 'Click a terminal for the red (+) probe'], ['black', '⚫ Black probe', 'Click a terminal for the black (COM) probe']);
   if (step.tools?.includes('tape')) list.push(['tape', '🏷 Tape', 'Click a white conductor’s end to re-identify it as a hot']);
   if (!list.some(([k]) => k === ui.tool)) ui.tool = 'operate';
@@ -302,7 +321,7 @@ function tasks() {
     if (t.type === 'check' && t.hint) body = `<details class="hint"><summary>Hint</summary>${esc(t.hint)}</details>`;
     return `<li class="now"><span class="arrow">▶</span> ${tx(t.text)}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
   });
-  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? (lesson.exam ? 'Next part →' : lesson.trouble ? 'Next job →' : 'Next step →') : lesson.exam ? 'See your result →' : lesson.trouble ? 'See your score →' : 'Finish the lesson →'}</button></div>` : ''}`;
+  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? (lesson.exam ? 'Next part →' : lesson.trouble ? 'Next job →' : 'Next step →') : lesson.exam ? 'See your result →' : lesson.challenge ? 'See your score →' : lesson.trouble ? 'See your score →' : 'Finish the lesson →'}</button></div>` : ''}`;
   el.querySelector('input')?.focus({ preventScroll: true });
   saveTerms();
 }
@@ -370,7 +389,21 @@ function examResult(rec) {
     <div class="row"><button type="button" class="btn ${passed ? '' : 'primary'}" data-retake>Take it again with new numbers</button>${passed && nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : ''}</div>`;
   $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+function challengeResult(rec) {
+  const got = rec.marks[0] ?? 1, firstTime = !rec.done;
+  rec.done = true; rec.best = Math.max(rec.best ?? 0, got);
+  rec.seed = newSeed(); rec.marks = []; rec.step = 0;
+  persist(); course(); header();
+  const nxt = CHALLENGES[CHALLENGES.indexOf(lesson) + 1];
+  const guessed = lab.measurements() === 0;
+  $('#done-card').hidden = false;
+  $('#done-card').innerHTML = `<h3>Challenge done: <span class="stars">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</span></h3>
+    <p class="small">One star for finding the fault, one for replacing no good parts, and one for finding it within par.${guessed ? ' You named it without taking a reading, so no method star: on a real job a guess costs a part and a callback.' : ''}${firstTime ? '' : ` Your best here is ${rec.best} of 3.`}</p>
+    <div class="row"><button type="button" class="btn ${got === 3 && nxt ? '' : 'primary'}" data-lesson="${lesson.id}">Again, with a new fault</button>${nxt ? `<button type="button" class="btn ${got === 3 ? 'primary' : ''}" data-lesson="${nxt.id}">Next: ${esc(nxt.title)} →</button>` : ''}</div>`;
+  $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 function troubleResult(rec) {
+  if (lesson.challenge) { challengeResult(rec); return; }
   const stars = lesson.steps.map((s, k) => rec.marks[k] ?? 1), total = stars.reduce((a, b) => a + b, 0), max = 3 * lesson.steps.length;
   const firstTime = !rec.done;
   rec.done = true; rec.best = Math.max(rec.best ?? 0, total);

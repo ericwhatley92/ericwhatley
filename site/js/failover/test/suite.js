@@ -12,6 +12,7 @@ import { EXAM1, examQuestions, passMark } from '../content/exam1.js';
 import { TIER1 } from '../content/tier1.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from '../content/glossary.js';
 import { TROUBLE, jobStars } from '../content/trouble.js';
+import { CHALLENGES } from '../content/challenges.js';
 import { CARDS } from '../content/review.js';
 import * as Deck from '../engine/review.js';
 import { TIER2 } from '../content/tier2.js';
@@ -405,7 +406,51 @@ T('a wrong pick counts as a replaced part; the right one repairs it and the proo
     ok(L.measurements() === 1, `measurements ${L.measurements()}, expected 1`);
     ok(st.tasks[1].test(L.ctx()), `${st.title}: proof check fails after the repair`);
   }
-  ok(jobStars(3, 0, 5) === 3 && jobStars(6, 0, 5) === 2 && jobStars(2, 1, 5) === 2 && jobStars(9, 2, 5) === 1, 'job stars');
+  ok(jobStars(3, 0, 5) === 3 && jobStars(6, 0, 5) === 2 && jobStars(2, 1, 5) === 2 && jobStars(9, 2, 5) === 1 && jobStars(0, 0, 5) === 2, 'job stars');
+});
+
+group = 'Challenges';
+const challengeFaults = (c, seeds = 300) => { const seen = new Map(); for (let seed = 1; seed <= seeds; seed++) { const st = c.make(seed * 104729)[0]; if (!seen.has(st.tasks[0].correct)) seen.set(st.tasks[0].correct, st); } return seen; };
+T('every challenge is well formed and its seed reaches every fault it can have', () => {
+  const ids = new Set();
+  for (const c of CHALLENGES) {
+    ok(/^c\.\d+$/.test(c.id) && !ids.has(c.id), 'bad id ' + c.id); ids.add(c.id);
+    const st = c.make(1)[0], t = st.tasks[0];
+    ok(t.type === 'diagnose' && st.par > 0 && st.trouble, c.id + ' shape');
+    const faulty = new Set(); for (let seed = 1; seed <= 300; seed++) faulty.add(c.make(seed * 104729)[0].tasks[0].correct);
+    ok(faulty.size >= 2, `${c.id}: only ${faulty.size} faults over 300 seeds`);
+  }
+});
+T('each fault shows itself to the meter, and the proof check passes only after the repair', () => {
+  for (const c of CHALLENGES) for (const [k, st] of challengeFaults(c)) {
+    const t = st.tasks[0], o = t.options[k], L = new Lab(st), part = L.part(o.part);
+    ok(!st.tasks[1].test(L.ctx()), `${c.id} (${o.text}): proof check passes before the repair`);
+    if (part.kind === 'recep') { ok(L.ctx().V(`${o.part}.H1`, `${o.part}.G`) < 3 && L.ctx().V(`${o.part}.N1`, `${o.part}.G`) > 110, `${c.id}: ${o.part} not reversed`); }
+    else if (part.kind === 'leak') { ok(L.part('GF').tripped, 'GFCI not tripped at the start'); }
+    else {
+      const v = across(L, o.part);
+      ok(part.defect === 'open' ? v > 110 : v > 5, `${c.id} (${o.text}): only ${v.toFixed(2)} V across the fault`);
+    }
+    const M = new Lab(st);
+    M.answerDiagnose(k);
+    if (M.part('GF')) M.toggle('GF');
+    ok(st.tasks[1].test(M.ctx()), `${c.id} (${o.text}): proof check fails after the repair`);
+  }
+});
+T('GFCI challenge: splitting the chain finds the leak with the ohmmeter', () => {
+  const c = CHALLENGES.find((x) => x.id === 'c.9');
+  for (const [k, st] of challengeFaults(c)) {
+    const L = new Lab(st);
+    // lift the hot and the neutral into R2 and R3 (lamps bridge hot to neutral, so the neutral has to come off too)
+    for (const s of [2, 3]) for (const t of ['H2', 'N2']) L.removeLink(L.board.links.find((x) => x.a === `R${s - 1}.${t}`).id);
+    L.mode('OHM');
+    for (const s of [1, 2, 3]) {
+      L.probe('red', `R${s}.H1`); L.probe('black', `R${s}.G`);
+      const r = L.reading;
+      if (s === k) ok(!r.ol && Math.abs(r.value - 2000) < 50, `R${s} should read 2 kΩ, read ${r.text}`); else ok(r.ol, `R${s} should read OL, read ${r.text}`);
+    }
+    ok(L.notes.length === 0, 'ohms on a live circuit: ' + L.notes.join());
+  }
 });
 
 group = 'Review deck';

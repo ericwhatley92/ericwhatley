@@ -150,6 +150,7 @@ export function render(svg, lab, ui) {
   for (const p of b.parts) if (p.kind === 'cable') out.push(`<g data-part="${p.id}" class="part ${ui.clampable(p) ? 'clampable' : ''}">${DRAW.cable(p, lab)}</g>`);
   for (const p of b.parts) if (p.kind === 'panel') out.push(`<g data-part="${p.id}" class="part">${DRAW.panel(p, lab)}</g>`);
   for (const l of b.links) {
+    if (l.hidden) continue;
     const d = linkPath(lab, l), col = linkColor(lab, l);
     const cls = `link ${l.fixed ? 'fixed' : 'free'} ${ui.clamp === l.id ? 'clamped' : ''}`;
     if (col) out.push(`<path d="${d}" class="${cls} cond-under"/><path d="${d}" class="${cls} cond" style="stroke:${col}" data-link="${l.id}"/>`);
@@ -157,11 +158,11 @@ export function render(svg, lab, ui) {
     out.push(`<path d="${d}" class="hit" data-link="${l.id}"/>`);
   }
   for (const p of b.parts) {
-    if (p.kind === 'cable' || p.kind === 'panel') continue;
+    if (p.kind === 'cable' || p.kind === 'panel' || p.hidden) continue;
     const k = KINDS[p.kind], toggle = (step.toggles ?? []).includes(p.id);
     out.push(`<g data-part="${p.id}" class="part ${toggle ? 'toggleable' : ''} ${ui.clampable(p) ? 'clampable' : ''} ${ui.clamp === p.id ? 'clamped' : ''}" ${toggle ? `tabindex="0" role="button" aria-label="${esc(`${k.name} ${p.label ?? p.id}: click to change`)}"` : ''}>${DRAW[p.kind](p, lab)}</g>`);
   }
-  for (const p of b.parts) for (const t of termsOf(p)) {
+  for (const p of b.parts) if (!p.hidden) for (const t of termsOf(p)) {
     const key = `${p.id}.${t.t}`;
     const fill = t.color ? (COND[t.color] ?? SCREW[t.color]) : 'var(--term)';
     const sel = ui.selected === key ? ' sel' : '';

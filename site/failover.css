@@ -246,6 +246,7 @@ table.units th, table.units td { border: 1px solid var(--line); padding: 4px 10p
 table.units th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 
 /* calculator and notes: a corner button that opens a small panel */
+.challenges h4 { margin: 10px 0 2px; color: var(--muted); font-weight: 600; }
 #b-review.due { border-color: var(--accent); }
 .rv-q { font-size: 1.05em; margin: 4px 0 10px; }
 #review { width: min(560px, calc(100vw - 32px)); }

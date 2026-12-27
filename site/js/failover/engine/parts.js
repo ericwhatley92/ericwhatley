@@ -95,6 +95,12 @@ export const KINDS = {
     build(p, ctx, add, T) { if (p.intact !== false && p.defect !== 'open') add({ type: 'R', a: T('a'), b: T('b'), r: Math.max(wireR(p.gauge, p.len), CONTACT) + (p.defect === 'loose' ? p.defectR : 0), id: p.id }); },
   },
   junction: { terms: (p) => [{ t: 'a', x: p.x, y: p.y }], name: 'Junction', build() {} },
+  // A hidden fault path for troubleshooting jobs (water in a box, a nicked conductor touching the box): r ohms
+  // between a and b while it has a defect. It isn't drawn; repairing it removes it.
+  leak: {
+    terms: two(['a', 'b']), name: 'Fault',
+    build(p, ctx, add, T) { if (p.defect) add({ type: 'R', a: T('a'), b: T('b'), r: p.r, id: p.id }); },
+  },
   // A connection to earth that's good enough to measure against (a metal water pipe in the ground).
   earth: {
     terms: (p) => [{ t: 'e', x: p.x, y: p.y }], name: 'Earth',

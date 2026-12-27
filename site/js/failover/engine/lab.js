@@ -25,7 +25,7 @@ export class Lab {
     this.board = {
       omega: b.omega ?? 0,
       parts: clone(b.parts),
-      links: (b.links ?? []).map((l, i) => ({ id: l.id ?? 'L' + i, a: l.a, b: l.b, fixed: l.fixed ?? !(b.removable === true || l.removable), via: l.via })),
+      links: (b.links ?? []).map((l, i) => ({ id: l.id ?? 'L' + i, a: l.a, b: l.b, fixed: l.fixed ?? !(b.removable === true || l.removable), via: l.via, hidden: l.hidden })),
       meter: { mode: step.meter?.[0] ?? 'VDC', red: null, black: null, fuseOk: true, clamp: null, ...(step.meterStart ?? {}) },
       taped: [],
     };
@@ -133,8 +133,8 @@ export class Lab {
     const t = this.tasks[this.task], opt = t.options[i];
     if (i === t.correct) {
       this.diagEnd = this.events.length;
-      const p = this.part(opt.part);
-      if (p) delete p.defect;
+      if (t.repair) t.repair(this);
+      else { const p = this.part(opt.part); if (p) delete p.defect; }
       this.feedback = null; this.next(); this.update();
       return { ok: true };
     }

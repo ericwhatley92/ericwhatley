@@ -30,7 +30,7 @@ export function validate(p) {
   if (p.version > VERSION) fail(`it’s from a newer version of the game (v${p.version})`);
   if (typeof p.lessons !== 'object' || Array.isArray(p.lessons)) fail('bad lesson progress');
   for (const [id, l] of Object.entries(p.lessons)) {
-    if (!/^\d+\.\d+$/.test(id)) fail('bad lesson id ' + id);
+    if (!/^(\d+|c)\.\d+$/.test(id)) fail('bad lesson id ' + id);
     if (!Number.isInteger(l.step) || l.step < 0 || l.step > 50) fail('bad step in ' + id);
     if (typeof l.done !== 'boolean') fail('bad done flag in ' + id);
     for (const k of ['wrong', 'nearMisses']) if (l[k] !== undefined && (!Number.isInteger(l[k]) || l[k] < 0)) fail(`bad ${k} in ${id}`);
@@ -39,14 +39,14 @@ export function validate(p) {
   }
   if (p.terms !== undefined) {
     if (!p.terms || typeof p.terms !== 'object' || Array.isArray(p.terms)) fail('bad definitions list');
-    for (const [k, l] of Object.entries(p.terms)) if (!/^[a-z0-9-]{1,40}$/.test(k) || !/^\d+\.\d+$/.test(String(l))) fail('bad definition entry ' + k);
+    for (const [k, l] of Object.entries(p.terms)) if (!/^[a-z0-9-]{1,40}$/.test(k) || !/^(\d+|c)\.\d+$/.test(String(l))) fail('bad definition entry ' + k);
   }
   if (p.sessions !== undefined && (!Number.isInteger(p.sessions) || p.sessions < 0)) fail('bad session count');
   if (p.review !== undefined) {
     if (!p.review || typeof p.review !== 'object' || Array.isArray(p.review)) fail('bad review deck');
     for (const [k, v] of Object.entries(p.review)) if (!/^[a-z0-9-]{1,40}$/.test(k) || !Array.isArray(v) || v.length !== 2 || !v.every((x) => Number.isInteger(x) && x >= 0)) fail('bad review card ' + k);
   }
-  if (p.current !== null && (typeof p.current !== 'object' || !/^\d+\.\d+$/.test(p.current.lesson ?? ''))) fail('bad current lesson');
+  if (p.current !== null && (typeof p.current !== 'object' || !/^(\d+|c)\.\d+$/.test(p.current.lesson ?? ''))) fail('bad current lesson');
   return p;
 }
 
