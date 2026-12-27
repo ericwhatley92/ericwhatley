@@ -15,7 +15,7 @@ const POOL = [
   ['A three-phase motor hums and won’t start. Most likely?', ['A bad bearing', 'It’s lost one line: single-phasing', 'Low frequency'], 1, 'Check all three line voltages at the starter: a blown fuse or a burned contact.'],
   ['How do you reverse a three-phase motor?', ['Swap all three leads in rotation', 'Swap any two leads', 'Reverse the neutral'], 1, 'Swapping two reverses the phase sequence.'],
   ['A building transformer’s secondary is a separately derived system. What must connect its X0 to the equipment grounds?', ['Nothing', 'A system bonding jumper (250.30(A))', 'The primary neutral'], 1, 'Without it, a ground fault on the secondary has no path back to its source and trips nothing.'],
-  ['Between pull points, conduit bends may total at most…', ['180°', '270°', '360°'], 2, 'The equivalent of four quarter bends (358.26 for EMT, and the same in the other raceway articles).'],
+  ['Between pull points, conduit bends may total at most…', ['180°', '270°', '360°'], 2, '360° total (358.24(B) for EMT, and the same in the other raceway articles).'],
   ['Three or more conductors in a conduit may fill at most what share of its area?', ['31%', '40%', '53%'], 1, 'Chapter 9 Table 1: 40% for over two conductors.'],
   ['Emergency systems (Article 700) must have power within…', ['10 seconds', '60 seconds', '5 minutes'], 0, '700.12. Legally required standby (701) allows 60 seconds.'],
   ['What must every breaker’s interrupting rating be at least?', ['Its trip rating', 'The fault current available where it’s installed', '10,000 A'], 1, '110.9.'],

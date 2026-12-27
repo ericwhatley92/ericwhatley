@@ -219,8 +219,15 @@ dialog h2 { margin-bottom: 10px; }
   #app { height: auto; min-height: 100%; }
   .lesson, .course, .side { overflow: visible; }
 }
+.boardscroll { overflow-x: auto; border-radius: 12px; }
 @media (max-width: 760px) {
-  .main { grid-template-columns: 1fr; }
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .lesson, .side, .side .card { min-width: 0; }
+  .side .card { flex-basis: 100%; }
+  .toolbar { flex-wrap: wrap; }
+  /* keep terminals big enough to tap: the board scrolls sideways instead of shrinking past this */
+  #board { min-width: 640px; max-height: none; }
+  .boardscroll::after { content: '← scroll the board sideways →'; display: block; text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0 4px; position: sticky; left: 0; width: 100%; }
   .course { border-right: 0; border-bottom: 1px solid var(--line); max-height: 220px; overflow: auto; }
   .lesson { padding: 12px; }
   .steps { margin-left: 0; }
@@ -291,3 +298,17 @@ table.sched td:nth-child(6) { border: none; width: 8px; }
 #board .wall { stroke: var(--muted, #888); stroke-width: 1; stroke-dasharray: 4 4; }
 #board .obst { fill: rgba(217, 167, 58, 0.25); stroke: #d9a73a; }
 #board .mark { stroke: var(--accent); stroke-width: 2; }
+#cert { max-width: 720px; }
+#cert .cert-page { text-align: center; }
+#cert .cert-page h2 { font-size: 1.8rem; margin: 0.4em 0; }
+#cert .cert-name input { width: min(420px, 100%); text-align: center; font-size: 1.3rem; border: none; border-bottom: 1px solid var(--muted, #888); background: transparent; color: inherit; padding: 0.3em; }
+#cert table.sched { margin: 0.8em auto; text-align: left; }
+#cert .cert-disclaimer { font-size: 0.85rem; border: 1px solid var(--muted, #888); border-radius: 6px; padding: 0.6em 0.8em; text-align: left; }
+@media print {
+  body * { visibility: hidden; }
+  #cert, #cert * { visibility: visible; }
+  #cert { position: absolute; inset: 0; margin: 0; max-width: none; border: none; box-shadow: none; background: #fff; color: #000; }
+  #cert .noprint { display: none; }
+  #cert .cert-name input::placeholder { color: transparent; }
+}
+

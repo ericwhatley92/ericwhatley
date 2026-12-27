@@ -68,9 +68,30 @@ Every row below was checked against NFPA’s free-access 2023 NEC on 2026-12-26.
 | ✓ | Table 220.55 | Column C, one appliance up to 12 kW: 8 kW. Checked 2026-12-26 | 2.15 |
 | ✓ | 220.60 | Noncoincident loads: only the largest counts. Checked 2026-12-26 | 2.15 |
 | ✓ | 220.82 | The optional method for a dwelling unit. Checked 2026-12-26 | 2.15 |
+| ✓ | 215.2(A)(1), 215.3 | Feeder conductors and OCPD at noncontinuous plus 125% of continuous. The 3%/5% voltage-drop note is 215.2(A)(2) Informational Note No. 2. Checked 2026-12-26 | 3.3, 3.12 |
+| ✓ | 110.14(C)(1)(a), (b), 110.14(D) | 60 °C column for 100 A or less (14–1 AWG) unless marked; 75 °C above. 110.14(D) is terminal torque. Checked 2026-12-26 | 3.3, 3.12, c.13 |
+| ✓ | 240.4(B) | Next higher standard size up to 800 A, with conditions. Checked 2026-12-26 | 3.3 |
+| ✓ | 240.21(B)(1), (B)(2) | 10 ft tap: at least the device supplied (1/10 of the feeder OCPD for field taps leaving the enclosure); 25 ft tap: at least 1/3. Checked 2026-12-26 | 3.3 |
+| ✓ | Table 450.3(B) | Transformers 1000 V and less, primary only, 9 A or more: 125%, next standard size allowed. Checked 2026-12-26 | 3.4 |
+| ✓ | 250.30(A)(1), (A)(5) | Separately derived system: system bonding jumper; grounding electrode conductor. Checked 2026-12-26 | 3.4, c.12 |
+| ✓ | 430.6(A)(1), (A)(2) | Table FLC for conductors and short-circuit protection; nameplate for overloads. Checked 2026-12-26 | 3.5 |
+| ✓ | 430.22, 430.32(A)(1), 430.37 | Conductors 125% FLC; overloads 125% (SF ≥1.15 or rise ≤40 °C) else 115%; an overload in each phase. Checked 2026-12-26 | 3.5, 3.12 |
+| ✓ | Table 430.52(C)(1), 430.52(C)(1)(a) | Inverse-time breaker 250%; next size up allowed by (C)(1)(a). Was cited as Table 430.52 / an exception. Checked 2026-12-26 | 3.5 |
+| ✓ | Table 430.250 | 460 V: 5 hp 7.6 A, 10 hp 14 A, 20 hp 27 A. Checked 2026-12-26 | 3.5, 3.11 |
+| ✓ | Table 310.16 (75 °C Cu) | 14 = 20, 12 = 25, 10 = 35, 1/0 = 150, 2/0 = 175, 3/0 = 200, 4/0 = 230. Checked 2026-12-26 | 3.3, 3.12 |
+| ✓ | Ch. 9 Tables 1, 4, 5 | 53/31/40%; EMT 40% areas 0.122, 0.213, 0.346 in²; THHN 0.0097, 0.0133, 0.0211, 0.0366 in². Checked 2026-12-26 | 3.6, 3.11 |
+| ✓ | 358.24(A), (B) | Bends without damage; no more than 360° between pull points. Was cited as 358.24/358.26. Checked 2026-12-26 | 3.6 |
+| ✓ | Table 220.42(A) | Non-dwelling lighting: office 1.3 VA/ft², retail 1.9. Was cited as Table 220.12. Checked 2026-12-26 | 3.7 |
+| ✓ | 700.3, 700.5, 700.10(B), 700.12, 701.12, 700.32, Art. 702 | Emergency testing, transfer equipment, separate wiring, 10 s; standby 60 s; selective coordination; optional standby. Checked 2026-12-26 | 3.8, 3.9, c.14 |
+| ✓ | 110.9, 110.10, 110.24(A) | Interrupting rating; circuit impedance; available fault current marking with date. Checked 2026-12-26 | 3.9 |
+| ✓ | 110.16(A), (B) | Arc flash warning; (B) service and feeder-supplied equipment 1000 A or more gets a label per industry practice with the date. Was described as 1200 A with voltage/fault current/clearing time. Checked 2026-12-26 | 3.10, 3.12 |
+| ⚑ | 240.87, 110.26(A)(1), 210.8(B), 310.15(C)(1) | Not yet checked against the 2023 viewer | 3.6, 3.10, 3.12 |
 | ✓ | Table 314.16(A), Table 314.16(B)(1) | 18.0 in³ for a 3 × 2 × 3-1/2 device box, 21.0 in³ for a 4 × 1-1/2 square box; 2.00 / 2.25 / 2.50 in³ per 14 / 12 / 10 AWG conductor | 2.11 |
 
 ## Other standards
+
+NFPA 70E (2024): 130.5 arc flash risk assessment; 130.5(E)(1) the 1.2 cal/cm² boundary; Table 130.4(E)(a) approach boundaries; 120.6 establishing an electrically safe work condition. Checked 2026-12-26.
+
 
 | ✓ | Reference | Paraphrase | Where used |
 |---|---|---|---|

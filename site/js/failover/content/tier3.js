@@ -115,7 +115,7 @@ const L33 = {
       board: feederBoard(), meter: ['VAC', 'CLAMP'],
       tasks: [
         { type: 'check', text: 'Clamp line A.', test: (L) => clamp(L, 'RA', 80, 110) },
-        Q('Using your reading, what’s the line-to-line voltage drop? (√3 × I × 0.0183)', 'V', (L) => S3 * L.I('RA') * R10, '√3 × about 97 A × 0.0183 Ω ≈ 3.1 V, about 1.5% of 208 V: comfortably inside the 3% that the informational note suggests for a feeder.', 0.04),
+        Q('Using your reading, what’s the line-to-line voltage drop? (√3 × I × 0.0183)', 'V', (L) => S3 * L.I('RA') * R10, '√3 × about 97 A × 0.0183 Ω ≈ 3.1 V, about 1.5% of 208 V: comfortably inside the 3% that an informational note suggests for a feeder (215.2(A)(2), Informational Note No. 2).', 0.04),
         { type: 'check', text: 'Measure A to B at the subpanel (the tops of the heaters).', test: (L) => vac(L, 'HA.a', 'HB.a', 198, 207) },
       ],
     },
@@ -205,7 +205,7 @@ const L35 = {
       title: 'Sizing a motor circuit',
       body: `<p>Motor circuits follow Article 430, and they’re different because a motor draws about <b>six times</b> its running current while it starts. Three separate protections do three jobs:</p>
 <ul><li><b>Conductors</b>: at least <b>125%</b> of the motor’s full-load current (430.22).</li>
-<li><b>Short-circuit and ground-fault protection</b> (the breaker or fuses): big enough to ride through the start. For an inverse-time breaker, up to <b>250%</b> (Table 430.52), with the next size up allowed (430.52(C)(1)).</li>
+<li><b>Short-circuit and ground-fault protection</b> (the breaker or fuses): big enough to ride through the start. For an inverse-time breaker, up to <b>250%</b> (Table 430.52(C)(1)), with the next size up allowed (430.52(C)(1)(a)).</li>
 <li><b>Overload protection</b> (the overload relay in the starter): about <b>125%</b> of the nameplate current for most motors (430.32(A)(1)). It protects the motor and the wires from running too hot for too long.</li></ul>
 <p>Conductors and the breaker use the current from the <b>NEC table</b> (Table 430.250 for three-phase), not the nameplate. The overloads use the <b>nameplate</b> (430.6(A)). For a 10 hp, 460 V motor the table says <b>14 A</b>; this motor’s nameplate says ${FLA} A.</p>`,
       board: none,

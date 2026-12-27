@@ -53,6 +53,7 @@
     <button class="btn btn-sm" id="b-defs" type="button">📖 Definitions</button>
     <button class="btn btn-sm" id="b-codebook" type="button">📘 Code book</button>
     <button class="btn btn-sm" type="button" data-open-saves>💾 Saves</button>
+    <button class="btn btn-sm" id="b-cert" type="button">🎓 Record</button>
     <button class="btn btn-sm" type="button" data-open-about>ⓘ About</button>
     <button class="btn btn-sm" type="button" data-theme-toggle aria-label="Toggle light and dark theme">◐</button>
   </header>
@@ -64,7 +65,7 @@
       <article class="body" id="l-body"></article>
       <div id="boardwrap">
         <div class="toolbar" id="tools" role="toolbar" aria-label="Tools"></div>
-        <div class="boardbox"><svg id="board" role="application" aria-label="The board. Use the tools to wire, measure and operate. Terminals and switches can be reached with Tab and activated with Enter."></svg><div class="toast" id="toast" role="status" hidden></div></div>
+        <div class="boardbox"><div class="boardscroll"><svg id="board" role="application" aria-label="The board. Use the tools to wire, measure and operate. Terminals and switches can be reached with Tab and activated with Enter."></svg></div><div class="toast" id="toast" role="status" hidden></div></div>
         <div class="controls row" id="controls"></div>
       </div>
       <details class="leaves" id="leaves" hidden><summary>What this model leaves out</summary><p></p></details>
@@ -106,6 +107,18 @@
   <input type="search" id="df-q" class="dfq" placeholder="Search your definitions" aria-label="Search your definitions">
   <dl class="defs" id="df-list"></dl>
   <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="cert" aria-labelledby="ct-h">
+  <div class="cert-page">
+    <p class="mono small muted">FAILOVER ⚡ · ericwhatley.com/failover</p>
+    <h2 id="ct-h"></h2>
+    <p class="cert-name"><input type="text" id="ct-name" maxlength="60" placeholder="Your name (optional, not saved)" aria-label="Name for the record"></p>
+    <div id="ct-body"></div>
+    <p class="cert-disclaimer"><b>Not a license or a certification.</b> This is a record of self-study in a free browser game. It isn’t accredited, it isn’t credit toward apprenticeship or licensing hours, and the hours shown are only the game’s estimate of the study each lesson stands for. Becoming an electrician takes an approved apprenticeship or training program, supervised work hours and a licensing exam where you live. The game follows the 2023 NEC; your jurisdiction may use another edition.</p>
+    <p class="small muted">Built by Claude, Anthropic’s AI, for Eric Whatley.</p>
+  </div>
+  <div class="row noprint"><button class="btn primary" type="button" id="ct-print">Print or save as PDF</button><button class="btn" type="button" data-close>Close</button></div>
 </dialog>
 
 <dialog id="review" aria-labelledby="rv-h">

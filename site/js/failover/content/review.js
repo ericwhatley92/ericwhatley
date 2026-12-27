@@ -64,4 +64,41 @@ export const CARDS = [
   // 2.12
   pick('open-v', '2.12', 'The load is switched on but dead. Across the part that has failed open you read…', ['The full supply voltage', 'Close to 0 V', 'Half the supply voltage'], 0, 'No current flows, so nothing else drops any voltage: all of it appears across the open.'),
   pick('loose', '2.12', 'Under load, across a loose splice you read…', ['A few volts, and that splice is making heat', 'Exactly 0 V', 'The full supply voltage'], 0, 'A good splice drops hundredths of a volt. Volts across one means watts of heat in the box.'),
+  // 2.13
+  pick('ghost', '2.13', 'A dead conductor in a cable with a live one reads 40 V on a high-impedance meter and almost nothing on LoZ. That’s…', ['Ghost voltage, coupled through the cable’s capacitance', 'A real backfeed', 'A bad meter'], 0, 'A tiny capacitive coupling can lift a floating wire to tens of volts at 10 MΩ; 3 kΩ of LoZ loads it to nearly zero. A real source holds up.'),
+  // 2.14
+  pick('sa-circuits', '2.14', 'At least how many 20 A small-appliance circuits does a dwelling kitchen need?', ['One', 'Two', 'Three'], 1, 'Two (210.11(C)(1)).'),
+  pick('wall-6ft', '2.14', 'Along a dwelling wall, no point on the floor line may be more than how far from a receptacle?', ['4 ft', '6 ft', '12 ft'], 1, '6 ft (210.52(A)(1)), so a lamp cord reaches without an extension cord.'),
+  // 2.15
+  { id: 'demand', lesson: '2.15', make: (R) => { const ft2 = R.pick([1400, 1800, 2200, 2600]); const sub = ft2 * 3 + 4500, dem = 3000 + (sub - 3000) * 0.35; return num(`${n(ft2)} ft² at 3 VA/ft², plus 4,500 VA of small-appliance and laundry circuits. Demand load (first 3,000 VA at 100%, the rest to 120,000 at 35%)?`, 'VA', dem, `${n(sub)} VA total. 3,000 + (${n(sub)} − 3,000) × 0.35 = ${n(dem)} VA (Table 220.45).`); } },
+  // 2.16
+  pick('plan-s3', '2.16', 'On an electrical plan, “S₃” is…', ['A three-way switch', 'Three switches', 'A 30 A switch'], 0, 'S is a switch; the subscript is the type: S₃ three-way, S₄ four-way.'),
+  // 2.18
+  pick('gfci-load', '2.18', 'A GFCI receptacle protects the receptacles after it when they’re fed from its…', ['LINE terminals', 'LOAD terminals', 'Ground screw'], 1, 'LOAD. Fed from LINE they still work, unprotected.'),
+  // 3.1
+  { id: 'sqrt3', lesson: '3.1', make: (R) => { const v = R.pick([120, 277, 347]); return num(`A wye system is ${v} V line to neutral. Line to line?`, 'V', v * Math.sqrt(3), `× √3: ${v} × 1.732 = ${n(v * Math.sqrt(3))} V.`); } },
+  pick('wye-neutral', '3.1', 'A perfectly balanced three-phase wye load of heaters puts how much current on the neutral?', ['The sum of the phases', 'About zero', 'One phase’s worth'], 1, 'Three equal currents 120° apart cancel.'),
+  // 3.2
+  { id: 'p3', lesson: '3.2', make: (R) => { const kw = R.pick([10, 18, 30, 45]), v = R.pick([208, 480]); return num(`A ${kw} kW three-phase heater (PF 1) at ${v} V. Line current?`, 'A', (kw * 1000) / (Math.sqrt(3) * v), `I = P ÷ (√3 × V) = ${n(kw * 1000)} ÷ (1.732 × ${v}) = ${n((kw * 1000) / (Math.sqrt(3) * v))} A.`); } },
+  // 3.3
+  { id: 'feeder', lesson: '3.3', make: (R) => { const c = R.pick([40, 80, 120, 160]), nc = R.pick([20, 30, 50, 60]); return num(`A feeder serves ${c} A continuous and ${nc} A noncontinuous. Minimum ampacity?`, 'A', c * 1.25 + nc, `${c} × 1.25 + ${nc} = ${n(c * 1.25 + nc)} A (215.2(A)(1)).`); } },
+  // 3.4
+  { id: 'xfla', lesson: '3.4', make: (R) => { const kva = R.pick([30, 45, 75, 112.5]), v = R.pick([208, 480]); return num(`A ${kva} kVA three-phase transformer at ${v} V. Full-load current?`, 'A', (kva * 1000) / (Math.sqrt(3) * v), `${n(kva * 1000)} ÷ (1.732 × ${v}) = ${n((kva * 1000) / (Math.sqrt(3) * v))} A.`); } },
+  pick('sbj', '3.4', 'Without its system bonding jumper, a ground fault on a building transformer’s secondary…', ['Trips the breaker faster', 'Has no path back to X0, so nothing trips and metal stays live', 'Trips the primary breaker'], 1, '250.30(A).'),
+  // 3.5
+  { id: 'motor125', lesson: '3.5', make: (R) => { const flc = R.pick([7.6, 11, 14, 21, 27]); return num(`A motor’s table full-load current is ${flc} A. Minimum conductor ampacity?`, 'A', flc * 1.25, `${flc} × 1.25 = ${n(flc * 1.25)} A (430.22).`); } },
+  pick('reverse', '3.5', 'To reverse a three-phase motor you…', ['Swap any two leads', 'Swap all three in rotation', 'Reverse the neutral'], 0, 'Two swapped reverses the phase sequence.'),
+  // 3.6
+  { id: 'offset', lesson: '3.6', make: (R) => { const o = R.pick([3, 4, 5, 6, 8]), [a, m] = R.pick([[30, 2], [45, 1.4], [22.5, 2.6]]); return num(`A ${o} in offset with ${a}° bends. Distance between marks?`, 'in', o * m, `${o} × ${m} = ${n(o * m)} in.`); } },
+  pick('fill40', '3.6', 'Three or more conductors may fill what share of a conduit’s area?', ['31%', '40%', '53%'], 1, 'Chapter 9 Table 1.'),
+  // 3.7
+  pick('cont125', '3.7', 'Office lighting on for hours at a time is sized at…', ['100%', '125%', '80%'], 1, 'A continuous load: 125%.'),
+  // 3.8
+  pick('em10', '3.8', 'Emergency systems must have power within…', ['10 seconds', '60 seconds', '5 minutes'], 0, '700.12. Legally required standby: 60 s.'),
+  // 3.9
+  { id: 'isc', lesson: '3.9', make: (R) => { const kva = R.pick([75, 150, 300, 500]), z = R.pick([4, 5, 5.75]); const fla = (kva * 1000) / (Math.sqrt(3) * 208); return num(`A ${kva} kVA, 208 V transformer at ${z}% Z. About how much fault current at its terminals?`, 'A', fla / (z / 100), `${n(fla)} A full load ÷ ${z / 100} = ${n(fla / (z / 100))} A.`); } },
+  // 3.10
+  pick('afb', '3.10', 'The arc flash boundary is where the incident energy falls to…', ['1.2 cal/cm²', '40 cal/cm²', 'Zero'], 0, 'About the onset of a second-degree burn.'),
+  // 3.12
+  pick('workspace', '3.12', 'Working space depth in front of a 208Y/120 V panel?', ['2 ft', '3 ft', '4 ft'], 1, '110.26(A)(1): 3 ft for 0–150 V to ground.'),
 ];

@@ -641,6 +641,26 @@ $('#rv-card').addEventListener('click', (e) => {
   if (e.target.id === 'rv-next') { rv.i++; rv.answered = null; rvShow(); }
 });
 $('#b-review').addEventListener('click', openReview);
+
+// ---------------------------------------------------------------- the record (and, after the Master exam, the certificate)
+function openRecord() {
+  const L = profile.lessons, done = (l) => L[l.id]?.done;
+  let cls = 0, ojt = 0;
+  for (const l of ALL) if (done(l)) { cls += l.hours.class; ojt += l.hours.ojt; }
+  const master = TIERS[2].exam && done(TIERS[2].exam);
+  $('#ct-h').textContent = master ? 'Certificate of completion' : 'Record of study';
+  const tiers = TIERS.map((t) => { const n = t.lessons.filter(done).length; return `<tr><td>Tier ${t.n} · ${esc(t.name)}</td><td>${n} of ${t.lessons.length}</td></tr>`; }).join('');
+  const exams = ALL.filter((l) => l.exam).map((l) => { const r = L[l.id]; const total = examQuestions(l.make(1)); return `<tr><td>${esc(l.title)}</td><td>${r?.done ? `passed · best ${r.best} of ${total}` : r?.best ? `best ${r.best} of ${total}` : 'not taken'}</td></tr>`; }).join('');
+  const stars = CHALLENGES.reduce((s, c) => s + (L[c.id]?.best ?? 0), 0);
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  $('#ct-body').innerHTML = `<p>${master ? 'has finished every tier of FAILOVER and passed the Master exam, reaching the in-game rank of' : 'Current in-game rank:'} <b>${esc(rank())}</b>.</p>
+<table class="sched"><tr><th>Course</th><th>Lessons done</th></tr>${tiers}</table>
+<table class="sched"><tr><th>Exam</th><th>Result</th></tr>${exams}</table>
+<p class="small">${cls} classroom hours and ${ojt} on-the-job hours (game estimates) · ${stars} of ${CHALLENGES.length * 3} challenge stars · ${today}</p>`;
+  $('#cert').showModal();
+}
+$('#b-cert').addEventListener('click', openRecord);
+$('#ct-print').addEventListener('click', () => window.print());
 $('#review').addEventListener('close', reviewCount);
 
 // ---------------------------------------------------------------- dialogs

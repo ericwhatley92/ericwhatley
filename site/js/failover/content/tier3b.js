@@ -25,7 +25,7 @@ const bendBoard = () => ({ omega: 0, w: 760, h: 250, parts: [{ id: 'BND', kind: 
 const flat = (p) => Math.abs(p.marks * Math.sin((p.angle * Math.PI) / 180) - p.need) <= 0.25;
 const L36 = {
   id: '3.6', title: 'Conduit: fill and bending', hours: { class: 4, ojt: 4 },
-  code: ['Ch. 9 Table 1', '310.15(C)(1)', '358.24', '358.26'],
+  code: ['Ch. 9 Table 1', '310.15(C)(1)', '358.24(A)', '358.24(B)'],
   steps: [
     {
       title: 'How many wires fit?',
@@ -57,7 +57,7 @@ const L36 = {
         { type: 'check', text: 'Set 30° bends with the marks that far apart.', test: (L) => L.part('BND').angle === 30 && flat(L.part('BND')), explain: 'It sits flat on the box.' },
         Q('The rule of thumb for 30° shrink is ¼ in per inch of offset. How much shorter does the run get?', 'in', 1.5, '6 × ¼ = 1.5 in. The drawing shows the exact figure, 1.61 in: close enough for a mark on a stick of tubing. Measure to the obstacle and add the shrink.', 0.01),
         { type: 'check', text: 'Now do the same offset with 45° bends.', test: (L) => L.part('BND').angle === 45 && flat(L.part('BND')), explain: '6 × 1.4 = 8.4, call it 8½ in. Steeper bends, closer marks, less room along the wall, and harder to pull wire through.' },
-        C('A run between two pull points already has two 90° bends and a 30° offset. Can you add a 45° offset?', ['Yes', 'No: 90 + 90 + 30 + 30 + 45 + 45 = 330°, so yes, it’s under 360°', 'No: that’s over 360°'], 1, 'The total between pull points may not exceed 360°, the same as four 90s (358.26). 330° is allowed; one more 90° kick would not be. Every bend adds pulling tension.'),
+        C('A run between two pull points already has two 90° bends and a 30° offset. Can you add a 45° offset?', ['Yes: 90 + 90 + 30 + 30 + 45 + 45 = 330°, under 360°', 'No: that’s over 360°'], 0, 'The total between pull points may not exceed 360°, the same as four 90s (358.24(B)). 330° is allowed; one more 90° kick would not be. Every bend adds pulling tension.'),
       ],
       leavesOut: 'Real benders have their own marks (an arrow, a star, a rim notch) and take-up values that vary by brand. Learn your bender.',
     },
@@ -79,11 +79,11 @@ const lightBoard = () => ({
 });
 const L37 = {
   id: '3.7', title: 'Commercial lighting and controls', hours: { class: 3, ojt: 3 },
-  code: ['220.12', '210.19(A)(1)', '210.20(A)', '404.2(C)'],
+  code: ['220.42(A)', '210.19(A)(1)', '210.20(A)', '404.2(C)'],
   steps: [
     {
       title: 'Lighting load and circuits',
-      body: `<p>An office’s lighting load is figured per square foot from Table 220.12 (for offices, <b>1.3 VA per ft²</b> in the 2023 code: LED lighting brought it down a long way) or from the actual fixtures, whichever is larger. Office lighting stays on for hours, so it’s a <b>continuous load</b>: circuits are sized at 125%.</p>
+      body: `<p>An office’s lighting load is figured per square foot from Table 220.42(A) (for offices, <b>1.3 VA per ft²</b> in the 2023 code: LED lighting brought it down a long way) or from the actual fixtures, whichever is larger. Office lighting stays on for hours, so it’s a <b>continuous load</b>: circuits are sized at 125%.</p>
 <p>Big buildings light at <b>277 V</b> (phase to neutral of 480Y/277), so each circuit carries more than twice the watts it could at 120 V.</p>`,
       board: none,
       tasks: [
@@ -230,7 +230,7 @@ const L310 = {
       tasks: [
         Q('The same fault arcs for 0.5 s instead of 0.05 s. About how many times the incident energy?', '×', 10, 'Ten times. That’s why fast clearing matters: the breaker that trips in one cycle instead of thirty cuts the energy thirty-fold.', 0.01),
         C('In 3.9, the feeder breaker would take about half a minute to trip on a 270 A fault, but trips in a cycle on a 2,000 A fault. Which is likely the worse arc flash at that panel?', ['The 2,000 A fault, always', 'Possibly the smaller one: an arcing fault that’s too small to trip a breaker instantly can burn for seconds', 'Neither arcs'], 1, 'Arcing faults draw less than bolted ones, sometimes too little for the instantaneous trip. Lower current for much longer can mean more energy. Breakers of 1,200 A and up need a way to cut the clearing time for maintenance (240.87).'),
-        C('What does the arc flash label on commercial equipment do (110.16)?', ['Lists the parts inside', 'Warns qualified people of the arc flash hazard before they open it; on service equipment of 1,200 A or more it also gives the voltage, available fault current, clearing time and date', 'Certifies the installation'], 1, 'The label is a warning, not protection. Detailed incident-energy labels come from the facility’s arc flash study under NFPA 70E.'),
+        C('What does the arc flash label on commercial equipment do (110.16)?', ['Lists the parts inside', 'Warns qualified people of the arc flash hazard before they open it; service equipment and feeder-supplied equipment of 1,000 A or more also gets a label that follows industry practice and shows the date it was applied', 'Certifies the installation'], 1, 'The label is a warning, not protection. Detailed incident-energy labels come from the facility’s arc flash study under NFPA 70E.'),
         C('What’s the best arc flash protection?', ['Arc-rated clothing', 'Don’t work it live: create an electrically safe work condition', 'A face shield'], 1, 'PPE is the last line of defense. Energized work is justified only when de-energizing creates a greater hazard or is infeasible, and then with a permit, a risk assessment and PPE.'),
         C('Where must the meter be tested when you verify absence of voltage?', ['Nowhere', 'On a known live source before and after the test, so a dead meter can’t tell you a live circuit is dead', 'Only once a year'], 1, 'Live-dead-live, from lesson 2.1. A meter that failed reads 0 V everywhere.'),
       ],
