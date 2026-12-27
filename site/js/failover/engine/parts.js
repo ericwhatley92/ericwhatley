@@ -4,6 +4,9 @@
 // A part is plain data: { id, kind, x, y, rot, label, ...params }. Two-terminal parts run 80 px from terminal
 // `a` at (x, y) to terminal `b` at (x+80, y), or straight down when rot is 90.
 //
+// defect (hidden from the drawing, for troubleshooting jobs): 'open' (a burned-out filament, a switch or breaker
+// whose contacts have failed, a splice that has let go) or 'loose' (a connection with defectR ohms in it).
+//
 // build(p, ctx, add, T, N): T(name) is the node of one of the part's terminals, N(k) an internal node.
 // ctx.omega is the angular frequency (0 for DC), ctx.ohm is true while an ohmmeter is measuring (sources are
 // treated as their internal resistance and lamps are cold), and ctx.protect(...) registers a protective device.
@@ -20,6 +23,7 @@ const two = (names) => (p) => {
     : [{ t: a, x: p.x, y: p.y }, { t: b, x: p.x + SPAN, y: p.y }];
 };
 const wireR = (gauge, feet) => (CU_OHMS_PER_KFT[gauge] * feet) / 1000;
+const contact = (p) => (p.defect === 'loose' ? p.defectR : CONTACT);
 export const lampHotR = (p) => (p.vr ?? 120) ** 2 / p.w;
 
 export const KINDS = {
@@ -37,20 +41,20 @@ export const KINDS = {
   },
   lamp: {
     terms: two(['a', 'b']), name: 'Lamp',
-    build(p, ctx, add, T) { add({ type: 'R', a: T('a'), b: T('b'), r: ctx.ohm ? lampHotR(p) / TUNGSTEN_HOT_COLD_RATIO : lampHotR(p), id: p.id }); },
+    build(p, ctx, add, T) { if (p.defect !== 'open') add({ type: 'R', a: T('a'), b: T('b'), r: ctx.ohm ? lampHotR(p) / TUNGSTEN_HOT_COLD_RATIO : lampHotR(p), id: p.id }); },
   },
   heater: {
     terms: two(['a', 'b']), name: 'Heater',
-    build(p, ctx, add, T) { add({ type: 'R', a: T('a'), b: T('b'), r: lampHotR(p), id: p.id }); },
+    build(p, ctx, add, T) { if (p.defect !== 'open') add({ type: 'R', a: T('a'), b: T('b'), r: lampHotR(p), id: p.id }); },
   },
   switch: {
     terms: two(['a', 'b']), name: 'Switch', toggle: 'closed',
-    build(p, ctx, add, T) { if (p.closed) add({ type: 'R', a: T('a'), b: T('b'), r: CONTACT, id: p.id }); },
+    build(p, ctx, add, T) { if (p.closed && p.defect !== 'open') add({ type: 'R', a: T('a'), b: T('b'), r: contact(p), id: p.id }); },
   },
   breaker: {
     terms: two(['line', 'load']), name: 'Breaker', toggle: 'on',
     build(p, ctx, add, T) {
-      if (p.on && !p.tripped) { add({ type: 'R', a: T('line'), b: T('load'), r: 0.003, id: p.id }); ctx.protect?.({ id: p.id, part: p, rating: p.rating }); }
+      if (p.on && !p.tripped && p.defect !== 'open') { add({ type: 'R', a: T('line'), b: T('load'), r: 0.003, id: p.id }); ctx.protect?.({ id: p.id, part: p, rating: p.rating }); }
     },
   },
   inductor: {
@@ -88,7 +92,7 @@ export const KINDS = {
   // A length of copper conductor (one wire, not a round trip). broken: an open splice or a lifted wire.
   run: {
     terms: two(['a', 'b']), name: 'Wire run', toggle: 'intact',
-    build(p, ctx, add, T) { if (p.intact !== false) add({ type: 'R', a: T('a'), b: T('b'), r: Math.max(wireR(p.gauge, p.len), CONTACT), id: p.id }); },
+    build(p, ctx, add, T) { if (p.intact !== false && p.defect !== 'open') add({ type: 'R', a: T('a'), b: T('b'), r: Math.max(wireR(p.gauge, p.len), CONTACT) + (p.defect === 'loose' ? p.defectR : 0), id: p.id }); },
   },
   junction: { terms: (p) => [{ t: 'a', x: p.x, y: p.y }], name: 'Junction', build() {} },
   // A connection to earth that's good enough to measure against (a metal water pipe in the ground).

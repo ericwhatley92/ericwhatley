@@ -41,6 +41,11 @@ export function validate(p) {
     if (!p.terms || typeof p.terms !== 'object' || Array.isArray(p.terms)) fail('bad definitions list');
     for (const [k, l] of Object.entries(p.terms)) if (!/^[a-z0-9-]{1,40}$/.test(k) || !/^\d+\.\d+$/.test(String(l))) fail('bad definition entry ' + k);
   }
+  if (p.sessions !== undefined && (!Number.isInteger(p.sessions) || p.sessions < 0)) fail('bad session count');
+  if (p.review !== undefined) {
+    if (!p.review || typeof p.review !== 'object' || Array.isArray(p.review)) fail('bad review deck');
+    for (const [k, v] of Object.entries(p.review)) if (!/^[a-z0-9-]{1,40}$/.test(k) || !Array.isArray(v) || v.length !== 2 || !v.every((x) => Number.isInteger(x) && x >= 0)) fail('bad review card ' + k);
+  }
   if (p.current !== null && (typeof p.current !== 'object' || !/^\d+\.\d+$/.test(p.current.lesson ?? ''))) fail('bad current lesson');
   return p;
 }

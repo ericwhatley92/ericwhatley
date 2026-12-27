@@ -7,6 +7,9 @@
 //   { type:'order', text, items: [{ text, why }] (in the correct order), explain }
 //   { type:'check', text, test: (L) => bool, hint?, explain }   L is the lab context (see ctx())
 //   { type:'grade', text, explain }                             passes when the wiring grader passes
+//   { type:'diagnose', text, options: [{ text, part }], correct, explain }
+//        name the bad part. A wrong pick is a good part replaced for nothing; the right one is repaired
+//        (its hidden defect cleared). measurements() counts the distinct readings taken before that.
 // A step with exam: true gives one try per predict/choice task: the answer is recorded in results and it moves on.
 import { simulate, read, termPos } from './board.js';
 import { abs } from './complex.js';
@@ -37,6 +40,8 @@ export class Lab {
     this.orderPos = 0;
     this.lastGrade = null;
     this.results = []; // exam steps: { ok, got, want } per task, one try each
+    this.replaced = []; // troubleshooting: indexes of good parts replaced for nothing
+    this.diagEnd = null; // event count when the fault was found
     this.update();
   }
   get tasks() { return this.step.tasks ?? []; }
@@ -123,6 +128,29 @@ export class Lab {
     this.wrong++;
     this.feedback = t.why?.[i] ?? 'Not that one. Think it through again.';
     return { ok: false };
+  }
+  answerDiagnose(i) {
+    const t = this.tasks[this.task], opt = t.options[i];
+    if (i === t.correct) {
+      this.diagEnd = this.events.length;
+      const p = this.part(opt.part);
+      if (p) delete p.defect;
+      this.feedback = null; this.next(); this.update();
+      return { ok: true };
+    }
+    if (!this.replaced.includes(i)) { this.replaced.push(i); this.wrong++; }
+    this.feedback = `You replaced ${opt.text.replace(/^./, (c) => c.toLowerCase())}. It was fine: the fault is still there. Take another reading.`;
+    return { ok: false };
+  }
+  // Distinct readings: each new probe placement, dial position or circuit state with a value on the display.
+  measurements() {
+    const seen = new Set();
+    for (const e of this.events.slice(0, this.diagEnd ?? this.events.length)) {
+      if (e.value === null && !e.live) continue;
+      if (e.mode === 'CLAMP' ? !e.clamp : !(e.red && (e.black || e.mode === 'NCV'))) continue;
+      seen.add(JSON.stringify([e.mode, e.mode === 'CLAMP' ? e.clamp : [e.red, e.black].sort(), e.state]));
+    }
+    return seen.size;
   }
   answerOrder(i) {
     const t = this.tasks[this.task];

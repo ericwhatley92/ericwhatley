@@ -47,6 +47,8 @@
     <span class="rank" id="rank"></span>
     <span class="hours small muted" id="hours"></span>
     <span class="grow"></span>
+    <button class="btn btn-sm" id="b-review" type="button" title="Short review cards from lessons you’ve finished">🃏 Review</button>
+    <button class="btn btn-sm tb-fab" id="tb-fab" type="button" aria-expanded="false" aria-controls="toolbox" title="Calculator and notes">🧮 Calc · Notes</button>
     <button class="btn btn-sm" id="b-defs" type="button">📖 Definitions</button>
     <button class="btn btn-sm" id="b-codebook" type="button">📘 Code book</button>
     <button class="btn btn-sm" type="button" data-open-saves>💾 Saves</button>
@@ -105,6 +107,13 @@
   <div class="row"><button class="btn primary" type="button" data-close>Close</button></div>
 </dialog>
 
+<dialog id="review" aria-labelledby="rv-h">
+  <h2 id="rv-h">🃏 Review</h2>
+  <p class="small muted" id="rv-count"></p>
+  <div id="rv-card"></div>
+  <div class="row"><button class="btn" type="button" data-close>Close</button></div>
+</dialog>
+
 <dialog id="saves" aria-labelledby="sv-h">
   <h2 id="sv-h">💾 Saves</h2>
   <p>Progress saves automatically in this browser. Export a file to keep it anywhere or move it to another browser.</p>
@@ -119,9 +128,8 @@
   <div class="row"><button class="btn" type="button" data-close>Close</button></div>
 </dialog>
 <div class="defpop" id="defpop" role="dialog" aria-label="Definition" hidden></div>
-<button type="button" class="tb-fab" id="tb-fab" aria-expanded="false" aria-controls="toolbox" title="Calculator and notes">🧮<span>Calc · Notes</span></button>
 <section class="toolbox" id="toolbox" aria-label="Calculator and notes" hidden>
-  <div class="tb-head" title="Drag to move. Double-click to put it back in the corner.">
+  <div class="tb-head" title="Drag to move. Double-click to put it back under the top bar.">
     <div class="tb-tabs" role="tablist">
       <button type="button" role="tab" class="tb-tab on" data-tb="calc" aria-selected="true">🧮 Calculator</button>
       <button type="button" role="tab" class="tb-tab" data-tb="notes" aria-selected="false">📝 Notes</button>

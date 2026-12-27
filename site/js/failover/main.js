@@ -8,6 +8,9 @@ import { TIER1 } from './content/tier1.js';
 import { TIER2 } from './content/tier2.js';
 import { EXAM1, examQuestions, passMark } from './content/exam1.js';
 import { newSeed } from './engine/rng.js';
+import { TROUBLE, jobStars } from './content/trouble.js';
+import { CARDS } from './content/review.js';
+import * as Deck from './engine/review.js';
 import { CODEBOOK } from './content/codebook.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from './content/glossary.js';
 import { EDITION } from './content/reference.js';
@@ -20,10 +23,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const TIERS = [
   { n: 1, name: 'Apprentice · first principles', lessons: [...TIER1, EXAM1] },
-  { n: 2, name: 'Journeyman · residential', lessons: TIER2 },
+  { n: 2, name: 'Journeyman · residential', lessons: [...TIER2, TROUBLE] },
   { n: 3, name: 'Master · commercial and industrial', lessons: [], soon: 'Three-phase, feeders, motors, conduit, emergency systems, fault current and arc flash. Coming later.' },
 ];
-const ALL = [...TIER1, EXAM1, ...TIER2];
+const ALL = [...TIER1, EXAM1, ...TIER2, TROUBLE];
 const lessonById = (id) => ALL.find((l) => l.id === id);
 
 let { profile, broken, error: brokenWhy } = Save.load();
@@ -38,7 +41,10 @@ function title() {
   $('#b-start').textContent = any ? 'Continue →' : 'Start the apprenticeship →';
   $('#title-err').textContent = broken ? `Your saved progress couldn’t be loaded (${brokenWhy}). It’s been set aside, not deleted: open Saves to download it.` : '';
 }
+let countedSession = false;
 $('#b-start').addEventListener('click', () => {
+  // A session is one visit you actually play: the review deck is spaced in these, never in clock time.
+  if (!countedSession) { countedSession = true; profile.sessions = (profile.sessions ?? 0) + 1; persist(); }
   $('#title').hidden = true; $('#app').hidden = false;
   const cur = profile.current && lessonById(profile.current.lesson) ? profile.current : { lesson: firstUnfinished(), step: 0 };
   openLesson(cur.lesson, cur.step);
@@ -47,8 +53,8 @@ const firstUnfinished = () => (ALL.find((l) => !profile.lessons[l.id]?.done) ?? 
 
 // ---------------------------------------------------------------- header and course
 function rank() {
-  const t1 = [...TIER1, EXAM1].every((l) => profile.lessons[l.id]?.done), t2 = TIER2.filter((l) => profile.lessons[l.id]?.done).length;
-  if (t1 && t2 === TIER2.length) return 'Apprentice, wiring houses';
+  const t1 = [...TIER1, EXAM1].every((l) => profile.lessons[l.id]?.done), t2 = [...TIER2, TROUBLE].filter((l) => profile.lessons[l.id]?.done).length;
+  if (t1 && t2 === TIER2.length + 1) return 'Apprentice, wiring houses';
   if (t1) return 'Second-year apprentice';
   return 'First-year apprentice';
 }
@@ -57,14 +63,15 @@ function header() {
   for (const l of ALL) if (profile.lessons[l.id]?.done) { cls += l.hours.class; ojt += l.hours.ojt; }
   $('#rank').textContent = rank();
   $('#hours').textContent = `${cls} classroom h · ${ojt} on-the-job h`;
+  reviewCount();
 }
 function course() {
   const nav = $('#course');
   nav.innerHTML = TIERS.map((t) => `<div class="tier"><h3>Tier ${t.n} · ${esc(t.name)}</h3>${t.lessons.length ? `<ol>${t.lessons.map((l) => {
     const p = profile.lessons[l.id], on = lesson?.id === l.id;
-    const prog = l.exam ? (p?.best !== undefined ? `<span class="muted small">best ${p.best}</span>` : '') : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : '';
-    return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.exam ? '★' : l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span> ' : ''}${p?.done && !l.exam ? '' : prog}</button></li>`;
-  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with troubleshooting jobs, required circuits, load calculations and a whole house.</p>';
+    const prog = l.make ? (p?.best !== undefined ? `<span class="muted small">best ${p.best}${l.trouble ? '★' : ''}</span>` : '') : p ? `<span class="muted small">${p.step}/${l.steps.length}</span>` : '';
+    return `<li><button type="button" class="lsn ${on ? 'on' : ''} ${p?.done ? 'done' : ''}" data-lesson="${l.id}"><span class="mono">${l.exam ? '★' : l.id}</span> ${esc(l.title)} ${p?.done ? '<span class="ok">✓</span> ' : ''}${p?.done && !l.make ? '' : prog}</button></li>`;
+  }).join('')}</ol>` : `<p class="muted small">${esc(t.soon)}</p>`}</div>`).join('') + '<p class="muted small soon">Tier 2 continues with required circuits, load calculations and a whole house.</p>';
 }
 $('#course').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0); });
 
@@ -72,9 +79,9 @@ $('#course').addEventListener('click', (e) => { const b = e.target.closest('[dat
 function openLesson(id, step = 0) {
   lesson = lessonById(id);
   stats = { wrong: 0, nearMisses: 0 };
-  if (lesson.exam) {
-    // An exam's questions come from its seed. You can't go back to an earlier part (you've seen its answers),
-    // and a finished attempt (pass or fail) leaves a fresh seed for the next one.
+  if (lesson.make) {
+    // An exam's questions (and a troubleshooting lesson's faults) come from its seed. You can't go back to an
+    // earlier part (you've seen its answers), and a finished attempt leaves a fresh seed for the next one.
     const rec = (profile.lessons[id] ??= { step: 0, done: false });
     if (!Number.isInteger(rec.seed)) { rec.seed = newSeed(); rec.marks = []; rec.step = 0; }
     rec.marks ??= [];
@@ -84,7 +91,7 @@ function openLesson(id, step = 0) {
   openStep(Math.min(step, lesson.steps.length - 1));
 }
 function openStep(i) {
-  if (lesson.exam) i = Math.min(profile.lessons[lesson.id].step, lesson.steps.length - 1);
+  if (lesson.make) i = Math.min(profile.lessons[lesson.id].step, lesson.steps.length - 1);
   stepIdx = i;
   const step = lesson.steps[i];
   lab = new Lab(step);
@@ -95,7 +102,7 @@ function openStep(i) {
   persist();
   $('#l-num').textContent = lesson.exam ? 'Tier 1 exam' : `Lesson ${lesson.id}`;
   $('#l-title').textContent = lesson.title;
-  $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}" ${lesson.exam && k !== i ? 'disabled' : ''}>${k + 1}</button>`).join('');
+  $('#l-steps').innerHTML = lesson.steps.map((s, k) => `<button type="button" class="stp ${k === i ? 'on' : ''} ${k < (profile.lessons[lesson.id]?.step ?? 0) || profile.lessons[lesson.id]?.done ? 'seen' : ''}" data-step="${k}" title="${esc(s.title)}" ${lesson.make && k !== i ? 'disabled' : ''}>${k + 1}</button>`).join('');
   $('#s-title').textContent = step.title;
   $('#l-body').innerHTML = linkTerms(step.body, new Set());
   const lo = $('#leaves');
@@ -280,10 +287,12 @@ function tasks() {
   const items = list.map((t, i) => {
     const res = lab.results[i];
     if (i < lab.task && res) return `<li class="done ${res.ok ? '' : 'missed'}"><span class="tick">${res.ok ? '✓' : '✗'}</span> ${tx(t.text)}<p class="small ${res.ok ? 'good' : 'bad'}">${res.ok ? 'Right.' : `You said ${esc(t.options ? t.options[res.got] : show(res.got))}; the answer is ${esc(t.options ? t.options[res.want] : show(+res.want.toPrecision(4)))}${t.unit ? ' ' + esc(t.unit) : ''}.`}</p>${t.explain ? `<div class="explain">${linkTerms(t.explain, seen)}</div>` : ''}</li>`;
+    if (i < lab.task && t.type === 'diagnose') return `<li class="done"><span class="tick">✓</span> ${tx(t.text)}<p class="small good">${esc(t.options[t.correct].text)}: found in ${lab.measurements()} reading${lab.measurements() === 1 ? '' : 's'} (par ${lab.step.par})${lab.replaced.length ? `, after replacing ${lab.replaced.length} good part${lab.replaced.length > 1 ? 's' : ''}` : ', no good parts replaced'}.</p>${t.explain ? `<div class="explain">${linkTerms(t.explain, seen)}</div>` : ''}</li>`;
     if (i < lab.task) return `<li class="done"><span class="tick">✓</span> ${tx(t.text)}${t.type === 'grade' && lab.lastGrade ? gradeReport(lab.lastGrade) : ''}${t.explain ? `<div class="explain">${linkTerms(t.explain, seen)}</div>` : ''}</li>`;
     if (i > lab.task) return `<li class="todo">${tx(t.text, false)}</li>`;
     let body = '';
     if (t.type === 'predict') body = `<form class="ans" data-predict><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(t.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>${['V', 'A', 'Ω', 'W'].includes(t.unit) ? `<p class="small muted unithelp">A plain number in ${esc(t.unit)}. For smaller units use decimals: 5 m${esc(t.unit)} is 0.005.</p>` : ''}`;
+    if (t.type === 'diagnose') body = `<p class="small muted method">Readings so far: <b>${lab.measurements()}</b> (par ${lab.step.par}) · good parts replaced: <b>${lab.replaced.length}</b></p><div class="choices">${t.options.map((o, k) => `<button type="button" class="btn choice ${lab.replaced.includes(k) ? 'struck' : ''}" data-diagnose="${k}" ${lab.replaced.includes(k) ? 'disabled' : ''}>${esc(o.text)}</button>`).join('')}</div>`;
     if (t.type === 'choice') body = `<div class="choices">${t.options.map((o, k) => `<button type="button" class="btn choice" data-choice="${k}">${esc(o)}</button>`).join('')}</div>`;
     if (t.type === 'order') {
       const order = shuffled(t.items.length, lesson.id.length * 31 + stepIdx * 7 + 3);
@@ -293,7 +302,7 @@ function tasks() {
     if (t.type === 'check' && t.hint) body = `<details class="hint"><summary>Hint</summary>${esc(t.hint)}</details>`;
     return `<li class="now"><span class="arrow">▶</span> ${tx(t.text)}${body}${lab.feedback ? `<p class="fb bad small">${esc(lab.feedback)}</p>` : ''}</li>`;
   });
-  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? (lesson.exam ? 'Next part →' : 'Next step →') : lesson.exam ? 'See your result →' : 'Finish the lesson →'}</button></div>` : ''}`;
+  el.innerHTML = `<h3>Tasks</h3><ol class="tasklist">${items.join('')}</ol>${lab.done ? `<div class="stepdone"><b>Step complete.</b> <button type="button" class="btn primary" id="b-next">${stepIdx + 1 < lesson.steps.length ? (lesson.exam ? 'Next part →' : lesson.trouble ? 'Next job →' : 'Next step →') : lesson.exam ? 'See your result →' : lesson.trouble ? 'See your score →' : 'Finish the lesson →'}</button></div>` : ''}`;
   el.querySelector('input')?.focus({ preventScroll: true });
   saveTerms();
 }
@@ -310,7 +319,8 @@ $('#tasks').addEventListener('submit', (e) => {
   refresh();
 });
 $('#tasks').addEventListener('click', (e) => {
-  const c = e.target.closest('[data-choice]'), o = e.target.closest('[data-order]');
+  const c = e.target.closest('[data-choice]'), o = e.target.closest('[data-order]'), d = e.target.closest('[data-diagnose]');
+  if (d) { if (!lab.answerDiagnose(+d.dataset.diagnose).ok) stats.wrong++; refresh(); }
   if (c) { if (!lab.answerChoice(+c.dataset.choice).ok) stats.wrong++; refresh(); }
   if (o) { if (!lab.answerOrder(+o.dataset.order).ok) stats.wrong++; refresh(); }
   if (e.target.closest('[data-grade]')) { lab.grade(); refresh(); }
@@ -322,6 +332,12 @@ function next() {
     rec.marks[stepIdx] = lab.results.filter((r) => r?.ok).length;
     if (stepIdx + 1 < lesson.steps.length) { rec.step = stepIdx + 1; persist(); openStep(stepIdx + 1); return; }
     examResult(rec); return;
+  }
+  if (lesson.trouble) {
+    const rec = profile.lessons[lesson.id];
+    rec.marks[stepIdx] = jobStars(lab.measurements(), lab.replaced.length, lab.step.par);
+    if (stepIdx + 1 < lesson.steps.length) { rec.step = stepIdx + 1; persist(); openStep(stepIdx + 1); return; }
+    troubleResult(rec); return;
   }
   if (stepIdx + 1 < lesson.steps.length) { openStep(stepIdx + 1); return; }
   const rec = profile.lessons[lesson.id];
@@ -354,7 +370,23 @@ function examResult(rec) {
     <div class="row"><button type="button" class="btn ${passed ? '' : 'primary'}" data-retake>Take it again with new numbers</button>${passed && nxt ? `<button type="button" class="btn primary" data-lesson="${nxt.id}">Next: ${esc(nxt.id)} ${esc(nxt.title)} →</button>` : ''}</div>`;
   $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+function troubleResult(rec) {
+  const stars = lesson.steps.map((s, k) => rec.marks[k] ?? 1), total = stars.reduce((a, b) => a + b, 0), max = 3 * lesson.steps.length;
+  const firstTime = !rec.done;
+  rec.done = true; rec.best = Math.max(rec.best ?? 0, total);
+  rec.seed = newSeed(); rec.marks = []; rec.step = 0; // the next attempt gets new faults
+  persist(); course(); header();
+  const st = (k) => '★'.repeat(k) + '☆'.repeat(3 - k);
+  $('#done-card').hidden = false;
+  $('#done-card').innerHTML = `<h3>Jobs done: ${total} of ${max} stars</h3>
+    <ul class="small">${lesson.steps.map((s, k) => `<li>${esc(s.title)}: <span class="stars">${st(stars[k])}</span></li>`).join('')}</ul>
+    <p class="small">One star for each fault found, one for replacing no good parts, and one for finding it within par. Your best is ${rec.best} of ${max}.</p>
+    <p class="small">Logged ${lesson.hours.class} classroom hour and ${lesson.hours.ojt} on-the-job hours${firstTime ? '' : ' (already counted)'}.</p>
+    <div class="row"><button type="button" class="btn" data-rejobs>New jobs, new faults</button></div>`;
+  $('#done-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 $('#done-card').addEventListener('click', (e) => {
+  if (e.target.closest('[data-rejobs]')) { openLesson(TROUBLE.id, 0); return; }
   if (e.target.closest('[data-retake]')) { openLesson(EXAM1.id, 0); return; }
   const b = e.target.closest('[data-lesson]'); if (b) openLesson(b.dataset.lesson, 0);
 });
@@ -434,10 +466,13 @@ $('#lesson').addEventListener('scroll', () => { $('#defpop').hidden = true; }, {
 const NOTES_KEY = 'failover:notes', HIST_KEY = 'failover:calc';
 let calcAns = 0, calcHist = [];
 try { calcHist = JSON.parse(localStorage.getItem(HIST_KEY) ?? '[]').filter((h) => typeof h?.q === 'string' && typeof h?.a === 'number').slice(0, 12); calcAns = calcHist[0]?.a ?? 0; } catch { calcHist = []; }
+// Its home spot is just under the top bar, which wraps to two rows on a narrow screen.
+function underBar() { const bar = $('#app header.bar'); $('#toolbox').style.top = (bar && !$('#app').hidden ? Math.max(8, bar.getBoundingClientRect().bottom + 8) : 60) + 'px'; }
 function toolbox(open) {
   const box = $('#toolbox'), fab = $('#tb-fab');
   const show_ = open ?? box.hidden;
   box.hidden = !show_; fab.setAttribute('aria-expanded', show_);
+  if (show_ && !box.style.left) underBar();
   if (show_) (box.querySelector('.tb-tab.on')?.dataset.tb === 'notes' ? $('#tb-text') : $('#tb-in')).focus();
 }
 function tbTab(which) {
@@ -511,6 +546,7 @@ tbHead.addEventListener('pointerdown', (e) => {
 tbHead.addEventListener('dblclick', (e) => {
   if (e.target.closest('button')) return;
   Object.assign($('#toolbox').style, { left: '', top: '', right: '', bottom: '' });
+  underBar();
   try { localStorage.removeItem(POS_KEY); } catch { /* fine */ }
 });
 $('#tb-fab').addEventListener('click', () => {
@@ -518,6 +554,53 @@ $('#tb-fab').addEventListener('click', () => {
   try { const p = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) placeToolbox(p.x, p.y); } catch { /* fine */ }
 });
 window.addEventListener('resize', () => { const box = $('#toolbox'); if (!box.hidden && box.style.left) placeToolbox(parseFloat(box.style.left), parseFloat(box.style.top)); });
+
+// ---------------------------------------------------------------- review deck
+const doneSet = () => new Set(ALL.filter((l) => profile.lessons[l.id]?.done).map((l) => l.id));
+const reviewDue = () => Deck.dueCards(CARDS, profile, doneSet());
+function reviewCount() { const b = $('#b-review'); if (b) { const k = reviewDue().length; b.textContent = `🃏 Review${k ? ` (${k})` : ''}`; b.classList.toggle('due', k > 0); } }
+const rv = { queue: [], i: 0, right: 0, card: null, answered: null };
+function openReview() {
+  rv.queue = reviewDue(); rv.i = 0; rv.right = 0; rv.answered = null;
+  rvShow(); $('#review').showModal();
+}
+function rvShow() {
+  const el = $('#rv-card'), s = profile.sessions ?? 0;
+  if (rv.i >= rv.queue.length) {
+    const none = rv.queue.length === 0;
+    $('#rv-count').textContent = '';
+    el.innerHTML = none
+      ? `<p>${doneSet().size ? 'Nothing due this session. Cards come back after more sessions: one you know well waits longer each time.' : 'Finish a lesson and its formulas and facts start turning up here as review cards.'}</p>`
+      : `<p><b>${rv.right} of ${rv.queue.length}</b> right. Cards you missed come back next session; the rest come back later, and later each time you get them right.</p>`;
+    reviewCount(); return;
+  }
+  const card = (rv.card = Deck.instance(rv.queue[rv.i], s)), a = rv.answered;
+  const lsn = lessonById(card.lesson);
+  $('#rv-count').textContent = `Card ${rv.i + 1} of ${rv.queue.length} · from lesson ${card.lesson}${lsn ? `, ${lsn.title}` : ''}`;
+  let body = `<p class="rv-q">${esc(card.q)}</p>`;
+  if (!a) body += card.options
+    ? `<div class="choices">${card.options.map((o, k) => `<button type="button" class="btn choice" data-rv-choice="${k}">${esc(o)}</button>`).join('')}</div>`
+    : `<form class="ans" id="rv-form"><input type="number" step="any" inputmode="decimal" required aria-label="Your answer"> <span class="unit">${esc(card.unit)}</span> <button class="btn primary btn-sm" type="submit">Check</button></form>`;
+  else body += `<p class="${a.ok ? 'good' : 'bad'}">${a.ok ? '✓ Right.' : `✗ The answer: ${esc(card.options ? card.options[card.correct] : `${show(r3(card.answer))} ${card.unit}`)}.`}</p><div class="explain">${esc(card.explain)}</div><div class="row"><button type="button" class="btn primary" id="rv-next">${rv.i + 1 < rv.queue.length ? 'Next card →' : 'Done'}</button></div>`;
+  el.innerHTML = body;
+  (el.querySelector('input') ?? el.querySelector('#rv-next'))?.focus();
+}
+const r3 = (x) => +x.toPrecision(4);
+function rvAnswer(x) {
+  const card = rv.card, ok = Deck.check(card, x);
+  profile.review ??= {};
+  profile.review[card.id] = Deck.mark(profile.review[card.id], ok, profile.sessions ?? 0);
+  if (ok) rv.right++;
+  rv.answered = { ok }; persist(); rvShow();
+}
+$('#rv-card').addEventListener('submit', (e) => { e.preventDefault(); const v = parseFloat(e.target.querySelector('input').value.replace(',', '.')); if (Number.isFinite(v)) rvAnswer(v); });
+$('#rv-card').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-rv-choice]');
+  if (c) rvAnswer(+c.dataset.rvChoice);
+  if (e.target.id === 'rv-next') { rv.i++; rv.answered = null; rvShow(); }
+});
+$('#b-review').addEventListener('click', openReview);
+$('#review').addEventListener('close', reviewCount);
 
 // ---------------------------------------------------------------- dialogs
 function codebook() {

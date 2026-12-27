@@ -11,6 +11,10 @@ import { evaluate, show } from '../engine/calc.js';
 import { EXAM1, examQuestions, passMark } from '../content/exam1.js';
 import { TIER1 } from '../content/tier1.js';
 import { GLOSSARY, GLOSSARY_BY_ID } from '../content/glossary.js';
+import { TROUBLE, jobStars } from '../content/trouble.js';
+import { CARDS } from '../content/review.js';
+import * as Deck from '../engine/review.js';
+import { TIER2 } from '../content/tier2.js';
 
 const tests = [];
 let group = 'Solver';
@@ -352,6 +356,90 @@ T('worked solutions agree with the answers they explain', () => {
   for (let seed = 1; seed <= 50; seed++) for (const st of EXAM1.make(seed)) for (const t of st.tasks) {
     const b = /<b>([\d,.]+)/.exec(t.explain);
     ok(b, 'no bold answer in the explanation'); near(parseFloat(b[1].replace(/,/g, '')), t.answer, 0.006 * t.answer);
+  }
+});
+
+group = 'Troubleshooting jobs';
+const ENDS = { breaker: ['line', 'load'] };
+const across = (L, id, mode = 'VAC') => { const k = L.part(id).kind, [a, b] = ENDS[k] ?? ['a', 'b']; L.mode(mode); L.probe('red', `${id}.${a}`); L.probe('black', `${id}.${b}`); return Math.abs(L.reading.value ?? 0); };
+const faultsSeen = () => { const seen = new Map(); for (let seed = 1; seed <= 400; seed++) TROUBLE.make(seed * 7919).forEach((st, j) => { const t = st.tasks[0], key = j + ':' + t.correct; if (!seen.has(key)) seen.set(key, st); }); return seen; };
+T('the seed picks every possible fault, and the same seed the same ones', () => {
+  const seen = faultsSeen();
+  for (const j of [0, 1, 2]) { const st = TROUBLE.make(1)[j], n = j === 0 ? 6 : j === 1 ? 6 : 4; const got = [...seen.keys()].filter((k) => k.startsWith(j + ':')).length; ok(got === n, `job ${j + 1}: ${got} of ${n} faults seen (${st.title})`); }
+  ok(JSON.stringify(TROUBLE.make(5).map((s) => s.tasks[0].correct)) === JSON.stringify(TROUBLE.make(5).map((s) => s.tasks[0].correct)), 'not deterministic');
+});
+T('an open fault has the full voltage across it, and the good suspects almost none', () => {
+  for (const [key, st] of faultsSeen()) {
+    if (key.startsWith('2:')) continue;
+    const t = st.tasks[0];
+    t.options.forEach((o, k) => {
+      if (o.part === 'G1') return;
+      const L = new Lab(st), v = across(L, o.part);
+      if (k === t.correct) ok(v > 110, `${st.title}, ${o.text}: ${v.toFixed(2)} V across the open part`);
+      else ok(v < 2, `${st.title}, ${o.text}: ${v.toFixed(2)} V across a good part`);
+    });
+  }
+});
+T('the loose splice has volts across it; good splices hundredths', () => {
+  for (const [key, st] of faultsSeen()) {
+    if (!key.startsWith('2:')) continue;
+    const t = st.tasks[0];
+    t.options.forEach((o, k) => {
+      if (o.part === 'HT') return;
+      const v = across(new Lab(st), o.part);
+      if (k === t.correct) ok(v > 7, `${o.text}: ${v.toFixed(2)} V`); else ok(v < 0.2, `${o.text}: ${v.toFixed(3)} V across a good splice`);
+    });
+    const L = new Lab(st); ok(L.ctx().V('HT.a', 'HT.b') < 114, 'heater already over 114 V with the fault');
+  }
+});
+T('a wrong pick counts as a replaced part; the right one repairs it and the proof check passes', () => {
+  for (const [, st] of faultsSeen()) {
+    const L = new Lab(st), t = st.tasks[0], wrongK = (t.correct + 1) % t.options.length;
+    ok(!st.tasks[1].test(L.ctx()), `${st.title}: proof check passes before the repair`);
+    across(L, t.options[t.correct].part);
+    L.answerDiagnose(wrongK);
+    ok(L.task === 0 && L.replaced.length === 1 && /still there/.test(L.feedback), 'wrong pick not recorded');
+    L.answerDiagnose(wrongK); ok(L.replaced.length === 1, 'the same wrong pick counted twice');
+    L.answerDiagnose(t.correct);
+    ok(L.task >= 1 && !L.part(t.options[t.correct].part).defect, 'right pick did not repair');
+    ok(L.measurements() === 1, `measurements ${L.measurements()}, expected 1`);
+    ok(st.tasks[1].test(L.ctx()), `${st.title}: proof check fails after the repair`);
+  }
+  ok(jobStars(3, 0, 5) === 3 && jobStars(6, 0, 5) === 2 && jobStars(2, 1, 5) === 2 && jobStars(9, 2, 5) === 1, 'job stars');
+});
+
+group = 'Review deck';
+T('every card is well formed, over 40 sessions', () => {
+  const ids = new Set(), lessons = new Set([...TIER1, EXAM1, ...TIER2, TROUBLE].map((l) => l.id));
+  for (const c of CARDS) {
+    ok(!ids.has(c.id) && /^[a-z0-9-]{1,40}$/.test(c.id), 'bad or repeated id ' + c.id); ids.add(c.id);
+    ok(lessons.has(c.lesson), `${c.id}: no lesson ${c.lesson}`);
+    for (let s = 0; s < 40; s++) {
+      const i = Deck.instance(c, s);
+      ok(!/NaN|undefined|Infinity/.test(i.q + i.explain), `${c.id}: bad text ${i.q}`);
+      if (i.options) ok(Number.isInteger(i.correct) && i.options[i.correct], c.id + ': bad correct');
+      else { ok(Number.isFinite(i.answer) && i.answer > 0 && i.unit, `${c.id}: bad answer`); ok(Deck.check(i, i.answer * 1.01) && !Deck.check(i, i.answer * 1.1), c.id + ': tolerance'); }
+    }
+    if (c.make) ok(new Set(Array.from({ length: 10 }, (_, s) => Deck.instance(c, s).q)).size > 1, c.id + ': numbers never change');
+  }
+});
+T('cards come from finished lessons, spaced by sessions, new ones a few at a time', () => {
+  const p = { sessions: 1, review: {} }, done = new Set(['1.1', '1.3', '1.4', '1.5']);
+  let due = Deck.dueCards(CARDS, p, done);
+  ok(due.length === Deck.NEW_PER_SESSION && due.every((c) => done.has(c.lesson)), 'first session');
+  const c = due[0];
+  p.review[c.id] = Deck.mark(undefined, true, 1); ok(p.review[c.id][0] === 0 && p.review[c.id][1] === 2, 'right first time: box 0, next session');
+  ok(!Deck.dueCards(CARDS, p, done).includes(c), 'answered card still due this session');
+  p.sessions = 2; ok(Deck.dueCards(CARDS, p, done)[0] === c, 'not due next session');
+  p.review[c.id] = Deck.mark(p.review[c.id], true, 2); ok(p.review[c.id][1] === 4, 'box 1 waits two sessions');
+  p.review[c.id] = Deck.mark(p.review[c.id], false, 4); ok(p.review[c.id][0] === 0 && p.review[c.id][1] === 5, 'a miss goes back to box 0');
+  ok(Deck.dueCards(CARDS, { sessions: 3 }, new Set()).length === 0, 'cards from unfinished lessons');
+});
+T('saves keep the deck and reject a bad one', () => {
+  const p = Save.fresh(); p.sessions = 4; p.review = { 'ohm-i': [2, 7] };
+  ok(Save.validate(JSON.parse(JSON.stringify(p))).review['ohm-i'][1] === 7, 'deck not kept');
+  for (const bad of [{ sessions: -1 }, { review: [] }, { review: { 'Bad Id': [0, 1] } }, { review: { x: [0] } }, { review: { x: [1.5, 2] } }]) {
+    let threw = false; try { Save.validate({ ...Save.fresh(), ...bad }); } catch { threw = true; } ok(threw, 'accepted ' + JSON.stringify(bad));
   }
 });
 
