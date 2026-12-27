@@ -286,3 +286,8 @@ table.sched { border-collapse: collapse; margin: 8px 0; width: 100%; }
 table.sched th, table.sched td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; }
 table.sched td:nth-child(6) { border: none; width: 8px; }
 #board .spin { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
+#board .conduit { fill: none; stroke: #9aa3ad; stroke-width: 9; stroke-linejoin: round; }
+#board .conduit.bad { stroke: #c9796f; }
+#board .wall { stroke: var(--muted, #888); stroke-width: 1; stroke-dasharray: 4 4; }
+#board .obst { fill: rgba(217, 167, 58, 0.25); stroke: #d9a73a; }
+#board .mark { stroke: var(--accent); stroke-width: 2; }

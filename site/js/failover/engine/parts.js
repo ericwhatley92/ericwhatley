@@ -23,7 +23,7 @@ const two = (names) => (p) => {
     : [{ t: a, x: p.x, y: p.y }, { t: b, x: p.x + SPAN, y: p.y }];
 };
 const wireR = (gauge, feet) => (CU_OHMS_PER_KFT[gauge] * feet) / 1000;
-const contact = (p) => (p.defect === 'loose' ? p.defectR : CONTACT);
+const contact = (p) => (p.defect === 'loose' ? p.defectR : p.r ?? CONTACT);
 // Full-load current of a three-phase motor from its nameplate horsepower, voltage, efficiency and power factor.
 export const motorFLA = (p) => (p.hp * 746) / ((p.eff ?? 0.9) * Math.sqrt(3) * p.vll * (p.pf ?? 0.85));
 export const lampHotR = (p) => (p.vr ?? 120) ** 2 / p.w;
@@ -130,12 +130,23 @@ export const KINDS = {
       const v = (a, b) => abs(sol.vab(`${p.id}.${a}`, `${p.id}.${b}`));
       const ll = [v('A', 'B'), v('B', 'C'), v('C', 'A')], hi = Math.max(...ll), lo = Math.min(...ll);
       const single = hi > 50 && lo / hi < 0.75;
+      // direction from the phase sequence at its terminals: A-B-C turns it one way, any two swapped the other
+      if (hi > 50 && !single) {
+        const n = `${p.id}#n`, va = sol.vab(`${p.id}.A`, n), vb = sol.vab(`${p.id}.B`, n), vc = sol.vab(`${p.id}.C`, n);
+        const rot = (z, d) => polar(abs(z), Math.atan2(z.im, z.re) * 180 / Math.PI + d);
+        const pos = abs(C(va.re + rot(vb, 120).re + rot(vc, 240).re, va.im + rot(vb, 120).im + rot(vc, 240).im));
+        const neg = abs(C(va.re + rot(vb, 240).re + rot(vc, 120).re, va.im + rot(vb, 240).im + rot(vc, 120).im));
+        p.dir = pos >= neg ? 'cw' : 'ccw';
+      }
       const locked = !!p.starting || single;
       p.stalled = single && !p.starting;
       if (locked !== !!p._locked) { p._locked = locked; return true; }
       return false;
     },
   },
+  // A conduit-bending exercise, not a circuit: two bends of `angle` degrees with `marks` inches between them,
+  // and an obstacle `need` inches high to clear. Drawn to scale; it has no electrical behavior.
+  bend: { terms: () => [], name: 'Conduit', build() {} },
   // A three-pole breaker (one handle, common trip: a fault on any pole opens all three). olr: an overload relay
   // instead, which has only the thermal element (a motor's inrush mustn't trip it; short circuits are the
   // breaker's job).

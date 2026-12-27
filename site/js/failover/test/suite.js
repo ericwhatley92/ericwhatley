@@ -14,6 +14,7 @@ import { GLOSSARY, GLOSSARY_BY_ID } from '../content/glossary.js';
 import { TROUBLE, jobStars } from '../content/trouble.js';
 import { CHALLENGES } from '../content/challenges.js';
 import { EXAM2 } from '../content/exam2.js';
+import { EXAM3 } from '../content/exam3.js';
 import { CARDS } from '../content/review.js';
 import * as Deck from '../engine/review.js';
 import { TIER2 } from '../content/tier2.js';
@@ -373,6 +374,20 @@ T('generated over 300 seeds: well formed, 14 questions, worked answers agree', (
     }
   }
   ok(JSON.stringify(EXAM2.make(77)) === JSON.stringify(EXAM2.make(77)), 'not deterministic');
+});
+
+group = 'Master exam';
+T('generated over 300 seeds: well formed, 14 questions, worked answers agree', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const steps = EXAM3.make(seed * 7919);
+    ok(examQuestions(steps) === 14, 'question count ' + examQuestions(steps));
+    for (const st of steps) for (const t of st.tasks) {
+      ok(!/NaN|undefined|Infinity/.test(t.text + t.explain), `bad text: ${t.text}`);
+      if (t.type === 'predict') { ok(Number.isFinite(t.answer) && t.answer > 0, 'answer'); const b = /<b>([\d,.]+)/.exec(t.explain); ok(b, 'no bold answer: ' + t.explain); near(parseFloat(b[1].replace(/,/g, '')), t.answer, 0.006 * t.answer); }
+      else ok(t.options[t.correct], 'choice');
+    }
+  }
+  ok(JSON.stringify(EXAM3.make(77)) === JSON.stringify(EXAM3.make(77)), 'not deterministic');
 });
 
 group = 'Troubleshooting jobs';

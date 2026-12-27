@@ -25,7 +25,7 @@ export class Lab {
     this.board = {
       omega: b.omega ?? 0,
       parts: clone(b.parts),
-      links: (b.links ?? []).map((l, i) => ({ id: l.id ?? 'L' + i, a: l.a, b: l.b, fixed: l.fixed ?? !(b.removable === true || l.removable), via: l.via, hidden: l.hidden })),
+      links: (b.links ?? []).map((l, i) => ({ id: l.id ?? 'L' + i, a: l.a, b: l.b, fixed: l.fixed ?? !(b.removable === true || l.removable), via: l.via, hidden: l.hidden, ...(l.r !== undefined ? { r: l.r } : {}) })),
       meter: { mode: step.meter?.[0] ?? 'VDC', red: null, black: null, fuseOk: true, clamp: null, ...(step.meterStart ?? {}) },
       taped: [],
     };

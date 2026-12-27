@@ -64,6 +64,7 @@ export function simulate(board, extra = []) {
       if (amps > METER_FUSE_AMPS) { board.meter.fuseOk = false; trips.push({ kind: 'meterFuse', amps }); continue; }
     }
     let best = null;
+    const cands = [];
     for (const p of protects) {
       if (p.gfci) {
         // hot out minus neutral back: in normal use they're equal and opposite around the loop
@@ -73,11 +74,19 @@ export function simulate(board, extra = []) {
       }
       const amps = abs(sol.current(p.id));
       const tr = breakerTrip(amps, p.rating, p.thermalOnly);
-      if (tr && tr.t <= horizon && (!best || tr.t < best.t)) best = { ...tr, part: p.part, amps };
+      if (tr && tr.t <= horizon) { cands.push({ ...tr, part: p.part, amps }); if (!best || tr.t < best.t) best = cands[cands.length - 1]; }
     }
     if (!best) break;
-    best.part.tripped = true;
-    trips.push({ kind: best.gfci ? 'gfci' : 'breaker', id: best.part.id, t: best.t, why: best.why, amps: best.amps, rating: best.part.rating });
+    // Devices that both trip within the same cycle (two breakers in series, both past their instantaneous pickup)
+    // both open: nothing makes one wait for the other. That's a lack of selective coordination.
+    const hit = best.gfci ? [best] : cands.filter((c) => c.t <= best.t * 1.001);
+    const seen = new Set();
+    for (const h of hit) {
+      if (seen.has(h.part)) continue;
+      seen.add(h.part);
+      h.part.tripped = true;
+      trips.push({ kind: h.gfci ? 'gfci' : 'breaker', id: h.part.id, t: h.t, why: h.why, amps: h.amps, rating: h.part.rating });
+    }
   }
   return { sol, trips };
 }

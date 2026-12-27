@@ -106,8 +106,20 @@ const DRAW = {
   motor3: (p, lab) => {
     const x = p.x, y = p.y, amps = lab?.sol ? abs(lab.sol.current(p.id + ':A')) : 0;
     const spin = amps > 0.1 && !p.starting && !p.stalled;
-    const st = amps <= 0.1 ? 'stopped' : p.starting ? 'starting (locked rotor)' : p.stalled ? 'humming, stalled' : 'running';
-    return `${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 22}" y2="${y + 40 * i}" class="lead"/>`).join('')}<circle cx="${x + 50}" cy="${y + 40}" r="32" class="body ${p.stalled ? 'fault' : ''}"/><text x="${x + 50}" y="${y + 38}" text-anchor="middle" class="pl strong">M</text><text x="${x + 50}" y="${y + 54}" text-anchor="middle" class="tiny">3~</text>${spin ? `<path d="M${x + 50},${y + 2} a38,38 0 0 1 36,26" class="spin"/>` : ''}<line x1="${x + 50}" y1="${y + 72}" x2="${x + 50}" y2="${y + 115}" class="lead"/>${label(x + 50, y - 20, p.label)}${label(x + 50, y + 135, st, 'middle', 'tiny')}`;
+    const st = amps <= 0.1 ? 'stopped' : p.starting ? 'starting (locked rotor)' : p.stalled ? 'humming, stalled' : `running ${p.dir === 'ccw' ? '↺ counterclockwise' : '↻ clockwise'}`;
+    return `${[0, 1, 2].map((i) => `<line x1="${x}" y1="${y + 40 * i}" x2="${x + 22}" y2="${y + 40 * i}" class="lead"/>`).join('')}<circle cx="${x + 50}" cy="${y + 40}" r="32" class="body ${p.stalled ? 'fault' : ''}"/><text x="${x + 50}" y="${y + 38}" text-anchor="middle" class="pl strong">M</text><text x="${x + 50}" y="${y + 54}" text-anchor="middle" class="tiny">3~</text>${spin ? (p.dir === 'ccw' ? `<path d="M${x + 50},${y + 2} a38,38 0 0 0 -36,26" class="spin"/>` : `<path d="M${x + 50},${y + 2} a38,38 0 0 1 36,26" class="spin"/>`) : ''}<line x1="${x + 50}" y1="${y + 72}" x2="${x + 50}" y2="${y + 115}" class="lead"/>${label(x + 50, y - 20, p.label)}${label(x + 50, y + 135, st, 'middle', 'tiny')}`;
+  },
+  bend: (p) => {
+    const s = 16, x0 = p.x, y0 = p.y, th = (p.angle * Math.PI) / 180, d = p.marks;
+    const dx = d * Math.cos(th), dy = d * Math.sin(th), x1 = x0 + 8 * s, x2 = x1 + dx * s, y2 = y0 - dy * s, x3 = x2 + 14 * s;
+    const ox = x2 + 0.5 * s, ow = 6 * s, oh = p.need * s, rise = dy, ok = Math.abs(rise - p.need) <= 0.25;
+    const status = ok ? 'sits flat on the box: a good offset' : rise < p.need ? `hits the box: ${(p.need - rise).toFixed(2)} in too low` : `${(rise - p.need).toFixed(2)} in too high: it won’t sit on the box`;
+    const shrink = d - dx;
+    return `<line x1="${x0 - 20}" y1="${y0 + 5}" x2="${x3 + 20}" y2="${y0 + 5}" class="wall"/><rect x="${ox}" y="${y0 + 5 - oh}" width="${ow}" height="${oh}" class="obst"/>${label(ox + ow / 2, y0 - 4, `box · ${p.need} in`, 'middle', 'tiny')}
+<path d="M${x0},${y0} L${x1},${y0} L${x2},${y2} L${x3},${y2}" class="conduit ${ok ? 'good' : 'bad'}"/>
+<line x1="${x1}" y1="${y0 - 14}" x2="${x1}" y2="${y0 + 14}" class="mark"/><line x1="${x2}" y1="${y2 - 14}" x2="${x2}" y2="${y2 + 14}" class="mark"/>
+${label(x0, y0 - 9 * s, `${d} in between marks · ${p.angle}° bends`, 'start')}
+${label(x0, y0 + 34, `rise ${rise.toFixed(2)} in · shrink ${shrink.toFixed(2)} in`, 'start', 'tiny')}${label(x3, y0 - 9 * s, status, 'end', ok ? 'pl strong' : 'pl')}`;
   },
   brk3: (p) => {
     const x = p.x, y = p.y, closed = p.on && !p.tripped;

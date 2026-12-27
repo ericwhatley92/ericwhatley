@@ -8,6 +8,7 @@ import { TIER2 } from '../content/tier2.js';
 import { gradeBox } from '../engine/grade.js';
 import { TIER2C_A, TIER2C_B } from '../content/tier2c.js';
 import { TIER3_A } from '../content/tier3.js';
+import { TIER3_B, TIER3_JOB } from '../content/tier3b.js';
 
 function links(list) { return list.map(([a, b]) => ({ link: [a, b] })); }
 // Job 1, power at the switch.
@@ -95,6 +96,14 @@ const SCRIPTS = {
   '3.4#1': [{ toggle: 'TO' }, { set: ['XF', 'bonded', false] }, { toggle: 'CB' }],
   '3.5#0': [], '3.5#1': [{ toggle: 'M' }, { mode: 'CLAMP' }, { clamp: 'RA' }, { set: ['MOT', 'starting', true] }],
   '3.5#2': [{ mode: 'CLAMP' }, { clamp: 'RA' }, { toggle: 'FB' }],
+  '3.6#0': [], '3.6#1': [{ set: ['BND', 'angle', 30] }, { set: ['BND', 'marks', 12] }, { set: ['BND', 'angle', 45] }, { set: ['BND', 'marks', 8.5] }],
+  '3.7#0': [], '3.7#1': [{ toggle: 'OS' }, { mode: 'VAC' }, P('F1.a', 'F1.b'), { mode: 'CLAMP' }, { clamp: 'RH' }],
+  '3.8#0': [{ mode: 'VAC' }, P('EL.a', 'EL.b'), { toggle: 'UB' }, P('ATS.t2', 'NB.a'), { toggle: 'ATS' }],
+  '3.9#0': [], '3.9#1': [{ set: [['FA', 'FB', 'FC'], 'closed', true] }],
+  '3.9#2': [{ toggle: 'FE' }, { toggle: 'FE' }, { toggle: 'CB' }, { toggle: 'FN' }],
+  '3.10#0': [],
+  '3.12#0': [], '3.12#1': [{ toggle: 'M' }, { toggle: 'CB' }, { rm: ['OL.A2', 'RA.a'] }, { rm: ['OL.B2', 'RB.a'] }, { link: ['OL.A2', 'RB.a'] }, { link: ['OL.B2', 'RA.a'] }, { toggle: 'CB' }, { mode: 'CLAMP' }, { clamp: 'RA' }],
+  '3.12#2': [],
 };
 function autoAnswer(lab) {
   for (let guard = 0; guard < 50 && !lab.done; guard++) {
@@ -120,7 +129,7 @@ function act(lab, a) {
 
 export function register(T, { ok, setGroup }) {
   setGroup('Lessons played through');
-  for (const lesson of [...TIER1, ...TIER2, ...TIER2C_A, ...TIER2C_B, ...TIER3_A]) {
+  for (const lesson of [...TIER1, ...TIER2, ...TIER2C_A, ...TIER2C_B, ...TIER3_A, ...TIER3_B, TIER3_JOB]) {
     lesson.steps.forEach((step, i) => {
       const key = `${lesson.id}#${i}`;
       T(`${lesson.id} ${lesson.title} · step ${i + 1}: ${step.title}`, () => {
