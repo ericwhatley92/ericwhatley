@@ -322,10 +322,13 @@ $('#shelf').addEventListener('click', (e) => { const c = e.target.closest('[data
 
 // ── network view
 const NW = 172, NH = 56;
+let netH = 600;
 function drawNet(s, { exp = false, evx = ev } = {}) {
   s.replaceChildren();
   const nodes = lab.items.filter(M.isNetNode);
   if (nodes.some((n) => !n.xy)) M.autoLayout(lab);
+  netH = Math.max(600, ...nodes.map((n) => n.xy[1] + NH / 2 + 30));
+  s.setAttribute('viewBox', `0 0 1000 ${netH}`);
   const ip = M.ipPlan(lab), st = (id) => evx?.st.get(id)?.s ?? 'up', showT = !exp && $('#c-traffic').checked;
   const gw = M.gateway(lab);
   const vcol = (id) => M.VLAN_COLORS[Math.max(0, lab.vlans.findIndex((v) => v.id === id)) % M.VLAN_COLORS.length];
@@ -405,7 +408,7 @@ $('#net').addEventListener('pointerdown', (e) => {
 $('#net').addEventListener('pointermove', (e) => {
   if (!ndrag) return;
   const p = toSvgPt($('#net'), e), it = item(ndrag.id);
-  it.xy = [Math.round(Math.max(NW / 2, Math.min(1000 - NW / 2, p.x + ndrag.dx))), Math.round(Math.max(NH / 2, Math.min(600 - NH / 2, p.y + ndrag.dy)))];
+  it.xy = [Math.round(Math.max(NW / 2, Math.min(1000 - NW / 2, p.x + ndrag.dx))), Math.round(Math.max(NH / 2, Math.min(netH - NH / 2, p.y + ndrag.dy)))];
   ndrag.moved = true; drawNet($('#net'));
 });
 $('#net').addEventListener('pointerup', () => { if (ndrag?.moved) pushHistory(ndrag.before); ndrag = null; render(); });
@@ -723,7 +726,7 @@ async function diagram(kind) {
   document.body.append(hostEl);
   const s = svg('svg', { xmlns: 'http://www.w3.org/2000/svg', class: kind === 'rack' ? 'rack-svg' : 'net-svg' }, hostEl);
   const base = M.evaluate(lab);
-  if (kind === 'rack') drawRack(s, { exp: true, evx: base }); else { s.setAttribute('viewBox', '0 0 1000 600'); drawNet(s, { exp: true, evx: base }); }
+  if (kind === 'rack') drawRack(s, { exp: true, evx: base }); else drawNet(s, { exp: true, evx: base });
   const [, , vw, vh] = s.getAttribute('viewBox').split(' ').map(Number);
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--card').trim() || '#0f1612';
   s.insertBefore(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'rect'), {}), s.firstChild).setAttribute('style', `fill:${bg}`);

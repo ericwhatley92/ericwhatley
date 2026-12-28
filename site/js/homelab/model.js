@@ -130,12 +130,14 @@ export function runtime(lab, ups) {
 export const fmtMin = (m) => (m === Infinity ? '∞' : m >= 120 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`);
 
 // ── network
-export function gateway(lab) {
-  const nets = lab.items.filter((i) => role(i) === 'net');
-  const wanLinked = (i) => lab.links.some((l) => (l.a === i.id || l.b === i.id) && spec(byId(lab, l.a === i.id ? l.b : l.a) || {}).net === 'wan');
-  return nets.find((i) => spec(i).net === 'firewall' && wanLinked(i)) || nets.find((i) => spec(i).net === 'router' && wanLinked(i))
-    || nets.find((i) => spec(i).net === 'firewall') || nets.find((i) => spec(i).net === 'router') || null;
+// every router or firewall that could be the gateway, best first (one cabled to an ISP beats one that isn't)
+export const wansOf = (lab, it) => lab.links.filter((l) => l.a === it.id || l.b === it.id).map((l) => byId(lab, l.a === it.id ? l.b : l.a)).filter((x) => x && spec(x).net === 'wan');
+export function gateways(lab) {
+  const nets = lab.items.filter((i) => role(i) === 'net'), w = (i) => wansOf(lab, i).length > 0;
+  const rank = (i) => (spec(i).net === 'firewall' ? 0 : 1) + (w(i) ? 0 : 2);
+  return nets.filter((i) => ['firewall', 'router'].includes(spec(i).net)).sort((a, b) => rank(a) - rank(b));
 }
+export const gateway = (lab) => gateways(lab)[0] || null;
 export function adjacency(lab) {
   const m = new Map(lab.items.map((i) => [i.id, []]));
   for (const l of lab.links) { m.get(l.a)?.push({ to: l.b, link: l }); m.get(l.b)?.push({ to: l.a, link: l }); }
@@ -191,7 +193,7 @@ export function evaluate(lab, sim = emptySim()) {
     if (role(it) === 'rack') { set(it.id, 'up'); continue; }
     if (failed.has(it.id)) { set(it.id, 'down', 'Failed (simulated)'); continue; }
     if (sim.backup === it.id) { set(it.id, 'down', 'Destroyed (recovery test)'); continue; }
-    if (sim.internet && s.net === 'wan') { set(it.id, 'down', 'ISP outage'); continue; }
+    if (sim.internet && it.id === items.find((i) => spec(i).net === 'wan')?.id) { set(it.id, 'down', 'ISP outage'); continue; }
     if (role(it) === 'passive' && !s.w?.[0]) { set(it.id, 'up'); continue; }
     if (ups && upsDown.get(ups.id) === 'failed') { set(it.id, 'down', `Plugged into ${ups.name}, which failed`); continue; }
     if (sim.power != null) {
@@ -206,7 +208,10 @@ export function evaluate(lab, sim = emptySim()) {
   const up = (id) => st.get(id) && st.get(id).s !== 'down';
 
   // 2. reachability: walk the cables out from the gateway through switches, APs and routers
-  const gw = gateway(lab), adj = adjacency(lab), reach = new Set(), via = new Map();
+  // the gateway is the best candidate that's still up and still has a working ISP: HA pairs and dual WAN fail over
+  const cands = gateways(lab), primary = cands[0] || null, adj = adjacency(lab), reach = new Set(), via = new Map();
+  const upWan = (g) => wansOf(lab, g).some((w) => up(w.id));
+  const gw = cands.find((g) => up(g.id) && upWan(g)) || cands.find((g) => up(g.id)) || primary;
   const netNodes = items.filter(isNetNode), hasNetGear = items.some((i) => role(i) === 'net' && spec(i).net !== 'wan');
   const start = gw || items.find((i) => spec(i).net === 'switch');
   const forwards = (it) => role(it) === 'net' && spec(it).net !== 'wan' && up(it.id) && sim.fw !== it.id;
@@ -224,9 +229,8 @@ export function evaluate(lab, sim = emptySim()) {
       }
     }
   }
-  const wan = items.find((i) => spec(i).net === 'wan');
-  const wanLinked = gw && wan && lab.links.some((l) => (l.a === gw.id && l.b === wan.id) || (l.b === gw.id && l.a === wan.id));
-  const internet = !!(gw && wanLinked && up(gw.id) && up(wan.id) && sim.fw !== gw.id);
+  const internet = !!(gw && up(gw.id) && upWan(gw) && sim.fw !== gw.id);
+  const failover = gw && primary && gw.id !== primary.id && up(gw.id) ? gw : null;
   const crossBlock = !!(gw && sim.fw === gw.id), clientVlan = lab.vlans[0]?.id;
   if (sim.fw && st.get(sim.fw)?.s === 'up') set(sim.fw, 'degraded', 'Misconfigured: dropping forwarded traffic');
   for (const n of netNodes) if (st.get(n.id)?.s === 'up' && !reach.has(n.id) && spec(n).net !== 'wan') set(n.id, 'degraded', hasNetGear && !gw && !start ? 'No router or switch to connect to' : 'No network path to the router');
@@ -319,7 +323,7 @@ export function evaluate(lab, sim = emptySim()) {
       backup = { victim, affected, dataGB, copy: copies[0] || null, hours: (dataGB * 8) / (gbps * 0.7 * 3600) };
     }
   }
-  return { st, reach, via, internet, gw, links, caps, ha, backup, crossBlock };
+  return { st, reach, via, internet, gw, links, caps, ha, backup, crossBlock, failover };
 }
 
 export function narrate(lab, sim, ev) {
@@ -329,7 +333,7 @@ export function narrate(lab, sim, ev) {
   if (sim.failed.length) what.push(`${sim.failed.map(n).join(' and ')} ${sim.failed.length > 1 ? 'failing' : 'failure'}`);
   if (sim.power != null) what.push(`a ${sim.power}-minute power outage`);
   for (const [id, d] of Object.entries(sim.disks)) what.push(`${d} failed disk${d > 1 ? 's' : ''} in ${n(id)}`);
-  if (sim.internet) what.push('an internet outage');
+  if (sim.internet) what.push(lab.items.filter((i) => spec(i).net === 'wan').length > 1 ? `an outage at ${lab.items.find((i) => spec(i).net === 'wan').name}` : 'an internet outage');
   if (sim.fw) what.push(`a misconfigured ${n(sim.fw)}`);
   if (sim.load > 1) what.push(`${sim.load}× normal traffic`);
   if (sim.backup) what.push(`losing ${n(sim.backup)} completely`);
@@ -339,6 +343,7 @@ export function narrate(lab, sim, ev) {
   const has = what.length > 1 || /^[2-9]\d* failed disks/.test(what[0]) ? 'have' : 'has';
   let out = down.length ? `${lead} ${has} interrupted ${list(down)}.` : deg.length ? `${lead} ${has} degraded ${list(deg)}, but nothing is fully down.` : `${lead} didn’t take down any service.`;
   if (down.length && deg.length) out += ` ${list(deg).replace(/^./, (c) => c.toUpperCase())} ${deg.length > 1 ? 'are' : 'is'} degraded.`;
+  if (ev.failover) out += ` Traffic failed over to ${ev.failover.name}${wansOf(lab, ev.failover).filter((w) => ev.st.get(w.id)?.s !== 'down').length ? ` and ${wansOf(lab, ev.failover).find((w) => ev.st.get(w.id)?.s !== 'down').name}` : ''}.`;
   if (ev.ha.length) out += ` HA restarted ${ev.ha.map((h) => h.it.name).join(', ')} on ${ev.ha[0].to.name}.`;
   if (down.some((c) => c.inst.length === 1)) out += ' No failover is configured for these workloads.';
   else if (down.length) out += ' Even the redundant copies went down: they share something that failed.';
@@ -406,18 +411,22 @@ export function insights(lab) {
 // ── network diagram layout: tiers by cable distance from the internet
 export function autoLayout(lab, W = 1000, H = 600) {
   const nodes = lab.items.filter(isNetNode), adj = adjacency(lab), depth = new Map();
-  const start = nodes.find((n) => spec(n).net === 'wan') || gateway(lab) || nodes.find((n) => spec(n).net === 'switch');
-  if (start) {
-    depth.set(start.id, 0);
-    const q = [start.id];
+  const wans = nodes.filter((n) => spec(n).net === 'wan'), alt = gateway(lab) || nodes.find((n) => spec(n).net === 'switch');
+  const starts = wans.length ? wans : alt ? [alt] : [];
+  if (starts.length) {
+    starts.forEach((n) => depth.set(n.id, 0));
+    const q = starts.map((n) => n.id);
     while (q.length) { const c = q.shift(); for (const { to } of adj.get(c)) if (!depth.has(to) && nodes.some((n) => n.id === to)) { depth.set(to, depth.get(c) + 1); q.push(to); } }
   }
   const maxD = Math.max(0, ...depth.values());
   for (const n of nodes) if (!depth.has(n.id)) depth.set(n.id, maxD + 1);
   const tiers = new Map();
   for (const n of nodes) { const d = depth.get(n.id); tiers.set(d, [...(tiers.get(d) || []), n]); }
-  const T = Math.max(...tiers.keys(), 0);
-  for (const [d, ns] of tiers) ns.forEach((n, i) => { n.xy = [Math.round(((i + 0.5) / ns.length) * (W - 80) + 40), Math.round(60 + (T ? (d / T) * (H - 120) : 0))]; });
+  // a tier wider than PER nodes wraps onto more rows, and the diagram grows taller to fit
+  const PER = 5, rows = [];
+  for (const d of [...tiers.keys()].sort((a, b) => a - b)) { const ns = tiers.get(d); for (let i = 0; i < ns.length; i += PER) rows.push(ns.slice(i, i + PER)); }
+  const gap = rows.length > 1 ? Math.min(150, Math.max(105, (H - 120) / (rows.length - 1))) : 0;
+  rows.forEach((ns, r) => ns.forEach((n, i) => { n.xy = [Math.round(((i + 0.5) / ns.length) * (W - 80) + 40), Math.round(60 + r * gap)]; }));
 }
 
 // ── starting points
@@ -493,6 +502,95 @@ export const TEMPLATES = {
     add('wireguard', { name: 'WireGuard', on: vpn.id });
     const dk = add('docker', { name: 'Docker (Pi)', on: pi.id });
     add('pihole', { name: 'Pi-hole', on: dk.id });
+    autoLayout(lab);
+    return lab;
+  } },
+  hyperscaler: { name: 'Basement Hyperscaler', desc: 'Three full racks, two ISPs, an HA firewall pair, a six-node Proxmox cluster, ESXi and Hyper-V “for practice”, two SANs, a 24-bay NAS, a Pi cluster and a four-GPU rig bought “for work”. Your power company sends a fruit basket.', build() {
+    const { lab, add, cable } = builder('Basement Hyperscaler', [
+      { id: 1, name: 'LAN', subnet: '192.168.1.0/24' }, { id: 10, name: 'Servers', subnet: '10.0.10.0/24' }, { id: 20, name: 'Storage', subnet: '10.0.20.0/24' },
+      { id: 30, name: 'IoT', subnet: '10.0.30.0/24' }, { id: 40, name: 'Range (isolated)', subnet: '10.0.40.0/24' }, { id: 99, name: 'Management', subnet: '10.0.99.0/24' }]);
+    const rack = (name) => add('rack-42', { name });
+    const rA = rack('Rack A · Network'), rB = rack('Rack B · Compute'), rC = rack('Rack C · Storage');
+    // two 3000 VA UPSes per rack; devices alternate between them
+    const upsPair = (r, tag) => [add('ups-3000', { name: `UPS ${tag}1`, rack: r.id, u: 1 }), add('ups-3000', { name: `UPS ${tag}2`, rack: r.id, u: 3 })];
+    const uA = upsPair(rA, 'A'), uB = upsPair(rB, 'B'), uC = upsPair(rC, 'C');
+    let flip = 0;
+    const R = (r, ups, type, u, props = {}) => add(type, { rack: r.id, u, ups: ups[flip++ % 2].id, ...props });
+    const P = (r, ups, type, u, props = {}) => R(r, ups, type, u, { ups: null, ...props });
+
+    // Rack A: the edge. Everything in pairs.
+    P(rA, uA, 'patch', 42, { name: 'Patch panel A1' }); P(rA, uA, 'patch', 41, { name: 'Patch panel A2' });
+    const fwA = R(rA, uA, 'firewall', 40, { name: 'Firewall A (primary)', notes: 'HA pair with Firewall B. Config syncs, so a bad rule syncs too.' });
+    const fwB = R(rA, uA, 'firewall', 39, { name: 'Firewall B (standby)' });
+    const coreA = R(rA, uA, 'switch-10g', 38, { name: 'Core A' }), coreB = R(rA, uA, 'switch-10g', 37, { name: 'Core B' });
+    const accA = R(rA, uA, 'switch-24', 36, { name: 'Access A', vlan: 99 }), accB = R(rA, uA, 'switch-24', 35, { name: 'Access B', vlan: 99 });
+    R(rA, uA, 'pdu', 34, { name: 'PDU A' }); R(rA, uA, 'fans', 33, { name: 'Fan tray A' });
+    const ispA = add('wan', { name: 'ISP A (fiber)' }), ispB = add('wan', { name: 'ISP B (cable)', notes: 'The backup ISP. Costs $90 a month to be used twice a year.' });
+    cable(ispA, fwA); cable(ispB, fwB);
+    for (const f of [fwA, fwB]) { cable(f, coreA); cable(f, coreB); }
+    cable(coreA, coreB);
+    for (const a of [accA, accB]) { cable(a, coreA); cable(a, coreB); }
+
+    // Rack B: compute
+    P(rB, uB, 'patch', 42, { name: 'Patch panel B' });
+    const torB = R(rB, uB, 'switch-10g', 41, { name: 'ToR B', cfg: { nics: 32 } });
+    cable(torB, coreA); cable(torB, coreB);
+    const host = (type, u, name, cfg) => { const h = R(rB, uB, type, u, { name, vlan: 10, cfg }); cable(h, torB); cable(h, accA); return h; };
+    const pve = [39, 37, 35, 33, 31, 29].map((u, i) => {
+      const h = host('server-2u', u, `PVE ${String(i + 1).padStart(2, '0')}`, { cpu: 64, ram: 512, cost: 4500 });
+      add('pool', { name: `local-zfs ${i + 1}`, on: h.id, cfg: { bays: 2, diskTB: 4, raid: 'mirror' } });
+      return add('proxmox', { name: `pve-${String(i + 1).padStart(2, '0')}`, on: h.id });
+    });
+    const esx = [27, 26].map((u, i) => add('esxi', { name: `esxi-0${i + 1}`, on: host('server-1u', u, `ESXi 0${i + 1}`, { ram: 256 }).id }));
+    const hyv = add('hyperv', { name: 'hv-01', on: host('server-1u', 25, 'Hyper-V 01', { ram: 256, notes: 'Nobody knows why this is here.' }).id });
+    R(rB, uB, 'fans', 24, { name: 'Fan tray B' }); R(rB, uB, 'pdu', 23, { name: 'PDU B' });
+
+    // Rack C: storage
+    P(rC, uC, 'patch', 42, { name: 'Patch panel C' });
+    const torC = R(rC, uC, 'switch-10g', 41, { name: 'ToR C' });
+    cable(torC, coreA); cable(torC, coreB);
+    const store = (type, u, name, props = {}) => { const x = R(rC, uC, type, u, { name, vlan: 20, ...props }); cable(x, torC); cable(x, accB); return x; };
+    const sanA = store('san', 39, 'SAN A'), sanB = store('san', 37, 'SAN B');
+    const nas = store('nas-rack', 33, 'TrueNAS Primary', { cfg: { ru: 4, bays: 24, diskTB: 22, raid: 'raidz2', cpu: 16, ram: 256, cost: 6000 } });
+    const nasB = store('nas-rack', 30, 'TrueNAS Backup', { cfg: { bays: 12, diskTB: 22, raid: 'raidz2' } });
+    R(rC, uC, 'fans', 29, { name: 'Fan tray C' });
+    const garage = add('nas-4', { name: 'Garage NAS', vlan: 20, ups: uA[0].id, notes: 'The “off-site” backup. It’s in the garage.' });
+    cable(garage, accB);
+    void sanA; void sanB;
+
+    // the shelf: Wi-Fi, a Pi cluster and the rig
+    ['Living room', 'Office', 'Garage', 'Back yard'].forEach((n, i) => { const ap = add('ap', { name: `AP ${n}` }); cable(ap, i % 2 ? accB : accA); });
+    const pis = [1, 2, 3, 4, 5, 6].map((i) => { const p = add('rpi', { name: `pi-${i}`, vlan: 10, ups: uA[1].id }); cable(p, accB); return add('k8s', { name: `k3s (pi-${i})`, on: p.id }); });
+    const rig = add('workstation', { name: 'AI rig (4× GPU)', vlan: 10, ups: uA[1].id, cfg: { cpu: 32, ram: 256, w: [110, 1700], cost: 14000 }, notes: 'Bought “for work”.' });
+    cable(rig, accA);
+
+    // virtual: everything important at least twice, on different nodes
+    const vm = (hv, name, vlan, cfg, { type = 'vm-linux', ...props } = {}) => add(type, { name, on: hv.id, vlan, cfg, ha: true, ...props });
+    const svc = (on, type, name, props = {}) => add(type, { name: name || CATALOG[type].name, on: on.id, ...props });
+    const dock = (v) => svc(v, 'docker', `Docker (${v.name})`);
+    const media = (on, type, name) => svc(on, type, name, { deps: [nas.id] });
+    [0, 3].forEach((n, i) => { const l = add('lxc', { name: `dns-0${i + 1}`, on: pve[n].id, vlan: 10, ha: true }); svc(l, 'pihole', `Pi-hole ${i + 1}`); });
+    svc(pis[0], 'pihole', 'Pi-hole 3 (on the Pis)');
+    const m1 = dock(vm(pve[1], 'media-01', 10, { vcpu: 8, ram: 32, disk: 100 })); media(m1, 'plex', 'Plex');
+    const m2 = dock(vm(pve[4], 'media-02', 10, { vcpu: 8, ram: 32, disk: 100 })); media(m2, 'jellyfin', 'Jellyfin');
+    media(dock(rig), 'jellyfin', 'Jellyfin (GPU transcode)');
+    svc(vm(pve[2], 'homeassistant', 30, { vcpu: 4, ram: 8 }), 'homeassistant', 'Home Assistant');
+    const c1 = dock(vm(pve[2], 'cloud-01', 10, { vcpu: 8, ram: 32, disk: 200 }));
+    media(c1, 'nextcloud', 'Nextcloud'); svc(c1, 'vaultwarden'); svc(c1, 'gitea');
+    [0, 3].forEach((n, i) => { const e = dock(vm(pve[n], `edge-0${i + 1}`, 10, { vcpu: 4, ram: 8 })); svc(e, 'proxy', `Reverse proxy ${i + 1}`); svc(e, 'uptime', `Uptime Kuma ${i + 1}`); });
+    svc(pis[1], 'uptime', 'Uptime Kuma 3 (on the Pis)');
+    svc(dock(vm(pve[5], 'metrics-01', 99, { vcpu: 8, ram: 32, disk: 500 })), 'metrics');
+    svc(vm(pve[5], 'siem-01', 99, { vcpu: 16, ram: 64, disk: 2000 }), 'wazuh');
+    svc(vm(pve[4], 'ids-01', 99, { vcpu: 8, ram: 16 }), 'suricata');
+    svc(vm(pve[5], 'scanner-01', 99, { vcpu: 4, ram: 16, disk: 100 }), 'openvas');
+    [1, 4].forEach((n, i) => { const l = add('lxc', { name: `vpn-0${i + 1}`, on: pve[n].id, vlan: 99, ha: true }); svc(l, 'wireguard', `WireGuard ${i + 1}`); });
+    svc(dock(nasB), 'backup', 'Backups (TrueNAS Backup)', { deps: [nasB.id] });
+    svc(dock(garage), 'backup', 'Backups (garage)', { deps: [garage.id] });
+    vm(pve[5], 'attack-box', 40, { vcpu: 4, ram: 8 }, { type: 'kali', ha: false });
+    ['target-01', 'target-02', 'target-03'].forEach((n) => vm(pve[5], n, 40, { vcpu: 2, ram: 4 }, { ha: false }));
+    vm(esx[0], 'dc-01', 10, { vcpu: 4, ram: 8 }, { type: 'vm-windows' }); vm(esx[1], 'dc-02', 10, { vcpu: 4, ram: 8 }, { type: 'vm-windows' });
+    vm(hyv, 'sql-01', 10, { vcpu: 8, ram: 64, disk: 500 }, { type: 'vm-windows', ha: false });
+    vm(hyv, 'exchange-why', 10, { vcpu: 8, ram: 32, disk: 300 }, { type: 'vm-windows', ha: false });
     autoLayout(lab);
     return lab;
   } },
