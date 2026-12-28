@@ -36,6 +36,8 @@ export const LAB = [
     desc: 'Creatures with three genes, food, predators and mutation. Add predators and they get bigger; starve them and they see farther. Seeded, so you can share a run.' },
   { id: 'regex', href: '/regex', icon: '.*', live: true, cat: 'tools', title: 'Regex Laboratory', hook: 'Freeze a server with 30 characters. Safely.',
     desc: 'Live matching with highlighted groups, the pattern read back in plain English, and a check for patterns that can freeze a server, with a safe, measured demo.' },
+  { id: 'homelab', href: '/homelab', icon: '🗄️', live: true, cat: 'tools', fresh: true, title: 'Homelab Builder', hook: 'Build a homelab, then pull the plug on it.',
+    desc: 'Design a homelab once and see it four ways: rack, network, virtual machines and the power bill. Simulate failures, outages and restores, then export docs, diagrams, a parts list, Docker Compose, Ansible or Terraform. Eric’s own lab is coming soon.' },
   { id: 'threat-model', href: '/threat-model', icon: '🛡️', live: true, cat: 'tools', fresh: true, title: 'Threat Modeler', hook: 'Draw your system. STRIDE asks what can go wrong.',
     desc: 'Draw a data-flow diagram with trust boundaries and get STRIDE questions for every flow that crosses one. Answer them, then export Markdown for the design doc.' },
   { id: 'decisions', href: '/decisions', icon: '⚖️', live: true, cat: 'tools', fresh: true, title: 'Architecture decisions', hook: 'Monolith or microservices? See exactly where it flips.',

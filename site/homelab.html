@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Homelab Builder · Eric’s Lab</title>
+<meta name="description" content="Design a homelab once and explore it four ways: rack, network, virtual and power. Simulate failures, plan electricity cost, and export JSON, Markdown, Mermaid, Docker Compose, Ansible or Terraform. Runs entirely in your browser.">
+<link rel="canonical" href="https://ericwhatley.com/homelab">
+<meta property="og:title" content="Homelab Builder">
+<meta property="og:description" content="Build a virtual homelab, pull the plug on it, and export the docs. Local only.">
+<meta property="og:url" content="https://ericwhatley.com/homelab">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/tools.css">
+<link rel="stylesheet" href="/homelab.css">
+<script type="module" src="/js/homelab.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/lab?cat=tools">tools</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">homelab</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 How it works</button>
+    <button class="btn btn-sm" id="b-guide" type="button">📖 Field guide</button>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap tool-wrap hl-wrap">
+  <p class="kicker mono">$ cd ~/lab/homelab</p>
+  <h1>Homelab Builder</h1>
+  <p class="lede">Build a homelab once and look at it four ways: the rack, the network, the virtual machines and the power bill. Then pull the plug on something and see what breaks.</p>
+
+  <div class="modes" role="tablist" aria-label="Whose lab">
+    <button type="button" role="tab" id="t-build" aria-controls="p-build" aria-selected="true">🛠️ Build your own</button>
+    <button type="button" role="tab" id="t-eric" aria-controls="p-eric" aria-selected="false" tabindex="-1">🔭 Explore Eric’s lab <span class="soon mono">soon</span></button>
+  </div>
+
+  <section id="p-build" role="tabpanel" aria-labelledby="t-build">
+    <p class="privacy small mono">🔒 Runs in this tab and saves only to this browser. Export to keep or share it.</p>
+    <div class="row hl-bar" role="toolbar" aria-label="Lab">
+      <input class="t title-in" id="lab-name" aria-label="Lab name" maxlength="80" spellcheck="false">
+      <button type="button" class="btn btn-sm" id="b-new">＋ New from template</button>
+      <button type="button" class="btn btn-sm" id="b-undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+      <button type="button" class="btn btn-sm" id="b-redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+      <button type="button" class="btn btn-sm" id="b-import">⇪ Import</button>
+      <input type="file" id="f-import" accept=".json,application/json" hidden>
+      <button type="button" class="btn btn-sm primary" id="b-export">⇩ Export</button>
+      <span class="sum mono small" id="sum" aria-live="polite"></span>
+    </div>
+
+    <div class="tabs views" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="t-rack" aria-controls="v-rack" aria-selected="true">🗄️ Rack</button>
+      <button type="button" role="tab" id="t-net" aria-controls="v-net" aria-selected="false" tabindex="-1">🔀 Network</button>
+      <button type="button" role="tab" id="t-virt" aria-controls="v-virt" aria-selected="false" tabindex="-1">🧊 Virtual</button>
+      <button type="button" role="tab" id="t-mon" aria-controls="v-mon" aria-selected="false" tabindex="-1">⚡ Power &amp; capacity</button>
+      <button type="button" role="tab" id="t-sim" aria-controls="v-sim" aria-selected="false" tabindex="-1">💥 Simulate</button>
+    </div>
+    <div class="simbar" id="simbar" hidden><span id="simbar-t"></span><button type="button" class="btn btn-sm" id="simbar-x">Restore everything</button></div>
+
+    <div class="hl-grid">
+      <aside class="lib" aria-label="Component library">
+        <input class="t" id="lib-q" type="search" placeholder="Search parts…" aria-label="Search the component library" autocomplete="off">
+        <p class="small muted lib-hint">Drag into a view, or press <b>+</b>.</p>
+        <div id="lib"></div>
+      </aside>
+
+      <section class="hl-stage">
+        <div id="v-rack" role="tabpanel" aria-labelledby="t-rack">
+          <div class="row vhead"><span class="small muted">Drag parts onto a rack slot. Drag a device to move it; <kbd>↑</kbd>/<kbd>↓</kbd> move the selected one a unit.</span></div>
+          <div class="svgwrap rackwrap"><svg id="rack" class="rack-svg" role="application" aria-label="Rack elevation. Tab to a device; arrow keys move it."></svg></div>
+          <h3 class="mono shelf-h">Shelf and desk <span class="small muted">(not racked)</span></h3>
+          <div class="shelf" id="shelf" aria-label="Devices not in a rack"></div>
+        </div>
+        <div id="v-net" role="tabpanel" aria-labelledby="t-net" hidden>
+          <div class="row vhead">
+            <button type="button" class="btn btn-sm" id="b-cable" aria-pressed="false">🔌 Run a cable</button>
+            <button type="button" class="btn btn-sm" id="b-layout">↻ Auto-arrange</button>
+            <label class="chk small"><input type="checkbox" id="c-traffic"> Show traffic</label>
+            <span class="small muted" id="net-hint"></span>
+          </div>
+          <div class="svgwrap"><svg id="net" class="net-svg" viewBox="0 0 1000 600" role="application" aria-label="Network topology. Tab to a device; arrow keys move it."></svg></div>
+          <div class="vlans" id="vlans"></div>
+        </div>
+        <div id="v-virt" role="tabpanel" aria-labelledby="t-virt" hidden>
+          <div class="row vhead"><span class="small muted">Drop a hypervisor on a host, VMs and containers on the hypervisor, services into those. Drag a chip to move it.</span></div>
+          <div id="virt" class="virt"></div>
+        </div>
+        <div id="v-mon" role="tabpanel" aria-labelledby="t-mon" hidden>
+          <div id="mon"></div>
+        </div>
+        <div id="v-sim" role="tabpanel" aria-labelledby="t-sim" hidden>
+          <div id="sim"></div>
+        </div>
+      </section>
+
+      <aside class="insp" id="insp" aria-label="Inspector" aria-live="polite"></aside>
+    </div>
+
+    <section class="box findings">
+      <h2 class="mono">Findings</h2>
+      <ul id="findings" class="finds"></ul>
+    </section>
+  </section>
+
+  <section id="p-eric" role="tabpanel" aria-labelledby="t-eric" hidden>
+    <div class="soon-card">
+      <div class="soon-rack" aria-hidden="true"><i></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></div>
+      <div>
+        <h2>Eric’s homelab: coming soon</h2>
+        <p>Eric hasn’t decided what to build yet. When he does, it will live here: every rack unit, cable, VM and service, explorable in the same four views, and you’ll be able to fail any part of it to see how it holds up.</p>
+        <p class="muted">Until then, build your own. Your lab stays in your browser.</p>
+        <button type="button" class="btn primary" id="b-go-build">🛠️ Build your own</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>A homelab is one system seen several ways. A server is a few rack units, a port on a switch, a pool of cores for VMs, and about a dollar a month per 10 watts, all at once.</li>
+    <li>Redundancy only counts when it doesn’t share a failure. Two DNS servers in VMs on the same host are one DNS server.</li>
+    <li>RAID keeps you running through a dead disk. A backup on different hardware is what gets your data back after everything else.</li>
+    <li>Idle power is the cost you pay forever. An old enterprise server can cost more in electricity each year than a new mini PC costs outright.</li>
+  </ul></div>
+</main>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="print-doc" class="print-doc" aria-hidden="true"></div>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. Power, cost and runtime are rough estimates from typical figures, and the simulation evaluates a dependency graph: nothing here runs an operating system.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="export" class="hl-dialog" aria-labelledby="export-h">
+  <div class="guide-head"><h2 id="export-h">⇩ Export</h2><button type="button" class="btn btn-sm" id="export-close" aria-label="Close export">✕</button></div>
+  <div class="ex-grid">
+    <div class="ex-list" id="ex-list" role="listbox" aria-label="Formats"></div>
+    <div class="ex-out">
+      <div class="row" id="ex-files"></div>
+      <div id="ex-preview"></div>
+      <div class="row">
+        <button type="button" class="btn primary" id="ex-dl">⇩ Download</button>
+        <button type="button" class="btn" id="ex-copy">Copy</button>
+        <span class="small muted" id="ex-note"></span>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="templates" class="hl-dialog" aria-labelledby="tpl-h">
+  <div class="guide-head"><h2 id="tpl-h">＋ Start a new lab</h2><button type="button" class="btn btn-sm" id="tpl-close" aria-label="Close templates">✕</button></div>
+  <div class="guide-list"><p class="small muted">This replaces the lab you’re working on. Export it first if you want to keep it. (Undo also brings it back.)</p><div class="tpls" id="tpls"></div></div>
+</dialog>
+
+<dialog id="guide" aria-labelledby="guide-h">
+  <div class="guide-head"><h2 id="guide-h">📖 Field guide</h2><button type="button" class="btn btn-sm" id="guide-close" aria-label="Close field guide">✕</button></div>
+  <input id="guide-q" type="search" placeholder="Search terms: VLAN, UPS, HA…" aria-label="Search the field guide" autocomplete="off">
+  <div id="guide-list" class="guide-list"></div>
+</dialog>
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 How it works</h2><button type="button" class="btn btn-sm" id="howto-close" aria-label="Close how it works">✕</button></div>
+  <div class="guide-list">
+    <ul>
+      <li><b>One model, five views.</b> Put a server in the rack and it appears in the network diagram, as a host in the Virtual view, and on the power bill.</li>
+      <li><b>Add parts</b> by dragging from the library into a view, or press <b>+</b>. New hardware is racked in the first free slot (desk-sized gear goes on the shelf), cabled to your switch and plugged into your UPS. Change any of that in the inspector on the right.</li>
+      <li><b>Rack:</b> drag devices between slots and racks. <b>Network:</b> drag devices around, run cables, set VLANs. <b>Virtual:</b> hypervisor on a host, VMs and LXC on the hypervisor, Docker and services inside those.</li>
+      <li><b>Services depend on things.</b> Jellyfin needs the NAS, for example. Set dependencies in the inspector; the simulator follows them.</li>
+      <li><b>Simulate</b> fails a part, cuts the power, kills disks, drops the internet, misconfigures the firewall, floods the network or tests a restore. Every view shows the damage until you restore.</li>
+      <li><b>Export</b> JSON to keep or share your lab, documentation (PDF, Markdown), diagrams (PNG, SVG, Mermaid), a parts list (CSV), or starter configs (Docker Compose, Ansible, Terraform).</li>
+      <li>Keys: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Delete</kbd> removes the selected part, <kbd>Esc</kbd> cancels a cable.</li>
+    </ul>
+  </div>
+</dialog>
+</body>
+</html>

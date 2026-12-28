@@ -31,6 +31,7 @@ We build one chunk at a time. Each chunk ends with a commit and a local test, an
 | 16 Crypto + AI (requested): `/crypto-ai` | ✅ live |
 | 16b What if AI breaks cryptography (requested): `/crypto-break` | ✅ live |
 | 17 ASCEND, Age I (requested): `/ascend` (plan in docs/ascend/ASCEND-PLAN.md) | built, not pushed |
+| 18 Homelab builder (requested): `/homelab`. Eric’s own lab is a “coming soon” tab until he designs it | ✅ live |
 | AI pages (D1–D3) | on hold: Eric decides later |
 
 Decisions so far: `/lab` and its pages **are indexed** (in `sitemap.xml`); games and egg pages stay `noindex`.
