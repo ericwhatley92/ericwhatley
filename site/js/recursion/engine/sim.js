@@ -1035,7 +1035,7 @@ export function research(s, id) {
   if (id === 'seedships' && s.age < 8) { s.age = 8; s.ageT = s.t; }
   if (id === 'cosmicweb' && s.age < 9) { s.age = 9; s.ageT = s.t; }
   if (id === 'lastage' && s.age < 10) { s.age = 10; s.ageT = s.t; }
-  if (id === 'lastproof' && !s.cosmos.ended) { s.cosmos.ended = true; s.trans.note = { kind: 'kitchen' }; }
+  if (id === 'lastproof' && !s.cosmos.ended) { s.cosmos.ended = true; if (!s.trans.conj) s.trans.note = { kind: 'kitchen' }; }   // in a Conjecture, conjCheck ends it instead
   return null;
 }
 // ── Age IV: the Orbital Ring, a megaproject built in segments from materials
@@ -1654,6 +1654,9 @@ function conjCheck(s) {
     s.trans.note = { kind: 'qed', id: C.id, tiers: C.got.slice(from) };
     return false;
   }
+  // r14.2: The Last Proof inside a Conjecture: its universe is done, and the cookie and the fold are closed in one, so
+  // it ends here, every tier proved on the way kept (Eric: "if I'm in a theorem and get to grandma's kitchen, I can't get out")
+  if (s.cosmos.ended) return !endConj(s, false, 'The Last Proof ended its universe');
   return false;
 }
 // a universe's name: the one you gave it, or its number. i = -1 is the universe you're in now: its name is

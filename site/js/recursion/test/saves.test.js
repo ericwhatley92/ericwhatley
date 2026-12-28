@@ -883,6 +883,18 @@ test('the Last Age: the stars fade, Ember Engines give some back, and The Last P
   const w = structuredClone(h); w.cosmos.ended = true; w.cosmos.entropy = 98; const f0 = w.multi.folds;
   S.advance(w, 24 * 3600, 60); eq([w.cosmos.entropy, w.cosmos.ended, w.multi.folds], [98, true, f0], 'a day later, still waiting');
 });
+test('r14.2: The Last Proof inside a Conjecture ends it: the kitchen has no way out in one, so back home with the tiers kept', async () => {
+  const c = webReady(45); S.research(c, 'cosmicweb'); const print = uniPrint(c);
+  c.trans.eras = 1; eq(S.startConj(c, 'recursion'), null); ok(c.trans.conj);
+  eq(S.takeCookie(c), 'Not yet: The Last Proof first.');
+  c.cosmos.ended = true;   // as The Last Proof leaves it (and a save already waiting in that kitchen)
+  eq(S.takeCookie(c), 'Not inside a Conjecture.', 'the cookie is closed in one');
+  S.advance(c, 1);
+  eq(c.trans.conj, null, 'the Conjecture ended'); eq(uniPrint(c), print, 'the universe set aside is back as it was');
+  eq([c.trans.note?.kind, c.trans.note?.id], ['failed', 'recursion']); ok(/Last Proof/.test(c.trans.note.why));
+  eq(c.cosmos.ended, false, 'the ending stayed in the Conjecture’s universe');
+  ok(!Save.validateState(c), Save.validateState(c));
+});
 test('r13, after the heat death: the long dark; flickers for Last Lights, an hour then a fold; walk in after an ending; saved and checked', async () => {
   const lastAge = (seed) => { const h = webReady(seed); h.res.research = 1e75; S.research(h, 'cosmicweb'); h.prestige.filaments = 12; h.prestige.bek = 5; S.research(h, 'universalmind'); S.research(h, 'lastage'); h.b.maxwell = 0; return h; };
   const s = lastAge(45); eq(s.age, 10, 'the Last Age');
