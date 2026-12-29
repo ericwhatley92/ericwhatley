@@ -1,0 +1,43 @@
+{
+ "app": "agent-office",
+ "version": 1,
+ "meta": {
+  "goal": "Write a short postmortem for a two-hour login outage caused by an expired TLS certificate.",
+  "team": ["engineer", "security", "writer", "critic"],
+  "note": "Recorded example run about a made-up company, written by a larger model through this same engine. The critic sends one task back."
+ },
+ "events": [
+  { "type": "start", "goal": "Write a short postmortem for a two-hour login outage caused by an expired TLS certificate.", "team": ["engineer", "security", "writer", "critic"] },
+  { "type": "act", "agent": "manager", "mode": "plan", "action": {
+    "note": "Blameless, short, and every fix gets an owner and a date.",
+    "tasks": [
+     { "title": "Write the timeline from expiry to full recovery", "owner": "engineer" },
+     { "title": "Explain the root cause and why monitoring missed it", "owner": "engineer" },
+     { "title": "List the fixes that stop this happening again, with owners and dates", "owner": "security" },
+     { "title": "Write a short customer-facing summary", "owner": "writer" }
+    ] } },
+  { "type": "act", "agent": "engineer", "mode": "work", "target": "t1", "action": {
+    "output": "All times UTC, Tuesday.\n- 00:00 Certificate on auth.example.com expires. Browsers start refusing the login page.\n- 00:14 First customer ticket: \"login says not secure\".\n- 00:41 Support escalates after 30+ tickets. On-call paged.\n- 00:52 On-call confirms expiry with openssl s_client.\n- 01:20 New certificate issued. Deploy blocked: the load balancer config is managed by a pipeline that needs a second approver.\n- 01:48 Second approver found. Deploy starts.\n- 02:03 New certificate live on all load balancers. Logins recover.\n- 02:15 Incident closed after error rates return to normal.",
+    "note": "Most of the two hours was finding a second approver, not fixing the cert." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t1", "action": { "verdict": "approve", "feedback": "Precise and blameless. The approver delay stands out, which is the point." } },
+  { "type": "act", "agent": "engineer", "mode": "work", "target": "t2", "action": {
+    "output": "Root cause: the certificate for auth.example.com was issued by hand two years ago and never moved to automatic renewal. Everything else on the platform renews automatically, so nobody was looking for a manual one.\n\nWhy monitoring missed it:\n- Our expiry checks read from the certificate manager's inventory. This certificate was installed directly on the load balancers, so it was never in that inventory.\n- Synthetic login checks run from inside the network and skip certificate validation, so they kept passing.\n- The renewal reminder emails went to a former employee's mailbox.\n\nContributing: emergency deploys of load balancer config need two approvers, with no fast path at night.",
+    "note": "Three separate gaps had to line up." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t2", "action": { "verdict": "approve", "feedback": "Explains why each safety net failed, not just what broke. Approve." } },
+  { "type": "act", "agent": "security", "mode": "work", "target": "t3", "action": {
+    "output": "- Move auth.example.com to automatic renewal. Owner: Platform. Due: this Friday.\n- Make synthetic login checks validate certificates and run from outside the network. Owner: SRE. Due: 2 weeks.\n- Send renewal notices to a team alias, not a person. Owner: IT. Due: this week.\n- Add a break-glass path for emergency load balancer changes, with after-the-fact review. Owner: Platform + Security. Due: 30 days.",
+    "note": "Four fixes, each mapped to one of the gaps." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t3", "action": { "verdict": "revise", "feedback": "These fix this one certificate. Add a fix for the class of problem: scan for every certificate actually in use, so ones outside the inventory get found and monitored." } },
+  { "type": "act", "agent": "security", "mode": "work", "target": "t3", "action": {
+    "output": "- Move auth.example.com to automatic renewal. Owner: Platform. Due: this Friday.\n- Discover every certificate in use: scan our public and internal endpoints and check Certificate Transparency logs for our domains, then alert on anything missing from the inventory. Owner: Security. Due: 3 weeks.\n- Alert 30, 14 and 3 days before any certificate expires, from that scan, not just the inventory. Owner: SRE. Due: 3 weeks.\n- Make synthetic login checks validate certificates and run from outside the network. Owner: SRE. Due: 2 weeks.\n- Send renewal notices to a team alias. Owner: IT. Due: this week.\n- Break-glass path for emergency load balancer changes, reviewed after the fact. Owner: Platform + Security. Due: 30 days.",
+    "note": "Added discovery: you can't monitor certificates you don't know about." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t3", "action": { "verdict": "approve", "feedback": "Now it fixes the class, not the instance. Approve." } },
+  { "type": "act", "agent": "writer", "mode": "work", "target": "t4", "action": {
+    "output": "On Tuesday from 00:00 to 02:03 UTC, many of you couldn't log in. Your browser warned that our login page wasn't secure. Your data was never exposed: the warning appeared because a security certificate on our login page expired, and browsers rightly refused to trust it.\n\nWe renewed the certificate and logins recovered at 02:03. We're sorry. We're now renewing every certificate automatically, scanning for any we've missed, and testing logins the way you do, from outside our network.",
+    "note": "Kept it under 100 words and led with 'your data was safe'." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t4", "action": { "verdict": "approve", "feedback": "Plain, honest, apologizes once, and says what changes. Good." } },
+  { "type": "act", "agent": "manager", "mode": "finish", "action": {
+    "deliverable": "Postmortem: login outage, Tuesday 00:00-02:03 UTC\n\nSummary\nThe certificate on auth.example.com expired at midnight. Browsers refused the login page for 2 hours 3 minutes. No data was exposed.\n\nTimeline\n- 00:00 Certificate expires. 00:14 first ticket. 00:41 on-call paged.\n- 00:52 Cause confirmed. 01:20 new certificate ready, deploy waits for a second approver.\n- 01:48 Deploy starts. 02:03 logins recover.\n\nRoot cause\nA certificate issued by hand two years ago was never put on automatic renewal. Three safety nets missed it: expiry monitoring only covered certificates in our inventory, synthetic checks skipped certificate validation, and reminders went to a former employee.\n\nWhat we're changing\n- Automatic renewal for auth.example.com (Platform, Friday)\n- Discover every certificate in use and alert on ones outside the inventory (Security, 3 weeks)\n- Expiry alerts at 30/14/3 days from the scan (SRE, 3 weeks)\n- External synthetic checks that validate certificates (SRE, 2 weeks)\n- Renewal notices to a team alias (IT, this week)\n- Break-glass path for emergency load balancer changes (Platform + Security, 30 days)\n\nLesson: noticing took 52 minutes and waiting for an approver took 28. Make the safe path fast.",
+    "note": "Shipping it. The discovery scan is the fix that matters most." } }
+ ]
+}

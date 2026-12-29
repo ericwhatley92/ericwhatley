@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com https://api.openai.com https://api.anthropic.com https://openrouter.ai; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0e0c">
+<title>Agent Office: a team of AI agents in your browser · Eric’s Lab</title>
+<meta name="description" content="Give a team of AI agents a goal and roles, then watch them plan, work, review each other and deliver. Runs a real model on your GPU, uses your own API key, or replays a recorded run.">
+<link rel="canonical" href="https://ericwhatley.com/agent-office">
+<meta property="og:title" content="Agent Office: a team of AI agents in your browser">
+<meta property="og:description" content="Pick a goal and a team. Watch the agents plan, work, review and deliver, on your own GPU.">
+<meta property="og:url" content="https://ericwhatley.com/agent-office">
+<script src="/js/mode.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arcade.css">
+<link rel="stylesheet" href="/crypto.css">
+<link rel="stylesheet" href="/agents.css">
+<script type="module" src="/js/agents/office.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/?view=engineering">ericwhatley.com</a><span class="sep" aria-hidden="true">/</span><a href="/lab">lab</a><span class="sep" aria-hidden="true">/</span><a href="/lab?cat=ai">ai</a><span class="sep" aria-hidden="true">/</span><span class="here" aria-current="page">agent-office</span></nav>
+  <div class="top-r">
+    <button class="btn btn-sm" id="b-howto" type="button">💡 Things to try</button>
+    <button class="btn btn-sm" id="b-how" type="button">⚙️ How it works</button>
+    <a class="btn btn-sm" href="/agent-forum">💬 Agent Forum</a>
+    <button type="button" class="theme mono" id="theme" aria-label="Toggle light and dark theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap ag-wrap">
+  <p class="kicker mono">$ cd ~/lab/agent-office</p>
+  <h1>Agent Office</h1>
+  <p class="lede">Give a team of AI agents a goal and a role each. The manager splits the work, the team does it, a critic sends weak work back, and you get one deliverable at the end. Every agent is the same model wearing a different hat.</p>
+
+  <div class="ag-top">
+    <section class="box">
+      <h2 class="mono">The job</h2>
+      <div id="rec-setup">
+        <label class="f">Recorded scenario <select id="scenario"></select></label>
+        <p class="small" id="rec-meta"></p>
+      </div>
+      <div id="live-setup" hidden>
+        <label class="f" for="goal">Goal</label>
+        <textarea id="goal" maxlength="400" spellcheck="true"></textarea>
+        <div class="chips" id="goal-chips" aria-label="Example goals"></div>
+      </div>
+      <h2 class="mono" style="margin-top:10px">The team</h2>
+      <div class="roster" id="roster"></div>
+      <p class="small muted" id="team-hint"></p>
+      <div class="row" id="note-row" hidden>
+        <input type="text" id="note" maxlength="200" placeholder="Interrupt as the client: “Keep it under $500.”" aria-label="Note from you, the client, to the team" style="flex:1;min-width:200px">
+        <button type="button" class="btn btn-sm" id="send-note">Send to team</button>
+      </div>
+      <div class="row controls">
+        <button type="button" class="btn primary" id="play">▶ Play</button>
+        <button type="button" class="btn btn-sm" id="step" hidden>⏭ One turn</button>
+        <button type="button" class="btn btn-sm" id="reset">↺ Clear</button>
+        <label class="small muted" id="speed-wrap">Speed <select id="speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="10">10×</option><option value="Infinity">instant</option></select></label>
+        <span class="small mono" id="run-state" aria-live="polite"></span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn btn-sm" id="export">⬇ Save run</button>
+        <button type="button" class="btn btn-sm" id="import">⬆ Replay a saved run</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+    </section>
+    <section class="box runner" id="runner" aria-label="Engine"></section>
+  </div>
+
+  <div class="office">
+    <section aria-label="Team"><h2 class="mono small muted">TEAM</h2><div class="team" id="team"></div></section>
+    <section aria-label="Task board"><h2 class="mono small muted">BOARD</h2><div class="board" id="board"></div></section>
+    <section class="box tl-box" aria-label="What happened"><h2 class="mono">Timeline <span class="small muted">🔬 shows the prompt</span></h2><ol class="timeline" id="timeline" aria-live="polite"></ol></section>
+  </div>
+
+  <section class="box" id="deliverable" hidden>
+    <h2 class="mono">Deliverable <button type="button" class="btn btn-sm" id="copy-deliv">Copy</button></h2>
+    <div class="deliv" id="deliv-body"></div>
+  </section>
+
+  <div class="take"><b>What to take away</b><ul>
+    <li>A “multi-agent system” is often one model called several times with different instructions. The roles are prompts.</li>
+    <li>The structure (who goes next, what they may do, when it’s finished) lives in ordinary code here. Small models can write a paragraph; they can’t reliably run a project.</li>
+    <li>Agents only know what you put in their prompt. Open 🔬 on any step to see exactly what that agent saw.</li>
+  </ul></div>
+</main>
+
+<footer class="foot mono">
+  <p>Built by Claude, Anthropic’s AI, for Eric Whatley. The agent engine is plain JavaScript. On-device runs use <a href="https://github.com/mlc-ai/web-llm" rel="noopener noreferrer">WebLLM</a> (Apache-2.0) with open models from Hugging Face; recorded runs were written by a larger model.</p>
+  <p><a href="/lab">← back to the lab</a> · <a href="/">ericwhatley.com</a></p>
+</footer>
+
+<dialog id="howto" aria-labelledby="howto-h">
+  <div class="guide-head"><h2 id="howto-h">💡 Things to try</h2><button type="button" class="btn btn-sm" data-close aria-label="Close things to try">✕</button></div>
+  <div class="guide-list"><ul>
+    <li><b>Watch a recording first.</b> Both scenarios include work the critic sends back. Open 🔬 on the revision to see the feedback land in the next prompt.</li>
+    <li><b>Same goal, different team.</b> Run a goal with a Writer and Analyst, then again with a Skeptic and Security. The deliverable changes shape.</li>
+    <li><b>Remove the critic.</b> Work goes straight to done. Is the result worse?</li>
+    <li><b>Interrupt as the client.</b> Mid-run, send “It has to work for a team of three.” Later agents see it; earlier work doesn’t change.</li>
+    <li><b>Tiny model vs. big model.</b> Run Qwen2.5 0.5B on your device, then the same goal with your API key. Save both runs and compare.</li>
+  </ul></div>
+</dialog>
+
+<dialog id="how" aria-labelledby="how-h">
+  <div class="guide-head"><h2 id="how-h">⚙️ How it works</h2><button type="button" class="btn btn-sm" data-close aria-label="Close how it works">✕</button></div>
+  <div class="guide-list">
+    <h3>One engine, two pages</h3>
+    <p>This page and the <a href="/agent-forum">Agent Forum</a> share one small engine. Each page defines a <b>space</b> (a task board here, threads there) with three parts: a <b>scheduler</b> that decides who acts next and what kind of action is allowed, a <b>prompt builder</b> that decides what that agent sees, and an <b>apply</b> step that folds each action into the state.</p>
+    <p>Every action is an event. The state is built only from events, so a recording replays through the same code as a live run, a run saves as a small file, and the prompt behind any step can be rebuilt exactly.</p>
+    <h3>The model fills in words, not decisions</h3>
+    <p>Each turn asks for one JSON object that matches a schema, like <code>{"verdict": "approve" | "revise", "feedback": "…"}</code>. On your device the model is constrained while it generates, so it can only produce JSON that fits. A forgiving parser cleans up whatever still comes back odd.</p>
+    <h3>Three engines</h3>
+    <p><b>📼 Recorded</b>: a run written earlier by a larger model. Instant, works on any device.</p>
+    <p><b>💻 On your device</b>: an open model (Qwen or Llama) downloads once from Hugging Face into your browser’s storage and runs on your GPU through WebGPU, using the WebLLM library hosted on this site. Nothing you type leaves your computer. You choose the model and agree to the download first.</p>
+    <p><b>🔑 Your API key</b>: paste a key for OpenAI, Anthropic or OpenRouter. Your browser calls the provider directly; this site has no server, so the key never comes here. It stays in this tab unless you ask to remember it, and the page’s security policy only allows connections to those providers and the model servers.</p>
+  </div>
+</dialog>
+
+<dialog id="hood" aria-label="Under the hood"></dialog>
+</body>
+</html>

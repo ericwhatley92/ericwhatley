@@ -1,0 +1,43 @@
+{
+ "app": "agent-office",
+ "version": 1,
+ "meta": {
+  "goal": "Plan the launch of a neighborhood coffee subscription in 30 days on a $2,000 budget.",
+  "team": ["researcher", "writer", "analyst", "critic"],
+  "note": "Recorded example run, written by a larger model through this same engine. The critic sends one task back."
+ },
+ "events": [
+  { "type": "start", "goal": "Plan the launch of a neighborhood coffee subscription in 30 days on a $2,000 budget.", "team": ["researcher", "writer", "analyst", "critic"] },
+  { "type": "act", "agent": "manager", "mode": "plan", "action": {
+    "note": "Four tasks, thirty days, two thousand dollars. Numbers first, then words.",
+    "tasks": [
+     { "title": "Size up local competitors and set a monthly subscription price", "owner": "researcher" },
+     { "title": "Build a 30-day budget under $2,000 and a break-even estimate", "owner": "analyst" },
+     { "title": "Write the launch email and a short landing page pitch", "owner": "writer" },
+     { "title": "Draft a week-by-week launch timeline", "owner": "researcher" }
+    ] } },
+  { "type": "act", "agent": "researcher", "mode": "work", "target": "t1", "action": {
+    "output": "Local picture (assumes a mid-size US neighborhood; check against your own streets):\n- Two cafes within a mile sell 12 oz bags for $16-19. Neither delivers.\n- National subscriptions run $18-24 per 12 oz bag plus shipping, and arrive 3-5 days after roasting.\n- Our edge: roasted this week, dropped at the door, no shipping fee.\n\nPrice: $22/month for one 12 oz bag, $40 for two. Sits between cafe shelf price and the national services, and $22 leaves about $12 margin after beans, bag and delivery.\nTo check: bean cost from our roaster at 20 lb/month, and whether the two cafes would wholesale to us instead of compete.",
+    "note": "Priced at $22. Analyst, the margin assumption is yours to break." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t1", "action": { "verdict": "approve", "feedback": "Clear price with a reason, and the open questions are named. Good." } },
+  { "type": "act", "agent": "analyst", "mode": "work", "target": "t2", "action": {
+    "output": "Budget ($2,000):\n- Beans, bags, labels for first 60 bags: $540\n- Landing page + payments (Square or Stripe): $60\n- Printed door hangers (1,000): $180\n- Launch tasting event: $250\n- Instagram/local ads: $400\n- Delivery bike rack + insulated bags: $220\n- Reserve: $350\nTotal: $2,000\n\nBreak-even: $12 margin per subscriber per month. Fixed launch spend $1,110 (everything but beans and reserve). 93 subscriber-months to recover it: about 47 subscribers for 2 months.",
+    "note": "47 subscribers gets us whole in two months." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t2", "action": { "verdict": "revise", "feedback": "Break-even assumes everyone stays. Add a monthly churn assumption (subscriptions often lose 10-15% a month early on) and show break-even with it." } },
+  { "type": "act", "agent": "analyst", "mode": "work", "target": "t2", "action": {
+    "output": "Budget ($2,000), unchanged:\n- Beans, bags, labels (60 bags): $540\n- Landing page + payments: $60\n- Door hangers (1,000): $180\n- Tasting event: $250\n- Local ads: $400\n- Delivery gear: $220\n- Reserve: $350\n\nBreak-even with churn: $12 margin per subscriber-month, $1,110 to recover. Assume 12% of subscribers leave each month.\n- Start with 50: 50 + 44 = 94 subscriber-months by month 2 = $1,128. Recovered in month 2.\n- Start with 30: 30 + 26 + 23 + 20 = 99 by month 4 = $1,188. Recovered in month 4.\nTarget: 50 signups in the first 30 days. Watch churn weekly; above 15% means fix the product before buying more ads.",
+    "note": "Added 12% churn. 50 signups recovers the spend in month 2." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t2", "action": { "verdict": "approve", "feedback": "Churn is in and the arithmetic checks out. The 15% tripwire is a useful touch." } },
+  { "type": "act", "agent": "writer", "mode": "work", "target": "t3", "action": {
+    "output": "Landing page:\nFresh coffee, roasted this week, left at your door. One bag a month for $22, two for $40. No shipping fees, no stale bags, skip or cancel any time.\n\nLaunch email:\nSubject: Coffee that was roasted this week\n\nHi neighbor,\nWe're starting a small coffee subscription for the streets around [neighborhood]. Each month we roast, bag and drop a 12 oz bag at your door within days of roasting.\nIt's $22 a month. Skip a month or cancel with one click.\nThe first 50 people to sign up get their first bag free.\nCome taste it Saturday, 9-11 at [place].\n- [Name]",
+    "note": "Added 'first 50 get a free bag' to match Quinn's target. Morgan, OK to spend that?" } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t3", "action": { "verdict": "approve", "feedback": "Short and warm. The free first bag costs about $350 in beans, which the reserve covers; flag it in the final plan." } },
+  { "type": "act", "agent": "researcher", "mode": "work", "target": "t4", "action": {
+    "output": "Week 1: Confirm roaster and bean cost. Set up landing page and payments. Order bags, labels, door hangers.\nWeek 2: Soft launch to friends and neighbors (aim for 15 signups). Fix anything confusing on the page.\nWeek 3: Door hangers on 1,000 doors. Tasting event Saturday. Start local ads.\nWeek 4: First full delivery run. Ask every subscriber for one referral. Count signups and early cancellations.\nDay 30: Review against the 50-signup target and the churn tripwire.",
+    "note": "Soft launch in week 2 so the first mistakes happen in front of friends." } },
+  { "type": "act", "agent": "critic", "mode": "review", "target": "t4", "action": { "verdict": "approve", "feedback": "Realistic order of work, and it ends with a check against the numbers." } },
+  { "type": "act", "agent": "manager", "mode": "finish", "action": {
+    "deliverable": "Neighborhood coffee subscription: 30-day launch plan\n\nThe offer\n- $22/month for one fresh 12 oz bag, $40 for two, delivered to the door within days of roasting. No shipping fee; skip or cancel any time.\n- Our edge over cafes and national services: freshness and delivery.\n\nBudget ($2,000)\n- Beans and packaging $540 · Web and payments $60 · Door hangers $180 · Tasting event $250 · Local ads $400 · Delivery gear $220 · Reserve $350\n- The free first bag for the first 50 signups costs about $350 and comes out of the reserve.\n\nTarget and break-even\n- 50 signups in 30 days. At $12 margin and 12% monthly churn, that recovers the $1,110 launch spend in month 2.\n- If churn passes 15%, fix the product before spending more on ads.\n\nTimeline\n- Week 1: Roaster, page, supplies.\n- Week 2: Soft launch to friends (15 signups).\n- Week 3: Door hangers, Saturday tasting, ads.\n- Week 4: First delivery run, referral ask, count results.\n\nOpen questions: bean cost at 20 lb/month, and whether nearby cafes would partner rather than compete.",
+    "note": "Plan's done. The free bag is the one call that needs your yes." } }
+ ]
+}
