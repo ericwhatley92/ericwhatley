@@ -720,6 +720,22 @@ test('tab dots: currency to spend by hand shows on its tab, and what The Machine
   eq(JSON.stringify(S.spendReady(s).parts), JSON.stringify({ 'trans:axioms': 'Axioms', 'trans:inner': 'Crumbs' }));
   s.trans.machine.preset = 'off'; eq(S.spendReady(s).parts['fold:tree'], 'Universal Knowledge');
 });
+test('r14.2: a Conjecture’s ×10 compute counts past 1e300, and one stuck at the old cap gets this run’s compute back', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
+  S.startConj(s, 'austerity'); s.age = 2; S.step(s, 1); s.age = 3; S.step(s, 1); const C = s.trans.conj;
+  ok(S.conjTenfold(C), 'tier III: ×10 the compute');
+  C.lf = 300; C.flop = Big.parse('9e300'); S.step(s, 1); eq(s.trans.theorems.austerity, 2, '9e300 isn’t 1e301');
+  ok(!(S.conjFlopNeed(C) instanceof Big) || S.conjFlopNeed(C).isFinite(), 'the goal past 1e308 is a number you can show'); ok(/e301|e\+301/.test(flop(S.conjFlopNeed(C))), flop(S.conjFlopNeed(C)));
+  // it saves and loads as a Big
+  const j = JSON.parse(JSON.stringify(s)); S.mendNumbers(j); ok(j.trans.conj.flop instanceof Big); closeTo(S.conjLog(j.trans.conj), Math.log10(9e300), 1e-9);
+  ok(!Save.validateState(j), Save.validateState(j));
+  // a save stuck at the old cap (Eric's: 1.00e300 of 1.00e301 with 4.69e313 made): it takes this run's compute
+  const o = JSON.parse(JSON.stringify(s)); o.trans.conj.flop = 1e300; o.stats.computeRun = '4.69e313'; S.mendNumbers(o);
+  closeTo(S.conjLog(o.trans.conj), Math.log10(4.69) + 313, 1e-9); ok(!Save.validateState(o), Save.validateState(o));
+  S.step(o, 1); ok(o.trans.theorems.austerity >= 3, 'and the tier is proved');
+  // and the count keeps adding past 1e300
+  s.trans.conj.flop = Big.parse('2e301'); S.step(s, 1); ok(s.trans.theorems.austerity >= 3, '2e301 past 1e301');
+});
 test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps what was proved; a prize on every tier; mastery', async () => {
   const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
   for (const id of THEOREM_IDS) for (let k = 1; k <= 5; k++) { const r = THEOREMS[id].rewards[k]; ok(r && (r.law || (r.mul && r.desc)), `${id} tier ${k} has a prize`); }

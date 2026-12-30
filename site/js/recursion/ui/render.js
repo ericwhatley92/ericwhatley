@@ -114,7 +114,7 @@ export function thmProgress(s) {
   const Th = THEOREMS[C.id], G = S.conjGoal(C.id, C.tier), head = `${Th.name}, tier ${roman(C.tier)}`;
   // sub: the goal, said first, for the numbers bar's narrow tile (Eric: "should show what the current goal is as it
   // progresses"); full: the goal and the numbers, for the Conjecture banner on the panes
-  if (S.conjTenfold(C)) { const f = C.flop ?? 0, need = S.conjFlopNeed(C), lf = C.lf ?? 0, frac = Math.max(0, Math.min(1, Math.log10(Math.max(1, f)) - lf));
+  if (S.conjTenfold(C)) { const f = C.flop ?? 0, need = S.conjFlopNeed(C), lf = C.lf ?? 0, frac = Math.max(0, Math.min(1, S.conjLog(C) - lf));
     return { head, frac, sub: `Goal: ×10 compute at ${ROMAN[G]} · ${Math.floor(frac * 100)}%`, full: `${flop(f)} of ${flop(need)} this run, ${Math.floor(frac * 100)}% of the way (counted in powers of ten)` }; }
   if (Th.fold) { const sub = s.tech.includes('localmind') ? 'Goal: fold once (ready now)' : 'Goal: fold once (The Local Mind, Age VIII)';
     return { head, frac: Math.min(1, (s.age - 1 + (s.age < 8 ? ageProgress(s) : 0)) / 7), sub, full: `Now ${AGE_NAME(s.age)}${s.tech.includes('localmind') ? ': fold whenever you like' : ''}` }; }
