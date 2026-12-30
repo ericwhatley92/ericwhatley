@@ -14,6 +14,7 @@ Code comments cite docs by repo path, so update those too.
 | [ascend](ascend/) | `/ascend` | [ASCEND-HANDOFF](ascend/ASCEND-HANDOFF.md) | 3 | 0 |
 | [butterfly](butterfly/) | `/butterfly` | [BUTTERFLY-PLAN](butterfly/BUTTERFLY-PLAN.md) | 3 (both art packs still to paint) | 0 |
 | [failover](failover/) | `/failover` | [FAILOVER-PLAN](failover/FAILOVER-PLAN.md) | 2 | 0 |
+| [scapegoat](scapegoat/) | `/scapegoat` | [SCAPEGOAT-ART-PACK01](scapegoat/SCAPEGOAT-ART-PACK01.md) | 1 (art pack still to paint) | 0 |
 | [recursion](recursion/) | `/recursion` | [RECURSION-PLAN](recursion/RECURSION-PLAN.md) | 9 | 25 |
 
 ## How "done" was judged (2026-12-26)
