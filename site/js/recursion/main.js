@@ -400,6 +400,7 @@ function drawPanels() {
   else if (lastChal === undefined) lastChal = won ?? null;
   if (S.maxAge(s) > lastTop) { lastTop = S.maxAge(s); ageCard(Math.min(10, lastTop)); }
   while (lastAch < s.ach.length) {
+    if (s.ach[lastAch] === 'ring5') ringCard = true;   // the Ring complete for the first time ever: its card, below
     const a = ACHIEVEMENTS[s.ach[lastAch++]];
     if (a.scroll) { toast(`📜 ${a.name}. Read it in Records, with the others you find.`, 'good', 6000); sfx.ach(); continue; }
     if (a.map) { toast(`🔭 Discovery: ${a.name}. ${a.desc}`, 'good', 6000); sfx.ach(); continue; }
@@ -457,7 +458,11 @@ function drawPanels() {
   // a seed ship that arrived (Age VIII)
   lastReached = Math.min(lastReached, s.prestige.reached.length);   // a Singularity clears them
   while (lastReached < s.prestige.reached.length) { const g = GALAXIES[s.prestige.reached[lastReached++]]; if (g) { toast(`🌌 Seed ship arrived: ${g.name}. ${g.trait}`, 'good', 6000); sfx.ach(); } }
-  if (s.won && !s.flags.wonSeen) { S.ackWon(s); $('#won').showModal(); persist(); }
+  // the Orbital Ring's card: once a game, the first time the Ring is complete (A second equator, which is kept for
+  // good). wonSeen was per run, so every Singularity, fold, Era and Conjecture showed it again (Eric: "at my point
+  // in the game, I shouldn't see the orbital ring popup")
+  if (s.won && !s.flags.wonSeen) { S.ackWon(s); persist(); }
+  if (ringCard) { ringCard = false; if (!$('#won').open) $('#won').showModal(); }
   drawFast();
 }
 let tickerId = null;
@@ -568,7 +573,7 @@ function clickChip() {
 // minutes of play she stops by the lab with cookies for 45 seconds (never while the tab is hidden).
 // r13: on the real clock, seconds the page is in front of you: on play time, a late game's speed made her
 // 45 seconds a blink, every few seconds, and the page jumped with her button (Eric: "the tab jumps around")
-var spendAt = 0, spendNow;   // var: drawPanels can run before this line does (S.spendReady, once a second)
+var spendAt = 0, spendNow, ringCard = false;   // var: drawPanels can run before this line does (S.spendReady, once a second)
 let atHome = false, visitAt = null, visitNext = null, gClock = 0, gLast = performance.now();
 const GRANDMA_SAYS = ['“Eat something, dear.”', '“I made extra.”', '“You look thin.”', '“Same recipe as always.”', '“Don’t work too late.”'];
 function grandmaTick() {
