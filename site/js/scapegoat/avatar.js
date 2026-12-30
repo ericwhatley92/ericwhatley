@@ -1,5 +1,5 @@
-// avatar.js: a drawn CISO portrait for each look and mood. It stands in until the painted portraits
-// from docs/scapegoat/SCAPEGOAT-ART-PACK01.md arrive (then main.js shows those instead).
+// avatar.js: a drawn CISO portrait for each look and mood. It stands in when a painted portrait is missing
+// (the paintings came from docs/scapegoat/done/SCAPEGOAT-ART-PACK01.md; main.js prefers them).
 
 const HAIR = {
   bun: (c) => `<circle cx="50" cy="16" r="9" fill="${c}"/><path d="M28 44 Q26 22 50 21 Q74 22 72 44 Q68 30 50 30 Q32 30 28 44Z" fill="${c}"/>

@@ -4,16 +4,17 @@ import { CO, WEEKS, STATS, money, LOOKS, MOODS, BACKGROUNDS, START, NAMES, CAST,
 import { avatar } from './avatar.js';
 
 // ── art switches ─────────────────────────────────────────────────────────────────────────────────
-// Everything has a drawn or emoji stand-in. When a painting from docs/scapegoat/SCAPEGOAT-ART-PACK01.md
-// lands in site/assets/scapegoat/, add its id here and the game uses it.
+// Everything has a drawn or emoji stand-in for when its painting is missing. Art pack 01
+// (docs/scapegoat/done/SCAPEGOAT-ART-PACK01.md) is fully painted, so every id is on. A new event, ending or
+// achievement without a painting yet: leave it out of its set here until the image is in site/assets/scapegoat/.
 const ART = '/assets/scapegoat';
 const PAINTED = {
-  title: false,                 // title.webp
-  ciso: new Set([]),            // ciso/<look>-<mood>.webp     e.g. 'hoodie-calm'
-  cast: new Set([]),            // cast/<who>.webp             e.g. 'chad'
-  scenes: new Set([]),          // scenes/<event>.webp         e.g. 'phish'
-  endings: new Set([]),         // endings/<ending>.webp       e.g. 'hero'
-  badges: new Set([]),          // badges/<achievement>.webp   e.g. 'drawer'
+  title: true,                                                                     // title.webp
+  ciso: new Set(LOOKS.flatMap((l) => MOODS.map((m) => `${l.id}-${m}`))),            // ciso/<look>-<mood>.webp
+  cast: new Set(Object.keys(CAST)),                                                // cast/<who>.webp
+  scenes: new Set(Object.keys(EVENTS)),                                            // scenes/<event>.webp
+  endings: new Set(Object.keys(ENDINGS)),                                          // endings/<ending>.webp
+  badges: new Set(ACHIEVEMENTS.map((a) => a.id)),                                  // badges/<achievement>.webp
 };
 
 // ── helpers ──────────────────────────────────────────────────────────────────────────────────────
