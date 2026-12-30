@@ -102,8 +102,10 @@ img.portrait { width: 100%; height: auto; object-fit: cover; }
 
 /* ── game ──
    A story screen fits the window: the game is exactly the window height under the header (--barh is set by
-   main.js). Wide windows put the art left and the story right; narrow ones stack them. If a long event still
-   doesn't fit (tiny windows, big text settings), only the story column scrolls, never the page. */
+   main.js). Wide windows put the art left and the question with its choices right; narrow ones stack them.
+   The art is capped near the size it was painted at (--artw, which main.js shrinks if a long event needs the
+   room). If a long event still doesn't fit (tiny windows, big text settings), only the story column scrolls,
+   never the page. */
 body.playing { height: 100dvh; overflow: hidden; }
 body.playing .wrap { padding-bottom: 0; }
 body.playing .wrap, body.playing .bar { max-width: 1600px; }
@@ -139,12 +141,11 @@ body.playing .wrap, body.playing .bar { max-width: 1600px; }
 .ping .ch { color: var(--accent2); }
 @keyframes slide { from { opacity: 0; transform: translateY(-6px); } }
 .scene-main { flex: 1; min-height: 0; display: grid; gap: 12px 22px;
-  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "art decide" "story decide"; }
+  grid-template-columns: minmax(0, var(--artw, 640px)) minmax(340px, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "art body"; }
 .art { grid-area: art; position: relative; margin: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--bg2); align-self: start; width: 100%; max-height: 100%; }
 .art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.body { display: contents; }
-.story { grid-area: story; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.decide { grid-area: decide; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; scrollbar-width: thin; }
+.body { grid-area: body; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; scrollbar-width: thin; }
+.decide { min-width: 0; }
 .stand-in { width: 100%; height: 100%; display: grid; place-items: center; font-size: clamp(64px, 10vw, 110px);
   background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .10), transparent 50%), linear-gradient(135deg, #263a5e, #1b1f33); }
 .stand-in span { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); animation: bob 3.5s ease-in-out infinite; }
@@ -188,13 +189,11 @@ body.playing .wrap, body.playing .bar { max-width: 1600px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
 .chip.up { background: rgba(76, 195, 138, .15); } .chip.down { background: rgba(255, 93, 108, .15); }
 
-/* tall windows: there's height to spare, so the art takes a bigger share */
-@media (min-height: 860px) and (min-width: 1101px) { .scene-main { grid-template-columns: minmax(0, 1.95fr) minmax(320px, 1fr); } }
 /* mid-width windows: same split, slimmer sidebar */
 @media (max-width: 1100px) {
   .game { grid-template-columns: 200px minmax(0, 1fr); gap: 12px; }
   .hud .portrait.lg { width: 64px; }
-  .scene-main { grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); gap: 10px 16px; }
+  .scene-main { grid-template-columns: minmax(0, var(--artw, 640px)) minmax(300px, 1fr); gap: 10px 16px; }
 }
 /* phones and small tablets: sidebar becomes a strip of stats, art on top, story below */
 @media (max-width: 860px) {
@@ -218,8 +217,6 @@ body.playing .wrap, body.playing .bar { max-width: 1600px; }
   .speaker { left: 6px; bottom: 6px; padding: 3px 8px 3px 3px; } .cast-pic { width: 30px; height: 30px; font-size: 18px; }
   .speaker small { display: none; }
   .art.tiny .speaker { padding: 2px; } .art.tiny .speaker span { display: none; } .art.tiny .cast-pic { width: 24px; height: 24px; font-size: 15px; }
-  .body { grid-area: body; display: block; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; scrollbar-width: thin; }
-  .story, .decide { overflow: visible; }
   .scene h2 { font-size: 18px; }
   .text { font-size: 14px; line-height: 1.45; margin-bottom: 8px; }
   .choices { gap: 5px; }

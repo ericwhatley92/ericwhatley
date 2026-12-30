@@ -86,18 +86,28 @@ function playing(on) {
   document.body.classList.toggle('playing', on);
   if (on) document.documentElement.style.setProperty('--barh', `${document.querySelector('.bar').offsetHeight}px`);
 }
-// On phones the art sits above the story. It starts at its full size and gives back height, a little at a
-// time, until the story and choices fit with no scrolling (down to 8% of the screen; past that the story
-// column scrolls, the page still doesn't).
-function fitArt() {
-  const art = app.querySelector('.art'), body = $('#body');
-  if (!art || !body) return;
-  art.style.height = '';
-  if (!matchMedia('(max-width: 860px)').matches) return;
-  let h = art.getBoundingClientRect().height;
-  const min = innerHeight * 0.08;
-  while (body.scrollHeight > body.clientHeight + 1 && h > min) { h = Math.max(min, h - 6); art.style.height = `${h}px`; }
-  art.classList.toggle('tiny', h < 110); // small art: the speaker tag shrinks to just their face
+// The art is painted at about 640px wide, so it's never shown bigger than that. Side by side (wide windows)
+// it gives up width until the question and choices beside it fit; stacked (phones) it gives up height until
+// the story under it fits. Past the floor the story column scrolls; the page never does.
+const ART_MAX = 640;
+// fresh=false (after a choice) only ever shrinks further, so the art doesn't jump back and forth.
+function fitArt(fresh = true) {
+  const art = app.querySelector('.art'), body = $('#body'), main = app.querySelector('.scene-main');
+  if (!art || !body || !main) return;
+  const over = () => body.scrollHeight > body.clientHeight + 1;
+  if (fresh) art.style.height = '';
+  if (matchMedia('(max-width: 860px)').matches) {
+    main.style.removeProperty('--artw');
+    let h = art.getBoundingClientRect().height;
+    const min = innerHeight * 0.08;
+    while (over() && h > min) { h = Math.max(min, h - 6); art.style.height = `${h}px`; }
+    art.classList.toggle('tiny', h < 110); // small art: the speaker tag shrinks to just their face
+    return;
+  }
+  art.classList.remove('tiny');
+  let w = fresh ? ART_MAX : parseFloat(main.style.getPropertyValue('--artw')) || ART_MAX;
+  main.style.setProperty('--artw', `${w}px`);
+  while (over() && w > 300) { w -= 20; main.style.setProperty('--artw', `${w}px`); }
 }
 addEventListener('resize', () => { if (document.body.classList.contains('playing')) { playing(true); fitArt(); } });
 
@@ -306,8 +316,8 @@ function choose(ev, base, btn) {
   fresh.querySelectorAll('.meter i').forEach((m, i) => { const o = old.querySelectorAll('.meter i')[i]; const w = m.style.width; m.style.width = o.style.width; requestAnimationFrame(() => requestAnimationFrame(() => { m.style.width = w; })); });
   STATS.forEach((st) => { if (delta[st.k]) fresh.querySelector(`[data-k="${st.k}"]`).classList.add((st.bad ? delta[st.k] < 0 : delta[st.k] > 0) ? 'flash-up' : 'flash-down'); });
   old.replaceWith(fresh);
-  fitArt();
-  $('#body').scrollTop = 0; $('#decide').scrollTop = 0;
+  fitArt(false);
+  $('#body').scrollTop = 0;
   $('#next').focus({ preventScroll: true });
   $('#next').onclick = () => { if (end) ending(end); else { S.week += 1; week(); } };
 }
