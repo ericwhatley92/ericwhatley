@@ -712,6 +712,11 @@ function uniList(s) {
     return `<div class="uni-group"><h4><span>${esc(F.icon)} ${esc(F.name)} <span class="muted">(${mine.length})</span></span><span class="mono small">${esc(tot)}</span></h4>${rows}</div>`;
   }).join('');
 }
+// the focus a fold gives by itself: one of the four, or each in turn (r14.2)
+function focusSelect(s, icons) {
+  const pick = S.focusPick(s), opt = (v, text) => `<option value="${v}"${v === pick ? ' selected' : ''}>${text}</option>`;
+  return `<select data-nextfocus>${FOCUS_IDS.map((f) => opt(f, `${icons ? `${esc(FOCUS[f].icon)} ` : ''}${esc(FOCUS[f].name)}`)).join('')}${opt(S.EVEN_FOCUS, `${icons ? '⚖ ' : ''}Each in turn, evenly`)}</select>`;
+}
 function foldBox(s) {
   const U = s.multi, g = S.foldGain(s), ready = s.tech.includes('localmind'), rate = S.ukRate(s);
   const nf = S.nextFocus(s);
@@ -731,7 +736,7 @@ function foldBox(s) {
       ${ready ? `<p class="small">Keystones to keep (untick to let one go): ${keys || '<span class="muted">none owned (buy one in a Knowledge tree to keep it)</span>'}</p>` : ''}
       <p class="small">${ready ? `Fold for <b>+${g}</b> Universal Knowledge. Pick what the universe you leave behind will do:` : 'Needs The Local Mind this universe (Age VIII).'}</p>
       <div class="choices-row">${focusBtns}</div>
-      <p class="small"><label>When a universe folds by itself, it goes to <select data-nextfocus>${FOCUS_IDS.map((f) => `<option value="${f}"${f === nf ? ' selected' : ''}>${esc(FOCUS[f].icon)} ${esc(FOCUS[f].name)}</option>`).join('')}</select></label> <span class="muted">Heat death, the long dark and the Machine all fold with this focus. Set it any time; you can also change a folded universe’s focus later in the Multiverse list.</span></p>
+      <p class="small"><label>When a universe folds by itself, it goes to ${focusSelect(s, true)}</label>${S.focusPick(s) === S.EVEN_FOCUS ? ` <span class="small">Next: <b>${esc(FOCUS[nf].icon)} ${esc(FOCUS[nf].name)}</b>, the focus the fewest folded universes have.</span>` : ''} <span class="muted">Heat death, the long dark and the Machine all fold with this focus. Set it any time; you can also change a folded universe’s focus later in the Multiverse list.</span></p>
       <p class="small muted">Universal Knowledge = ${FOLD.base} + ${FOLD.perGalaxy} per galaxy reached + ${FOLD.perLegacyDecade} per tenfold of Legacy earned this era, rounded down. A folded universe’s power: 1 + galaxies it reached ÷ ${1 / UNI_POWER}.</p>
       ${partNav('fold', [['worlds', `The Multiverse${U.worlds.length ? ` (${U.worlds.length})` : ''}`], ['tree', 'The Universal tree']], s)}
       ${part.fold === 'tree' ? `<h3>The Universal tree</h3><div class="list">${nodes}</div>`
@@ -779,7 +784,7 @@ function machineExpect(s) {
   const out = [li(`<b>Climbs:</b> takes a Singularity once it would give ×${MC.singAt} the Shards you’ve ever earned, and a Great Migration at ×${MC.migAt} the Legacy, but only before Age VII (the Cosmic Age). After that the run goes on toward The Local Mind.`), li(distill)];
   if (lvl === 1) return [...out, li('<b>Never folds or Transcends.</b> Every run climbs on to Age X, where the Machine stops: The Last Proof takes about an hour, then the cookie waits for you to take it. A universe that runs out first goes into the long dark.'),
     li('<b>Expect:</b> one long run per universe, ending at the cookie. Good for chasing endings; you fold by hand.')];
-  out.push(li(`<b>Folds:</b> buys the cheapest Universal node whenever it can, and folds (focus: ${esc(FOCUS[S.nextFocus(s)].name)}, set in Universal Recursion) once The Local Mind is researched, every galaxy is reached and no seed ship is still flying.`));
+  out.push(li(`<b>Folds:</b> buys the cheapest Universal node whenever it can, and folds (focus: ${S.focusPick(s) === S.EVEN_FOCUS ? `each in turn, next ${esc(FOCUS[S.nextFocus(s)].name)}` : esc(FOCUS[S.nextFocus(s)].name)}, set in Universal Recursion) once The Local Mind is researched, every galaxy is reached and no seed ship is still flying.`));
   out.push(stop
     ? li('<b>Stop for the cookie is ticked:</b> a run that reaches Age X before its fold stops there. The Machine does nothing more until you take the cookie (after The Last Proof, about an hour). A heat death there folds instead.')
     : li('<b>Stop for the cookie is off:</b> in Ages IX and X it folds as soon as a fold pays, without waiting for the galaxies, so no run reaches The Last Proof. No endings and no cookies, but it never stops for you. A run that already ended stays yours.'));
@@ -793,7 +798,7 @@ function machineCard(s) {
   return `<h3>The Machine</h3><p class="small">Automation for the prestige layers. Pick how far it goes; the box below says what it will do. <b>Where the cookie comes from:</b> not from Transcending (that ends an Era for Axioms) but from the end of a run: The Last Proof in the Last Age, Age X.</p>
     <div class="machine">${sel('preset', 'Preset', (v) => MACHINE_LABEL[v])}
       ${lvl >= 1 ? sel('singAt', 'Singularity at', (v) => `×${v} the Shards earned`) + sel('migAt', 'Migration at', (v) => `×${v} the Legacy earned`) : ''}
-      ${lvl >= 2 ? `<label class="small">Fold with focus <select data-nextfocus>${FOCUS_IDS.map((v) => `<option value="${v}"${v === S.nextFocus(s) ? ' selected' : ''}>${esc(FOCUS[v].name)}</option>`).join('')}</select></label>` + `<label class="small"><input type="checkbox" data-machine="end" data-on="cookie" data-off="fold"${MC.end === 'cookie' ? ' checked' : ''}> Stop for the cookie <span class="muted">(${MC.end === 'cookie' ? 'waits at Age X for you' : 'off: keeps folding, no endings'})</span></label>` : ''}
+      ${lvl >= 2 ? `<label class="small">Fold with focus ${focusSelect(s, false)}</label>` + `<label class="small"><input type="checkbox" data-machine="end" data-on="cookie" data-off="fold"${MC.end === 'cookie' ? ' checked' : ''}> Stop for the cookie <span class="muted">(${MC.end === 'cookie' ? 'waits at Age X for you' : 'off: keeps folding, no endings'})</span></label>` : ''}
       ${lvl >= 3 ? sel('transAt', 'Transcend at', (v) => `${v} Axiom${v === 1 ? '' : 's'} or more`) : ''}</div>
     <div class="mc-expect small"><b>What to expect with these settings</b><ul>${machineExpect(s).join('')}</ul><p class="muted">It never touches a Conjecture.</p></div>`;
 }

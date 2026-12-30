@@ -736,6 +736,17 @@ test('r14.2: a Conjecture’s ×10 compute counts past 1e300, and one stuck at t
   // and the count keeps adding past 1e300
   s.trans.conj.flop = Big.parse('2e301'); S.step(s, 1); ok(s.trans.theorems.austerity >= 3, '2e301 past 1e301');
 });
+test('r14.2: a fold’s focus can go each in turn, evenly: the one the fewest folded universes have', async () => {
+  const s = proofReady(); s.multi.folds = 4;   // two folded universes: one UK, one Compute (and room for two more)
+  ok(/Unknown/.test(S.setNextFocus(s, 'bogus') ?? ''));
+  eq(S.setNextFocus(s, 'even'), null); eq(S.focusPick(s), 'even');
+  eq(S.nextFocus(s), 'research', 'none on Research or Knowledge yet: Research comes first');
+  s.multi.worlds.push({ cell: 2, seed: 7, age: 8, gal: 3, focus: 'research' }); eq(S.nextFocus(s), 'know');
+  s.multi.worlds.push({ cell: 3, seed: 8, age: 8, gal: 3, focus: 'know' }); eq(S.nextFocus(s), 'uk', 'one each: round again');
+  s.multi.worlds[0].focus = 'know'; eq(S.nextFocus(s), 'uk', 'a focus changed by hand counts');
+  ok(!Save.validateState(s), Save.validateState(s));
+  eq(S.setNextFocus(s, 'compute'), null); eq([S.focusPick(s), S.nextFocus(s)], ['compute', 'compute']);
+});
 test('r14.1 Theorems: one run climbs, one tier per goal; a rule broken keeps what was proved; a prize on every tier; mastery', async () => {
   const s = proofReady(); s.tech.push('theproof'); S.transcend(s);
   for (const id of THEOREM_IDS) for (let k = 1; k <= 5; k++) { const r = THEOREMS[id].rewards[k]; ok(r && (r.law || (r.mul && r.desc)), `${id} tier ${k} has a prize`); }

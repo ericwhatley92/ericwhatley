@@ -58,9 +58,21 @@ export function newState(seed) {
 // r14.1: which focus a fold gives the universe you leave, when nothing picks one (heat death, the long dark,
 // the Machine, and the button marked first). Set any time, even before The Local Mind (Eric: "I'd have to
 // time it right to change the focus"). multi.next; older saves fall back to the Machine's old setting.
-export const nextFocus = (s) => (FOCUS[s.multi.next] ? s.multi.next : FOCUS[s.trans?.machine?.focus] ? s.trans.machine.focus : 'uk');
+// r14.2: or 'even' (EVEN_FOCUS), each focus in turn: the one the fewest folded universes have now, first in FOCUS's
+// order on a tie (Eric: "an option ... to alternate between options evenly"). Counted from the list, so a focus you
+// change by hand in the Multiverse counts too
+export const EVEN_FOCUS = 'even';
+export const focusPick = (s) => (s.multi.next === EVEN_FOCUS ? EVEN_FOCUS : nextFocus(s));
+export function nextFocus(s) {
+  if (s.multi.next === EVEN_FOCUS) {
+    const n = Object.fromEntries(Object.keys(FOCUS).map((f) => [f, 0]));
+    for (const w of s.multi.worlds) if (w.focus in n) n[w.focus]++;
+    return Object.keys(FOCUS).reduce((a, f) => (n[f] < n[a] ? f : a));
+  }
+  return FOCUS[s.multi.next] ? s.multi.next : FOCUS[s.trans?.machine?.focus] ? s.trans.machine.focus : 'uk';
+}
 export function setNextFocus(s, focus) {
-  if (!FOCUS[focus]) return 'Unknown focus.';
+  if (!FOCUS[focus] && focus !== EVEN_FOCUS) return 'Unknown focus.';
   s.multi.next = focus;
   return null;
 }
