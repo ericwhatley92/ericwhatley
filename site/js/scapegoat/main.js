@@ -4,8 +4,9 @@ import { CO, WEEKS, STATS, money, LOOKS, MOODS, BACKGROUNDS, START, NAMES, CAST,
 import { avatar } from './avatar.js';
 
 // ── art switches ─────────────────────────────────────────────────────────────────────────────────
-// Everything has a drawn or emoji stand-in for when its painting is missing. Art pack 01
-// (docs/scapegoat/done/SCAPEGOAT-ART-PACK01.md) is fully painted, so every id is on. A new event, ending or
+// Everything has a drawn or emoji stand-in for when its painting is missing. Art packs 01 and 02
+// (docs/scapegoat/done/SCAPEGOAT-ART-PACK01.md, -02.md for the full-size scenes and endings) are fully
+// painted, so every id is on. A new event, ending or
 // achievement without a painting yet: leave it out of its set here until the image is in site/assets/scapegoat/.
 const ART = '/assets/scapegoat';
 const PAINTED = {
@@ -86,10 +87,10 @@ function playing(on) {
   document.body.classList.toggle('playing', on);
   if (on) document.documentElement.style.setProperty('--barh', `${document.querySelector('.bar').offsetHeight}px`);
 }
-// The art is painted at about 640px wide, so it's never shown bigger than that. Side by side (wide windows)
-// it gives up width until the question and choices beside it fit; stacked (phones) it gives up height until
-// the story under it fits. Past the floor the story column scrolls; the page never does.
-const ART_MAX = 640;
+// Scenes are painted 1664px wide (art pack 02): sharp up to about 820px on a 2x screen, so never shown bigger.
+// Side by side (wide windows) the art gives up width until the question and choices beside it fit; stacked
+// (phones) it gives up height until the story under it fits. Past the floor the story column scrolls; the page never does.
+const ART_MAX = 820;
 // fresh=false (after a choice) only ever shrinks further, so the art doesn't jump back and forth.
 function fitArt(fresh = true) {
   const art = app.querySelector('.art'), body = $('#body'), main = app.querySelector('.scene-main');
