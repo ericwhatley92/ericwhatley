@@ -81,9 +81,30 @@ function counts() {
   $('#end-count').textContent = `${meta.endings.length}/${Object.keys(ENDINGS).length}`;
 }
 
+// A story screen is exactly one window tall: the page itself never scrolls while you play.
+function playing(on) {
+  document.body.classList.toggle('playing', on);
+  if (on) document.documentElement.style.setProperty('--barh', `${document.querySelector('.bar').offsetHeight}px`);
+}
+// On phones the art sits above the story. It starts at its full size and gives back height, a little at a
+// time, until the story and choices fit with no scrolling (down to 8% of the screen; past that the story
+// column scrolls, the page still doesn't).
+function fitArt() {
+  const art = app.querySelector('.art'), body = $('#body');
+  if (!art || !body) return;
+  art.style.height = '';
+  if (!matchMedia('(max-width: 860px)').matches) return;
+  let h = art.getBoundingClientRect().height;
+  const min = innerHeight * 0.08;
+  while (body.scrollHeight > body.clientHeight + 1 && h > min) { h = Math.max(min, h - 6); art.style.height = `${h}px`; }
+  art.classList.toggle('tiny', h < 110); // small art: the speaker tag shrinks to just their face
+}
+addEventListener('resize', () => { if (document.body.classList.contains('playing')) { playing(true); fitArt(); } });
+
 // ── title ────────────────────────────────────────────────────────────────────────────────────────
 function titleScreen() {
   S = null;
+  playing(false);
   const art = PAINTED.title ? `<img src="${ART}/title.webp" alt="">` : `<div class="title-stand-in" aria-hidden="true">
       ${LOOKS.map((l, i) => `<span style="--i:${i}">${avatar(l, MOODS[(i + 1) % 4])}</span>`).join('')}<b>🐐</b></div>`;
   app.innerHTML = `<section class="title-screen">
@@ -106,6 +127,7 @@ function titleScreen() {
 
 // ── make your CISO ───────────────────────────────────────────────────────────────────────────────
 function createScreen() {
+  playing(false);
   const d = { ...(meta.last || { name: pick(NAMES), look: pick(LOOKS).id, bg: pick(BACKGROUNDS).id }) };
   app.innerHTML = `<section class="create">
     <h2>Your new CISO</h2>
@@ -197,13 +219,20 @@ function week() {
     <article class="scene card ${ev.finale ? 'finale' : ''}">
       <div class="scene-top"><span class="mono wk">${ev.finale ? 'WEEK 12 · FINAL' : `WEEK ${S.week} / ${WEEKS}`}</span>${weekBar()}</div>
       <p class="ping mono"><span class="ch">${esc(ping[0])}</span> <b>${esc(ping[1])}:</b> ${say(ping[2], S)}</p>
-      <figure class="art">${scenePic(id, ev)}
-        <figcaption class="speaker">${castPic(ev.who)}<span><b>${esc(c.name)}</b><small>${esc(c.role)}</small></span></figcaption></figure>
-      <h2>${esc(ev.title)}</h2>
-      <p class="text">${say(ev.text, S)}</p>
-      <div class="choices" id="choices">${ev.choices.map((ch, i) => choiceBtn(ch, i)).join('')}</div>
-      <div class="result" id="result" hidden aria-live="polite"></div>
+      <div class="scene-main">
+        <figure class="art">${scenePic(id, ev)}
+          <figcaption class="speaker">${castPic(ev.who)}<span><b>${esc(c.name)}</b><small>${esc(c.role)}</small></span></figcaption></figure>
+        <div class="body" id="body">
+          <div class="story"><h2>${esc(ev.title)}</h2><p class="text">${say(ev.text, S)}</p></div>
+          <div class="decide" id="decide">
+            <div class="choices" id="choices">${ev.choices.map((ch, i) => choiceBtn(ch, i)).join('')}</div>
+            <div class="result" id="result" hidden aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
     </article></section>`;
+  playing(true);
+  fitArt();
   $('#choices').onclick = (e) => { const b = e.target.closest('button.choice'); if (b && !b.disabled) choose(ev, ev.choices[+b.dataset.i], b); };
   app.querySelector('.scene').focus?.();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -219,6 +248,9 @@ function choiceBtn(ch, i) {
   if (needFail) tags.push(`<i class="tag-need">🔒 ${esc(ch.needText || 'Locked')}</i>`);
   if (ch.end && !ch.roll) tags.push('<i class="tag-end">ends the game</i>');
   const dis = lockedBg || needFail || broke;
+  // anything you can't pick right now is one short line with the reason: a teaser, not a wall of grey buttons
+  const why = lockedBg ? `<i class="tag-bg">🔒 ${esc(bgOf(ch.bg).name)}</i>` : needFail ? `<i class="tag-need">🔒 ${esc(ch.needText || 'Locked')}</i>` : broke ? `<i class="tag-cost">💰 ${money(ch.cost)}</i>` : '';
+  if (why) return `<button type="button" class="choice other" data-i="${i}" disabled title="${esc(say(ch.t, S))}"><span class="t">${say(ch.t, S)}</span><span class="tags mono">${why}</span></button>`;
   return `<button type="button" class="choice ${dis ? 'locked' : ''}" data-i="${i}" ${dis ? 'disabled' : ''}><span class="k mono">${'ABCDEFG'[i]}</span><span class="t">${say(ch.t, S)}</span>${tags.length ? `<span class="tags mono">${tags.join('')}</span>` : ''}</button>`;
 }
 
@@ -264,7 +296,7 @@ function choose(ev, base, btn) {
     const v = delta[st.k]; const good = st.bad ? v < 0 : v > 0;
     return `<i class="chip ${good ? 'up' : 'down'}">${st.icon} ${v > 0 ? '+' : ''}${st.k === 'bud' ? money(Math.abs(v)).replace('$', v < 0 ? '−$' : '$') : v}</i>`;
   }).join('');
-  r.innerHTML = `<div class="res-row">${portrait(S.look, S.mood, 'md pop')}<div><p>${resText}</p><div class="chips mono">${chips || '<i class="chip">no change</i>'}</div></div></div>
+  r.innerHTML = `<p class="chose">You chose: <b>${say(base.t, S)}</b></p><div class="res-row">${portrait(S.look, S.mood, 'md pop')}<div><p>${resText}</p><div class="chips mono">${chips || '<i class="chip">no change</i>'}</div></div></div>
     <button type="button" class="btn primary" id="next">${end ? 'See how it ends ▶' : S.week + 1 === WEEKS ? 'Week 12 ▶ (brace yourself)' : `Week ${S.week + 1} ▶`}</button>`;
   r.hidden = false;
   // refresh the HUD in place so the bars animate
@@ -274,7 +306,8 @@ function choose(ev, base, btn) {
   fresh.querySelectorAll('.meter i').forEach((m, i) => { const o = old.querySelectorAll('.meter i')[i]; const w = m.style.width; m.style.width = o.style.width; requestAnimationFrame(() => requestAnimationFrame(() => { m.style.width = w; })); });
   STATS.forEach((st) => { if (delta[st.k]) fresh.querySelector(`[data-k="${st.k}"]`).classList.add((st.bad ? delta[st.k] < 0 : delta[st.k] > 0) ? 'flash-up' : 'flash-down'); });
   old.replaceWith(fresh);
-  r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  fitArt();
+  $('#body').scrollTop = 0; $('#decide').scrollTop = 0;
   $('#next').focus({ preventScroll: true });
   $('#next').onclick = () => { if (end) ending(end); else { S.week += 1; week(); } };
 }
@@ -286,6 +319,7 @@ const jobTitle = (id) => JOBS[id] || `CISO at ${CO}`;
 
 // ── the ending ───────────────────────────────────────────────────────────────────────────────────
 function ending(id) {
+  playing(false);
   const E = ENDINGS[id];
   const fresh = !meta.endings.includes(id);
   if (fresh) { meta.endings.push(id); save(); }
