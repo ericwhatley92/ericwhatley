@@ -800,7 +800,7 @@ function machineCard(s) {
       ${lvl >= 1 ? sel('singAt', 'Singularity at', (v) => `×${v} the Shards earned`) + sel('migAt', 'Migration at', (v) => `×${v} the Legacy earned`) : ''}
       ${lvl >= 2 ? `<label class="small">Fold with focus ${focusSelect(s, false)}</label>` + `<label class="small"><input type="checkbox" data-machine="end" data-on="cookie" data-off="fold"${MC.end === 'cookie' ? ' checked' : ''}> Stop for the cookie <span class="muted">(${MC.end === 'cookie' ? 'waits at Age X for you' : 'off: keeps folding, no endings'})</span></label>` : ''}
       ${lvl >= 3 ? sel('transAt', 'Transcend at', (v) => `${v} Axiom${v === 1 ? '' : 's'} or more`) : ''}</div>
-    <div class="mc-expect small"><b>What to expect with these settings</b><ul>${machineExpect(s).join('')}</ul><p class="muted">It never touches a Conjecture.</p></div>`;
+    <div class="mc-expect small"><b>What to expect with these settings</b><ul>${machineExpect(s).join('')}</ul><p class="muted">In a Conjecture it only climbs: Singularities and Migrations, at the same settings. It never Transcends there, and folds only in The Proof by Recursion, whose goal is a fold (with a preset that folds).</p></div>`;
 }
 function lawCard(s, id, on, can) {
   const L = LAWS[id];

@@ -736,6 +736,25 @@ test('r14.2: a Conjecture’s ×10 compute counts past 1e300, and one stuck at t
   // and the count keeps adding past 1e300
   s.trans.conj.flop = Big.parse('2e301'); S.step(s, 1); ok(s.trans.theorems.austerity >= 3, '2e301 past 1e301');
 });
+test('r14.2: in a Conjecture the Machine still climbs (a Singularity), and never folds or Transcends there', async () => {
+  const s = proofReady(); s.tech.push('theproof'); S.transcend(s); s.trans.machine.preset = 'every';
+  eq(S.startConj(s, 'chaos'), null);
+  const P = s.prestige; P.knowledgeAll = 1000; P.distills = 30; s.stats.computeCycle = 1e20; s.tech.push('asi');
+  ok(S.shardGain(s) >= 1, 'a Singularity pays'); const eras = s.trans.eras, folds = s.multi.folds;
+  S.step(s, 1);
+  eq(s.prestige.sings, 1, 'the Machine went through a Singularity'); ok(s.trans.conj, 'still in the Conjecture');
+  eq([s.trans.eras, s.multi.folds], [eras, folds], 'no Transcendence, no fold');
+  // off: nothing
+  const o = proofReady(); o.tech.push('theproof'); S.transcend(o); o.trans.machine.preset = 'off'; S.startConj(o, 'chaos');
+  Object.assign(o.prestige, { knowledgeAll: 1000, distills: 30 }); o.stats.computeCycle = 1e20; o.tech.push('asi');
+  S.step(o, 1); eq(o.prestige.sings ?? 0, 0, 'the Machine off: no Singularity');
+  // The Proof by Recursion: its goal is a fold, so a preset that folds folds it; 'climb' leaves it to you
+  const r = proofReady(); r.tech.push('theproof'); S.transcend(r); r.trans.machine.preset = 'climb'; eq(S.startConj(r, 'recursion'), null);
+  r.age = 8; r.tech.push('localmind'); ok(S.foldGain(r) >= 1, 'a fold pays');
+  S.step(r, 1); ok(r.trans.conj, 'climb: no fold');
+  r.trans.machine.preset = 'fold'; S.step(r, 1);
+  eq(r.trans.conj, null, 'fold: it folded, and that proved it'); eq(r.trans.theorems.recursion, 1); eq(r.trans.eras, 1, 'and no Transcendence');
+});
 test('r14.2: a fold’s focus can go each in turn, evenly: the one the fewest folded universes have', async () => {
   const s = proofReady(); s.multi.folds = 4;   // two folded universes: one UK, one Compute (and room for two more)
   ok(/Unknown/.test(S.setNextFocus(s, 'bogus') ?? ''));

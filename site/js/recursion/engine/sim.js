@@ -2159,7 +2159,7 @@ function automate(s, r) {
       buy(s, id);
     }
   }
-  if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && !s.trans.conj && machine(s)) return;
+  if (s.trans.machine.preset !== 'off' && s.trans.eras > 0 && (s.trans.conj ? climb(s) : machine(s))) return;
   if (A_.distill && autoOpen(s, 'distill')) {
     const k = knowledgePending(s);
     if (gte(k, DISTILL_MIN) && gte(k, mul(A_.distillAt, bmax(1, s.prestige.knowledgeAll))) && (A_.peak === false || pastPeak(s, k, r)) && !rulesetWait(s) && !lastStand(s)) distill(s);
@@ -2176,13 +2176,24 @@ export function setMachine(s, key, val) {
   s.trans.machine[key] = v;
   return null;
 }
+// every preset climbs, but only below the Cosmic Age: past it the run is on its way to The Local Mind. r14.2: in a
+// Conjecture too, and only this (Eric: "it hasn't hit a singularity once which I think has it stuck"): without
+// Singularities its Shards never grew, and the Machine was off there altogether. A fold or a Transcendence stays yours
+function climb(s) {
+  const MC = s.trans.machine, P = s.prestige;
+  if (s.age < 7 && has(s, 'solarmind') && legacyGain(s) >= Math.max(1, MC.migAt * P.legacyAll) && !greatMigration(s)) return true;
+  if (s.age < 7 && has(s, 'asi') && gte(add(shardGain(s), overflowShards(s)), bmax(1, mul(MC.singAt, P.shardsAll))) && !singularity(s)) return true;
+  // The Proof by Recursion's goal is a fold, so with a preset that folds it folds as soon as it can, as an Age goal
+  // proves itself (Eric: "wouldn't you want that to fold?"). The other Theorems' rules only close things the Machine
+  // doesn't do (distilling, worlds, power plants, the chip), and the actions refuse what a rule closes
+  if (s.trans.conj && THEOREMS[s.trans.conj.id]?.fold && MACHINE_OPTS.preset.indexOf(MC.preset) >= 2 && has(s, 'localmind') && foldGain(s) >= 1 && !fold(s, nextFocus(s))) return true;
+  return false;
+}
 function machine(s) {
   const MC = s.trans.machine, P = s.prestige, lvl = MACHINE_OPTS.preset.indexOf(MC.preset);
   const foldOut = lvl >= 2 && MC.end === 'fold' && s.age >= 9 && !s.trans.conj && !s.cosmos.ended && !s.cosmos.after;   // an ending reached stays yours
   if (lastStand(s) && !foldOut) return false;
-  // every preset climbs, but only below the Cosmic Age: past it the run is on its way to The Local Mind
-  if (s.age < 7 && has(s, 'solarmind') && legacyGain(s) >= Math.max(1, MC.migAt * P.legacyAll) && !greatMigration(s)) return true;
-  if (s.age < 7 && has(s, 'asi') && gte(add(shardGain(s), overflowShards(s)), bmax(1, mul(MC.singAt, P.shardsAll))) && !singularity(s)) return true;
+  if (climb(s)) return true;
   if (lvl >= 3 && has(s, 'theproof') && axiomGain(s) >= MC.transAt && !transcend(s)) return true;
   if (lvl >= 2) {
     for (let more = true; more;) { more = false; const id = UNODE_IDS_.filter((u) => !uNeed(s, u)).sort((a, b) => uCost(s, a) - uCost(s, b))[0]; if (id && !uBuy(s, id)) more = true; }
